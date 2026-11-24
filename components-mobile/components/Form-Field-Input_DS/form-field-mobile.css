@@ -1,10 +1,49 @@
+/* ============================================================
+   iiko DS Mobile — Input (Form field + Input): размер M
+   ------------------------------------------------------------
+   Что меняется на мобиле (решение PB-8002; PB-8001 — дизайн-задача)
+   ------------------------------------------------------------
+   Высота M 48 → 56: 8 (pad-top) + 40 (лейбл 16 + текст 24) + 8 (pad-bottom).
+   Паддинг M: по бокам 16 (--ds-form-field-m-size-pad-input-left/right —
+   в modes.css это 16), сверху и снизу 8 (--ds-space-2x): 16 + 40 + 16 = 72,
+   а при высоте 56 и контенте 40 нужны 8/8.
+   Строка подписи support/hint: паддинг 12 → 16 — подпись выравнивается
+   по рамке поля.
 
-/* ── Размеры на мобиле: заданы явно ────────────────────────────────
-   Десктопный CSS держит размеры числами (`height: 36px`), поэтому режим
-   не может их сдвинуть. Библиотеку не трогаем — задаём мобильные значения
-   здесь. Числа те же, что на странице: см. «Что меняется на мобиле». */
+   Что НЕ меняется
+   ---------------
+   S (36, pad 6/12) и XS (28, pad 4/8) — мобильные значения только у самого
+   крупного размера (решение по Button 2026-11-20); XS на мобиле не
+   применяется. Кегль ввода (M/S 16/24, XS 14/20), лейбл и подпись 12/16,
+   иконка 20, радиус 12/0, gap 8 и 4, цвета и набор состояний — без
+   изменений.
 
-[data-mode="mobile"] .ds-input--m .ds-input__frame {
-  height: 56px;
-  padding: var(--ds-space-4x);                          /* 16 со всех сторон */
+   Тач-зона
+   --------
+   Мобильные значения есть только у самого крупного размера (M): высота 56 —
+   тач-зона равна высоте поля. S (36) и XS (28) остаются как на десктопе —
+   слой ::after и локальный алиас --ds-input-touch-target сняты (задача
+   cleanup-stands, 23.11.2026: до 44 их не поднимаем; на мобиле S/XS
+   не применяются).
+
+   Guard :not([data-mode="desktop"] *)
+   ------------------------------------
+   На стенде блоки desktop и mobile стоят рядом на одной странице
+   (html[data-mode="mobile"]), поэтому правила режима не должны цеплять
+   [data-mode="desktop"] — иначе в колонке Desktop замеры станут мобильными.
+   Тот же приём, что в button-mobile.css и checkbox-touch.css.
+
+   Подключение: components-mobile/components/index.css
+   ============================================================ */
+
+[data-mode="mobile"] .ds-input--m .ds-input__frame:not([data-mode="desktop"] *) {
+  height: 56px;                                                          /* 8 + 40 + 8 */
+  padding: var(--ds-space-2x) var(--ds-form-field-m-size-pad-input-right) var(--ds-space-2x) var(--ds-form-field-m-size-pad-input-left);
+}
+
+/* подпись support/hint — паддинг 16 по бокам, как у рамки поля */
+[data-mode="mobile"] .ds-input__support > .ds-input__support:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-input__support > .ds-input__hint:not([data-mode="desktop"] *) {
+  padding-left: var(--ds-form-field-m-size-pad-input-left);
+  padding-right: var(--ds-form-field-m-size-pad-input-right);
 }

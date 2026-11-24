@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button toggle — мобильная версия</title>
+<!--
+  Мобильный стенд Button toggle. Вкладки, матрица и тексты UX-сценариев — 1:1 с веб-стендом
+  DS/components-web/components/Button-Toggle_DS/demo.html; режим переведён атрибутом html data-mode="mobile".
+  Добавлена вкладка «Desktop / Mobile»: таблицы замеров «Сегменты Text» и «Сегменты Icon» (11 строк,
+  замер сегмента), под ними — блоки desktop и mobile на одном коде.
+  Figma «Iiko Web DS (New)», файл CJBjyS1OnRXqiOqaXYVCVd:
+    Button toggle 17039:71554 (12 вариантов, десктоп) · Button toggle_mob 62215:10843 · рекомендации 62069:2274.
+  Сегменты — Button (ds-btn) и Button icon (ds-btn-icon); корень — .ds-button-toggle.
+  Мобильный слой меняет только прокрутку корня (components-mobile/components/Button-Toggle_DS/button-toggle-mobile.css),
+  размеры сегментов приходят от button-mobile.css.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<style>
+  /* каркас демо-стенда */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 13px; }
+  .demo-bar__title { font-weight: 500; margin-right: 8px; }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: fit-content; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  /* страница не скроллится на 320/375: панель не шире контентной зоны */
+  .panel { max-width: 100%; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
+  .snap-h3 { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333333); margin: 20px 0 8px; }
+  .snap-row { display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap; }
+  .snap-col { display: flex; flex-direction: column; gap: 10px; }
+  .snap-ex-caption { font-size: 14px; line-height: 28px; color: var(--ds-color-text-primary, #333333); margin: 0; }
+  /* матрица набора — как в эталонных стендах (заголовки столбцов + метки строк) */
+  .snap-grid { display: grid; column-gap: 24px; row-gap: 12px; align-items: center; justify-items: start; }
+  /* filled-тип: выбранный сегмент = акцентный контент на белом */
+  .ds-btn.snap-seg-sel .ds-btn__label { color: var(--ds-color-button-icon-accent-filled-default-background, #448aff); }
+  .ds-btn-icon.snap-seg-sel .ds-btn-icon__icon { color: var(--ds-color-button-icon-accent-filled-default-background, #448aff); }
+  /* пустой кадр канвы (в работе) */
+  .snap-empty { display: inline-flex; align-items: center; justify-content: center; width: 150px; height: 44px; border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x, 8px); font-size: 12px; color: var(--ds-color-text-secondary, #616161); }
+  /* ── Examples: UX-сценарии (кадр 61875:1992) ── */
+  .snap-btex { display: flex; flex-direction: column; gap: 64px; }
+  .snap-btex__sc { display: flex; flex-direction: column; gap: 12px; }
+  .snap-btex__title { margin: 0; font-size: 24px; line-height: 32px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .snap-btex__desc { margin: 0; max-width: 680px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-btex__h4 { margin: 24px 0 0; font-size: 20px; line-height: 28px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .snap-btex__states { display: flex; gap: 40px; align-items: flex-start; margin-top: 12px; flex-wrap: wrap; }
+  .snap-btex__state { display: flex; flex-direction: column; gap: 8px; }
+  .snap-btex__statecap { margin: 0; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-btex__note { margin: 18px 0 0; max-width: 340px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-btex__note p { margin: 0; }
+  .snap-btex__note ul { margin: 4px 0 0; padding: 0; list-style: none; }
+  /* Примеры: широкие ряды не растягивают страницу — горизонтальный скролл внутри блока */
+  .panel[data-vpanel="examples"] { max-width: 100%; min-width: 0; }
+  [data-vpanel="examples"] .snap-row,
+  [data-vpanel="examples"] .snap-btex__states { max-width: 100%; overflow-x: auto; }
+  /* замороженный ховер сегмента (кадр «Hover»); у заблокированного сегмента отклика нет — правило ДС */
+  .ds-btn.snap-seg-hover:not(.ds-btn--disabled), .ds-btn-icon.snap-seg-hover:not(.ds-btn-icon--disabled) { background: var(--ds-color-button-neutral-text-hover-background, #fafafa); }
+  /* «Multiple selection»: форма как в компоненте (радиус корня 12, сегмента 8) */
+
+  /* -- мобильные добавки стенда ---------------------------------- */
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; flex-wrap: wrap; }
+  .modes-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .modes-measure th, .modes-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
+  .modes-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+  .modes-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+  .modes-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .mode { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; padding: 16px; min-width: 0; }
+  .mode__tag { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+  .mode .snap-col + .snap-col { margin-top: 16px; }
+</style>
+  <link rel="stylesheet" href="../../../icons/icons.css">
+  <script src="../../../icons/icons.js" defer></script>
+</head>
+<body>
+<div class="demo-bar">
+  <h1 class="demo-bar__title">Button toggle — мобильная версия</h1>
+  <span>
+    Figma:
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17039-71554" target="_blank" rel="noopener">Button toggle (17039:71554)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62215-10843" target="_blank" rel="noopener">Button toggle_mob (62215:10843)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62069-2274" target="_blank" rel="noopener">Рекомендации (62069:2274)</a> ·
+    <a href="https://iiko.atlassian.net/browse/PB-7986" target="_blank" rel="noopener">эпик PB-7986</a>
+  </span>
+</div>
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Button Toggle">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="button-toggle">Button toggle</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="examples">Button toggle (Examples)</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="modes">Desktop / Mobile</button>
+  </div>
+
+  <!-- 2. Button toggle (набор 17039:71554, 12 вариантов) -->
+  <div class="panel" data-vpanel="button-toggle" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Button toggle — 12 вариантов; клик переключает выбор</div>
+
+      <div class="snap-row" style="margin-top: 8px; gap: 96px; align-items: flex-start;">
+        <div class="snap-col">
+        <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled">
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--icon" data-bt="filled">
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text snap-seg-sel" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined">
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+        </div>
+        <div class="snap-col">
+        <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--filled ds-button-toggle--text" data-bt="filled">
+            <button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text snap-seg-sel" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--filled ds-button-toggle--icon" data-bt="filled">
+            <button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text snap-seg-sel" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined">
+            <button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+        </div>
+        <div class="snap-col">
+        <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--filled ds-button-toggle--text" data-bt="filled">
+            <button class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text snap-seg-sel" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--xs ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--filled ds-button-toggle--icon" data-bt="filled">
+            <button class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text snap-seg-sel" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+        <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined">
+            <button class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="snap-note">Пометки для ревью: (а) витрина = 12 вариантов — раскладка снята по метаданным Figma (узел 17039:71554): три зоны по размерам В РЯД (M | S | XS), в каждой зоне столбиком Filled-Text, Outlined-Text, Filled-Icon, Outlined-Icon; логика зафиксирована с канвы: Type=Filled — фон контейнера и сегментов белый, выбранный сегмент показан АКЦЕНТНЫМ КОНТЕНТОМ (надпись/иконка); Type=Outlined — контейнер с рамкой, выбранный сегмент с акцентной заливкой; в css у `.ds-button-toggle--filled` базовый цвет надписи уже акцентный — уточнить, это ли имелось в виду (решить в ДС); (б) сегменты — реальные Button/Button icon (ds-btn / ds-btn-icon), клик переключает выбор (одиночный); (в) размеры сегментов M 36 / S 28 / XS 24 (у XS иконка 16); (г) у Filled-набора сегменты белые без рамок — фон = контейнер; д) состояния сегментов (hover/press) живые из Button. Журнал №121, №164.</p>
+  </div>
+
+  <!-- 1. Basic example: живой переключатель в рамке 375 -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Basic example — живой переключатель: клик по сегменту переключает выбор</div>
+      <div>
+        <p class="snap-ex-caption">Text · Filled · M</p>
+          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled">
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Список</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg><span class="ds-btn__label">Сетка</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Карта</span></button>
+          </div>
+        <p class="snap-ex-caption" style="margin-top: 20px;">Text · Outlined · M</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Список</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Сетка</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Карта</span></button>
+          </div>
+      </div>
+      <p class="snap-cap" style="margin-top: 16px; max-width: 900px;">Внутри переключателя — настоящие компоненты Button; корень — .ds-button-toggle. У Outlined выбранный сегмент залит акцентом, у Filled — акцентный становится контент сегмента на белом фоне.</p>
+    </div>
+  </div>
+
+  <!-- 3. Button toggle (Examples): группы набора (53553:42223) + UX-сценарии (61875:1992) -->
+  <div class="panel" data-vpanel="examples" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <p class="snap-cap" style="margin-bottom:16px;">Группы набора «Button toggle» как на канве Figma (кадр 53553:42223): Single selection · Single selection &amp; disable · Multiple selection · One version · Color version accent/positive · negative/warning · combination · Сomplex: text &amp; icon · «???»</p>
+      <div class="snap-row">
+        <div class="snap-col">
+          <p class="snap-ex-caption">Single selection</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined">
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+        </div>
+        <div class="snap-col">
+          <p class="snap-ex-caption">Multiple selection</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-multi>
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined" data-bt-multi>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+        </div>
+        <div class="snap-col">
+          <p class="snap-ex-caption">One version</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined">
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled">
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--icon" data-bt="filled">
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text snap-seg-sel" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+        </div>
+
+        <div class="snap-col">
+          <p class="snap-ex-caption">Single selection &amp; disable</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--disabled" disabled data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined">
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ds-btn-icon--disabled" disabled data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+        </div>
+        <div class="snap-col">
+          <p class="snap-ex-caption">Сomplex: text &amp; icon</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled">
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="snap-row" style="margin-top: 24px;">
+        <div class="snap-col">
+          <p class="snap-ex-caption">Color version accent/positive</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+        </div>
+        <div class="snap-col">
+          <p class="snap-ex-caption">Color version negative/warning</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--warning ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+        </div>
+        <div class="snap-col">
+          <p class="snap-ex-caption">Color version combination</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+        </div>
+        <div class="snap-col">
+          <p class="snap-ex-caption">??? (кадр без названия; строка таблицы действий)</p>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+            <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+            <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Button</span></button>
+          </div>
+          <span class="snap-cap">«Выберите даты, дни недели и (и… — текст кадра обрезан в замере)» + в кадре есть строка с полем Input (другой компонент) — смотри стенд Form-Field-Input</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">UX-сценарии «Button toggle (UX Examples)» — тексты и состояния дословно из кадра 61875:1992</div>
+      <div class="snap-btex">
+
+        <!-- 1 -->
+        <div class="snap-btex__sc">
+          <p class="snap-btex__title">Переключение режима отображения</p>
+          <p class="snap-btex__desc">Компонент позволяет пользователю быстро переключаться между различными режимами отображения данных — список, сетка или карта. Один из вариантов всегда выбран.</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Default</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Список</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Сетка</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Карта</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Hover</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Список</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Сетка</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-hover" data-seg><span class="ds-btn__label">Карта</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Нажатие (переключение)</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Список</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Сетка</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Карта</span></button>
+              </div>
+            </div>
+            <p class="snap-btex__note">Пользователь наводит курсор на нужный вариант, кликает — выбор переключается на новый режим. Предыдущий выбранный вариант деактивируется.</p>
+          </div>
+        </div>
+
+        <!-- 2 -->
+        <div class="snap-btex__sc">
+          <p class="snap-btex__title">Выбор периода в аналитике</p>
+          <p class="snap-btex__desc">Используется в дашбордах и аналитических панелях для переключения временного диапазона отображаемых данных. Позволяет быстро менять масштаб просмотра.</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Default</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">День</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Неделя</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Месяц</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Hover</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-hover" data-seg><span class="ds-btn__label">День</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Неделя</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Месяц</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Нажатие (переключение)</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">День</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Неделя</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Месяц</span></button>
+              </div>
+            </div>
+            <p class="snap-btex__note">При переключении периода данные на дашборде обновляются в реальном времени. Текущий период всегда выделен акцентным цветом.</p>
+          </div>
+        </div>
+
+        <!-- 3 -->
+        <div class="snap-btex__sc">
+          <p class="snap-btex__title">Фильтрация по статусу</p>
+          <p class="snap-btex__desc">Быстрая фильтрация списка элементов по их текущему статусу. Используется в задачниках, списках заказов, заявок или обращений.</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Все элементы</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Все</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Активные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Завершённые</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Только активные</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Все</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Активные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Завершённые</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Только завершённые</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Все</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Активные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Завершённые</span></button>
+              </div>
+            </div>
+            <p class="snap-btex__note">Каждый фильтр показывает подмножество данных. «Все» отображает полный список без фильтрации. Пользователь может переключаться в любом порядке.</p>
+          </div>
+        </div>
+
+        <!-- 4 -->
+        <div class="snap-btex__sc">
+          <p class="snap-btex__title">Множественный выбор параметров</p>
+          <p class="snap-btex__desc">Позволяет пользователю выбирать несколько вариантов одновременно. Используется для настройки фильтров, выбора категорий или тегов. Отличается от одиночного выбора тем, что может быть активно более одного варианта.</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Один выбран</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-multi>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Срочные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Важные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Обычные</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Два выбраны</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-multi data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Срочные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Важные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Обычные</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Все выбраны</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-multi data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Срочные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Важные</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Обычные</span></button>
+              </div>
+            </div>
+            <p class="snap-btex__note">В отличие от одиночного выбора, пользователь может активировать несколько вариантов. Повторный клик на выбранный вариант снимает выделение.</p>
+          </div>
+        </div>
+
+        <!-- 5 -->
+        <div class="snap-btex__sc">
+          <p class="snap-btex__title">Заблокированные опции (disable)</p>
+          <p class="snap-btex__desc">Используется когда некоторые варианты временно недоступны для выбора в текущем контексте интерфейса. Компонент не реагирует на наведение и клики по заблокированным вариантам.</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Один вариант заблокирован</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Карта</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Список</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--disabled" disabled data-seg><span class="ds-btn__label">Архив</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Hover на заблокированном</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg><span class="ds-btn__label">Карта</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Список</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--disabled snap-seg-hover" disabled data-seg><span class="ds-btn__label">Архив</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Полностью заблокирован</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--disabled" disabled data-seg><span class="ds-btn__label">Карта</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--disabled" disabled data-seg><span class="ds-btn__label">Список</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--disabled" disabled data-seg><span class="ds-btn__label">Архив</span></button>
+              </div>
+            </div>
+            <p class="snap-btex__note">Заблокированные варианты отображаются в приглушённом сером цвете. Курсор не меняется при наведении. Используется для обозначения временных ограничений.</p>
+          </div>
+        </div>
+
+        <!-- 6 -->
+        <div class="snap-btex__sc">
+          <p class="snap-btex__title">Цветовая семантика</p>
+          <p class="snap-btex__desc">Использование цветовых стилей кнопок для передачи смысловой нагрузки — положительный, отрицательный или предупреждающий результат. Цвет помогает пользователю быстро считывать значение выбора.</p>
+
+          <p class="snap-btex__h4">Подтверждение действия</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Не выбрано</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined">
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Да</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Нет</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Положительный ответ</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-seg><span class="ds-btn__label">Да</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Нет</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Отрицательный ответ</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Да</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-seg><span class="ds-btn__label">Нет</span></button>
+              </div>
+            </div>
+          </div>
+
+          <p class="snap-btex__h4">Уровень приоритета</p>
+          <div class="snap-btex__states">
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Низкий приоритет</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-seg><span class="ds-btn__label">Низкий</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Средний</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Высокий</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Средний приоритет</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Низкий</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--warning ds-btn--filled" data-seg><span class="ds-btn__label">Средний</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Высокий</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__state">
+              <p class="snap-btex__statecap">Высокий приоритет</p>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Низкий</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg><span class="ds-btn__label">Средний</span></button>
+                <button class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-seg><span class="ds-btn__label">Высокий</span></button>
+              </div>
+            </div>
+            <div class="snap-btex__note">
+              <p>Цвет выбранной кнопки передаёт смысл:</p>
+              <ul>
+                <li>• Positive (зелёный) — подтверждение, низкая опасность</li>
+                <li>• Warning (жёлтый) — предупреждение, внимание</li>
+                <li>• Negative (красный) — отклонение, высокая опасность</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <p class="snap-note">Пометки для ревью: (а) вкладка повторяет кадр 53553:42223 (9 групп набора) и кадр UX-примеров 61875:1992 (6 сценариев); тексты заголовков, описаний и подписей состояний перенесены дословно с канвы; (б) состояния Default / Hover / Нажатие и блок «Множественный выбор» — это замороженные кадры (data-bt-static + snap-seg-hover), клик в них не переключает выбор: живые переключатели — в «Basic example» и на вкладке «Button toggle»; (в) «Hover на заблокированном» намеренно без визуального отклика — по правилу канвы заблокированный сегмент не реагирует на наведение (курсор default), поэтому класс snap-seg-hover на нём не даёт фона; (г) группа «???» в кадре набора не подписана (внутри «Title actions table» + переключатель + строка с Button toggle и Input — поле ввода другого компонента), оставлена как на канве; (д) в выбранном сегменте цветовые версии используют Positive/Warning/Negative-заливки Button, а не акцент.</p>
+  </div>
+  <!-- 4. Desktop / Mobile -->
+  <div class="panel" data-vpanel="modes" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <table class="modes-measure" id="modes-measure"></table>
+      <p class="snap-cap" style="margin-top: 12px;">Icon-сегмент — высота 40, паддинг 10, иконка 20; XS — паддинг 12, иконка 16.</p>
+      <p class="snap-cap">Переключатель — pad 4, gap 4, радиус 12; высота 52 (Text) / 48 (Icon).</p>
+    </div>
+    <div class="snap-sect">
+      <div class="stage">
+        <section class="mode" data-mode="desktop" id="mode-desktop"></section>
+        <section class="mode" data-mode="mobile" id="mode-mobile"></section>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <p class="snap-cap">Рекомендации по мобильной адаптации (Figma «Рекомендации» 62069:2274; источники: Apple HIG, Material Design 3, WCAG 2.2):</p>
+      <p class="snap-cap">— Единый мобильный toggle 52 px (десктоп M 44 / S 36 / XS 32): сегменты — самостоятельные зоны нажатия, HIG требует не меньше 44 pt; 44 + паддинг корня 4 + 4 = 52.</p>
+      <p class="snap-cap">— Сегменты 44 px (десктоп 36 / 28 / 24): HIG 44×44 pt; M3 рекомендует 48, но 44 допустим при достаточном spacing.</p>
+      <p class="snap-cap">— Паддинги сегмента Text: было 12/8, 8/4, 6/4 → 16 по горизонтали и 12 по вертикали: 12 + строка 20 = 44; 16 по горизонтали — комфортная зона и защита от нажатия на соседний сегмент.</p>
+      <p class="snap-cap">— Паддинг корня 4 и gap 4 — без изменений: это внутренние отступы, в touch target не входят.</p>
+      <p class="snap-cap">— Кегль: в рекомендации 16, в ДС оставлено 14/20 (XS 12): 16 отклонён — авто-зум в iOS относится к полям ввода, M3 держит подпись на Label Large 14.</p>
+      <p class="snap-cap">— Иконки 20 (XS 16), радиусы 12/8, типы Filled/Outlined, стили и цвета — без изменений (пропорции радиуса 23% и 18% в допустимом диапазоне).</p>
+      <p class="snap-cap">— Состояния: Hover — только для гибридных устройств, не основной фидбек; Press — усилить отклик (в ДС press-цвета токенами); Focus Ring 2px/offset 2 — для VoiceOver/TalkBack, уже наследуется от Button; Loading не нужен — переключение мгновенное.</p>
+      <p class="snap-cap">— Ширина: рекомендация full-width — принято с уточнением: HUG как в _mob, при переполнении прокрутка внутри toggle; 4–5 сегментов → scrollable tabs, 6+ → bottom sheet — правило использования, не CSS; swipe и haptic отклонены (конфликт с горизонтальной прокруткой, в iOS Safari нет Vibration API).</p>
+    </div>
+  </div>
+</div>
+
+<!-- иконка add: путь из экспорта Figma (20×20), для XS — 16×16 -->
+
+
+<script>
+  /* табы стенда */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+    });
+  });
+  /* переключение сегментов: filled — акцентный контент, outlined — акцентная заливка */
+  function applySel(seg, on, style) {
+    var isIcon = seg.classList.contains('ds-btn-icon');
+    if (style === 'outlined') {
+      if (isIcon) {
+        seg.classList.toggle('ds-btn-icon--accent', on);
+        seg.classList.toggle('ds-btn-icon--filled', on);
+        seg.classList.toggle('ds-btn-icon--neutral', !on);
+        seg.classList.toggle('ds-btn-icon--text', !on);
+      } else {
+        seg.classList.toggle('ds-btn--accent', on);
+        seg.classList.toggle('ds-btn--filled', on);
+        seg.classList.toggle('ds-btn--neutral', !on);
+        seg.classList.toggle('ds-btn--text', !on);
+      }
+    } else {
+      seg.classList.toggle('snap-seg-sel', on);
+    }
+  }
+  document.querySelectorAll('[data-bt]').forEach(function (root) {
+    var style = root.getAttribute('data-bt');
+    var multi = root.hasAttribute('data-bt-multi');
+    root.addEventListener('click', function (e) {
+      var seg = e.target.closest('[data-seg]');
+      if (!seg || seg.disabled || root.hasAttribute('data-bt-static')) return;
+      var wasSel = (style === 'outlined')
+        ? seg.classList.contains('ds-btn-icon--accent') || seg.classList.contains('ds-btn--accent')
+        : seg.classList.contains('snap-seg-sel');
+      if (!multi) {
+        root.querySelectorAll('[data-seg]').forEach(function (s) { if (s !== seg) applySel(s, false, style); });
+      }
+      applySel(seg, multi ? !wasSel : true, style);
+    });
+  });
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var SIZES = ['m', 's', 'xs'];
+
+  /* ARIA: корень — группа, сегменты — кнопки с aria-pressed */
+  function isSel(seg) {
+    return seg.classList.contains('snap-seg-sel') ||
+      seg.classList.contains('ds-btn--accent') || seg.classList.contains('ds-btn-icon--accent');
+  }
+  function syncPressed(seg) { seg.setAttribute('aria-pressed', isSel(seg) ? 'true' : 'false'); }
+  function initAria() {
+    document.querySelectorAll('.ds-button-toggle').forEach(function (root) {
+      if (!root.hasAttribute('role')) root.setAttribute('role', 'group');
+      if (!root.getAttribute('aria-label')) root.setAttribute('aria-label', 'Button toggle');
+    });
+    document.querySelectorAll('[data-seg]').forEach(function (seg) {
+      if (!seg.getAttribute('type')) seg.setAttribute('type', 'button');
+      syncPressed(seg);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var seg = e.target.closest && e.target.closest('[data-seg]');
+    if (seg) setTimeout(function () {
+      seg.parentNode.querySelectorAll('[data-seg]').forEach(syncPressed);
+    }, 0);
+  }, true);
+
+  /* стрелки в табах */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+      if (!d) return;
+      e.preventDefault();
+      var next = tabs[(i + d + tabs.length) % tabs.length];
+      next.focus();
+      next.click();
+    });
+  });
+
+  /* режимы: тот же набор в двух data-mode */
+  function toggle(size, type) {
+    var icon = type === 'icon';
+    var style = 'filled';
+    var mods = 'ds-button-toggle--' + style + ' ds-button-toggle--' + type + (size === 'm' ? '' : ' ds-button-toggle--' + size);
+    var html = '<div class="ds-button-toggle ' + mods + '" data-bt="' + style + '" data-msize="' + size + '" data-mt="' + type + '" data-bt-static>';
+    for (var i = 0; i < 3; i++) {
+      var sel = i === 0;
+      if (icon) {
+        html += '<button class="ds-btn-icon ds-btn-icon--' + size + ' ' +
+          (sel ? 'ds-btn-icon--accent ds-btn-icon--filled' : 'ds-btn-icon--neutral ds-btn-icon--text') +
+          '" data-seg><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>';
+      } else {
+        html += '<button class="ds-btn ds-btn--' + size + ' ' +
+          (sel ? 'ds-btn--accent ds-btn--filled' : 'ds-btn--neutral ds-btn--text') +
+          '" data-seg><span class="ds-btn__label">Button</span></button>';
+      }
+    }
+    return html + '</div>';
+  }
+  function buildModes() {
+    ['desktop', 'mobile'].forEach(function (mode) {
+      var root = document.getElementById('mode-' + mode);
+      if (!root) return;
+      var html = '<p class="mode__tag">data-mode="' + mode + '"</p>';
+      SIZES.forEach(function (size) {
+        html += '<div class="snap-col">' +
+          '<p class="snap-cap">Text · ' + size.toUpperCase() + '</p>' + toggle(size, 'text') +
+          '<p class="snap-cap">Icon · ' + size.toUpperCase() + '</p>' + toggle(size, 'icon') +
+          '</div>';
+      });
+      root.innerHTML = html;
+    });
+  }
+
+  /* замеры из браузера */
+  var SPACE = { 4: '--ds-space-1x', 6: '--ds-space-1-5x', 8: '--ds-space-2x', 10: '--ds-space-2-5x', 12: '--ds-space-3x', 14: '--ds-space-3-5x', 16: '--ds-space-4x' };
+  var SIZE_TOKEN = { 16: '--ds-size-4x', 20: '--ds-size-5x' };
+  var RADIUS = { 8: '--ds-radius-2x', 12: '--ds-radius-3x' };
+  var FONT = { m: '--ds-button-m-size-text-size', s: '--ds-button-s-size-text-size', xs: '--ds-button-xs-size-text-size' };
+  var ROWS = [
+    { key: 'height', label: 'height' },
+    { key: 'padTop', label: 'padding-top', tok: 'space' },
+    { key: 'padRight', label: 'padding-right', tok: 'space' },
+    { key: 'padBottom', label: 'padding-bottom', tok: 'space' },
+    { key: 'padLeft', label: 'padding-left', tok: 'space' },
+    { key: 'font', label: 'font-size / font-weight', tok: 'font' },
+    { key: 'line', label: 'line-height' },
+    { key: 'icon', label: 'icon-size', tok: 'size' },
+    { key: 'radius', label: 'border-radius', tok: 'radius' },
+    { key: 'gap', label: 'gap', tok: 'space' },
+    { key: 'touch', label: 'touch-target' }
+  ];
+
+  function read(mode, size, type) {
+    var root = document.querySelector('#mode-' + mode + ' .ds-button-toggle[data-msize="' + size + '"][data-mt="' + type + '"]');
+    if (!root) return null;
+    var seg = root.querySelector('[data-seg]');
+    var label = seg.querySelector('.ds-btn__label');
+    var iconEl = seg.querySelector('.ds-btn-icon__icon');
+    var rc = getComputedStyle(root), sc = getComputedStyle(seg);
+    var after = getComputedStyle(seg, '::after');
+    var px = function (v) { return Math.round(parseFloat(v)); };
+    return {
+      rootHeight: Math.round(root.getBoundingClientRect().height),
+      height: Math.round(seg.getBoundingClientRect().height),
+      padTop: px(sc.paddingTop), padRight: px(sc.paddingRight),
+      padBottom: px(sc.paddingBottom), padLeft: px(sc.paddingLeft),
+      font: label ? px(getComputedStyle(label).fontSize) : null,
+      weight: label ? getComputedStyle(label).fontWeight : null,
+      line: label ? px(getComputedStyle(label).lineHeight) : null,
+      icon: iconEl ? px(getComputedStyle(iconEl).width) : null,
+      radius: px(sc.borderTopLeftRadius),
+      gap: px(rc.columnGap || rc.gap),
+      touch: (after.content && after.content !== 'none') ? '48×48, слой ::after' : null,
+      size: size
+    };
+  }
+
+  function tokFor(row, rec, mode) {
+    if (!rec) return '';
+    if (row.tok === 'space') return SPACE[rec[row.key]] || '';
+    if (row.tok === 'radius') return RADIUS[rec[row.key]] || '';
+    if (row.tok === 'size') return SIZE_TOKEN[rec[row.key]] || '';
+    if (row.tok === 'font') return rec.font == null ? '' : (FONT[rec.size] || '');
+    if (row.key === 'line') return rec.line === 20 ? '--ds-typography-body-line-height-s' : '';
+    return '';
+  }
+
+  function cell(t, i, row) {
+    if (!t) return '<td>—</td>';
+    var v;
+    if (row.key === 'font') v = t.font == null ? '—' : t.font + ' · ' + t.weight;
+    else if (row.key === 'icon') v = i && i.icon != null ? i.icon : '—';
+    else if (row.key === 'touch') v = t.touch || '—';
+    else v = t[row.key] == null ? '—' : t[row.key];
+    var tok = tokFor(row, row.key === 'icon' ? (i || t) : t);
+    return '<td>' + v + (tok ? '<span class="tok">' + tok + '</span>' : '') + '</td>';
+  }
+
+  function fillTable() {
+    var table = document.getElementById('modes-measure');
+    if (!table) return;
+    var head = '<colgroup><col style="width: 110px;"><col><col><col><col><col><col></colgroup>' +
+      '<thead>' +
+      '<tr><th rowspan="2">Свойство</th><th colspan="2">M</th><th colspan="2">S</th><th colspan="2">XS</th></tr>' +
+      '<tr><th>Desktop</th><th>Mobile</th><th>Desktop</th><th>Mobile</th><th>Desktop</th><th>Mobile</th></tr></thead>';
+    var body = ROWS.map(function (row) {
+      var cells = '';
+      SIZES.forEach(function (size) {
+        cells += cell(read('desktop', size, 'text'), read('desktop', size, 'icon'), row);
+        cells += cell(read('mobile', size, 'text'), read('mobile', size, 'icon'), row);
+      });
+      return '<tr><th scope="row">' + row.label + '</th>' + cells + '</tr>';
+    }).join('');
+    table.innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+
+  function measure() {
+    var panel = document.querySelector('[data-vpanel="modes"]');
+    if (!panel || panel.hidden) return;
+    fillTable();
+  }
+
+  buildModes();
+  initAria();
+  if (window.DSIcons) window.DSIcons.apply();
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      if (t.getAttribute('data-vtab') === 'modes') measure();
+    });
+  });
+  window.__measure = function () { measure(); };
+})();
+</script>
+</body>
+</html>

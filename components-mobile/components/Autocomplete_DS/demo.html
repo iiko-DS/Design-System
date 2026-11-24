@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autocomplete — мобильная версия</title>
+<!--
+  Демо стенд мобильной версии Autocomplete. Основа — веб-стенд того же компонента
+  (components-web/components/Autocomplete_DS/demo.html): та же шапка (.demo-bar), тот же набор
+  вкладок и порядок; страница переведена в data-mode="mobile", добавлена вкладка
+  «Desktop / Mobile». Каркас страницы — как у стендов Select_DS (PB-8030) и Form-Field-Input_DS
+  (PB-8002).
+
+  Источник — Figma «Iiko Web DS (New)» (CJBjyS1OnRXqiOqaXYVCVd), страница «Autocomplete_DS»
+  57759:28983: сет «Autocomplete form» 58107:8230 (10 вариантов: Variant Empty/Populated ×
+  State Default/Hover/Focus/Focus+Value/Error/Disable; поле 250×48, внутри — инстанс Input),
+  фрейм «Autocomplete (Examples)» 58111:3928 (группы: Basic pattern, Fix select width container,
+  Autocomplete default, Disable select, Autocomplete error; в каждой группе поле Autocomplete form
+  240×48 и список Select (Сontainer) 240×88…304). Мобильного сета `_mob` и фрейма рекомендаций
+  у Autocomplete нет — в Figma ничего не рисуем.
+
+  Мобильные решения (PB-8032, 23.11.2026): Autocomplete — полноэкранный режим поиска: строка
+  ввода сверху во всю ширину, результаты под ней списком до низа экрана (M3 search view);
+  поле 250 → 100 % (высота 56 и паддинги 8/16 приходят от ds-input--m, PB-8002); список собран
+  из компонентов Select — ширина 100 %, пункт 100 % × 68, прокрутка внутри (select-mobile.css,
+  PB-8030); поиск внутри списка — только при значениях больше 12 (правило ДС 16.10);
+  hover на мобиле не действует — нажатие :active.
+  CSS компонента — components-mobile/components/Autocomplete_DS/autocomplete-mobile.css.
+
+  Замеры вкладки «Desktop / Mobile» снимаются из живого рендера (getBoundingClientRect
+  и getComputedStyle в блоках #mode-desktop / #mode-mobile), а не вписаны руками.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<!-- чекбоксы пунктов списка: базовый Checkbox в агрегатор не входит (как на стенде Select) -->
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<style>
+  /* каркас демо-стенда — как у стендов Select_DS и Form-Field-Input_DS */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 13px; }
+  .demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+  .demo-bar__links { flex-basis: 100%; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .view { padding: 24px; }
+  /* полосу табов не переопределяем: правило ДС tabs-mobile.css (48, nowrap + прокрутка) —
+     только обвязка отступа */
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: fit-content; max-width: 100%; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  /* поле в группах примеров — мобильной ширины: на всю панель, поэтому панель тянется по доступной ширине */
+  #panel-examples { width: auto; }
+  .snap-cap { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-sect { margin: 0 0 40px; max-width: 100%; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
+
+  /* ── Basic example: полноэкранный режим поиска ──────────────
+     Раскладка полноэкранного режима — только этой страницы: строка ввода
+     сверху во всю ширину, результаты под ней до низа экрана. Компонент
+     отвечает за геометрию поля и списка (select-mobile.css), страница —
+     за то, что список занимает остаток высоты экрана. */
+  .snap-fs { position: relative; display: flex; flex-direction: column; width: 375px; max-width: 100%; height: min(calc(80vh + 58px), 640px); min-height: 420px; overflow: hidden; background: var(--ds-color-menu-background, #fff); border: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .snap-fs__field { flex: none; }
+  .snap-fs__results { flex: 1 1 auto; min-height: 0; margin-top: 2px; }   /* поле → список 2px, как в компоненте */
+  .snap-fs .ds-autocomplete-form { cursor: text; }
+  /* активная строка списка (навигация ↑↓) — фон, как у :hover пункта в ДС */
+  .snap-fs .ds-select-item.snap-active { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+
+  /* ── Autocomplete form: 10 состояний, блоки Empty / Populated ── */
+  .snap-forms { display: flex; flex-direction: column; gap: 40px; align-items: flex-start; }
+  .snap-form-col { width: 375px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  /* «замороженные» состояния поля: hover/focus — классами st-* (в ДС :hover/:focus-within);
+     Error/Disable — реальными классами инпута ds-input--error / ds-input--disabled */
+  .st-hover .ds-input .ds-input__frame { background: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5); border-color: var(--ds-color-form-field-filled-hover-border-color, #9e9e9e); }
+  .st-focus .ds-input .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .st-focus .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+
+  /* ── Autocomplete (Examples): группы фрейма 58111:3928 ────── */
+  .snap-ex { display: flex; flex-direction: column; gap: 56px; max-width: 100%; }
+  .snap-ex__group { display: flex; flex-direction: column; gap: 16px; max-width: 100%; }
+  /* подпись группы — как в Figma: Header S 20/28 regular */
+  .snap-ex__cap { margin: 0; font: var(--ds-font-header-s-20-normal-regular, 400 20px/28px "Roboto"); letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  /* ширина поля в группах — мобильная: на всю панель, не 240/250 */
+  .snap-ex__cases { display: flex; flex-direction: column; gap: 32px; max-width: 100%; }
+  .snap-ex__case { display: flex; flex-direction: column; gap: 2px; min-width: 0; }   /* поле → список 2px */
+  .snap-ex__case--stack { gap: 24px; }                                              /* группа без списка */
+  /* заголовок группы в списке — слот Title контейнера: 14/20 medium, без ховера и выбора */
+  .snap-ex__gtitle { font-size: var(--ds-font-body-s-14-normal-regular-size); line-height: var(--ds-font-body-s-14-normal-regular-line); letter-spacing: var(--ds-font-body-s-14-normal-regular-spacing); font-weight: var(--ds-font-body-s-14-normal-medium-weight); color: var(--ds-color-text-primary, #333333); }
+  /* вложенный пункт группы — отступ 32 (Select item/Pad left S) */
+  .snap-ex .ds-select-item.snap-ex__sub { padding-left: var(--ds-select-item-pad-left-s, 32px); }
+  /* активный пункт в примерах — фон :hover пункта (замороженное состояние) */
+  .snap-ex .ds-select-item.snap-active { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+  /* разделитель под поиском не должен схлопываться в 0 (известный пробел ДС в flex-колонке) */
+  .snap-ex .ds-select-container > .ds-divider { flex: none; }
+  .snap-ex .ds-select-container__search .ds-search { width: 100%; }
+  /* плейсхолдер в поле кадра — Text/Placeholder (как .snap-ac-ph веб-стенда) */
+  .snap-ex__ph { color: var(--ds-color-text-placeholder, #d6d6d6); }
+  .snap-ex__ph-row { display: flex; gap: 2px; align-items: baseline; }
+  /* кадр «Fix select width container» со скроллом: зона значений 288, ползунок Scroll в начале
+     (те же приёмы и значения, что у .snap-ac-ccontent / .snap-ac-scroll веб-стенда) */
+  .snap-ex__ccontent { display: flex; flex-direction: row; align-items: stretch; width: 100%; }
+  .snap-ex__scrollbox .ds-select-container__content { max-height: 288px; overflow-y: auto; scrollbar-width: none; }
+  .snap-ex__scrollbox .ds-select-container__content::-webkit-scrollbar { width: 0; height: 0; }
+  .snap-ex__scroll { flex: none; width: var(--ds-size-3x, 12px); align-self: stretch; }
+  .snap-ex__scroll .ds-scroll__background { width: 100%; height: 100%; justify-content: flex-start; }
+  .snap-ex__scroll .ds-scroll__knob { width: var(--ds-size-2x, 8px); height: 56px; padding: 0; gap: 0; }
+
+  /* ── Desktop / Mobile: таблица замеров и блоки режимов ────── */
+  .snap-measure-wrap { max-width: 100%; }
+  .snap-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); padding: 6px 8px; text-align: center; vertical-align: top; overflow-wrap: anywhere; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; white-space: normal; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+  /* «Рекомендации по мобильной адаптации»: параметр → было → стало → почему, источник */
+  .snap-reco-wrap { max-width: 100%; }
+  .snap-reco { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .snap-reco th, .snap-reco td { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .snap-reco thead th { background: #FAFAFA; font-weight: 500; }
+  .snap-reco tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 12px; }
+  .snap-mode__row { max-width: 375px; }
+  .snap-mode__row + .snap-mode__row { margin-top: 16px; }
+  .snap-mode__cap { font-size: 12px; line-height: 16px; color: #9E9E9E; margin: 0 0 6px; }
+
+  /* 320/375/768/1280 — без горизонтального скролла и обрезки */
+  @media (max-width: 600px) {
+    .view { padding: 12px; }
+    .panel { padding: 12px; }
+    .snap-measure { font-size: 11px; line-height: 14px; }
+    .snap-measure th, .snap-measure td { padding: 4px 5px; }
+    .snap-reco { font-size: 11px; line-height: 14px; }
+    .snap-reco th, .snap-reco td { padding: 4px 5px; }
+  }
+</style>
+  <link rel="stylesheet" href="../../../icons/icons.css">
+  <script src="../../../icons/icons.js" defer></script>
+</head>
+<body>
+<div class="demo-bar">
+  <h1 class="demo-bar__title">Autocomplete — мобильная версия</h1>
+  <span>Замер: 23.11.2026</span>
+  <span class="demo-bar__links">
+    Figma:
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=57759-28983" target="_blank" rel="noopener">Autocomplete_DS (57759:28983)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58107-8230" target="_blank" rel="noopener">Autocomplete form (58107:8230)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58111-3928" target="_blank" rel="noopener">Autocomplete (Examples) (58111:3928)</a> ·
+    <a href="../index.css" target="_blank" rel="noopener">индекс компонентов</a>
+  </span>
+</div>
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Autocomplete — мобильная версия">
+    <button class="ds-tab ds-tab--active" id="tab-basic" role="tab" aria-selected="true" aria-controls="panel-basic" tabindex="0" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" id="tab-form" role="tab" aria-selected="false" aria-controls="panel-form" tabindex="-1" data-vtab="form">Autocomplete form</button>
+    <button class="ds-tab" id="tab-examples" role="tab" aria-selected="false" aria-controls="panel-examples" tabindex="-1" data-vtab="examples">Autocomplete (Examples)</button>
+    <button class="ds-tab" id="tab-modes" role="tab" aria-selected="false" aria-controls="panel-modes" tabindex="-1" data-vtab="modes">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: живой полноэкранный режим поиска -->
+  <div class="panel" id="panel-basic" data-vpanel="basic" role="tabpanel" aria-labelledby="tab-basic">
+    <div class="snap-fs">
+      <div class="snap-fs__field">
+        <div class="ds-autocomplete-form ds-autocomplete-form--empty" id="ac-form">
+          <div class="ds-input ds-input--m ds-input--empty" id="ac-input-wrap">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <span class="ds-input__label" id="ac-label" hidden>Label</span>
+                <input class="ds-input__field" id="ac-input" type="text" placeholder="Label" autocomplete="off" spellcheck="false" aria-label="Label" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="ac-list" aria-haspopup="listbox">
+              </div>
+              <span class="ds-input__icon" id="ac-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ds-select-container snap-fs__results" id="ac-list" role="listbox" aria-label="Подсказки">
+        <div class="ds-select-container__content" id="ac-content">
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-1" aria-selected="false" data-value="Москва"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Москва</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-2" aria-selected="false" data-value="Санкт-Петербург"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Санкт-Петербург</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-3" aria-selected="false" data-value="Новосибирск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Новосибирск</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-4" aria-selected="false" data-value="Екатеринбург"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Екатеринбург</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-5" aria-selected="false" data-value="Казань"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Казань</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-6" aria-selected="false" data-value="Нижний Новгород"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Нижний Новгород</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-7" aria-selected="false" data-value="Челябинск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Челябинск</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-8" aria-selected="false" data-value="Самара"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Самара</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-9" aria-selected="false" data-value="Омск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Омск</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-10" aria-selected="false" data-value="Ростов-на-Дону"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Ростов-на-Дону</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-11" aria-selected="false" data-value="Уфа"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Уфа</span><span class="ds-select-item__label-down">Label down</span></div></div>
+          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-12" aria-selected="false" data-value="Красноярск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Красноярск</span><span class="ds-select-item__label-down">Label down</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Autocomplete form: 10 вариантов сета 58107:8230 — Empty (4) и Populated (6) -->
+  <div class="panel" id="panel-form" data-vpanel="form" role="tabpanel" aria-labelledby="tab-form" hidden>
+    <div class="snap-forms">
+      <div class="snap-form-col">
+        <h2 class="snap-cap">Empty</h2>
+        <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--empty st-hover"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty ds-input--error"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--empty ds-autocomplete-form--disabled"><div class="ds-input ds-input--m ds-input--empty ds-input--disabled"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div></div>
+      </div>
+      <div class="snap-form-col">
+        <h2 class="snap-cap">Populated</h2>
+        <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--populated st-hover"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">|</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated ds-input--error"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item</span></div></div></div></div>
+        <div class="ds-autocomplete-form ds-autocomplete-form--populated ds-autocomplete-form--disabled"><div class="ds-input ds-input--m ds-input--populated ds-input--disabled"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item</span></div></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Autocomplete (Examples) — группы фрейма 58111:3928; поле — мобильной ширины (на всю панель) -->
+  <div class="panel" id="panel-examples" data-vpanel="examples" role="tabpanel" aria-labelledby="tab-examples" hidden>
+    <div class="snap-ex">
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Basic pattern</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty st-focus"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">|</span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select list item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text list</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">List item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty st-focus"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field snap-ex__ph-row">|<span class="snap-ex__ph">Placeholder</span></span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select list item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text list</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">List item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Lis|</span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select list item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text list</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">List item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Lis|</span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select list item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text list</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false snap-active"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">List item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Basic pattern</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case snap-ex__case--stack">
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">List item text|</span></div></div></div></div>
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">List item text|</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Fix select width container</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty st-focus"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">|</span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty st-focus"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field snap-ex__ph-row">|<span class="snap-ex__ph">Placeholder</span></span></div></div></div></div>
+            <div class="ds-select-container">
+              <div class="ds-select-container__title"><span class="snap-ex__gtitle">Title 1</span></div>
+              <div class="ds-select-container__content">
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-container__title"><span class="snap-ex__gtitle">Title 2</span></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub snap-active"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty st-focus"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field snap-ex__ph-row">|<span class="snap-ex__ph">Placeholder</span></span></div></div></div></div>
+            <div class="ds-select-container snap-ex__scrollbox">
+              <div class="snap-ex__ccontent">
+                <div class="ds-select-container__content">
+                  <div class="ds-select-container__title"><span class="snap-ex__gtitle">Title 1</span></div>
+                  <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                  <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                  <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                  <div class="ds-select-container__title"><span class="snap-ex__gtitle">Title 2</span></div>
+                  <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                  <div class="ds-select-item ds-select-item--false snap-ex__sub snap-active"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                  <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                </div>
+                <div class="ds-scroll ds-scroll--first snap-ex__scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty st-focus"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field snap-ex__ph-row">|<span class="snap-ex__ph">Placeholder</span></span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              <div class="ds-select-item ds-select-item--false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Item text (2)|</span></div></div></div></div>
+            <div class="ds-select-container">
+              <div class="ds-select-container__title"><span class="snap-ex__gtitle">Title 1</span></div>
+              <div class="ds-select-container__content">
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 1.3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-container__title"><span class="snap-ex__gtitle">Title 2</span></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false snap-ex__sub"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Item text 2.3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Autocomplete default</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">List item text|</span></div></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false snap-active"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">List item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated st-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">List item text|</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+            <div class="ds-select-container"><div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false snap-active"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">List item text</span><span class="ds-select-item__label-down">Label down</span></div></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Disable select</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case snap-ex__case--stack">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty ds-autocomplete-form--disabled"><div class="ds-input ds-input--m ds-input--empty ds-input--disabled"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div></div>
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated ds-autocomplete-form--disabled"><div class="ds-input ds-input--m ds-input--populated ds-input--disabled"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item text</span></div></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Autocomplete error</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case snap-ex__case--stack">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty ds-input--error"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label *</span></div></div></div></div>
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated ds-input--error"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label *</span><span class="ds-input__field">Select item text</span></div></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="snap-ex__group">
+        <h2 class="snap-ex__cap">Мультивыбор с поиском</h2>
+        <div class="snap-ex__cases">
+          <div class="snap-ex__case">
+            <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div></div>
+            <div class="ds-select-container">
+              <div class="ds-select-container__search">
+                <div class="ds-search ds-search--s">
+                  <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                  <span class="ds-search__text">Search text</span>
+                </div>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-select-container__content">
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 1</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 2</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 3</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 4</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 5</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 6</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 7</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 8</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 9</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 10</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 11</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 12</span><span class="ds-select-item__label-down">Label down</span></div></div>
+                <div class="ds-select-item ds-select-item--false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text 13</span><span class="ds-select-item__label-down">Label down</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 4. Desktop / Mobile: таблица замеров и один и тот же код в двух режимах -->
+  <div class="panel" id="panel-modes" data-vpanel="modes" role="tabpanel" aria-labelledby="tab-modes" hidden>
+    <div class="snap-sect">
+      <h2 class="snap-cap snap-sect__title">Замеры из браузера</h2>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="snap-measure"></table></div>
+    </div>
+    <div class="snap-sect">
+      <h2 class="snap-cap snap-sect__title">Один и тот же код в двух режимах</h2>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <div class="snap-mode__row" data-mfield>
+            <p class="snap-mode__cap">Поле M</p>
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated">
+              <div class="ds-input ds-input--m ds-input--populated">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item text</span></div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-mode__row" data-mitem>
+            <p class="snap-mode__cap">Пункт</p>
+            <div class="ds-select-item ds-select-item--false">
+              <div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <div class="snap-mode__row" data-mfield>
+            <p class="snap-mode__cap">Поле M</p>
+            <div class="ds-autocomplete-form ds-autocomplete-form--populated">
+              <div class="ds-input ds-input--m ds-input--populated">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Select item text</span></div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-mode__row" data-mitem>
+            <p class="snap-mode__cap">Пункт</p>
+            <div class="ds-select-item ds-select-item--false">
+              <div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Select item text</span><span class="ds-select-item__label-down">Label down</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <h2 class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</h2>
+      <div class="snap-reco-wrap">
+        <table class="snap-reco">
+          <colgroup><col style="width: 16%;"><col style="width: 15%;"><col style="width: 23%;"><col style="width: 29%;"><col style="width: 17%;"></colgroup>
+          <thead><tr><th>Параметр</th><th>Было (десктоп)</th><th>Стало (мобила)</th><th>Почему</th><th>Источник</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Список от поля</th><td>список под полем</td><td>полноэкранный режим: поле сверху, результаты под ним</td><td>с клавиатурой шторка перекрывает половину результатов, M3 search view устроен так же</td><td>PB-8032</td></tr>
+            <tr><th scope="row">Поле</th><td>250, высота 48</td><td>100 %, высота 56</td><td>единое поле на мобиле, как Input</td><td>PB-8002</td></tr>
+            <tr><th scope="row">Пункт списка</th><td>258</td><td>100 % ширины</td><td>высота 68 без изменений — больше тач-минимума 44</td><td>PB-8030</td></tr>
+            <tr><th scope="row">Поиск в списке</th><td>всегда</td><td>только если значений больше 12</td><td>правила ДС от 16.10</td><td>ДС, 16.10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="snap-cap" style="margin-top: 12px;">Отклонено:</p>
+      <p class="snap-cap">— Шторка снизу — та же причина с клавиатурой.</p>
+      <p class="snap-cap">— Пункт 72 — это высота Menu item.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* табы — компонент ДС Tabs: role="tab" + aria-selected + стрелки/Home/End */
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+
+    function afterActivate(vtab) {
+      if (window.DSIcons) window.DSIcons.apply();
+      if (vtab === 'modes') setTimeout(runMeasure, 0);
+    }
+
+    function activate(tab, focus) {
+      tabs.forEach(function (b) {
+        var on = b === tab;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== tab.getAttribute('data-vtab'); });
+      if (focus) tab.focus();
+      afterActivate(tab.getAttribute('data-vtab'));
+    }
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { activate(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var idx = null;
+        if (e.key === 'ArrowRight') idx = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') idx = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') idx = 0;
+        else if (e.key === 'End') idx = tabs.length - 1;
+        if (idx === null) return;
+        e.preventDefault();
+        activate(tabs[idx], true);
+      });
+    });
+  })();
+
+  /* Basic example: полноэкранный режим поиска — ввод фильтрует, выбор ставит значение
+     и закрывает список, крестик очищает, Esc закрывает, ↑ ↓ и Enter работают с клавиатуры;
+     ARIA combobox → listbox/option */
+  (function () {
+    var root = document.getElementById('ac-form');
+    var wrap = document.getElementById('ac-input-wrap');
+    var label = document.getElementById('ac-label');
+    var input = document.getElementById('ac-input');
+    var list = document.getElementById('ac-list');
+    var content = document.getElementById('ac-content');
+    var clearBtn = document.getElementById('ac-clear');
+    if (!root || !wrap || !label || !input || !list) return;
+    var items = Array.prototype.slice.call(list.querySelectorAll('.ds-select-item'));
+    var open = true;
+    var active = -1;
+
+    function visible() { return items.filter(function (i) { return !i.hidden; }); }
+    function valueOf(item) { return item.getAttribute('data-value') || ''; }
+    function filter() {
+      var q = (input.value || '').trim().toLowerCase();
+      items.forEach(function (item) {
+        item.hidden = q !== '' && valueOf(item).toLowerCase().indexOf(q) === -1;
+      });
+    }
+    function showAll() { items.forEach(function (i) { i.hidden = false; }); }
+    function setActive(idx) {
+      var vis = visible();
+      vis.forEach(function (i) { i.classList.remove('snap-active'); });
+      active = vis.length ? Math.max(0, Math.min(vis.length - 1, idx)) : -1;
+      if (active >= 0) {
+        var it = vis[active];
+        it.classList.add('snap-active');
+        input.setAttribute('aria-activedescendant', it.id);
+        if (content) {
+          var top = it.offsetTop, bottom = top + it.offsetHeight;
+          if (top < content.scrollTop) content.scrollTop = top;
+          else if (bottom > content.scrollTop + content.clientHeight) content.scrollTop = bottom - content.clientHeight;
+        }
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    }
+    function render() {
+      var hasValue = input.value !== '';
+      /* Пустое поле остаётся в варианте Empty — подпись внутри поля (как ds-input--empty);
+         плавающий лейбл включается только при наличии значения: в наборе Autocomplete form
+         (58107:8230) состояния Empty+Focus нет. Тексты поля — из макета: Label / Placeholder. */
+      root.classList.toggle('ds-autocomplete-form--empty', !hasValue);
+      root.classList.toggle('ds-autocomplete-form--populated', hasValue);
+      wrap.classList.toggle('ds-input--empty', !hasValue);
+      wrap.classList.toggle('ds-input--populated', hasValue);
+      label.hidden = !hasValue;
+      input.placeholder = hasValue ? 'Placeholder' : 'Label';
+      if (clearBtn) clearBtn.hidden = !hasValue;   /* крестик — когда есть что очищать */
+      list.hidden = !(open && visible().length > 0);
+      input.setAttribute('aria-expanded', list.hidden ? 'false' : 'true');
+      if (list.hidden) { active = -1; input.removeAttribute('aria-activedescendant'); }
+    }
+    function openList() { open = true; render(); }
+    function closeList() { open = false; active = -1; render(); }
+    function choose(item) {
+      if (!item) return;
+      input.value = valueOf(item);
+      items.forEach(function (i) { i.classList.remove('snap-active'); i.setAttribute('aria-selected', 'false'); });
+      item.setAttribute('aria-selected', 'true');
+      closeList();
+    }
+
+    input.addEventListener('input', function () { open = true; active = -1; filter(); render(); if (content) content.scrollTop = 0; });
+    input.addEventListener('keydown', function (e) {
+      var vis = visible();
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openList(); setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (!open) openList(); setActive(active - 1); }
+      else if (e.key === 'Enter') {
+        if (open && active >= 0 && vis[active]) { e.preventDefault(); choose(vis[active]); }
+      }
+      else if (e.key === 'Escape') { e.preventDefault(); closeList(); }
+    });
+    root.addEventListener('click', function () { openList(); input.focus(); });
+    list.addEventListener('click', function (e) {
+      var item = e.target.closest('.ds-select-item');
+      if (item) choose(item);
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        input.value = '';
+        items.forEach(function (i) { i.classList.remove('snap-active'); i.setAttribute('aria-selected', 'false'); });
+        open = true; active = -1; showAll(); render();
+        if (content) content.scrollTop = 0;
+        input.focus();
+      });
+      clearBtn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clearBtn.click(); }
+      });
+    }
+    render();
+  })();
+
+  /* Замеры вкладки Desktop / Mobile — снимаются из живого рендера.
+     Шапка в две строки: Свойство · «Поле M» и «Пункт» → Desktop/Mobile.
+     В ячейке только значение; колонок Figma, подсветок и дельт нет. */
+  var runMeasure = (function () {
+    'use strict';
+    var ELS = [
+      { key: 'field', title: 'Поле M' },
+      { key: 'item', title: 'Пункт' }
+    ];
+    var ROWS = [
+      { key: 'height', label: 'height', unit: 'px' },
+      { key: 'padTop', label: 'padding-top', unit: 'px' },
+      { key: 'padRight', label: 'padding-right', unit: 'px' },
+      { key: 'padBottom', label: 'padding-bottom', unit: 'px' },
+      { key: 'padLeft', label: 'padding-left', unit: 'px' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height', unit: 'px' },
+      { key: 'icon', label: 'icon-size', unit: 'px' },
+      { key: 'radius', label: 'border-radius', unit: 'px' },
+      { key: 'gap', label: 'gap', unit: 'px' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+
+    function px(v) { return Math.round(parseFloat(v) || 0); }
+    function gapOf(cs) { return px(cs.columnGap && cs.columnGap !== 'normal' ? cs.columnGap : cs.gap); }
+
+    /* Тач-слой иконки «очистить» — невидимый слой ::after из Icon-Size_DS/icon-size-touch.css
+       (48 × 48 на мобиле). Само поле тач-зоной не считается — у него строка «Высота». */
+    function touchLayer(el) {
+      if (!el) return null;
+      var rect = el.getBoundingClientRect();
+      var after = getComputedStyle(el, '::after');
+      var w = Math.max(rect.width, parseFloat(after.width) || 0, parseFloat(after.minWidth) || 0);
+      var h = Math.max(rect.height, parseFloat(after.height) || 0, parseFloat(after.minHeight) || 0);
+      return Math.round(w) + '×' + Math.round(h);
+    }
+
+    function readField(mode) {
+      var row = document.querySelector('#mode-' + mode + ' [data-mfield]');
+      var frame = row && row.querySelector('.ds-input__frame');
+      if (!frame) return null;
+      var text = frame.querySelector('.ds-input__field');
+      var icon = frame.querySelector('.ds-icon-size');
+      var rect = frame.getBoundingClientRect();
+      var cs = getComputedStyle(frame);
+      var ts = getComputedStyle(text);
+      var h = Math.round(rect.height);
+      return {
+        height: h,
+        padTop: px(cs.paddingTop), padRight: px(cs.paddingRight),
+        padBottom: px(cs.paddingBottom), padLeft: px(cs.paddingLeft),
+        font: px(ts.fontSize) + ' · ' + ts.fontWeight,
+        line: px(ts.lineHeight),
+        icon: icon ? Math.round(icon.getBoundingClientRect().width) : null,
+        radius: px(cs.borderTopLeftRadius),
+        gap: gapOf(cs),
+        touch: mode === 'mobile' ? touchLayer(icon) : null
+      };
+    }
+
+    function readItem(mode) {
+      var row = document.querySelector('#mode-' + mode + ' [data-mitem]');
+      var item = row && row.querySelector('.ds-select-item');
+      if (!item) return null;
+      var label = item.querySelector('.ds-select-item__label');
+      var rect = item.getBoundingClientRect();
+      var cs = getComputedStyle(item);
+      var ts = getComputedStyle(label);
+      var h = Math.round(rect.height);
+      return {
+        height: h,
+        padTop: px(cs.paddingTop), padRight: px(cs.paddingRight),
+        padBottom: px(cs.paddingBottom), padLeft: px(cs.paddingLeft),
+        font: px(ts.fontSize) + ' · ' + ts.fontWeight,
+        line: px(ts.lineHeight),
+        icon: null,
+        radius: null,
+        gap: gapOf(cs),
+        touch: mode === 'mobile' ? h : null
+      };
+    }
+
+    function cell(rec, row) {
+      if (!rec || rec[row.key] == null) return '<td>—</td>';
+      return '<td>' + rec[row.key] + (row.unit ? row.unit : '') + '</td>';
+    }
+
+    function table(d, m) {
+      var head = '<colgroup><col style="width: 96px;"><col><col><col><col></colgroup>' +
+        '<thead>' +
+        '<tr><th rowspan="2">Свойство</th>' + ELS.map(function (e) { return '<th colspan="2">' + e.title + '</th>'; }).join('') + '</tr>' +
+        '<tr>' + ELS.map(function () { return '<th>Desktop</th><th>Mobile</th>'; }).join('') + '</tr>' +
+        '</thead>';
+      var body = ROWS.map(function (row) {
+        var cells = '';
+        ELS.forEach(function (e) {
+          cells += cell(d[e.key], row) + cell(m[e.key], row);
+        });
+        return '<tr><th scope="row">' + row.label + '</th>' + cells + '</tr>';
+      }).join('');
+      return head + '<tbody>' + body + '</tbody>';
+    }
+
+    function run() {
+      var panel = document.getElementById('panel-modes');
+      var tableEl = document.getElementById('snap-measure');
+      if (!panel || !tableEl || panel.hidden) return;
+      var d = { field: readField('desktop'), item: readItem('desktop') };
+      var m = { field: readField('mobile'), item: readItem('mobile') };
+      if (!d.field || !m.field) return;
+      tableEl.innerHTML = table(d, m);
+    }
+
+    var t = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(run, 120);
+    });
+    window.addEventListener('load', function () {
+      if (window.DSIcons) window.DSIcons.apply();
+      run();
+    });
+    return run;
+  })();
+</script>
+</body>
+</html>

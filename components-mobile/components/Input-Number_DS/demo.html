@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input number — мобильная версия</title>
+<!--
+  Демо стенд мобильной версии Input number. Основа — веб-стенд того же компонента:
+  components-web/components/Input-Number_DS/demo.html — та же шапка (.demo-bar), тот же порядок вкладок
+  (Basic example · Input number · Input number_but icon); страница переведена в data-mode="mobile",
+  последней добавлена вкладка «Desktop / Mobile».
+  Источник — Figma «Iiko Web DS (New)» (CJBjyS1OnRXqiOqaXYVCVd): страница «🟡Input number_DS» 17193:84749,
+  сет «Input number» 17193:84750 (28 вариантов), сет «Input number_mob» 62220:58925 (28 вариантов, ширина 375,
+  собран на инстансе Input_mob 62210:31871), фрейм рекомендаций 62061:1286.
+  Мобильный M (PB-8006): поле — Input M (56, паддинги 8/16/8/16 из form-field-mobile.css, PB-8002),
+  стрелки ↑↓ заменены боковыми кнопками +/− 40×40 (10 + 20 + 10, как Button icon M) с тач-зоной 48,
+  зазор кнопка ↔ поле 8. Поле в строке занимает остаток (fill). S (36) и XS (28) остаются десктопными —
+  на мобиле не применяются. CSS компонента — components-mobile/components/Input-Number_DS/input-number-mobile.css.
+  Замеры вкладки «Desktop / Mobile» снимаются из живого рендера (getBoundingClientRect / getComputedStyle
+  по рамке поля и по кнопке в блоках #mode-desktop / #mode-mobile), а не вписаны руками. Последний блок
+  вкладки — «Рекомендации по мобильной адаптации» (правка к ТЗ от 23.11, 21:35: параметр → было → стало →
+  почему и строка «Отклонено»).
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<style>
+  /* каркас демо-стенда — как у других стендов */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 13px; }
+  .demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+  .demo-bar__links { flex-basis: 100%; }   /* ссылки на Figma — второй строкой, как на стенде Form-Field-Input */
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: fit-content; max-width: 100%; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-sect { margin: 0 0 40px; max-width: 100%; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
+  .snap-row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
+
+  /* живой пример — ширина мобильного кадра (сет Input number_mob 375) */
+  .snap-live { width: 375px; max-width: 100%; }
+
+  /* матрица состояний: Populated / Empty, по колонке 375 */
+  .snap-matrix { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .snap-inp-col { flex: 0 0 375px; max-width: 100%; min-width: 0; }
+  .snap-col__title { font-weight: 500; color: var(--ds-color-text-primary, #333333); margin: 0 0 12px; }
+  .snap-inp-stack { display: flex; flex-direction: column; gap: 24px; }
+  .snap-gap { height: calc(var(--ds-space-2x) * 2 + var(--ds-size-10x)); }   /* пустой ряд = высота поля M 56 */
+
+  /* кнопки степпера: цвет иконки Icon/Primary — у кнопки в css цвета нет (как на веб-стенде; fixes.md №304) */
+  .ds-input-number-but-icon__button { color: var(--ds-color-icon-primary, #616161); border: 0; cursor: pointer; }
+  .snap-step { min-height: 0; }                                            /* артефакт css: min-height 56 у корня */
+  .snap-step--xs .ds-input-number-but-icon__button { padding: var(--ds-space-1x); }   /* XS: кнопка 24, иконка 16 */
+  .snap-step--xs .ds-input-number-but-icon__icon { width: var(--ds-size-4x); height: var(--ds-size-4x); }
+  .snap-step .ds-input__field { font-size: var(--ds-typography-font-size-3-5x); line-height: var(--ds-typography-body-line-height-s); white-space: nowrap; }
+
+  /* «замороженные» состояния набора (в ДС :hover/:focus-within; значения — токены) */
+  .st-hover .ds-input__frame { background: var(--ds-color-form-field-filled-hover-input-background-hover, #F5F5F5); border-color: var(--ds-color-form-field-filled-hover-border-color, #9E9E9E); }
+  .st-hover .ds-input--error .ds-input__frame { background: var(--ds-color-form-field-filled-error-input-background-hover, #F5F5F5); }
+  .st-focus .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448AFF); }
+  .st-focus .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448AFF); }
+  .st-ph .ds-input__field { color: var(--ds-color-text-placeholder, #D6D6D6); }
+  .st-disable .ds-input-number-but-icon__button { background: var(--ds-color-surface-disable, #F5F5F5); box-shadow: none; color: var(--ds-color-text-placeholder, #D6D6D6); pointer-events: none; cursor: default; }
+
+  /* десктопный M (стрелочный вариант, как в ДС): обвязка как на веб-стенде */
+  .snap-in { flex-direction: column; gap: var(--ds-space-1x); width: auto; }
+  .snap-in .ds-input-number__frame { width: 100%; }
+  .snap-in-content { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+  .snap-cab {                                   /* Control arrow button: кнопка 20×17 (17 = (36 − 2) / 2), глиф 12 */
+    width: var(--ds-size-5x);
+    height: calc((var(--ds-size-9x) - var(--ds-size-0-5x)) / 2);
+    background: var(--ds-palette-neutral-100);
+    border: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ds-color-icon-primary);
+    cursor: pointer;
+  }
+
+  /* Desktop / Mobile: таблица замеров и блоки режимов */
+  .snap-measure-wrap { max-width: 100%; }
+  .snap-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); padding: 6px 8px; text-align: center; vertical-align: top; overflow-wrap: anywhere; }
+  .snap-measure thead th { background: var(--ds-color-surface-default-variant, #F8F9FC); font-weight: 500; white-space: normal; }
+  .snap-measure tbody th { background: var(--ds-color-surface-default-variant, #F8F9FC); font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+  /* «Рекомендации по мобильной адаптации»: параметр → было → стало → почему */
+  .snap-reco-wrap { max-width: 100%; }
+  .snap-reco { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .snap-reco th, .snap-reco td { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .snap-reco thead th { background: var(--ds-color-surface-default-variant, #F8F9FC); font-weight: 500; }
+  .snap-reco tbody th { background: var(--ds-color-surface-default-variant, #F8F9FC); font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 12px; }
+  .snap-mode__row { max-width: 375px; }
+  .snap-mode__row + .snap-mode__row { margin-top: 16px; }
+  .snap-mode__cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-disable, #9E9E9E); margin: 0 0 6px; }
+
+  /* блок Desktop внутри мобильной страницы: modes.css переопределяет паддинги поля M
+     токенами 16 и не сбрасывает их в [data-mode="desktop"] (пробел ДС №301) — возвращаем
+     десктопные 12, чтобы замер совпал с рендером до правки css. */
+  #mode-desktop {
+    --ds-form-field-m-size-pad-input-top: var(--ds-space-3x);
+    --ds-form-field-m-size-pad-input-bottom: var(--ds-space-3x);
+    --ds-form-field-m-size-pad-input-left: var(--ds-space-3x);
+    --ds-form-field-m-size-pad-input-right: var(--ds-space-3x);
+  }
+
+  /* 320/375/768 — без горизонтального скролла и обрезки */
+  @media (max-width: 600px) {
+    .view { padding: 12px; }
+    .panel { padding: 12px; }
+    .snap-measure { font-size: 11px; line-height: 14px; }
+    .snap-measure th, .snap-measure td { padding: 4px 5px; }
+    .snap-reco { font-size: 11px; line-height: 14px; }
+    .snap-reco th, .snap-reco td { padding: 4px 5px; }
+  }
+</style>
+  <link rel="stylesheet" href="../../../icons/icons.css">
+  <script src="../../../icons/icons.js" defer></script>
+</head>
+<body>
+<div class="demo-bar">
+  <h1 class="demo-bar__title">Input number — мобильная версия</h1>
+  <span>Замер: 23.11.2026</span>
+  <span class="demo-bar__links">
+    Figma:
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17193-84750" target="_blank" rel="noopener">Input number (17193:84750)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62220-58925" target="_blank" rel="noopener">Input number_mob (62220:58925)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62061-1286" target="_blank" rel="noopener">Рекомендации (62061:1286)</a> ·
+    <a href="../index.css" target="_blank" rel="noopener">индекс компонентов</a>
+  </span>
+</div>
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Input number — мобильная версия">
+    <button class="ds-tab ds-tab--active" id="tab-basic" role="tab" aria-selected="true" aria-controls="panel-basic" tabindex="0" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" id="tab-input-number" role="tab" aria-selected="false" aria-controls="panel-input-number" tabindex="-1" data-vtab="input-number">Input number</button>
+    <button class="ds-tab" id="tab-but-icon" role="tab" aria-selected="false" aria-controls="panel-but-icon" tabindex="-1" data-vtab="but-icon">Input number_but icon</button>
+    <button class="ds-tab" id="tab-modes" role="tab" aria-selected="false" aria-controls="panel-modes" tabindex="-1" data-vtab="modes">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: живой степпер [−][поле][+]; кнопки меняют значение, ввод с клавиатуры работает -->
+  <div class="panel" id="panel-basic" data-vpanel="basic" role="tabpanel" aria-labelledby="tab-basic">
+    <div class="snap-live">
+      <div class="ds-input-number-but-icon">
+        <div class="ds-input-number-but-icon__container">
+          <button class="ds-input-number-but-icon__button" id="live-minus" type="button" aria-label="Уменьшить">
+            <span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </button>
+          <div class="ds-input-number-but-icon__text">
+            <div class="ds-input ds-input--m ds-input--populated" id="live">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label" id="live-label">Label</span>
+                  <input class="ds-input__field" id="live-field" type="text" inputmode="numeric" value="1 000" placeholder="Label" aria-label="Значение">
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="ds-input-number-but-icon__button" id="live-plus" type="button" aria-label="Увеличить">
+            <span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Input number: мобильный M в вариантах Populated и Empty во всех состояниях набора
+       (Default, Hover, Focus, Focus+Placeholder, Focus+Value, Error, Error+Hover, Disable).
+       Стрелочный вариант (Control arrow button) в мобильном режиме не применяется — не выводим. -->
+  <div class="panel" id="panel-input-number" data-vpanel="input-number" role="tabpanel" aria-labelledby="tab-input-number" hidden>
+    <div class="snap-matrix">
+      <div class="snap-inp-col">
+        <p class="snap-cap snap-col__title">M · Populated</p>
+        <div class="snap-inp-stack">
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated st-hover">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated st-focus">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">|</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated st-focus st-ph">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated st-focus">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated ds-input--error">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated ds-input--error st-hover">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon st-disable">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated ds-input--disabled">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snap-inp-col">
+        <p class="snap-cap snap-col__title">M · Empty</p>
+        <div class="snap-inp-stack">
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--empty st-hover">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="snap-gap" aria-hidden="true"></div>
+          <div class="snap-gap" aria-hidden="true"></div>
+          <div class="snap-gap" aria-hidden="true"></div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--empty ds-input--error">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--empty ds-input--error st-hover">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+          <div class="ds-input-number-but-icon st-disable">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--empty ds-input--disabled">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Input number_but icon: S и XS с кнопками +/− — десктопные размеры, на мобиле не применяются -->
+  <div class="panel" id="panel-but-icon" data-vpanel="but-icon" role="tabpanel" aria-labelledby="tab-but-icon" hidden>
+    <div class="snap-row" data-mode="desktop">
+      <div class="ds-input-number-but-icon snap-step">
+        <div class="ds-input-number-but-icon__container">
+          <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          <div class="ds-input ds-input--s" style="width:82px;"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">0 000 ₽</span></div></div></div>
+          <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+      </div>
+      <div class="ds-input-number-but-icon snap-step snap-step--xs">
+        <div class="ds-input-number-but-icon__container">
+          <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+          <div class="ds-input ds-input--xs" style="width:67px;"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">0 000 ₽</span></div></div></div>
+          <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">S и XS — десктопные размеры; на мобиле эти размеры не применяются.</p>
+  </div>
+
+  <!-- 4. Desktop / Mobile: замеры из живого рендера + блоки двух режимов -->
+  <div class="panel" id="panel-modes" data-vpanel="modes" role="tabpanel" aria-labelledby="tab-modes" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Замеры из браузера (getBoundingClientRect / getComputedStyle по рамке поля и по кнопке), не из макета</div>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="snap-measure"></table></div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Блоки двух режимов</div>
+      <div class="snap-modes">
+      <div class="snap-mode" data-mode="desktop" id="mode-desktop">
+        <p class="snap-mode__tag">data-mode="desktop"</p>
+        <div class="snap-mode__row" data-msize="m">
+          <p class="snap-mode__cap">M — стрелки (Control arrow button), как в ДС</p>
+          <div class="ds-input-number ds-input-number--populated snap-in" style="width:138px;">
+            <div class="ds-input-number__frame" data-mfield>
+              <div class="snap-in-content"><span class="ds-input-number__label" data-mtext>0 000 ₽</span></div>
+              <div class="ds-control-arrow-button">
+                <button class="snap-cab" type="button" data-mbtn aria-label="Увеличить"><span class="ds-control-arrow-button__icon"><svg class="i-arrow_drop_up" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+                <button class="snap-cab" type="button" aria-label="Уменьшить"><span class="ds-control-arrow-button__icon"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode__row" data-msize="s">
+          <p class="snap-mode__cap">S</p>
+          <div class="ds-input-number-but-icon snap-step">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input ds-input--s" style="width:82px;"><div class="ds-input__frame" data-mfield><div class="ds-input__content"><span class="ds-input__field" data-mtext>0 000 ₽</span></div></div></div>
+              <button class="ds-input-number-but-icon__button" type="button" data-mbtn aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode__row" data-msize="xs">
+          <p class="snap-mode__cap">XS</p>
+          <div class="ds-input-number-but-icon snap-step snap-step--xs">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input ds-input--xs" style="width:67px;"><div class="ds-input__frame" data-mfield><div class="ds-input__content"><span class="ds-input__field" data-mtext>0 000 ₽</span></div></div></div>
+              <button class="ds-input-number-but-icon__button" type="button" data-mbtn aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snap-mode" data-mode="mobile" id="mode-mobile">
+        <p class="snap-mode__tag">data-mode="mobile"</p>
+        <div class="snap-mode__row" data-msize="m">
+          <p class="snap-mode__cap">M — кнопки +/−</p>
+          <div class="ds-input-number-but-icon">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input-number-but-icon__text">
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame" data-mfield><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field" data-mtext>0 000 ₽</span></div></div>
+                </div>
+              </div>
+              <button class="ds-input-number-but-icon__button" type="button" data-mbtn aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode__row" data-msize="s">
+          <p class="snap-mode__cap">S</p>
+          <div class="ds-input-number-but-icon snap-step">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input ds-input--s" style="width:82px;"><div class="ds-input__frame" data-mfield><div class="ds-input__content"><span class="ds-input__field" data-mtext>0 000 ₽</span></div></div></div>
+              <button class="ds-input-number-but-icon__button" type="button" data-mbtn aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode__row" data-msize="xs">
+          <p class="snap-mode__cap">XS</p>
+          <div class="ds-input-number-but-icon snap-step snap-step--xs">
+            <div class="ds-input-number-but-icon__container">
+              <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+              <div class="ds-input ds-input--xs" style="width:67px;"><div class="ds-input__frame" data-mfield><div class="ds-input__content"><span class="ds-input__field" data-mtext>0 000 ₽</span></div></div></div>
+              <button class="ds-input-number-but-icon__button" type="button" data-mbtn aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <div class="snap-reco-wrap">
+        <table class="snap-reco">
+          <colgroup><col style="width: 16%;"><col style="width: 16%;"><col style="width: 26%;"><col style="width: 42%;"></colgroup>
+          <thead><tr><th>Параметр</th><th>Было (десктоп)</th><th>Стало (мобила)</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Поле</th><td>48</td><td>56</td><td>на мобиле поле одно, высота как у Input M (8 + 40 + 8), иначе разнобой с соседними полями формы</td></tr>
+            <tr><th scope="row">Стрелки ↑↓</th><td>стрелки 12 px в зоне 20×17</td><td>кнопки +/− по бокам</td><td>стрелки 12 px в зоне 20×17 пальцем не нажать</td></tr>
+            <tr><th scope="row">Кнопки +/−</th><td>—</td><td>40×40 с тач-зоной 48</td><td>40 = Button icon M в ДС (10 + 20 + 10), 48 — хит-регион Material/Angular</td></tr>
+            <tr><th scope="row">Gap кнопка ↔ поле</th><td>4</td><td>8</td><td>зазор между целями нажатия</td></tr>
+            <tr><th scope="row">S (36) и XS (28)</th><td>36, 28</td><td>без изменений</td><td>на мобиле не применяются</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="snap-cap" style="margin-top: 12px;">Отклонено: оставить один размер и убрать S/XS (закон: S и XS остаются десктопными); кнопки 48 визуально (в ДС 40 + тач 48); Loading и Press (нет в наборе ДС); иконки 24; кегль 16 у XS.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* табы — компонент ДС Tabs: role="tab" + aria-selected + стрелки/Home/End */
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+
+    function afterActivate(vtab) {
+      if (vtab === 'modes') setTimeout(runMeasure, 0);
+      if (window.DSIcons) window.DSIcons.apply();
+    }
+
+    function activate(tab, focus) {
+      tabs.forEach(function (b) {
+        var on = b === tab;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== tab.getAttribute('data-vtab'); });
+      if (focus) tab.focus();
+      afterActivate(tab.getAttribute('data-vtab'));
+    }
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { activate(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var idx = null;
+        if (e.key === 'ArrowRight') idx = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') idx = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') idx = 0;
+        else if (e.key === 'End') idx = tabs.length - 1;
+        if (idx === null) return;
+        e.preventDefault();
+        activate(tabs[idx], true);
+      });
+    });
+  })();
+
+  /* живой пример: кнопки ± меняют значение, ввод с клавиатуры; пусто — Empty без лейбла */
+  (function () {
+    var root = document.getElementById('live');
+    var field = document.getElementById('live-field');
+    var label = document.getElementById('live-label');
+    if (!root || !field || !label) return;
+
+    function digits() { return field.value.replace(/\D/g, ''); }
+    function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+    function sync() {
+      var filled = digits().length > 0;
+      root.classList.toggle('ds-input--empty', !filled);
+      root.classList.toggle('ds-input--populated', filled);
+      label.hidden = !filled;
+    }
+    function step(dir) {
+      var n = (parseInt(digits(), 10) || 0) + dir * 100;
+      if (n < 0) n = 0;
+      field.value = fmt(n);
+      sync();
+    }
+
+    document.getElementById('live-minus').addEventListener('click', function () { step(-1); });
+    document.getElementById('live-plus').addEventListener('click', function () { step(1); });
+    field.addEventListener('input', sync);
+    sync();
+  })();
+
+  /* Замеры вкладки Desktop / Mobile — снимаются из живого рендера.
+     Шапка в две строки: Свойство · M → Desktop/Mobile, S → Desktop/Mobile, XS → Desktop/Mobile.
+     В ячейке — только значение. */
+  var runMeasure = (function () {
+    'use strict';
+    var SIZES = ['m', 's', 'xs'];
+
+    var ROWS = [
+      { key: 'height', label: 'height', unit: 'px' },
+      { key: 'padTop', label: 'padding-top', unit: 'px' },
+      { key: 'padRight', label: 'padding-right', unit: 'px' },
+      { key: 'padBottom', label: 'padding-bottom', unit: 'px' },
+      { key: 'padLeft', label: 'padding-left', unit: 'px' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height', unit: 'px' },
+      { key: 'icon', label: 'icon-size', unit: 'px' },
+      { key: 'radius', label: 'border-radius', unit: 'px' },
+      { key: 'gap', label: 'gap', unit: 'px' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+
+    function px(v) { return Math.round(parseFloat(v) || 0); }
+
+    function read(mode, size) {
+      var block = document.getElementById('mode-' + mode);
+      var row = block && block.querySelector('[data-msize="' + size + '"]');
+      if (!row) return null;
+      var frame = row.querySelector('[data-mfield]');
+      var text = row.querySelector('[data-mtext]');
+      var btn = row.querySelector('[data-mbtn]');
+      if (!frame || !text || !btn) return null;
+      var box = frame.getBoundingClientRect();
+      var cs = getComputedStyle(frame);
+      var ts = getComputedStyle(text);
+      var icon = btn.querySelector('svg');
+      var after = getComputedStyle(btn, '::after');
+      return {
+        height: Math.round(box.height),
+        padTop: px(cs.paddingTop),
+        padRight: px(cs.paddingRight),
+        padBottom: px(cs.paddingBottom),
+        padLeft: px(cs.paddingLeft),
+        font: px(ts.fontSize) + ' · ' + ts.fontWeight,
+        line: px(ts.lineHeight),
+        icon: icon ? Math.round(icon.getBoundingClientRect().width) : 0,
+        radius: px(cs.borderTopLeftRadius),
+        gap: px(cs.columnGap),
+        /* тач-слой ::after есть только у мобильных кнопок M */
+        touch: after && after.content !== 'none' ? px(after.minWidth) : null
+      };
+    }
+
+    function cell(rec, row) {
+      if (!rec || rec[row.key] == null) return '<td>—</td>';
+      return '<td>' + rec[row.key] + (row.unit && row.key !== 'font' ? row.unit : '') + '</td>';
+    }
+
+    function table(d, m) {
+      var head = '<colgroup><col style="width: 96px;"><col><col><col><col><col><col></colgroup>' +
+        '<thead>' +
+        '<tr><th rowspan="2">Свойство</th><th colspan="2">M</th><th colspan="2">S</th><th colspan="2">XS</th></tr>' +
+        '<tr><th>Desktop</th><th>Mobile</th><th>Desktop</th><th>Mobile</th><th>Desktop</th><th>Mobile</th></tr>' +
+        '</thead>';
+      var body = ROWS.map(function (row) {
+        var cells = '';
+        SIZES.forEach(function (s) {
+          cells += cell(d[s], row) + cell(m[s], row);
+        });
+        return '<tr><th scope="row">' + row.label + '</th>' + cells + '</tr>';
+      }).join('');
+      return head + '<tbody>' + body + '</tbody>';
+    }
+
+    function run() {
+      var panel = document.getElementById('panel-modes');
+      var tableEl = document.getElementById('snap-measure');
+      if (!panel || !tableEl || panel.hidden) return;
+      var d = {}, m = {};
+      SIZES.forEach(function (s) {
+        d[s] = read('desktop', s);
+        m[s] = read('mobile', s);
+      });
+      if (!d.m || !m.m) return;
+      tableEl.innerHTML = table(d, m);
+    }
+
+    var t = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(run, 120);
+    });
+    window.addEventListener('load', function () {
+      if (window.DSIcons) window.DSIcons.apply();
+      run();
+    });
+    return run;
+  })();
+</script>
+</body>
+</html>

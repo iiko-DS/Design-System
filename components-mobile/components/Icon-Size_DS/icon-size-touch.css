@@ -20,15 +20,27 @@
 
    Источники: рекомендации платформ.
    Подключение: components-mobile/components/index.css
+
+   Классы
+   ------
+   В разметке компонентов кликабельная иконка с состоянием — это
+   `ds-icon-size ds-icon-size--5x ds-icon-size--state` (поле «очистить»,
+   стрелки, крестики), а не `.ds-state` из одноимённого файла веб-палитры.
+   Поэтому в селекторы включён и `ds-icon-size--state` — иначе слой 48
+   не появлялся ни у одной иконки (PB-8032-fix, 23.11.2026). Класс идёт
+   с guard `:not([data-mode="desktop"] *)`, как остальные правила
+   мобильного слоя: в колонке Desktop стенда слой 48 не нужен.
    ============================================================ */
 
 [data-mode="mobile"] .ds-arrow,
-[data-mode="mobile"] .ds-state {
+[data-mode="mobile"] .ds-state,
+[data-mode="mobile"] .ds-icon-size--state:not([data-mode="desktop"] *) {
   position: relative;
 }
 
 [data-mode="mobile"] .ds-arrow::after,
-[data-mode="mobile"] .ds-state::after {
+[data-mode="mobile"] .ds-state::after,
+[data-mode="mobile"] .ds-icon-size--state:not([data-mode="desktop"] *)::after {
   content: '';
   position: absolute;
   left: 50%;

@@ -1,0 +1,56 @@
+/* ============================================================
+   Button toggle — мобильный слой
+   ============================================================
+
+   Что меняется на мобиле
+   ----------------------
+   Только поведение корня при переполнении: набор остаётся HUG
+   (как в макете Button toggle_mob 62215:10843) и прокручивается
+   по горизонтали внутри себя — страница при этом не едет.
+   Full-width — правило раскладки, а не вариант компонента,
+   поэтому здесь его нет.
+
+   Почему размеры не дублируются
+   -----------------------------
+   Сегменты — это компоненты Button (ds-btn) и Button icon
+   (ds-btn-icon): их мобильные размеры уже заданы в
+   components-mobile/components/Button_DS/button-mobile.css
+   (M: кнопка 44, иконка-кнопка 40). Корень .ds-button-toggle
+   высоту не задаёт — она складывается из паддинга корня и
+   высоты сегмента, поэтому копировать размеры сюда нельзя:
+   разъедется с Button при следующей правке.
+
+   Источники
+   ---------
+   Figma «Iiko Web DS (New)», файл CJBjyS1OnRXqiOqaXYVCVd:
+     · Button toggle — 17039:71554 (12 вариантов, десктоп);
+     · Button toggle_mob — 62215:10843;
+     · Рекомендации — 62069:2274.
+   Платформы: MD3 segmented button и Angular Material
+   (mat-button-toggle) — набор не переносится на новую строку,
+   прокручивается/сжимается внутри контейнера.
+
+   Про :not([data-mode="desktop"] *)
+   --------------------------------
+   Стенд держит десктопный и мобильный наборы в одном документе
+   (вложенный блок data-mode="desktop"), поэтому правила закрыты
+   от вложенного десктопа — как во остальных файлах мобильного
+   слоя (fixes.md №298). Больше в файле правил нет.
+   ============================================================ */
+
+[data-mode="mobile"] .ds-button-toggle:not([data-mode="desktop"] *) {
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+[data-mode="mobile"] .ds-button-toggle:not([data-mode="desktop"] *)::-webkit-scrollbar {
+  height: 0;
+}
+
+[data-mode="mobile"] .ds-button-toggle:not([data-mode="desktop"] *) > .ds-btn,
+[data-mode="mobile"] .ds-button-toggle:not([data-mode="desktop"] *) > .ds-btn-icon {
+  flex: 0 0 auto;
+}

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide toggle — мобильная версия</title>
+<!--
+  Мобильный стенд Slide toggle. Структура страницы — 1:1 с веб-стендом
+  DS/components-web/components/Slide-Toggle_DS/demo.html (та же шапка, вкладки, матрица набора),
+  режим переведён атрибутом html data-mode="mobile".
+  Добавлена вкладка «Desktop / Mobile»: таблица замеров (15 строк), строки «Сверка с макетом»
+  и блоки desktop и mobile на одном коде. Последним блоком вкладки — «Рекомендации по мобильной
+  адаптации» (задача stands-recommendations-block, 23.11.2026). Служебные «Пометки для ревью»
+  на стенде не выводятся — им место в отчётах приёмки.
+  Вкладка «Slide toggle (Examples)» (кадр Figma 58203:3452 + контент-блок 58247:1474) — перенесена
+  с веб-стенда: веб-стенд не трогаем (ТЗ PB-8000), примеры живут на мобильном стенде.
+
+  Figma «Iiko Web DS (New)», файл CJBjyS1OnRXqiOqaXYVCVd:
+    Slide toggle_DS 52887:2591 · набор «Slide toggle» 52887:2592 (6 вариантов:
+    Active=On/Off × State=Default/Hover/Disable; свойства Title / Support down / Element right)
+    · «Mobile Recommendations - Slide toggle» 61795:3338 (мобильного _mob-сета в файле нет).
+
+  Мобильные размеры — только в components-mobile/modes.css (ось data-mode="mobile"):
+  трек 52×32, кружок 24, паддинги 4, радиус 16, отступ support 60.
+  В components-mobile/components/Slide-Toggle_DS/slide-toggle-touch.css — только нажимаемая
+  строка 48 и тач-фидбек (:active даёт hover-цвета, :hover в режиме mobile не действует).
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<style>
+  /* каркас демо-стенда */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 13px; }
+  .demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .view { padding: 24px; }
+  /* полоса табов: при нехватке ширины пункты переносятся строками — все вкладки видны целиком
+     на 360–430 (требование ТЗ); правило ДС tabs-mobile.css (nowrap + скролл без скроллбара) остаётся в компоненте */
+  .view .ds-tabs { margin-bottom: 24px; flex-wrap: wrap; }
+  .panel { width: fit-content; max-width: 100%; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 12px; }
+  .snap-col { display: flex; flex-direction: column; gap: 10px; }
+  /* матрица набора — как в веб-стенде (заголовки столбцов + метки рядов) */
+  .snap-grid { display: grid; column-gap: 24px; row-gap: 12px; align-items: center; justify-items: start; }
+  /* ── Slide toggle (Examples): кадр Figma 58203:3452 + контент-блок 58247:1474 ── */
+  .snap-ex { display: flex; flex-wrap: wrap; gap: 32px 100px; align-items: flex-start; }
+  .snap-ex__block { display: flex; flex-direction: column; gap: 24px; }
+  /* подписи групп — Header S 20/28 Regular #333, как в кадре */
+  .snap-ex__h { margin: 0; font: var(--ds-font-header-s-20-normal-regular); letter-spacing: var(--ds-font-header-s-20-normal-regular-spacing); color: var(--ds-color-text-primary); }
+  /* контент-блок кадра: рамка 1px, r16, паддинг 16, зазор 16; ширина кадра 720, на узком экране — по контейнеру */
+  .snap-ex__content-block { box-sizing: border-box; width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; padding: 16px; border: 1px solid var(--ds-color-stroke-default); border-radius: var(--ds-radius-4x); }
+  .snap-ex__content { display: flex; flex-direction: column; gap: 8px; }
+  .snap-ex__content--16 { gap: 16px; }
+  .snap-ex__content-group { display: flex; flex-direction: column; gap: 16px; }
+  .snap-ex__content-title { margin: 0; font: var(--ds-font-body-m-16-normal-medium); color: var(--ds-palette-neutral-950); }   /* Label text/Label #212121 — семантического токена нет */
+  .snap-ex__input { width: 274px; max-width: 100%; }   /* поле кадра 274×48 */
+  /* пробел ДС №301: у .ds-input__label нет white-space: nowrap — в Figma подпись поля не переносится */
+  .snap-ex__input .ds-input__label { white-space: nowrap; }
+  /* замороженный Hover матрицы — через токены компонента: в сэмпле Default-токены
+     указывают на Hover-цвета, поэтому состояние не зависит от настоящего :hover */
+  [data-mode="mobile"] .snap-st-hover:not([data-mode="desktop"] *) {
+    --ds-color-slide-toggle-deselected-default-background: var(--ds-color-slide-toggle-deselected-hover-background);
+    --ds-color-slide-toggle-selected-default-background: var(--ds-color-slide-toggle-selected-hover-background);
+  }
+  /* таблица замеров */
+  .modes-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .modes-measure th, .modes-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; overflow-wrap: anywhere; }
+  .modes-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+  .modes-measure thead tr:first-child th { white-space: normal; }
+  .modes-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+  /* «Рекомендации по мобильной адаптации»: параметр → было → стало → почему, источник */
+  .snap-reco-wrap { max-width: 100%; }
+  .snap-reco { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  .snap-reco th, .snap-reco td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .snap-reco thead th { background: #FAFAFA; font-weight: 500; }
+  .snap-reco tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+  /* блоки desktop и mobile */
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .mode { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; padding: 16px; min-width: 0; }
+  .mode__tag { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+  /* 320: панель уже, матрица и блоки режимов не растягивают страницу */
+  @media (max-width: 640px) {
+    .view { padding: 12px; }
+    .panel { padding: 12px; }
+    .snap-grid { column-gap: 12px; }
+    .stage { grid-template-columns: 1fr; }
+    .snap-reco { font-size: 11px; line-height: 14px; }
+    .snap-reco th, .snap-reco td { padding: 4px 5px; }
+  }
+</style>
+  <link rel="stylesheet" href="../../../icons/icons.css">
+  <script src="../../../icons/icons.js" defer></script>
+</head>
+<body>
+<div class="demo-bar">
+  <h1 class="demo-bar__title">Slide toggle — мобильная версия</h1>
+  <span>Замер: 23.11.2026</span>
+  <span>
+    Figma:
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52887-2592" target="_blank" rel="noopener">Slide toggle (52887:2592)</a> ·
+    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=61795-3338" target="_blank" rel="noopener">Рекомендации (61795:3338)</a> ·
+    <a href="../index.css">Индекс компонентов</a>
+  </span>
+</div>
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Slide toggle">
+    <button class="ds-tab ds-tab--active" type="button" role="tab" id="tab-basic" aria-selected="true" aria-controls="panel-basic" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" type="button" role="tab" id="tab-slide-toggle" aria-selected="false" aria-controls="panel-slide-toggle" data-vtab="slide-toggle" tabindex="-1">Slide toggle</button>
+    <button class="ds-tab" type="button" role="tab" id="tab-examples" aria-selected="false" aria-controls="panel-examples" data-vtab="examples" tabindex="-1">Slide toggle (Examples)</button>
+    <button class="ds-tab" type="button" role="tab" id="tab-modes" aria-selected="false" aria-controls="panel-modes" data-vtab="modes" tabindex="-1">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: один живой тумблер «Title» -->
+  <div class="panel" id="panel-basic" data-vpanel="basic" role="tabpanel" aria-labelledby="tab-basic">
+    <div class="snap-sect">
+      <p class="snap-cap" style="margin: 0 0 16px;">Default</p>
+      <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+    </div>
+  </div>
+
+  <!-- 2. Slide toggle (набор 52887:2592, 6 вариантов) -->
+  <div class="panel" id="panel-slide-toggle" data-vpanel="slide-toggle" role="tabpanel" aria-labelledby="tab-slide-toggle" hidden>
+    <div class="snap-sect">
+      <h3 class="snap-sect__title">Матрица набора — 6 вариантов</h3>
+      <div class="snap-grid" style="grid-template-columns: max-content max-content max-content;">
+        <span class="snap-cap"></span><span class="snap-cap">Off</span><span class="snap-cap">On</span>
+        <span class="snap-cap">Default</span>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+        <span class="snap-cap">Hover</span>
+        <label class="ds-slide-toggle snap-st-hover"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+        <label class="ds-slide-toggle snap-st-hover"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+        <span class="snap-cap">Disable</span>
+        <label class="ds-slide-toggle ds-slide-toggle--disabled"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+        <label class="ds-slide-toggle ds-slide-toggle--disabled"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" checked disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+      </div>
+      <p class="snap-cap" style="margin-top: 16px;">трек 52×32 · кружок 24 · r16 · gap 8 · строка 48</p>
+      <p class="snap-cap" style="margin-top: 4px;">Active — состояние тумблера, State — состояние взаимодействия.</p>
+    </div>
+  </div>
+
+  <!-- 3. Slide toggle (Examples) — кадр Figma 58203:3452: 5 групп + контент-блок 58247:1474 -->
+  <div class="panel" id="panel-examples" data-vpanel="examples" role="tabpanel" aria-labelledby="tab-examples" hidden>
+    <div class="snap-ex">
+      <div class="snap-ex__block">
+        <p class="snap-ex__h">Only slide toggle</p>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span></span></label>
+      </div>
+      <div class="snap-ex__block">
+        <p class="snap-ex__h">Basic slide toggle</p>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>
+      </div>
+      <div class="snap-ex__block">
+        <p class="snap-ex__h">Slide toggle with icon</p>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span><span class="ds-slide-toggle__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></label>
+      </div>
+      <div class="snap-ex__block">
+        <p class="snap-ex__h">Slide toggle support text</p>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span><span class="ds-slide-toggle__support">Support text</span></label>
+      </div>
+      <div class="snap-ex__block">
+        <p class="snap-ex__h">Slide toggle error text</p>
+        <label class="ds-slide-toggle ds-slide-toggle--error"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span><span class="ds-slide-toggle__support">Error text</span></label>
+      </div>
+
+      <!-- контент-блок кадра: заголовок + тумблеры с реальными текстами + поле Input (Form-Field-Input) -->
+      <div class="snap-ex__content-block">
+        <div class="snap-ex__content">
+          <p class="snap-ex__content-title">Укажите, что сотрудник может изменять в заказе</p>
+          <label class="ds-slide-toggle ds-slide-toggle--error">
+            <span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Требуется подтверждение</span></span>
+            <span class="ds-slide-toggle__support">Включите переключатель</span>
+          </label>
+          <div class="snap-ex__content-group">
+            <label class="ds-slide-toggle">
+              <span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Разрешить изменять заказ после отправки поставщику</span><span class="ds-slide-toggle__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+            </label>
+            <!-- поле кадра 274 — компонент Form-Field-Input (Size=M, Variant=Populated, Element right access_time) -->
+            <div class="ds-input ds-input--m ds-input--populated snap-ex__input">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label">Ограничить время для изменений, ч</span>
+                  <span class="ds-input__field">11:00</span>
+                </div>
+                <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-access_time" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-ex__content snap-ex__content--16">
+          <label class="ds-slide-toggle">
+            <span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Добавлять товары из выбранного списка товаров</span></span>
+            <span class="ds-slide-toggle__support">Заказ автоматически уходит в ПРК, как только получены все необходимые подтверждения</span>
+          </label>
+          <label class="ds-slide-toggle">
+            <span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Стоимость товаров в заказе видна сотруднику ресторана</span></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Desktop / Mobile -->
+  <div class="panel" id="panel-modes" data-vpanel="modes" role="tabpanel" aria-labelledby="tab-modes" hidden>
+    <div class="snap-sect">
+      <h3 class="snap-sect__title">Замеры</h3>
+      <table class="modes-measure" id="modes-measure"></table>
+      <p class="snap-cap" style="margin-top: 12px;">В таблице паддинги состояния Off; в On они зеркальны: слева 16 / 24, справа 2 / 4.</p>
+      <p class="snap-cap" style="margin-top: 12px;">Сверка с макетом:</p>
+      <p class="snap-cap">Трек: макет 34×20 — код 34×20 — ok.</p>
+      <p class="snap-cap">Паддинги: макет 2/2/16/2 — код 2/2/16/2 — ok.</p>
+      <p class="snap-cap">Кружок: макет 16 — код 16 — ok.</p>
+      <p class="snap-cap">Радиус: макет 12 — код 12 — ok.</p>
+      <p class="snap-cap">Gap: макет 8 — код 8 — ok.</p>
+      <p class="snap-cap">Кегль: макет 14/20 — код 14/20 — ok.</p>
+      <p class="snap-cap">Отступ support: макет 42 — код 42 — ok.</p>
+      <p class="snap-cap">Мобильные значения (52×32, кружок 24, паддинги 4, ход 20, радиус 16, support 60, строка 48) — решение кода.</p>
+    </div>
+    <div class="snap-sect">
+      <h3 class="snap-sect__title">Desktop и Mobile на одном коде</h3>
+      <div class="stage">
+        <section class="mode" data-mode="desktop" id="mode-desktop"></section>
+        <section class="mode" data-mode="mobile" id="mode-mobile"></section>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <h3 class="snap-sect__title">Рекомендации по мобильной адаптации</h3>
+      <div class="snap-reco-wrap">
+        <table class="snap-reco">
+          <colgroup><col style="width: 16%;"><col style="width: 13%;"><col style="width: 21%;"><col style="width: 34%;"><col style="width: 16%;"></colgroup>
+          <thead><tr><th>Параметр</th><th>Было (десктоп)</th><th>Стало (мобила)</th><th>Почему</th><th>Источник</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Трек</th><td>34×20</td><td>52×32</td><td>стандарт Material Design 3: track 52×32; цвета и состояния не меняются</td><td>Material Web, _md-comp-switch.scss</td></tr>
+            <tr><th scope="row">Кружок</th><td>16×16</td><td>24×24</td><td>24 — selected-handle в M3; 28 — pressed-handle, а состояния Press у компонента нет</td><td>Material Web, M3</td></tr>
+            <tr><th scope="row">Радиус трека</th><td>12</td><td>16</td><td>полная пилюля: 32 / 2 = 16 (Radius/4x)</td><td>M3, токены ДС</td></tr>
+            <tr><th scope="row">Тач-зона</th><td>—</td><td>min-height строки 48</td><td>тач-таргет 48 (Material Web, Angular Material); Apple HIG — не меньше 44</td><td>Material Web, Angular Material, Apple HIG</td></tr>
+            <tr><th scope="row">Отступ support</th><td>42</td><td>60</td><td>52 (трек) + 8 (gap) — расчёт</td><td>PB-8000</td></tr>
+            <tr><th scope="row">Кегль Title, иконка, gap</th><td>14/20 · 20 · 8</td><td>без изменений</td><td>стандарт ДС: подпись Body S 14/20, иконка «Icon size» 20, gap 8</td><td>ДС</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="snap-cap" style="margin-top: 12px;">Отклонено:</p>
+      <p class="snap-cap">— Кружок 28×28 — в M3 это pressed-handle, состояния Press у компонента нет; берём 24.</p>
+      <p class="snap-cap">— Gap трек ↔ Title 8 → 12 — в токенах M3 зазора лейбла нет; 8 — токен ДС Slide toggle/Gap.</p>
+      <p class="snap-cap">— Иконка 20 → 24 — 20 — стандарт ДС (компонент «Icon size»).</p>
+      <p class="snap-cap">— Кегль Title 14/20 → 16/24 — 16 обязателен только полям ввода (авто-зум Safari), M3 держит подпись на 14.</p>
+      <p class="snap-cap">— Новые состояния Press и Focus — состояния берутся только из набора: Default / Hover / Disable.</p>
+      <p class="snap-cap">— Full-width list-item и группировка тогглов — такого компонента в ДС нет; строка-настройка собирается из Slide toggle + List item.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* табы стенда: клик + стрелки ← / → (ARIA-паттерн) */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  function activate(btn) {
+    tabs.forEach(function (b) {
+      var on = b === btn;
+      b.classList.toggle('ds-tab--active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+    if (btn.getAttribute('data-vtab') === 'modes') setTimeout(fill, 0);
+  }
+  tabs.forEach(function (btn, i) {
+    btn.addEventListener('click', function () { activate(btn); });
+    btn.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+      if (!d) return;
+      e.preventDefault();
+      var next = tabs[(i + d + tabs.length) % tabs.length];
+      next.focus();
+      activate(next);
+    });
+  });
+
+  /* блоки desktop и mobile — один и тот же код */
+  function component(on) {
+    return '<label class="ds-slide-toggle">' +
+      '<span class="ds-slide-toggle__row">' +
+        '<input class="ds-slide-toggle__input" type="checkbox"' + (on ? ' checked' : '') + '>' +
+        '<span class="ds-slide-toggle__track"></span>' +
+        '<span class="ds-slide-toggle__title">Title</span>' +
+        '<span class="ds-slide-toggle__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>' +
+      '</span>' +
+      '<span class="ds-slide-toggle__support">Support down</span>' +
+    '</label>';
+  }
+  function block(mode) {
+    var root = document.getElementById('mode-' + mode);
+    if (!root) return;
+    root.innerHTML = '<p class="mode__tag">data-mode="' + mode + '"</p>' +
+      '<div class="snap-col">' + component(false) + component(true) + '</div>';
+  }
+  block('desktop');
+  block('mobile');
+
+  /* замеры из браузера */
+  var ROWS = [
+    { key: 'height',    label: 'height' },
+    { key: 'padTop',    label: 'padding-top' },
+    { key: 'padRight',  label: 'padding-right' },
+    { key: 'padBottom', label: 'padding-bottom' },
+    { key: 'padLeft',   label: 'padding-left' },
+    { key: 'font',      label: 'font-size / font-weight' },
+    { key: 'line',      label: 'line-height' },
+    { key: 'icon',      label: 'icon-size' },
+    { key: 'radius',    label: 'border-radius' },
+    { key: 'gap',       label: 'gap' },
+    { key: 'touch',     label: 'touch-target' }
+  ];
+
+  function read(mode) {
+    var root = document.querySelector('#mode-' + mode + ' .ds-slide-toggle');
+    if (!root) return null;
+    var row = root.querySelector('.ds-slide-toggle__row');
+    var track = root.querySelector('.ds-slide-toggle__track');
+    var title = root.querySelector('.ds-slide-toggle__title');
+    var px = function (v) { return Math.round(parseFloat(v)); };
+    var rect = track.getBoundingClientRect();
+    var after = getComputedStyle(track, '::after');
+    var top = px(after.top), left = px(after.left);
+    var knobW = px(after.width), knobH = px(after.height);
+    var ts = getComputedStyle(track), ls = getComputedStyle(title);
+    return {
+      height: Math.round(rect.height),                    /* height — высота трека */
+      padTop: top,
+      padRight: Math.round(rect.width - left - knobW),
+      padBottom: Math.round(rect.height - top - knobH),
+      padLeft: left,
+      font: px(ls.fontSize) + ' · ' + ls.fontWeight,
+      line: px(ls.lineHeight),
+      icon: knobW,                                        /* icon-size — кружок */
+      radius: px(ts.borderTopLeftRadius),
+      gap: Math.round(title.getBoundingClientRect().left - rect.right),
+      touch: mode === 'mobile' ? Math.round(row.getBoundingClientRect().height) : null   /* тач-зона — высота строки, 48 */
+    };
+  }
+
+  function cell(rec, row, mode) {
+    if (!rec) return '<td>—</td>';
+    var v = rec[row.key];
+    if (v == null || v === '') v = '—';
+    return '<td>' + v + '</td>';
+  }
+
+  function fill() {
+    var table = document.getElementById('modes-measure');
+    var panel = document.querySelector('[data-vpanel="modes"]');
+    if (!table || !panel || panel.hidden) return;
+    var head = '<colgroup><col style="width: 96px;"><col><col></colgroup>' +
+      '<thead>' +
+      '<tr><th rowspan="2">Свойство</th><th colspan="2">Замер</th></tr>' +
+      '<tr><th>Desktop</th><th>Mobile</th></tr>' +
+      '</thead>';
+    var d = read('desktop'), m = read('mobile');
+    var body = ROWS.map(function (row) {
+      return '<tr><th scope="row">' + row.label + '</th>' + cell(d, row, 'desktop') + cell(m, row, 'mobile') + '</tr>';
+    }).join('');
+    table.innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+  window.__measure = fill;
+</script>
+</body>
+</html>

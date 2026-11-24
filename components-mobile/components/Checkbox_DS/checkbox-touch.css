@@ -3,7 +3,15 @@
    ------------------------------------------------------------
    Что меняется
    ------------
-   ТОЛЬКО нажимаемая строка: 20 px на десктопе → 48 px на мобиле.
+   1. Нажимаемая строка: 20 px на десктопе → 48 px на мобиле
+      (.ds-checkbox, .ds-radio и строка Checkbox label — min-height 48).
+   2. Длинная подпись Checkbox label переносится и растит строку
+      (без ellipsis/обрезки).
+   3. Горизонтальная группа (.ds-checkbox-group--horizontal) при сжатии
+      переносится: flex-wrap + row-gap 8; column-gap 32 — из базы.
+   4. Подпись поддержки (Support/Error text) остаётся на том же
+      расстоянии от текста, что и в вебе — 4 px: строка 48 с текстом
+      по центру даёт под текстом 14 px пустоты, они и снимаются.
    Сам маркер (20×20, глиф Material Icons), подпись 14/20, цвета и
    состояния — те же: платформы размерной шкалы чекбоксу не дают.
 
@@ -28,13 +36,35 @@
    Подключение: components-mobile/components/index.css
    ============================================================ */
 
-[data-mode="mobile"] .ds-checkbox,
-[data-mode="mobile"] .ds-radio {
+[data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *) {
   min-height: 48px;
 }
 
-/* Подпись под контролом остаётся на своей оси: 20 (маркер) + 8 (отступ) = 28 */
-[data-mode="mobile"] .ds-checkbox__support,
-[data-mode="mobile"] .ds-radio__support {
-  margin-left: 28px;
+/* Checkbox label (Form): та же строка 48 — тач-минимум */
+[data-mode="mobile"] .ds-checkbox-label__form:not([data-mode="desktop"] *) {
+  min-height: 48px;
+}
+
+/* Длинная подпись переносится и растит строку — без ellipsis */
+[data-mode="mobile"] .ds-checkbox-label__label:not([data-mode="desktop"] *) {
+  white-space: normal;
+}
+
+/* Горизонтальная группа: в ряд, при сжатии переносится; column-gap 32 — из базы */
+[data-mode="mobile"] .ds-checkbox-group--horizontal:not([data-mode="desktop"] *) {
+  flex-wrap: wrap;
+  row-gap: var(--ds-space-2x);
+}
+
+/* Support/Error text — тот же зазор 4 px от текста, что в вебе.
+   Строка 48 с текстом 20 по центру даёт под текстом (48 − 20) / 2 = 14 px
+   пустоты, поэтому зазор уменьшается на 14: 4 − 14 = −10. */
+[data-mode="mobile"] .ds-checkbox-wrap .ds-checkbox__support:not([data-mode="desktop"] *) {
+  margin-top: calc(var(--ds-space-1x) - var(--ds-space-3-5x));
+}
+
+/* Checkbox label: зазор даёт gap контейнера 4 px, поэтому гасим 14 px смещением */
+[data-mode="mobile"] .ds-checkbox-label__support:not([data-mode="desktop"] *) {
+  margin-top: calc(-1 * var(--ds-space-3-5x));
 }
