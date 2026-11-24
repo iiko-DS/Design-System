@@ -12,6 +12,8 @@ components-mobile/
 │   └── Button_DS/             button-mobile.css + demo.html (стенд с вкладками)
 ├── desktop-to-mobile-plan.md  план перевода компонентов ДС на мобилу
 ├── desktop-to-mobile-plan.xlsx
+├── prototypes/                стенды режимов Desktop / Mobile (один код, две оси)
+│   └── button-icon-modes.html
 ├── mobile-mode-notes.md       архитектура переменных: режимы и темы
 ├── mobile-workflow.md         регламент для дизайнеров
 ├── mobile-steps.md            тот же процесс по шагам
