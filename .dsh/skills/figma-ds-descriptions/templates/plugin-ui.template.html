@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- Шаблон UI офлайн-плагина. __DATA__ заменяется на ds-all-descriptions.json при сборке
+     (scripts/build_plugin.py). Стили — по токенам ДС iiko (#448AFF, r12, Roboto). -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: Roboto, Inter, -apple-system, sans-serif; font-size: 13px; color: #333; margin: 0; padding: 14px; }
+  h1 { font-size: 14px; font-weight: 500; margin: 0 0 8px; }
+  .muted { color: #616161; font-size: 12px; line-height: 1.45; }
+  button { font-family: inherit; font-size: 14px; font-weight: 500; height: 36px; padding: 0 16px;
+           border: none; border-radius: 12px; background: #448AFF; color: #fff; cursor: pointer; }
+  button:hover { background: #3969D5; }
+  button:disabled { background: #D6D6D6; cursor: default; }
+  #log { margin-top: 12px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: #333;
+         max-height: 170px; overflow: auto; border-top: 1px solid #E0E0E0; padding-top: 10px; }
+</style>
+</head>
+<body>
+  <h1>Описания компонентов iiko DS</h1>
+  <div class="muted" id="info">Данные вшиты в плагин (офлайн, без сети).</div>
+  <div style="margin-top:12px"><button id="run">Проставить описания</button></div>
+  <div id="log"></div>
+
+  <script id="ds-data" type="application/json">__DATA__</script>
+  <script>
+    var DATA = {};
+    try {
+      DATA = JSON.parse(document.getElementById('ds-data').textContent);
+    } catch (e) {
+      document.getElementById('log').textContent = 'Ошибка данных: ' + e.message;
+    }
+
+    var setIds = Object.keys(DATA.set_desc || {});
+    var varSets = DATA.variants || {};
+    var varCount = 0;
+    Object.keys(varSets).forEach(function (k) { varCount += Object.keys(varSets[k]).length; });
+    document.getElementById('info').textContent =
+      'Офлайн, без сети. В пакете: описаний сетов — ' + setIds.length +
+      ', описаний вариантов — ' + varCount + ' (компонентов: ' + Object.keys(varSets).length + ').';
+
+    var btn = document.getElementById('run');
+    var log = document.getElementById('log');
+
+    btn.onclick = function () {
+      btn.disabled = true;
+      log.textContent = 'Применяю…';
+      parent.postMessage({ pluginMessage: { type: 'apply', data: DATA } }, '*');
+    };
+
+    onmessage = function (e) {
+      var m = e.data.pluginMessage;
+      if (!m || m.type !== 'done') return;
+      btn.disabled = false;
+      var out = 'Готово.\n' +
+        'Сетов найдено: ' + m.setsFound + ' из ' + m.setsTotal + '\n' +
+        'Описаний сетов записано: ' + m.setsWritten + '\n' +
+        'Описаний вариантов записано: ' + m.varsWritten;
+      if (m.notFoundSets && m.notFoundSets.length) {
+        out += '\n⚠️ Не найдены сеты (id): ' + m.notFoundSets.join(', ');
+      }
+      if (m.notFoundVariantsCount) {
+        out += '\n⚠️ Не найдены варианты (' + m.notFoundVariantsCount + '):\n' + m.notFoundVariants.join('\n');
+      }
+      log.textContent = out;
+    };
+  </script>
+</body>
+</html>
