@@ -5,12 +5,20 @@
    Off: фон #9E9E9E (hover #757575) · On: #448AFF (hover #3969D5)
    Disable: #E0E0E0, текст #9E9E9E
    Title 14/400 #333333 · Support down 12px #616161
+
+   Размеры — только токенами Slide toggle (компонент их читает):
+     высота трека = pad-top + knob-height + pad-bottom (2 + 16 + 2 = 20);
+     ширина трека = selected-pad-left + knob-width + selected-pad-right
+                    (16 + 16 + 2 = 34);
+     ход кружка = selected-pad-left − deselected-pad-left (16 − 2 = 14).
+   Мобильные значения этих же токенов — components-mobile/modes.css,
+   ось режима data-mode="mobile" (52×32, кружок 24, ход 20).
    ============================================================ */
 
 .ds-slide-toggle {
   display: inline-flex;
   flex-direction: column;
-  gap: var(--ds-space-1x);                                    /* 4px */
+  gap: var(--ds-slide-toggle-gap-support);                    /* 4px — Form ↔ Support */
   font-family: var(--ds-font-family, Roboto, sans-serif);
 }
 
@@ -18,7 +26,7 @@
 .ds-slide-toggle__row {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-2x);                                    /* 8px */
+  gap: var(--ds-slide-toggle-gap);                            /* 8px — трек ↔ Title */
   cursor: pointer;
 }
 
@@ -35,9 +43,9 @@
 .ds-slide-toggle__track {
   position: relative;
   flex-shrink: 0;
-  width: 34px;
-  height: 20px;
-  border-radius: var(--ds-radius-3x);                         /* 12px */
+  width: calc(var(--ds-slide-toggle-selected-pad-left) + var(--ds-slide-toggle-knob-width) + var(--ds-slide-toggle-selected-pad-right));      /* 16 + 16 + 2 = 34 */
+  height: calc(var(--ds-slide-toggle-pad-top) + var(--ds-slide-toggle-knob-height) + var(--ds-slide-toggle-pad-bottom));                     /* 2 + 16 + 2 = 20 */
+  border-radius: var(--ds-slide-toggle-border-radius);        /* 12px */
   background: var(--ds-color-slide-toggle-deselected-default-background); /* #9E9E9E */
   transition: background-color .15s ease;
 }
@@ -46,11 +54,11 @@
 .ds-slide-toggle__track::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--ds-radius-circular);                   /* 9999px */
+  top: var(--ds-slide-toggle-pad-top);
+  left: var(--ds-slide-toggle-deselected-pad-left);
+  width: var(--ds-slide-toggle-knob-width);
+  height: var(--ds-slide-toggle-knob-height);
+  border-radius: var(--ds-slide-toggle-border-radius-knob);   /* 9999px */
   background: var(--ds-color-slide-toggle-knob-color);        /* #FFFFFF */
   transition: transform .15s ease;
 }
@@ -64,7 +72,7 @@
   background: var(--ds-color-slide-toggle-selected-default-background);   /* #448AFF */
 }
 .ds-slide-toggle__input:checked + .ds-slide-toggle__track::after {
-  transform: translateX(14px);
+  transform: translateX(calc(var(--ds-slide-toggle-selected-pad-left) - var(--ds-slide-toggle-deselected-pad-left)));   /* 16 − 2 = 14 */
 }
 .ds-slide-toggle__row:hover .ds-slide-toggle__input:checked + .ds-slide-toggle__track {
   background: var(--ds-color-slide-toggle-selected-hover-background);     /* #3969D5 */
@@ -85,18 +93,18 @@
 /* тексты */
 .ds-slide-toggle__title {
   color: var(--ds-color-slide-toggle-text-color);             /* #333333 */
-  font-size: var(--ds-typography-body-font-size-s);           /* 14px */
-  font-weight: var(--ds-typography-font-weight-regular);      /* 400 */
+  font-size: var(--ds-slide-toggle-text-size);                /* 14px */
+  font-weight: var(--ds-slide-toggle-text-weight);            /* 400 */
   line-height: var(--ds-typography-body-line-height-s);       /* 20px */
   letter-spacing: var(--ds-typography-letter-spacing-s);
 }
 
 .ds-slide-toggle__support {
   color: var(--ds-color-slide-toggle-text-support-color);      /* #616161 */
-  font-size: var(--ds-typography-caption-font-size-l);         /* 12px */
+  font-size: var(--ds-slide-toggle-text-support-size);         /* 12px */
   line-height: var(--ds-typography-caption-line-height-l);     /* 16px */
   letter-spacing: var(--ds-typography-letter-spacing-s);
-  padding-left: 42px;                                          /* под текст: трек 34 + gap 8 */
+  padding-left: var(--ds-slide-toggle-pad-left-support-10-5x); /* 42 — трек 34 + gap 8 */
 }
 .ds-slide-toggle--error .ds-slide-toggle__support {
   color: var(--ds-color-slide-toggle-text-error-color);        /* #FF5252 */
@@ -108,9 +116,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: var(--ds-icon-size-size-5x);                           /* 20px */
+  height: var(--ds-icon-size-size-5x);
   color: var(--ds-color-icon-primary);                         /* #616161 */
 }
-.ds-slide-toggle__icon svg { width: 20px; height: 20px; display: block; }
+.ds-slide-toggle__icon svg { width: var(--ds-icon-size-size-5x); height: var(--ds-icon-size-size-5x); display: block; }
 .ds-slide-toggle__icon svg path { fill: currentColor; }
