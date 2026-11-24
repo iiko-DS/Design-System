@@ -1,0 +1,270 @@
+/* ============================================================
+   iiko DS — общий каркас демо-стендов components-mobile
+   ------------------------------------------------------------
+   Оформление — как у веб-стендов (components-web/components/*/demo.html):
+     · полоса сверху .demo-bar (10/16, рамка снизу, 13px);
+     · вкладки — компонент ДС Tabs (.ds-tabs / .ds-tab / .ds-tab--active);
+     · панель вкладки — рамка .stand-panel (как .panel: padding 32);
+     · подписи .stand-cap 12/16, заметки .stand-note 12/16.
+   Своих стилей компонентов здесь нет: только стендовая обвязка
+   и «замороженные» состояния (st-hover / st-press).
+   ============================================================ */
+
+html, body {
+  margin: 0;
+  background: #fff;
+  font-family: var(--ds-font-family, Roboto, sans-serif);
+  color: var(--ds-color-text-primary, #333);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── Полоса стенда (как .demo-bar у веб-стендов) ────────────── */
+
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ds-color-stroke-default, #E0E0E0);
+  font-size: 13px;
+}
+.demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+.demo-bar__sub { color: var(--ds-color-text-secondary, #616161); }
+.demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+.demo-bar a:hover { text-decoration: underline; }
+
+/* ── Контент страницы (как .view) ───────────────────────────── */
+
+.view {
+  box-sizing: border-box;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.view .ds-tabs { margin-bottom: 24px; }
+
+/* ── Панель вкладки (как .panel у веб-стендов) ──────────────── */
+
+.stand-panel {
+  box-sizing: border-box;
+  padding: 32px;
+  border: 1px solid var(--ds-color-stroke-default, #E0E0E0);
+  background: #fff;
+}
+
+/* ── Секции и подписи ───────────────────────────────────────── */
+
+.stand-sect { margin: 0 0 40px; }
+.stand-sect:last-child { margin-bottom: 0; }
+.stand-sect__title { font-size: 12px; line-height: 16px; font-weight: 500; margin: 0 0 12px; }
+.stand-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+.stand-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
+.stand-note--warn { color: var(--ds-color-button-warning-press, #EA7806); }
+
+/* ── Матрица стилей и состояний ─────────────────────────────── */
+
+.stand-matrix {
+  display: grid;
+  column-gap: 24px;
+  row-gap: 24px;
+  align-items: center;
+  justify-items: start;
+}
+.stand-style { grid-column: 1 / -1; margin-top: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-primary, #333); }
+.stand-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+
+/* ── Кейсы ───────────────────────────────────────────────────── */
+
+.stand-cases { display: flex; flex-direction: column; gap: 24px; }
+.stand-case { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.stand-case__title { font-size: 12px; line-height: 16px; font-weight: 500; margin: 0; color: var(--ds-color-text-primary, #333); }
+/* ширина «экрана» — у самого кейса, без рамки вокруг компонента */
+.stand-case--w375 { width: 375px; max-width: 100%; }
+.stand-case--w260 { width: 260px; max-width: 100%; }
+.stand-case--w375 .ds-btn-group { width: 100%; box-sizing: border-box; }
+
+/* Длинная подпись: в css ДС у .ds-btn и .ds-btn__label white-space: nowrap,
+   переноса нет — кейс показывает стендовый сброс (журнал №297). */
+.stand-wrap .ds-btn { width: 100%; height: auto; white-space: normal; }
+.stand-wrap .ds-btn__label { white-space: normal; text-align: center; }
+.stand-wrap .ds-btn__label { overflow-wrap: anywhere; }
+
+/* ── FAB ─────────────────────────────────────────────────────── */
+
+.stand-fab-grid {
+  display: grid;
+  column-gap: 24px;
+  row-gap: 16px;
+  align-items: center;
+  justify-items: center;
+}
+.stand-fab-box { position: relative; display: inline-flex; width: fit-content; max-width: 100%; }
+/* пустая ячейка сетки FAB (у Style=Disable нет Default/Hover/Press) */
+.stand-empty { display: block; width: 56px; height: 56px; }
+/* Loading кнопки: подпись сохраняет ширину, но не видна — спиннер по центру */
+.stand-fab-box .ds-btn__label { visibility: hidden; }
+.stand-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ds-color-button-neutral-disable, #EBEBEB);
+  border-top-color: var(--ds-color-button-accent-default, #448AFF);
+  animation: stand-spin .9s linear infinite;
+  pointer-events: none;
+}
+@keyframes stand-spin { to { transform: rotate(360deg); } }
+
+/* ── Button group ────────────────────────────────────────────── */
+
+/* как .snap-groups у веб-стенда: сетка 2 колонки, 64 / 40 */
+.stand-groups {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: 64px;
+  row-gap: 40px;
+  align-items: start;
+  justify-items: start;
+}
+/* ширина «экрана» — у ячейки варианта, без рамки вокруг группы */
+.stand-groups > div { display: flex; flex-direction: column; gap: 12px; width: 375px; max-width: 100%; min-width: 0; }
+.stand-groups .snap-cap, .stand-groups .stand-cap { margin: 0; }
+/* box-sizing: у Margins=On паддинги 8/16 не должны вылезать за 375 */
+.stand-groups .ds-btn-group { width: 100%; box-sizing: border-box; }
+
+/* ── Bottom action bar ───────────────────────────────────────── */
+
+.stand-bar-frame {
+  width: 375px;
+  max-width: 100%;
+  border: 1px solid var(--ds-color-stroke-default, #E0E0E0);
+  border-radius: var(--ds-radius-2x);
+  overflow: hidden;
+  background: var(--ds-color-surface-default-variant, #F8F9FC);
+}
+.stand-bar-frame--full { width: 100%; }
+.stand-bar-content {
+  height: 96px;
+  padding: 16px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.stand-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.stand-bars > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* ── Сравнение платформ ──────────────────────────────────────── */
+
+.stand-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.stand-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+.stand-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+.stand-card { background: #fff; border: 1px solid var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-3x); padding: 16px; box-sizing: border-box; }
+.stand-card + .stand-card { margin-top: 16px; }
+.stand-card h3 { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 16px 0 8px; }
+.stand-card h3:first-child { margin-top: 0; }
+
+/* ── Таблица замеров ─────────────────────────────────────────── */
+
+.stand-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+.stand-measure th, .stand-measure td {
+  border: 1px solid var(--ds-color-stroke-default, #E0E0E0);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.stand-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+.stand-measure thead th[rowspan] { text-align: left; }
+.stand-measure thead tr.grp th { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+.stand-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+.stand-measure td { text-align: center; white-space: normal; }
+.stand-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+.stand-measure tbody tr:nth-child(even) td { background: #FDFDFD; }
+.stand-measure tbody tr:nth-child(even) td.col-mobile { background: #F1F4FA; }
+.stand-measure .ok { color: var(--ds-color-button-positive-press, #0F852C); font-weight: 500; }
+.stand-measure .warn { color: var(--ds-color-button-warning-press, #EA7806); font-weight: 500; }
+.stand-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: nowrap; }
+
+/* ── Блок для разработчика (под панелью, как подпись веб-стенда) ── */
+
+.stand-dev { margin: 16px 0 0; }
+.stand-dev h2 { font-size: 12px; line-height: 16px; font-weight: 500; margin: 0 0 4px; color: var(--ds-color-text-secondary, #616161); }
+.stand-dev code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; line-height: 16px; }
+
+/* ── Тач-зона ───────────────────────────────────────────────────
+   Слой ::after (48×48) подсвечен, чтобы было видно его размер
+   при кнопке 44. */
+.stand-touch { display: inline-flex; padding: var(--ds-space-3x); }
+.stand-touch .ds-btn::after,
+.stand-touch .ds-btn-icon::after { outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); }
+
+/* ── Замороженные состояния (стендовая обвязка) ──────────────── */
+.st-hover .ds-btn--accent.ds-btn--filled { background: var(--ds-color-button-accent-hover); }
+.st-hover .ds-btn--accent.ds-btn--outlined,
+.st-hover .ds-btn--accent.ds-btn--text { background: var(--ds-color-button-accent-lite-hover); }
+.st-press .ds-btn--accent.ds-btn--filled { background: var(--ds-color-button-accent-press); }
+.st-press .ds-btn--accent.ds-btn--outlined,
+.st-press .ds-btn--accent.ds-btn--text { background: var(--ds-color-button-accent-lite-press); }
+
+.st-hover .ds-btn--neutral.ds-btn--filled,
+.st-hover .ds-btn--neutral.ds-btn--outlined,
+.st-hover .ds-btn--neutral.ds-btn--text { background: var(--ds-color-button-neutral-hover); }
+.st-press .ds-btn--neutral.ds-btn--filled,
+.st-press .ds-btn--neutral.ds-btn--outlined,
+.st-press .ds-btn--neutral.ds-btn--text { background: var(--ds-color-button-neutral-press); }
+
+.st-hover .ds-btn--positive.ds-btn--filled { background: var(--ds-color-button-positive-hover); }
+.st-hover .ds-btn--positive.ds-btn--outlined,
+.st-hover .ds-btn--positive.ds-btn--text { background: var(--ds-color-button-positive-lite-hover); }
+.st-press .ds-btn--positive.ds-btn--filled { background: var(--ds-color-button-positive-press); }
+.st-press .ds-btn--positive.ds-btn--outlined,
+.st-press .ds-btn--positive.ds-btn--text { background: var(--ds-color-button-positive-lite-press); }
+
+.st-hover .ds-btn--warning.ds-btn--filled { background: var(--ds-color-button-warning-hover); }
+.st-hover .ds-btn--warning.ds-btn--outlined,
+.st-hover .ds-btn--warning.ds-btn--text { background: var(--ds-color-button-warning-lite-hover); }
+.st-press .ds-btn--warning.ds-btn--filled { background: var(--ds-color-button-warning-press); }
+.st-press .ds-btn--warning.ds-btn--outlined,
+.st-press .ds-btn--warning.ds-btn--text { background: var(--ds-color-button-warning-lite-press); }
+
+.st-hover .ds-btn--negative.ds-btn--filled { background: var(--ds-color-button-negative-hover); }
+.st-hover .ds-btn--negative.ds-btn--outlined,
+.st-hover .ds-btn--negative.ds-btn--text { background: var(--ds-color-button-negative-lite-hover); }
+.st-press .ds-btn--negative.ds-btn--filled { background: var(--ds-color-button-negative-press); }
+.st-press .ds-btn--negative.ds-btn--outlined,
+.st-press .ds-btn--negative.ds-btn--text { background: var(--ds-color-button-negative-lite-press); }
+
+.st-hover .ds-fab--neutral { background: var(--ds-color-button-neutral-hover); }
+.st-press .ds-fab--neutral { background: var(--ds-color-button-neutral-press); }
+.st-hover .ds-fab--accent { background: var(--ds-color-button-accent-hover); }
+.st-press .ds-fab--accent { background: var(--ds-color-button-accent-press); }
+.st-hover .ds-fab--positive { background: var(--ds-color-button-positive-hover); }
+.st-press .ds-fab--positive { background: var(--ds-color-button-positive-press); }
+.st-hover .ds-fab--warning { background: var(--ds-color-button-warning-hover); }
+.st-press .ds-fab--warning { background: var(--ds-color-button-warning-press); }
+.st-hover .ds-fab--negative { background: var(--ds-color-button-negative-hover); }
+.st-press .ds-fab--negative { background: var(--ds-color-button-negative-press); }
+
+/* ── Адаптив страницы ────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .stand-panels, .stand-bars { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 767px) {
+  .stand { padding: 16px; }
+  .stand-h1 { font-size: 20px; line-height: 28px; }
+  .stand-bar-frame { width: 100%; }
+  .stand-case--w375, .stand-case--w260 { width: 100%; }
+  .stand-groups { gap: 24px; }
+}
+
+@media (max-width: 359px) {
+  .stand { padding: 12px; }
+  .stand-tab { padding: 8px 10px; }
+  .stand-matrix { column-gap: 12px; }
+}
