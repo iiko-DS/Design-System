@@ -8,6 +8,10 @@
   Демо стенд мобильного компонента Button (семейство). Основа — веб-стенд Button_DS:
   та же шапка, те же вкладки и секции; страница переведена в data-mode="mobile",
   добавлены вкладки FAB, Bottom action bar и Desktop / Mobile. Папка: DS/components-web/components/Button_DS/.
+  На вкладке «Desktop / Mobile» есть блок Button icon: M 36 (десктоп) / 40 (мобиле), тач-слой 48,
+  таблица замеров из браузера, стыковка тач-слоёв двух соседних кнопок и правила компонента
+  (aria-label обязателен, подсказки по longpress пока нет, набора Button icon_mob в Figma нет); то же
+  правило имени и подсказки — у FAB (кнопка без подписи).
   Источник — канва «Button_DS» (16288-6685) Figma «Iiko Web DS (New)»:
   1) Basic example — живые кнопки (hover/press/focus работают);
   2) Button — набор «Button» (17022-63091): Size M/S/XS × Style Neutral/Accent/Positive/Warning/Negative/Disable
@@ -18,8 +22,15 @@
   иконки — точные svg-пути из Figma (20px — узлы Size=20, 16px — Size=16).
   Размеры: M 36 (пад 8/12, gap 8), S 28 (пад 4/8, gap 4, иконка 20), XS 24 (пад 4/6, gap 4, иконка 16).
   Замороженные состояния — стендовыми классами st-hover/st-press (в ДС :hover/:active; значения — токены).
-  Disable/Loading — реальные классы ДС (button disabled) + спиннер по макету (в css ДС состояния Loading нет — №40;
-  спиннер собран из svg Figma: кольцо #E0E0E0 + дуга #448AFF, 24/20/16 по размеру, вращение).
+  Loading — реальное состояние ДС: класс `ds-btn--loading` (веб-слой, спиннер 24/20/16 по размеру,
+  контент скрыт visibility, ширина не меняется) + `aria-busy="true"` + `disabled`; на вкладке «Button»
+  есть отдельный блок с живым примером и замером из браузера. У FAB — свой класс `ds-fab--loading`
+  (в Figma вариант Loading нарисован как Disable без индикатора — дефект макета, код показывает прогресс).
+  Вкладка «Bottom action bar» показывает экран 375×812: бар прилип к низу (`position: sticky` ставит
+  экран, не компонент), FAB поднят над баром на высоту бара + 16 — это правила раскладки, они записаны
+  в шапке components-mobile/components/Button_DS/button-mobile.css (п. 6).
+  Панели стенда — по ширине экрана, широкие блоки (матрица набора, группы, бар) прокручиваются внутри:
+  до 25.11.2026 документ был шире окна (610 / 733 / 1263 при 375).
   Пробелы выгрузки обойдены в ../../fixes.css п. 17: тень «Shadows/01 dp Sl» у Filled-вариантов (в css и токенах нет —
   класс №69) и цвет иконок нейтральной серии (#616161 при тексте #333). Журнал DS/fixes.md №93.
 -->
@@ -37,7 +48,13 @@
   .demo-bar__title { font-weight: 500; margin-right: 8px; }
   .view { padding: 24px; }
   .view .ds-tabs { margin-bottom: 24px; }
-  .panel { width: fit-content; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  /* Панель — по ширине экрана, а не по содержимому: матрица набора (4 колонки
+     max-content), группы и бар шире телефона (замер 25.11.2026: при окне 375
+     документ был 670 на «Basic example», 610 на «Button», 733 на «Button group»
+     и 1263 на «Bottom action bar»). Широкие блоки прокручиваются внутри себя
+     (.snap-grid / .snap-groups / .snap-bars), панель остаётся в окне. */
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .panel[data-vpanel="platform"] { width: 100%; }
   .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
   .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
 
@@ -47,9 +64,12 @@
   .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
   .snap-grid { display: grid; grid-template-columns: max-content max-content max-content max-content; column-gap: 24px; row-gap: 24px; align-items: center; justify-items: start; }
   .snap-style { grid-column: 1 / -1; margin-top: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-primary, #333); }   /* шаг блоков — как в наборе (24 + заголовок + 12) */
+  /* Матрица, группы и бар шире телефона: прокручиваются внутри, а не тянут
+     весь документ (замер до правки — 610 / 733 / 1263 при окне 375). */
+  .snap-grid, .snap-groups, .snap-bars { max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
 
   /* живые кнопки (Basic example) */
-  .snap-live-row { display: flex; gap: 16px; align-items: center; }
+  .snap-live-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .snap-live-hint { margin: 0 0 16px; }
 
   /* Button group: 4 варианта (2×2) */
@@ -93,13 +113,12 @@
   .st-press .ds-btn--negative.ds-btn--outlined,
   .st-press .ds-btn--negative.ds-btn--text { background: var(--ds-color-button-negative-lite-press); }
 
-  /* Loading: спиннер по макету (svg-пути Figma), по центру кнопки; 24/20/16 по размеру */
-  .snap-spin-box { position: relative; display: inline-flex; }
-  .snap-spinner { position: absolute; inset: 0; margin: auto; animation: snap-spin .9s linear infinite; }
-  .snap-spin-box--m .snap-spinner { width: 24px; height: 24px; }
-  .snap-spin-box--s .snap-spinner { width: 20px; height: 20px; }
-  .snap-spin-box--xs .snap-spinner { width: 16px; height: 16px; }
-  @keyframes snap-spin { to { transform: rotate(360deg); } }
+  /* Loading — состояние ДС, а не стендовая обвязка: класс `.ds-btn--loading`
+     из components-web/components/Button_DS/button.css (спиннер 24/20/16).
+     Стенду нужны только раскладка ряда и строка замера. */
+  .snap-load-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .snap-load-out { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 12px 0 0; max-width: 760px; }
+  .snap-load-out b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
 
 
   /* ── мобильные добавки стенда: FAB, бар, замеры ─────────── */
@@ -108,6 +127,17 @@
   .snap-bars--states { display: grid; grid-template-columns: max-content max-content max-content; }
   .snap-bar-frame { width: 375px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); overflow: hidden; background: var(--ds-color-surface-default-variant, #F8F9FC); }
   .snap-bar-content { height: 96px; padding: var(--ds-space-4x); box-sizing: border-box; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+
+  /* ── экран 375×812: бар, прилипший к низу, и FAB над баром ─────────────
+     Это раскладка экрана, а не компонент: сам бар в ДС `position: static`
+     (в компоненте не задаётся), sticky ставит экран. FAB — правый нижний угол,
+     над баром: bottom = высота бара (90) + 16 = 106. */
+  .snap-screen-wrap { position: relative; width: 375px; max-width: 100%; }
+  /* рамка — тенью, а не border: иначе внутренняя коробка 810 и бар «висит» на 1 px выше низа */
+  .snap-screen { height: 812px; box-sizing: border-box; overflow-y: auto; border-radius: var(--ds-radius-2x); background: var(--ds-color-surface-default-variant, #F8F9FC); box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #E0E0E0); }
+  .snap-screen .ds-bottom-action-bar { position: sticky; bottom: 0; }
+  .snap-screen__content { height: 1200px; padding: var(--ds-space-4x); box-sizing: border-box; font-size: 13px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-screen__fab { position: absolute; right: var(--ds-space-4x); bottom: 106px; }
 
   .snap-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
@@ -118,6 +148,11 @@
   .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
   .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
   #snap-measure { table-layout: fixed; }
+  /* Таблица замеров не сжимается ниже 520: иначе на 320/375 заголовки Desktop/Mobile
+     наезжают друг на друга (замер 25.11.2026). На узком экране она прокручивается
+     внутри .snap-measure-wrap. */
+  #snap-measure { min-width: 520px; }
+  #snap-invariant table { min-width: 420px; }
   .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
   .snap-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
   .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
@@ -133,6 +168,8 @@
 
   .snap-dev { margin: 16px 0 0; }
   .snap-dev code { font-family: 'Roboto Mono', Consolas, monospace; }
+  /* код в тексте блока Button icon: имена правил и атрибутов — мельче основного текста */
+  .snap-cap code, .snap-note code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 11px; line-height: 15px; background: #f5f5f5; padding: 0 2px; border-radius: 2px; }
 </style>
   <link rel="stylesheet" href="../../../icons/icons.css">
   <script src="../../../icons/icons.js" defer></script>
@@ -246,16 +283,13 @@
         <span></span><span></span>
         <div class="snap-style">Loading</div>
         <span class="snap-cap">Filled</span>
-        <span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
         <span></span><span></span>
         <span class="snap-cap">Outlined</span>
-        <span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--outlined" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--outlined ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
         <span></span><span></span>
         <span class="snap-cap">Text</span>
-        <span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--text" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--text ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
       </div>
     </div>
 
@@ -340,16 +374,13 @@
         <span></span><span></span>
         <div class="snap-style">Loading</div>
         <span class="snap-cap">Filled</span>
-        <span class="snap-spin-box snap-spin-box--s"><button type="button" class="ds-btn ds-btn--s ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--s ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
         <span></span><span></span>
         <span class="snap-cap">Outlined</span>
-        <span class="snap-spin-box snap-spin-box--s"><button type="button" class="ds-btn ds-btn--s ds-btn--outlined" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--s ds-btn--outlined ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
         <span></span><span></span>
         <span class="snap-cap">Text</span>
-        <span class="snap-spin-box snap-spin-box--s"><button type="button" class="ds-btn ds-btn--s ds-btn--text" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--s ds-btn--text ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
       </div>
     </div>
 
@@ -434,19 +465,31 @@
         <span></span><span></span>
         <div class="snap-style">Loading</div>
         <span class="snap-cap">Filled</span>
-        <span class="snap-spin-box snap-spin-box--xs"><button type="button" class="ds-btn ds-btn--xs ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--xs ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
         <span></span><span></span>
         <span class="snap-cap">Outlined</span>
-        <span class="snap-spin-box snap-spin-box--xs"><button type="button" class="ds-btn ds-btn--xs ds-btn--outlined" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--xs ds-btn--outlined ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
         <span></span><span></span>
         <span class="snap-cap">Text</span>
-        <span class="snap-spin-box snap-spin-box--xs"><button type="button" class="ds-btn ds-btn--xs ds-btn--text" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/>
-    <path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.2324 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--xs ds-btn--text ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
       </div>
     </div>
 
+    <!-- Loading: состояние ДС `.ds-btn--loading` (веб-слой) — спиннер 24/20/16,
+         aria-busy, ширина не меняется. До 25.11.2026 на стенде был нарисованный
+         svg-спиннер, потому что класс считался отсутствующим (журнал №40). -->
+    <div class="snap-sect" id="snap-load">
+      <div class="snap-cap snap-sect__title">Loading — `.ds-btn--loading` + `aria-busy="true"` + `disabled`, спиннер 24 / 20 / 16</div>
+      <div class="snap-load-row">
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
+        <button aria-busy="true" type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
+        <span class="snap-cap">рядом — Default M для сравнения ширины:</span>
+        <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" id="snap-load-twin"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button>
+      </div>
+      <p class="snap-load-out" id="snap-load-out"></p>
+      <p class="snap-note">Как включать: класс состояния `ds-btn--loading` (веб-слой, `components-web/components/Button_DS/button.css`) + `aria-busy="true"` + `disabled` — в Figma Loading стоит под Style=Disable. Контент скрыт через `visibility: hidden`, поэтому коробка кнопки не меняется (ширина не прыгает); повторное нажатие блокирует `pointer-events: none`. Спиннер — `::after` из веб-слоя, 24 / 20 / 16 по размеру. На тач-экране он больше не растягивается тач-слоем 48×48 (до 25.11.2026 вместо кольца рисовался прямоугольник 76,5×48). Figma рисует Loading иначе: контент остаётся видимым в disable-цветах (#9E9E9E), спиннер — кольцо #E0E0E0 с дугой #448AFF; код скрывает контент и красит кольцо в `currentColor`. Расхождение и контраст кольца — в отчёте (решение дизайна, не правилось).</p>
+    </div>
     <p class="snap-note">Контраст заливок: Neutral 12.63 · Accent 3.32 · Positive 2.73 · Warning 1.88 · Negative 3.19 при норме AA 4.5 — решение по базовым токенам, не про мобильный слой.</p>
   </div>
 
@@ -464,8 +507,8 @@
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Состояния — Default / Hover / Press / Disable / Loading</div>
       <div class="snap-groups">
-<div><p class="snap-cap">Default</p><div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div><div><p class="snap-cap">Hover</p><div class="ds-btn-group ds-btn-group--horizontal"><span class="st-hover"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span><span class="st-hover"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span></div></div><div><p class="snap-cap">Press</p><div class="ds-btn-group ds-btn-group--horizontal"><span class="st-press"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span><span class="st-press"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span></div></div><div><p class="snap-cap">Disable</p><div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div><div><p class="snap-cap">Loading</p><div class="ds-btn-group ds-btn-group--horizontal"><span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/><path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.3013 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span><span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/><path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.3013 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span></div></div>      </div>
-      <p class="snap-note">Состояния группы — состояния её кнопок. Loading — стендовая обвязка (класса в css ДС нет, журнал №40).</p>
+<div><p class="snap-cap">Default</p><div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div><div><p class="snap-cap">Hover</p><div class="ds-btn-group ds-btn-group--horizontal"><span class="st-hover"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span><span class="st-hover"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span></div></div><div><p class="snap-cap">Press</p><div class="ds-btn-group ds-btn-group--horizontal"><span class="st-press"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span><span class="st-press"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span></div></div><div><p class="snap-cap">Disable</p><div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div><div><p class="snap-cap">Loading</p><div class="ds-btn-group ds-btn-group--horizontal"><button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div>      </div>
+      <p class="snap-note">Состояния группы — состояния её кнопок. Loading — реальный класс ДС `.ds-btn--loading` с `aria-busy` (до 25.11.2026 на стенде был нарисованный svg-спиннер).</p>
     </div>
   </div>
 
@@ -476,29 +519,29 @@
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Neutral — Default / Hover / Press</div>
-      <div class="snap-row"><button type="button" class="ds-fab ds-fab--neutral"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--neutral"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--neutral"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
+      <div class="snap-row"><button type="button" class="ds-fab ds-fab--neutral" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--neutral" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--neutral" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Accent — Default / Hover / Press</div>
-      <div class="snap-row"><button type="button" class="ds-fab ds-fab--accent"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--accent"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--accent"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
+      <div class="snap-row"><button type="button" class="ds-fab ds-fab--accent" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--accent" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--accent" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Positive — Default / Hover / Press</div>
-      <div class="snap-row"><button type="button" class="ds-fab ds-fab--positive"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--positive"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--positive"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
+      <div class="snap-row"><button type="button" class="ds-fab ds-fab--positive" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--positive" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--positive" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Warning — Default / Hover / Press</div>
-      <div class="snap-row"><button type="button" class="ds-fab ds-fab--warning"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--warning"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--warning"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
+      <div class="snap-row"><button type="button" class="ds-fab ds-fab--warning" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--warning" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--warning" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Negative — Default / Hover / Press</div>
-      <div class="snap-row"><button type="button" class="ds-fab ds-fab--negative"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--negative"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--negative"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
+      <div class="snap-row"><button type="button" class="ds-fab ds-fab--negative" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="st-hover"><button type="button" class="ds-fab ds-fab--negative" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span><span class="st-press"><button type="button" class="ds-fab ds-fab--negative" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></span></div>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Disable — Disable / Loading</div>
-      <div class="snap-row"><button type="button" class="ds-fab ds-fab--neutral ds-fab--disabled" disabled><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><span class="snap-spin-box"><button type="button" class="ds-fab ds-fab--disabled" disabled aria-label="Loading"></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"></svg></span></div>
+      <div class="snap-row"><button type="button" class="ds-fab ds-fab--neutral ds-fab--disabled" aria-label="Добавить" disabled><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button><button type="button" class="ds-fab ds-fab--disabled ds-fab--loading" disabled aria-label="Добавить" aria-busy="true"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div>
     </div>
-    <p class="snap-note">17 вариантов: 5 стилей × Default/Hover/Press (15) + Style=Disable (Disable, Loading). Loading отрисован стендовой обвязкой — класса в css ДС нет (журнал №40).</p>
+    <p class="snap-note">17 вариантов: 5 стилей × Default/Hover/Press (15) + Style=Disable (Disable, Loading). Loading — класс ДС `ds-fab--loading` (иконка скрыта через `visibility`, по центру кольцо 24) + `aria-busy="true"`; в макете этот вариант нарисован как Disable без индикатора (дефект Figma, сверено 25.11.2026), код показывает ход работы и блокирует повторный тап. Имя у FAB обязательно: `aria-label` = действие, не состояние.</p>
   </div>
 
     <!-- 5. Bottom action bar_mob (61832-103610) — 10 вариантов -->
@@ -545,9 +588,26 @@
         <div><p class="snap-cap">Hover</p><div class="snap-bar-frame"><div class="snap-bar-content">контент экрана</div><div class="ds-bottom-action-bar ds-bottom-action-bar--primary-secondary"><span class="st-hover"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span><span class="st-hover"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-btn--full-width"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span></div></div></div>
         <div><p class="snap-cap">Press</p><div class="snap-bar-frame"><div class="snap-bar-content">контент экрана</div><div class="ds-bottom-action-bar ds-bottom-action-bar--primary-secondary"><span class="st-press"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span><span class="st-press"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-btn--full-width"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></span></div></div></div>
         <div><p class="snap-cap">Disable</p><div class="snap-bar-frame"><div class="snap-bar-content">контент экрана</div><div class="ds-bottom-action-bar ds-bottom-action-bar--primary-secondary"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-btn--full-width" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div></div>
-        <div><p class="snap-cap">Loading</p><div class="snap-bar-frame"><div class="snap-bar-content">контент экрана</div><div class="ds-bottom-action-bar ds-bottom-action-bar--primary-secondary"><span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/><path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.3013 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span><span class="snap-spin-box snap-spin-box--m"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-btn--full-width" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><svg viewBox="0 0 24 24" class="snap-spinner" aria-hidden="true"><path style="fill: var(--ds-color-stroke-default, #e0e0e0)" d="M24 12C24 18.6274 18.6274 24 12 24C5.37258 24 0 18.6274 0 12C0 5.37258 5.37258 0 12 0C18.6274 0 24 5.37258 24 12ZM2.4 12C2.4 17.3019 6.69807 21.6 12 21.6C17.3019 21.6 21.6 17.3019 21.6 12C21.6 6.69807 17.3019 2.4 12 2.4C6.69807 2.4 2.4 6.69807 2.4 12Z"/><path style="fill: var(--ds-color-brand-accent-default, #448aff)" d="M0 12C-2.07487e-07 14.3734 0.703787 16.6935 2.02236 18.6668C3.34094 20.6402 5.21508 22.1783 7.4078 23.0866C9.60051 23.9948 12.0133 24.3013 14.3411 23.7694C16.6689 23.3064 18.8071 22.1635 20.4853 20.4853C22.1635 18.8071 23.3064 16.6689 23.7694 14.3411C24.2324 12.0133 23.9948 9.60051 23.0866 7.4078C22.1783 5.21509 20.6402 3.34094 18.6668 2.02237C16.6935 0.703788 14.3734 1.79185e-07 12 0L12 2.4C13.8987 2.4 15.7548 2.96303 17.3335 4.01789C18.9122 5.07275 20.1426 6.57207 20.8692 8.32624C21.5958 10.0804 21.786 12.0107 21.4155 13.8729C21.0451 15.7351 20.1308 17.4456 18.7882 18.7882C17.4456 20.1308 15.7351 21.0451 13.8729 21.4155C12.0106 21.786 10.0804 21.5958 8.32624 20.8692C6.57207 20.1426 5.07275 18.9122 4.01789 17.3335C2.96303 15.7548 2.4 13.8987 2.4 12L0 12Z"/></svg></span></div></div></div>
+        <div><p class="snap-cap">Loading</p><div class="snap-bar-frame"><div class="snap-bar-content">контент экрана</div><div class="ds-bottom-action-bar ds-bottom-action-bar--primary-secondary"><button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button aria-busy="true" type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-btn--full-width ds-btn--loading" disabled><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div></div>
       </div>
-      <p class="snap-note">Состояния бара — состояния его кнопок. Loading — стендовая обвязка (класса в css ДС нет, журнал №40).</p>
+      <p class="snap-note">Состояния бара — состояния его кнопок. Loading — реальный класс ДС `.ds-btn--loading` с `aria-busy` (до 25.11.2026 на стенде был нарисованный svg-спиннер).</p>
+    </div>
+
+    <!-- Экран 375×812: бар прилипает к низу (свойство раскладки экрана, не компонента),
+         FAB стоит над баром. Замер — из браузера, скрипт в конце страницы. -->
+    <div class="snap-sect" id="snap-screen-sect">
+      <div class="snap-cap snap-sect__title">Экран 375×812: бар прилипает к низу, FAB — над баром</div>
+      <div class="snap-screen-wrap">
+        <div class="snap-screen" id="snap-screen">
+          <div class="snap-screen__content">контент экрана — 1200 px, прокручивается; бар остаётся внизу</div>
+          <div class="ds-bottom-action-bar ds-bottom-action-bar--primary-only" id="snap-screen-bar">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width"><span class="ds-btn__label">Провести и закрыть счёт</span></button>
+          </div>
+        </div>
+        <button type="button" class="ds-fab ds-fab--accent snap-screen__fab" id="snap-screen-fab" aria-label="Добавить"><span class="ds-fab__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      </div>
+      <p class="snap-load-out" id="snap-screen-out"></p>
+      <p class="snap-note">Бар в компоненте `position: static` — к низу его прибивает экран: скролл-контейнер с `padding-bottom` не меньше высоты бара, сам бар `position: sticky; bottom: 0`. Safe area уже внутри компонента (`34px + env(safe-area-inset-bottom)`). Клавиатура: `bottom: 0` считается от layout viewport, поэтому экран либо ставит `viewport-fit` + `interactive-widget=resizes-content`, либо прячет бар, пока фокус в поле ввода. FAB: `right 16`, `bottom = высота бара + 16`; при `bottom: 16` кнопка 56×56 попадает в бар целиком (перекрытие — вся её площадь). Если главное действие уже в баре, FAB на экране не нужен.</p>
     </div>
   </div>
 
@@ -577,12 +637,41 @@
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Не должно меняться</div>
-      <div id="snap-invariant"></div>
+      <div id="snap-invariant" class="snap-measure-wrap"></div>
+    </div>
+    <div class="snap-sect" id="bi-block">
+      <div class="snap-cap snap-sect__title">Button icon — M: 36 на десктопе, 40 на мобиле, тач-слой 48</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="bi-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <div class="snap-row"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-label="Добавить"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="bi-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <div class="snap-row"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-label="Добавить"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div>
+        </div>
+      </div>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="bi-measure"></table></div>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Тач-зона — 48 на 48, слой ::after</div>
       <div class="snap-touch" data-mode="mobile"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-label="Добавить"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div>
       <p class="snap-note">Кнопка-иконка остаётся 40×40, слой ::after расширяет область нажатия до 48×48 (подсвечен пунктиром). У кнопок с текстом слой не меньше 48×48.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Соседние кнопки: группа из двух, gap 8 — слои 48 стыкуются, перекрытия нет</div>
+      <div class="snap-touch" data-mode="mobile"><div class="ds-btn-icon-group">
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-label="Добавить"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" aria-label="Удалить"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      </div></div>
+      <p class="snap-note" id="bi-neighbours"></p>
+    </div>
+    <div class="snap-sect" id="bi-rules">
+      <div class="snap-cap snap-sect__title">Правила компонента (для потребителя)</div>
+      <p class="snap-cap">— <b>Имя обязательно:</b> у кнопки-иконки нет подписи, поэтому <code>aria-label</code> = название действия («Добавить», «Удалить», «Фильтр»), а не имя компонента и не имя иконки. Без него скринридер читает «кнопка» без имени, а голосовое управление её не находит. Правило записано в описании компонента (<code>components-web/iiko-ds-spec.md</code>, раздел Button icon) и в шапке <code>button-mobile.css</code>.</p>
+      <p class="snap-cap">— <b>Подсказка по долгому нажатию:</b> в ДС нет JS-слоя, поэтому сейчас её нет — имя живёт только в <code>aria-label</code>. Подсказка 1500 мс (M3 / Angular tooltip) — отдельная задача на JS, общая с Button, а не свойство мобильного CSS-слоя.</p>
+      <p class="snap-cap">— <b>Фокус:</b> кольцо 2 px <code>--ds-palette-accent-300</code>, offset 2 — то же, что у Button и FAB (до 25.11.2026 у кнопки-иконки кольца ДС не было, браузер рисовал своё 1 px).</p>
+      <p class="snap-cap">— <b>Мобильного сета в Figma нет:</b> проверено 25.11.2026 — в файле 138 наборов, 26 из них <code>_mob</code>, <code>Button icon_mob</code> среди них нет; мобильные значения живут в <code>button-mobile.css</code>. Второй экземпляр вида в Figma не заводим (решение серии: мобильные версии собираются в коде).</p>
     </div>
     <div class="snap-sect">
       <p class="snap-cap">Рекомендации по мобильной адаптации (источники: Material Design 3, Material Web, Angular Material, Apple HIG):</p>
@@ -597,8 +686,8 @@
   <p class="snap-note snap-dev">components-mobile/components/Button_DS/button-mobile.css</p>
 </div>
 
-<!-- svg-иконки — точные пути из Figma: «add» 20px (Icon size Size=20, вариант кнопок), «add» 16px (Size=16),
-     спиннер Loading (mat-progress-circular: кольцо #E0E0E0 + дуга #448AFF) -->
+<!-- svg-иконки — точные пути из Figma: «add» 20px (Icon size Size=20, вариант кнопок), «add» 16px (Size=16).
+     Спиннер Loading больше не рисуется стендом: это класс ДС `ds-btn--loading` (кольцо ::after из веб-слоя). -->
 
 
 <script>
@@ -708,6 +797,8 @@
       var dRoot = document.getElementById('mode-desktop');
       var mRoot = document.getElementById('mode-mobile');
       if (!table || !dRoot || !mRoot) return;
+      /* панель скрыта → computed height = auto → в таблице NaN. Меряем только видимую. */
+      if (dRoot.getBoundingClientRect().width === 0) return;
 
       var data = { desktop: {}, mobile: {} };
       ['desktop', 'mobile'].forEach(function (mode) {
@@ -793,6 +884,159 @@
     else window.addEventListener('load', function () {
       if (window.DSIcons) window.DSIcons.apply();
       run();
+    });
+  })();
+</script>
+
+<script>
+  /* Button icon: таблица Desktop/Mobile и проверка стыковки тач-слоёв — снимается из браузера. */
+  (function () {
+    function readIcon(root) {
+      var b = root.querySelector('.ds-btn-icon');
+      if (!b) return null;
+      var cs = getComputedStyle(b);
+      var ic = b.querySelector('.ds-btn-icon__icon');
+      var a = getComputedStyle(b, '::after');
+      var rect = b.getBoundingClientRect();
+      var iconW = ic ? Math.round(ic.getBoundingClientRect().width) : null;
+      return {
+        size: Math.round(rect.width) + '×' + Math.round(rect.height),
+        pad: cs.paddingTop + ' / ' + cs.paddingLeft,
+        icon: iconW + ' px',
+        radius: cs.borderTopLeftRadius,
+        touch: (a.content && a.content !== 'none' && parseFloat(a.minWidth) > rect.width) ? a.minWidth + '×' + a.minHeight + ', слой ::after' : '— (слоя нет)',
+        name: b.getAttribute('aria-label') ? '«' + b.getAttribute('aria-label') + '»' : 'НЕТ — дефект',
+        afterW: parseFloat(a.minWidth) || 0,
+        gap: parseFloat(cs.gap || '0') || 0,
+        element: b
+      };
+    }
+
+    function runIconBlock() {
+      var table = document.getElementById('bi-measure');
+      var dRoot = document.getElementById('bi-mode-desktop');
+      var mRoot = document.getElementById('bi-mode-mobile');
+      if (!table || !dRoot || !mRoot) return;
+      /* скрытая панель даёт rect = 0 — не пишем нули в таблицу */
+      if (!dRoot.getBoundingClientRect().width) return;
+      var d = readIcon(dRoot), m = readIcon(mRoot);
+      if (!d || !m) return;
+      var ROWS = [
+        { key: 'size', label: 'Габарит' },
+        { key: 'pad', label: 'padding (top / left)' },
+        { key: 'icon', label: 'Иконка' },
+        { key: 'radius', label: 'border-radius' },
+        { key: 'touch', label: 'Тач-слой' },
+        { key: 'name', label: 'aria-label' }
+      ];
+      table.innerHTML =
+        '<colgroup><col style="width: 150px;"><col><col></colgroup>' +
+        '<thead><tr><th>Свойство</th><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead><tbody>' +
+        ROWS.map(function (r) {
+          return '<tr><th scope="row">' + r.label + '</th><td>' + d[r.key] +
+            '</td><td class="col-mobile">' + m[r.key] + '</td></tr>';
+        }).join('') + '</tbody>';
+
+      // соседние кнопки: заход слоя правой в габарит левой = 24 − size/2 − gap
+      var note = document.getElementById('bi-neighbours');
+      var host = document.querySelector('#bi-neighbours') && document.querySelector('.snap-touch .ds-btn-icon-group');
+      if (!note || !host) return;
+      var btns = host.querySelectorAll('.ds-btn-icon');
+      if (btns.length < 2) return;
+      var r0 = btns[0].getBoundingClientRect(), r1 = btns[1].getBoundingClientRect();
+      var a0 = getComputedStyle(btns[0], '::after');
+      var layer = parseFloat(a0.minWidth) || 0;
+      var gap = Math.round((r1.left - r0.right) * 100) / 100;
+      var size = Math.round(r0.width);
+      var protrusion = Math.round(((layer - size) / 2) * 100) / 100;
+      var intrusion = Math.round((layer / 2 - size / 2 - gap) * 100) / 100;
+      note.textContent = 'Слой ::after ' + layer + '×' + layer + ' на кнопке ' + size +
+        ': выступ ' + protrusion + ' px с каждой стороны, зазор между кнопками ' + gap +
+        '. Заход слоя правой кнопки в габарит левой = 24 − ' + (size / 2) + ' − ' + gap + ' = ' +
+        (intrusion > 0
+          ? intrusion + ' px — правый сосед забирает эту полоску (мёртвой зоны нет: каждая точка принадлежит кому-то из двух).'
+          : '0 px — слои ровно стыкуются по границе зазора, перекрытия нет.');
+    }
+
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(runIconBlock, 0); });
+    });
+    if (document.readyState === 'complete') runIconBlock();
+    else window.addEventListener('load', runIconBlock);
+  })();
+</script>
+
+<script>
+  /* Loading и экран с баром — замеры из браузера (не из макета).
+     Loading: кольцо у каждого размера, ширина против Default, aria-busy, блокировка тапа.
+     Экран: бар держится у низа при прокрутке, FAB стоит над баром без перекрытия. */
+  (function () {
+    var r1 = function (n) { return Math.round(n * 10) / 10; };
+
+    function readLoading() {
+      var out = document.getElementById('snap-load-out');
+      var row = document.querySelector('#snap-load .snap-load-row');
+      if (!out || !row) return;
+      var loads = Array.prototype.slice.call(row.querySelectorAll('.ds-btn--loading'));
+      var twin = document.getElementById('snap-load-twin');
+      if (!loads.length || !loads[0].getBoundingClientRect().width) return;
+      var parts = loads.map(function (b) {
+        var rect = b.getBoundingClientRect();
+        var after = getComputedStyle(b, '::after');
+        var size = 'M S XS'.split(' ')[['ds-btn--m', 'ds-btn--s', 'ds-btn--xs'].findIndex(function (c) { return b.classList.contains(c); })];
+        return size + ' ' + r1(rect.width) + '×' + Math.round(rect.height) +
+          ' — кольцо ' + parseFloat(after.width || 0) + '×' + parseFloat(after.height || 0);
+      });
+      var first = loads[0].getBoundingClientRect();
+      var twinW = twin ? twin.getBoundingClientRect().width : 0;
+      var cs = getComputedStyle(loads[0]);
+      out.innerHTML = 'Замер из браузера: ' + parts.join('; ') +
+        '. Ширина Loading <b>' + r1(first.width) + '</b> против Default <b>' + r1(twinW) +
+        '</b> — разница ' + r1(first.width - twinW) + ' px (контент скрыт `visibility`, коробка не меняется). ' +
+        '`aria-busy` = ' + (loads[0].getAttribute('aria-busy') || 'нет') +
+        ', `pointer-events` = ' + cs.pointerEvents + ', `disabled` = ' + loads[0].disabled + '.';
+    }
+
+    function readScreen() {
+      var frame = document.getElementById('snap-screen');
+      var bar = document.getElementById('snap-screen-bar');
+      var fab = document.getElementById('snap-screen-fab');
+      var out = document.getElementById('snap-screen-out');
+      if (!frame || !bar || !fab || !out) return;
+      var fr = frame.getBoundingClientRect();
+      if (!fr.width) return;
+      var measure = function () {
+        var b = bar.getBoundingClientRect();
+        return { bottomGap: r1(fr.bottom - b.bottom), topGap: r1(b.top - fr.top), h: Math.round(b.height), w: Math.round(b.width) };
+      };
+      frame.scrollTop = 0;
+      var at0 = measure();
+      frame.scrollTop = 400;
+      var at400 = measure();
+      frame.scrollTop = frame.scrollHeight;
+      var atEnd = measure();
+      frame.scrollTop = 0;
+      var flowTop = frame.scrollHeight - at0.h;
+      var fb = fab.getBoundingClientRect();
+      var bb = bar.getBoundingClientRect();
+      var gap = Math.round(bb.top - fb.bottom);
+      var pad = getComputedStyle(bar).paddingBottom;
+      out.innerHTML = 'Замер из браузера: бар <b>' + at0.w + '×' + at0.h + '</b>, `padding-bottom` ' + pad +
+        ' (34 px из макета + `env(safe-area-inset-bottom)`; в headless inset = 0). ' +
+        'Низ бара от низа экрана: до прокрутки <b>' + at0.bottomGap + '</b> px, после 400 px — <b>' + at400.bottomGap +
+        '</b>, в конце списка — <b>' + atEnd.bottomGap + '</b> px (sticky держит; в потоке бар начинается на ' + flowTop +
+        ' px — без sticky уехал бы за экран). FAB <b>' + Math.round(fb.width) + '×' + Math.round(fb.height) +
+        '</b>: от низа ' + Math.round(fr.bottom - fb.bottom) + ' px, зазор до бара <b>' + gap + '</b> px (bottom = высота бара + 16).';
+    }
+
+    function runAll() { readLoading(); readScreen(); }
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(runAll, 0); });
+    });
+    if (document.readyState === 'complete') runAll();
+    else window.addEventListener('load', function () {
+      if (window.DSIcons) window.DSIcons.apply();
+      runAll();
     });
   })();
 </script>

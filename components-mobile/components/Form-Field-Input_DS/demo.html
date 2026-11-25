@@ -16,6 +16,10 @@
   pad-left/right 12 → 16, паддинг подписи support/hint 12 → 16. S (36, 6/12) и XS (28, 4/8, кегль 14/20)
   не меняются и на мобиле не применяются; иконка 20, радиус 12/0, gap 8, кегль 16/24 — без изменений.
   CSS компонента — components-mobile/components/Form-Field-Input_DS/form-field-mobile.css.
+  Обновление 25.11.2026: Press добавлен в CSS (фон Hover-токена, рамка остаётся Focus);
+  в «Примеры» добавлен блок «Атрибуты поля» — живые input с inputmode/enterkeyhint и
+  aria-describedby/aria-invalid (рекомендации 61791:6413, аудит 25.11 P2); во вкладке
+  «Desktop / Mobile» добавлена строка про арифметику паддингов M.
   Каркас страницы — как у стенда Button_DS (components-mobile): общий _stand/stand.js не используется:
   он рисует таблицу замеров «Свойство · Размер · Desktop · Mobile · Figma · Итог» и блок «для
   разработчика», а по ТЗ PB-8002 нужны таблица M/S/XS × Desktop/Mobile, вкладка «Примеры» и без блока
@@ -92,6 +96,11 @@
   .snap-ex { display: flex; flex-wrap: wrap; gap: 40px 48px; align-items: flex-start; }
   .snap-ex__col { flex: 0 0 375px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 
+  /* атрибуты поля (inputmode / enterkeyhint / aria): отдельный блок под 7 группами Figma */
+  .snap-attrs { margin-top: 48px; padding-top: 32px; border-top: 1px dashed var(--ds-color-stroke-default, #e0e0e0); }
+  .snap-attrs .ep-cap { margin-bottom: 8px; }
+  .snap-attrs > .snap-cap { margin: 0 0 24px; }
+
   /* Desktop / Mobile: таблица замеров и блоки режимов */
   .snap-measure-wrap { max-width: 100%; }
   .snap-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
@@ -128,7 +137,7 @@
 <body>
 <div class="demo-bar">
   <h1 class="demo-bar__title">Form-Field-Input — мобильная версия</h1>
-  <span>Замер: 23.11.2026</span>
+  <span>Замер: 25.11.2026</span>
   <span class="demo-bar__links">
     Figma:
     <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52670-7572" target="_blank" rel="noopener">Form field+Input (52670:7572)</a> ·
@@ -355,6 +364,82 @@
         </div>
       </div>
     </div>
+
+    <!-- 3.1 Атрибуты поля: разметка применения, а не вариант компонента.
+         В Figma-фрейме «Input (Examples)» (57781:45298) таких групп нет: inputmode/enterkeyhint —
+         поведение клавиатуры, aria-describedby/aria-invalid — связь поля с подписью support/error
+         (рекомендации 61791:6413, пункты про клавиатуру и Next/Done; аудит 25.11, P2).
+         Поля настоящие: видно, какая клавиатура поднимется и что прочитает скринридер. -->
+    <div class="snap-attrs">
+      <p class="ep-cap">Атрибуты поля: inputmode / enterkeyhint / aria</p>
+      <p class="snap-cap">Клавиатура и скринридер — не свойство компонента, а разметка поля. Все поля ниже — живые M-поля с поднятым Label.</p>
+      <div class="snap-ex">
+        <div class="snap-ex__col">
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-call" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="attr-tel">Телефон</label>
+                <input class="ds-input__field" id="attr-tel" type="tel" inputmode="tel" enterkeyhint="next" autocomplete="tel" value="+7 999 123-45-67" aria-describedby="attr-tel-support">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="attr-tel-support">inputmode="tel" · enterkeyhint="next"</span></div>
+          </div>
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-mail" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="attr-mail">E-mail</label>
+                <input class="ds-input__field" id="attr-mail" type="email" inputmode="email" enterkeyhint="next" autocomplete="email" value="guest@iiko.ru" aria-describedby="attr-mail-support">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="attr-mail-support">тип email + inputmode="email" — клавиатура с «@»</span></div>
+          </div>
+        </div>
+        <div class="snap-ex__col">
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="attr-code">Код</label>
+                <input class="ds-input__field" id="attr-code" type="text" inputmode="numeric" enterkeyhint="done" maxlength="5" value="12345" aria-describedby="attr-code-support attr-code-hint">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="attr-code-support">Цифровая клавиатура, maxlength</span><span class="ds-input__hint" id="attr-code-hint">5/5</span></div>
+          </div>
+          <div class="ds-input ds-input--m ds-input--populated ds-input--error">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="attr-error">Сумма *</label>
+                <input class="ds-input__field" id="attr-error" type="text" inputmode="decimal" enterkeyhint="done" value="1 250,00" aria-invalid="true" aria-describedby="attr-error-support">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="attr-error-support">Error text: aria-invalid="true" + aria-describedby</span></div>
+          </div>
+        </div>
+        <div class="snap-ex__col">
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="attr-search">Поиск</label>
+                <input class="ds-input__field" id="attr-search" type="search" inputmode="search" enterkeyhint="search" placeholder="Блюдо или гость" aria-describedby="attr-search-support">
+              </div>
+              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="attr-search-support">enterkeyhint="search" — кнопка «Найти» вместо Return</span></div>
+          </div>
+          <div class="ds-input ds-input--m ds-input--populated ds-input--disabled">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="attr-disabled">Стол</label>
+                <input class="ds-input__field" id="attr-disabled" type="text" value="12" disabled>
+              </div>
+            </div>
+          </div>
+          <p class="snap-cap">Disabled — вне табуляции, без inputmode и aria: поле не вводится и не озвучивается как доступное.</p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 4. Desktop / Mobile: один код — два режима -->
@@ -366,6 +451,7 @@
       <p class="snap-cap">Высота M: макет 48 — код 56 — расхождение (M3/Angular text field 56 dp, PB-8001, согласовано).</p>
       <p class="snap-cap">pad-left / pad-right M: макет 12 — код 16 — по рекомендации.</p>
       <p class="snap-cap">pad-top / pad-bottom M: макет 12 — код 8 — по рекомендации (16 + 40 + 16 = 72 при высоте 56 и контенте 40).</p>
+      <p class="snap-cap">Арифметика паддингов M: в макете объявлено 12 при высоте 48 и контенте 40 — 12 + 40 + 12 = 64, поэтому Figma центрирует контент и фактический отступ 4; рекомендации 16/16 при высоте 48 дали бы 72. Сходится только код: 8 + 40 + 8 = 56.</p>
       <p class="snap-cap">Pad support: макет 12 — код 16 — принято (выравнивание подписи с рамкой).</p>
       <p class="snap-cap">Ширина поля и строки поддержки: макет 250 — код 100 % панели (375) — по рекомендации.</p>
       <p class="snap-cap">S и XS: макет 36 (6/12) и 28 (4/8) — код тот же — ok; на мобиле не применяются — решение кода.</p>
@@ -432,6 +518,7 @@
             <tr><th scope="row">Pad support</th><td>12</td><td>16</td><td>выравнивание подписи с рамкой поля</td><td>PB-8002</td></tr>
             <tr><th scope="row">S и XS</th><td>36 (6/12), 28 (4/8)</td><td>без изменений</td><td>мобильные значения только у самого крупного размера (решение по Button 2026-11-20)</td><td>PB-8002</td></tr>
             <tr><th scope="row">Иконка, радиус, gap, кегль</th><td>20 · 12 · 8 · 16/24</td><td>без изменений</td><td>стандарт ДС (Icon size 20, State 28×28); кегль 16 не уменьшать — авто-зум Safari</td><td>ДС</td></tr>
+            <tr><th scope="row">Press</th><td>нет (в наборе 8 состояний)</td><td>фон #F5F5F5 по <code>:active</code>, рамка остаётся Focus</td><td>на тач press — основной отклик (HIG «always include a press state»); цвета Hover переезжают на :active, как у Textarea и Input number</td><td>61791:6413, аудит 25.11 P0</td></tr>
           </tbody>
         </table>
       </div>
@@ -439,9 +526,10 @@
       <p class="snap-cap">— Иконки 20 → 24 — стандарт ДС 20 (компонент «Icon size»), State 28×28 остаётся.</p>
       <p class="snap-cap">— S 36 → 44 — мобильные значения только у M.</p>
       <p class="snap-cap">— XS 16 px — XS на мобиле не применяется, остаётся 28/14.</p>
-      <p class="snap-cap">— Press / Loading — в сете нет; состояния только из десктопного набора (8).</p>
-      <p class="snap-cap">— Удаление Hover — Hover остаётся в матрице (гибридные устройства), на тач не полагаемся.</p>
-      <p class="snap-cap">— inputmode, keyboard toolbar, autofocus, safe area, full-screen search, bottom sheet — вне компонента: поведение формы, не свойство поля.</p>
+      <p class="snap-cap">— Press — добавлен в код (фон #F5F5F5, рамка остаётся Focus): рекомендации требуют, аудит 25.11 P0.</p>
+      <p class="snap-cap">— Loading — не заводим: состояния нет ни в макете, ни в коде, нужен спиннер и блокировка поля (вопрос к дизайну, отчёт 25.11).</p>
+      <p class="snap-cap">— Удаление Hover — Hover остаётся в матрице (гибридные устройства), на тач он погашен через <code>@media (hover: none)</code>.</p>
+      <p class="snap-cap">— inputmode, keyboard toolbar, autofocus, safe area, full-screen search, bottom sheet — вне компонента: поведение формы, не свойство поля. inputmode/enterkeyhint и aria — в примерах ниже («Атрибуты поля»).</p>
     </div>
   </div>
 </div>

@@ -22,8 +22,18 @@
 
   Мобильные размеры — только в components-mobile/modes.css (ось data-mode="mobile"):
   трек 52×32, кружок 24, паддинги 4, радиус 16, отступ support 60.
-  В components-mobile/components/Slide-Toggle_DS/slide-toggle-touch.css — только нажимаемая
-  строка 48 и тач-фидбек (:active даёт hover-цвета, :hover в режиме mobile не действует).
+  В components-mobile/components/Slide-Toggle_DS/slide-toggle-touch.css — нажимаемая
+  строка 48 и тач-фидбек: :active даёт hover-цвета, :hover гасится только на
+  устройствах без hover (@media (hover: none)), :disabled Hover/Press не получает.
+
+  Замер 25.11.2026 (headless Chrome 158, 375×812, touch-эмуляция):
+    — только тап: touch drag 40 px состояние не меняет, ручка не следует за пальцем
+      (drag — задача JS-слоя, в CSS не реализуем);
+    — состояние отдаётся в AX из нативного чекбокса (role="switch", checked
+      false → true после тапа), атрибут aria-checked не нужен;
+    — у тумблера без подписи имя в AX пустое, поэтому у примера «Only slide toggle»
+      стоит aria-label; support text внутри <label> входит в имя — см. «Поведение
+      и доступность» на вкладке Desktop / Mobile.
 -->
 <link rel="stylesheet" href="../../../components-web/font.css">
 <link rel="stylesheet" href="../../../components-web/tokens.css">
@@ -151,7 +161,7 @@
     <div class="snap-ex">
       <div class="snap-ex__block">
         <p class="snap-ex__h">Only slide toggle</p>
-        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" role="switch" type="checkbox"><span class="ds-slide-toggle__track"></span></span></label>
+        <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" role="switch" type="checkbox" aria-label="Тумблер без подписи"><span class="ds-slide-toggle__track"></span></span></label>
       </div>
       <div class="snap-ex__block">
         <p class="snap-ex__h">Basic slide toggle</p>
@@ -238,7 +248,7 @@
           <thead><tr><th>Параметр</th><th>Было (десктоп)</th><th>Стало (мобила)</th><th>Почему</th><th>Источник</th></tr></thead>
           <tbody>
             <tr><th scope="row">Трек</th><td>34×20</td><td>52×32</td><td>стандарт Material Design 3: track 52×32; цвета и состояния не меняются</td><td>Material Web, _md-comp-switch.scss</td></tr>
-            <tr><th scope="row">Кружок</th><td>16×16</td><td>24×24</td><td>24 — selected-handle в M3; 28 — pressed-handle, а состояния Press у компонента нет</td><td>Material Web, M3</td></tr>
+            <tr><th scope="row">Кружок</th><td>16×16</td><td>24×24</td><td>24 — selected-handle в M3; 28 — pressed-handle, то есть ручка растёт только при нажатии; берём 24 и press-цвета</td><td>Material Web, _md-comp-switch.scss</td></tr>
             <tr><th scope="row">Радиус трека</th><td>12</td><td>16</td><td>полная пилюля: 32 / 2 = 16 (Radius/4x)</td><td>M3, токены ДС</td></tr>
             <tr><th scope="row">Тач-зона</th><td>—</td><td>min-height строки 48</td><td>тач-таргет 48 (Material Web, Angular Material); Apple HIG — не меньше 44</td><td>Material Web, Angular Material, Apple HIG</td></tr>
             <tr><th scope="row">Отступ support</th><td>42</td><td>60</td><td>52 (трек) + 8 (gap) — расчёт</td><td>PB-8000</td></tr>
@@ -247,12 +257,20 @@
         </table>
       </div>
       <p class="snap-cap" style="margin-top: 12px;">Отклонено:</p>
-      <p class="snap-cap">— Кружок 28×28 — в M3 это pressed-handle, состояния Press у компонента нет; берём 24.</p>
+      <p class="snap-cap">— Кружок 28×28 в selected — в M3 28 — это pressed-handle (32−28)/2 = 2 px, а selected-handle — 24 (паддинг 4). В коде 24; рост ручки при нажатии — отдельный вопрос дизайну (в наборе такого состояния нет).</p>
       <p class="snap-cap">— Gap трек ↔ Title 8 → 12 — в токенах M3 зазора лейбла нет; 8 — токен ДС Slide toggle/Gap.</p>
       <p class="snap-cap">— Иконка 20 → 24 — 20 — стандарт ДС (компонент «Icon size»).</p>
       <p class="snap-cap">— Кегль Title 14/20 → 16/24 — 16 обязателен только полям ввода (авто-зум Safari), M3 держит подпись на 14.</p>
-      <p class="snap-cap">— Новые состояния Press и Focus — состояния берутся только из набора: Default / Hover / Disable.</p>
+      <p class="snap-cap">— Новые состояния в наборе — в коде они есть без вариантов Figma: Press = цвета Hover на :active (мобильный слой), Focus = кольцо 2 px на :focus-visible (компонентный CSS).</p>
       <p class="snap-cap">— Full-width list-item и группировка тогглов — такого компонента в ДС нет; строка-настройка собирается из Slide toggle + List item.</p>
+    </div>
+    <div class="snap-sect">
+      <h3 class="snap-sect__title">Поведение и доступность (замер 25.11.2026)</h3>
+      <p class="snap-cap">Тап по строке переключает: checked false → true, трек #9E9E9E → #448AFF. Мышь: press даёт Hover-цвета (#757575 / #3969D5).</p>
+      <p class="snap-cap">Перетаскивания ручки нет: touch drag 40 px — checked не меняется, ручка не следует за пальцем. Мышь: drag внутри строки браузер отдаёт как клик. В CSS это не реализуемо — нужна отдельная задача на JS-слой.</p>
+      <p class="snap-cap">Состояние отдаётся из нативного чекбокса: role="switch", имя «Title», checked false → true после тапа, disabled отдаётся. Атрибут aria-checked не нужен и не ставится.</p>
+      <p class="snap-cap">Без подписи нужен aria-label: у «Only slide toggle» имя в AX было пустым — добавлено aria-label="Тумблер без подписи".</p>
+      <p class="snap-cap">Support text внутри &lt;label&gt; входит и в имя («Title Support text»), и в тач-зону (тап по нему переключает) — это вопрос разметки, см. отчёт по задаче.</p>
     </div>
   </div>
 </div>

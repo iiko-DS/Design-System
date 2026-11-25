@@ -1,17 +1,28 @@
 /* ============================================================
-   iiko DS Mobile — Checkbox и Radio: строка 48 px
+   iiko DS Mobile — Checkbox: строка 48 px
+   ------------------------------------------------------------
+   Radio button живёт отдельно — Radio-Button_DS/radio-touch.css
+   (25.11.2026 вынесен из этого файла: у радио своя папка и свой стенд,
+   правила те же — строка 48 и hover-политика, — но правка теперь видна
+   в git по своему компоненту).
    ------------------------------------------------------------
    Что меняется
    ------------
    1. Нажимаемая строка: 20 px на десктопе → 48 px на мобиле
-      (.ds-checkbox, .ds-radio и строка Checkbox label — min-height 48).
+      (.ds-checkbox и строка Checkbox label — min-height 48).
    2. Длинная подпись Checkbox label переносится и растит строку
       (без ellipsis/обрезки).
    3. Горизонтальная группа (.ds-checkbox-group--horizontal) при сжатии
       переносится: flex-wrap + row-gap 8; column-gap 32 — из базы.
-   4. Подпись поддержки (Support/Error text) остаётся на том же
-      расстоянии от текста, что и в вебе — 4 px: строка 48 с текстом
-      по центру даёт под текстом 14 px пустоты, они и снимаются.
+   4. Подпись поддержки (Support/Error text) — те же 4 px от строки, что
+      в вебе (и 4 dp поддерживающего текста под контейнером в M3). Прежняя
+      компенсация «4 px именно от линии текста» (margin-top −14/−10) снята:
+      строка 48 при тексте 20 оставляет под текстом 14 px пустоты, подсказка
+      заезжала в габарит строки — 2/3 её видимой высоты перехватывал label
+      и тап по подсказке переключал чекбокс; при переносе подписи в 2–3
+      строки подсказка накладывалась на текст (замер 25.11: −6…−10 px).
+      Теперь подсказка ниже строки: зазор 18 px от текста в одну строку,
+      4 px — от строки в любом числе строк.
    Сам маркер (20×20, глиф Material Icons), подпись 14/20, цвета и
    состояния — те же: платформы размерной шкалы чекбоксу не дают.
 
@@ -33,11 +44,43 @@
    обёрнут в <label>, поэтому вся строка кликабельна; на мобиле она
    дорастает до 48 и становится нормальной тач-целью.
 
+   Тач-цель и WCAG 2.5.8 (AA)
+   --------------------------
+     · строка с подписью (маркер + gap 8 + подпись «Checkbox label») —
+       126×48: правило 24×24 выполнено по обоим осям (126 ≥ 24, 48 ≥ 24);
+     · маркер без подписи — 20×48: по ширине 20 < 24, поэтому цель
+       проходит только по исключению «Spacing»: 24-кружок, центрированный
+       в габарите 20×48, выходит за него на 2 px по бокам и целиком лежит
+       внутри по высоте. Значит достаточно зазора 4 px до соседней цели
+       (24 − 20 = 4); фактически зазоры 8 px по вертикали (шаг 56), 32 px
+       в горизонтальной группе и витрине (дистанция центров 52) — круги
+       не пересекаются. Замер 25.11.2026, 375×812, mobile: минимальная
+       дистанция центров 52, пересечений 0, нарушений 2.5.8 нет;
+     · min-width маркеру НЕ ставим: в Menu чекбокс без подписи стоит в
+       flex-строке пункта — +4 px ширины сдвигают подпись пункта. Там, где
+       маркер стоит без подписи, цель обычно даёт соседний контейнер
+       (ячейка таблицы 52 px, строка пункта меню), и она крупнее 24.
+
+   Hover и Press
+   -------------
+   Мышь и стилус получают :hover как обычно. На тач-экране (hover: none) тап
+   ставит :hover, и подложка State 28×28 залипает до следующего касания —
+   поэтому hover в transparent, но только пока элемент НЕ нажат
+   (:not(:active)): press (:active) — единственный отклик на тач-экране и
+   должен оставаться видимым (HIG: «always include a press state»). Тот же
+   приём, что у Button (button-mobile.css) и Textarea (textarea-mobile.css).
+
+   Проверено 25.11.2026 (375×812, headless Chrome 158, touch-эмуляция):
+   строка 126×48 и маркер 20×48, тап по подписи и по маркеру переключает,
+   тап по подсказке больше не переключает, hover после тапа прозрачный,
+   press #E0E0E0 / #CCDFFF / #FFCCCC остаётся, Tab даёт кольцо 2 px
+   #448AFF offset 2 (правило — components-web/components/Checkbox_DS/
+   checkbox.css, п. 49).
+
    Подключение: components-mobile/components/index.css
    ============================================================ */
 
-[data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *),
-[data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *) {
+[data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *) {
   min-height: 48px;
 }
 
@@ -57,51 +100,27 @@
   row-gap: var(--ds-space-2x);
 }
 
-/* Support/Error text — тот же зазор 4 px от текста, что в вебе.
-   Строка 48 с текстом 20 по центру даёт под текстом (48 − 20) / 2 = 14 px
-   пустоты, поэтому зазор уменьшается на 14: 4 − 14 = −10. */
-[data-mode="mobile"] .ds-checkbox-wrap .ds-checkbox__support:not([data-mode="desktop"] *) {
-  margin-top: calc(var(--ds-space-1x) - var(--ds-space-3-5x));
-}
-
-/* Checkbox label: зазор даёт gap контейнера 4 px, поэтому гасим 14 px смещением */
-[data-mode="mobile"] .ds-checkbox-label__support:not([data-mode="desktop"] *) {
-  margin-top: calc(-1 * var(--ds-space-3-5x));
-}
-
-/* ── Hover только на устройствах с курсором ──────────────────────
-   Мышь и стилус получают :hover как обычно. На тач-экране (hover: none)
-   тап ставит :hover, и подложка State 28×28 залипает до следующего
-   касания; в Default она прозрачная — поэтому гасим в transparent.
-   Press (:active) остаётся: это и есть отклик на нажатие.
-   Тот же приём, что у Textarea (textarea-mobile.css, раздел 7). */
+/* ── Hover только на устройствах с курсором, press — всегда ──────
+   На тач-экране (hover: none) тап ставит :hover, и подложка State 28×28
+   залипает до следующего касания; в Default она прозрачная — поэтому гасим
+   её в transparent, НО не во время нажатия (:not(:active)): иначе гашение
+   (правило идёт позже базового и с большей специфичностью) перекрывает
+   press из fixes.css п. 38, и на тач-экране нажатие не даёт никакого
+   отклика. Замер 25.11.2026 до правки: press на touch — transparent во всех
+   состояниях; после — #E0E0E0 / #CCDFFF / #FFCCCC, как на мыши. */
 @media (hover: none) {
-  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):hover .ds-checkbox__box::after {
+  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):not(:active):hover .ds-checkbox__box::after {
     background-color: transparent;
   }
-  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):hover .ds-checkbox__input:checked ~ .ds-checkbox__box::after {
+  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):not(:active):hover .ds-checkbox__input:checked ~ .ds-checkbox__box::after {
     background-color: transparent;
   }
-  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):hover .ds-checkbox__input:indeterminate ~ .ds-checkbox__box::after {
+  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):not(:active):hover .ds-checkbox__input:indeterminate ~ .ds-checkbox__box::after {
     background-color: transparent;
   }
-  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):hover .ds-checkbox__box::after,
-  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):hover .ds-checkbox__input:checked ~ .ds-checkbox__box::after,
-  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):hover .ds-checkbox__input:indeterminate ~ .ds-checkbox__box::after {
-    background-color: transparent;
-  }
-
-  /* Radio: те же Hover-подложки в radio.css (журнал №309), гасим так же */
-  [data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *):hover .ds-radio__box::after {
-    background-color: transparent;
-  }
-  [data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *):hover .ds-radio__input:checked + .ds-radio__box::after {
-    background-color: transparent;
-  }
-  [data-mode="mobile"] .ds-radio--error:not([data-mode="desktop"] *):hover .ds-radio__box::after {
-    background-color: transparent;
-  }
-  [data-mode="mobile"] .ds-radio--error:not([data-mode="desktop"] *):hover .ds-radio__input:checked + .ds-radio__box::after {
+  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):not(:active):hover .ds-checkbox__box::after,
+  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):not(:active):hover .ds-checkbox__input:checked ~ .ds-checkbox__box::after,
+  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):not(:active):hover .ds-checkbox__input:indeterminate ~ .ds-checkbox__box::after {
     background-color: transparent;
   }
 }

@@ -10,9 +10,17 @@
    Состав
    ------
    1. Button / Button icon — размеры на мобиле и тач-зона 48.
+      Там же — кольцо фокуса Button icon, правило имени (aria-label), решение
+      по long-press-подсказке, замеры наложения тач-слоёв соседей и решение
+      по `Button icon_mob` (набора в Figma нет).
+   1a. Loading (Button и FAB): почему у кнопки в Loading нет тач-слоя и как
+      включается состояние (спиннер 24/20/16, `aria-busy`, ширина не прыгает).
    2. Button group — кнопки заполняют строку (fill) и full-width.
    3. FAB — плавающая кнопка главного действия 56×56.
    4. Bottom action bar — нижний бар действий с safe area.
+   5. Hover — гаснет на тач-экране (`(hover: none)`).
+   6. Правила раскладки экрана (не свойства компонента): sticky-бар, место
+      FAB относительно бара, клавиатура.
 
    Источник мобильных значений — Figma «Iiko Web DS (New)» (REST):
    Button_mob 61827:103096 (51 вариант),
@@ -63,7 +71,7 @@ icon-button-touch-target-size: 48px.
 [data-mode="mobile"] .ds-btn-icon:not([data-mode="desktop"] *) {
   position: relative;
 }
-[data-mode="mobile"] .ds-btn:not([data-mode="desktop"] *)::after,
+[data-mode="mobile"] .ds-btn:not(.ds-btn--loading):not([data-mode="desktop"] *)::after,
 [data-mode="mobile"] .ds-btn-icon:not([data-mode="desktop"] *)::after {
   content: '';
   position: absolute;
@@ -106,6 +114,109 @@ icon-button-touch-target-size: 48px.
   height: var(--ds-size-10x);
   padding: var(--ds-space-2-5x);                        /* 10 — иконка 20 */
 }
+
+/* ── Button icon: фокус с клавиатуры ──────────────────────────────
+   У `.ds-btn` кольцо есть с самого начала (`button.css`: `:focus-visible` →
+   2 px `--ds-palette-accent-300`, offset 2), у `.ds-btn-icon` его не было ни
+   в одном слое: замер 25.11.2026 на мобильном стенде — при Tab к иконке
+   браузер рисовал своё `outline: 1px auto rgb(16,16,16)` вместо кольца ДС.
+   Значения — те же, что у кнопки и у FAB в этом же файле (ниже, п. 3), чтобы
+   кольцо было одно на всё семейство. WCAG 2.4.7 требует видимый фокус;
+   в Figma состояния Focus нет — это code-first правило.
+   В веб-слое у `.ds-btn-icon` кольца тоже нет — там отдельная задача
+   (веб-десктоп в этой правке не трогаем). */
+[data-mode="mobile"] .ds-btn-icon:focus-visible:not([data-mode="desktop"] *) {
+  outline: 2px solid var(--ds-palette-accent-300);
+  outline-offset: 2px;
+}
+
+/* ── Button icon: имя, подсказка, тач-слои соседей (правила компонента) ──
+   Имя (обязательно)
+   ------------------
+   У кнопки-иконки нет подписи, поэтому `aria-label` = название действия
+   («Добавить», «Удалить», «Фильтр») — не имя компонента и не имя иконки.
+   Скринридер без него читает «кнопка» без имени, голосовое управление её
+   не находит. CSS этого не проверяет: правило записано здесь и в описании
+   компонента (`components-web/iiko-ds-spec.md`, раздел Button icon), стенды
+   показывают правильную разметку — `Button_DS/demo.html`,
+   `prototypes/button-icon-modes.html`.
+
+   Подсказка (long-press)
+   ----------------------
+   В ДС нет JS-слоя, поэтому подсказки по долгому нажатию сейчас НЕТ и
+   подделывать её в CSS нечем: имя живёт в `aria-label` (для скринридера) и
+   больше нигде. Подсказка 1500 мс, как в M3/Angular tooltip, — отдельная
+   задача на JS-слой, общая с Button (у него то же самое). Решение записано
+   в отчёте `reports/mobile/Button-icon.md`.
+
+   Тач-слои соседних кнопок
+   ------------------------
+   Слой `::after` — 48×48 по центру кнопки (см. п. 1), поэтому он выходит за
+   габарит: у M на 4 px с каждой стороны, у S на 10, у XS на 12. Насколько
+   слой соседа справа (он выше по порядку отрисовки и выигрывает в наложении)
+   заходит в видимый габарит левой кнопки:
+     заход = 24 − size/2 − gap
+   Замер 25.11.2026, 375×812, mobile, `elementFromPoint` по линии центров:
+     · Button icon group, M, gap 8 — заход 0: слои ровно стыкуются, мёртвой
+       зоны нет (до края кнопки 4 px, дальше сразу сосед);
+     · плотный ряд, M, gap 4 (сегменты Button toggle) — заход 0: граница
+       ровно по краю габарита, весь зазор 4 px достаётся правому соседу;
+     · S, gap 8 — заход 2 (2 из 28 px габарита отданы соседу);
+     · XS, gap 8 — заход 4; XS, gap 4 (сегменты toggle) — заход 8 (треть
+       габарита 24).
+   Мёртвых зон нет ни в одном случае: каждая точка принадлежит кому-то из
+   соседей. Нужен ли зазор ≥ 2 × выступ в правилах раскладки для S/XS —
+   вопрос дизайна (в отчёте). */
+
+/* ── Мобильного сета `Button icon_mob` в Figma нет (сверено 25.11.2026:
+   138 наборов файла, 26 из них `_mob`, Button icon среди них нет; фрейма
+   рекомендаций по нему тоже нет). Мобильные значения (M 40, паддинг 10,
+   тач-слой 48) живут только в этом файле — второй экземпляр вида в Figma
+   не заводим (решение серии 25.11: мобильные версии собираются в коде). */
+/* ══ 1a. Loading: состояние, спиннер 24/20/16, тач-слой ═════════
+
+   Состояние живёт в веб-слое
+   --------------------------
+   Класс — `components-web/components/Button_DS/button.css`, `.ds-btn--loading`
+   (стр. 99–126): `pointer-events: none`, контент скрыт `visibility: hidden`,
+   спиннер — `::after` 24 (M) / 20 (S) / 16 (XS), кольцо 2 px `currentColor`
+   с прозрачным правым сектором, вращение 0.8 s (при `prefers-reduced-motion`
+   — 2 s). Здесь он не дублируется: это поведение одно на веб и на мобиле,
+   а не ещё один набор размеров.
+
+   Разметка состояния
+   ------------------
+     <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled
+                    ds-btn--loading" aria-busy="true" disabled>…</button>
+   В Figma Loading стоит под Style=Disable (все три варианта `Button_mob` —
+   `Style=Disable, State=Loading`), поэтому кнопка ещё и `disabled`:
+   `aria-busy` сообщает «идёт работа», `disabled` убирает её из табуляции и
+   запрещает повторный тап.
+
+   Почему у кнопки в Loading нет тач-слоя
+   --------------------------------------
+   На тач-экране `::after` у кнопки занят тач-слоем 48×48 (см. п. 1), и этот
+   слой перебивал спиннер по специфичности: замер 25.11.2026 на мобильном
+   стенде (375×812, тач-эмуляция) — вместо кольца 24×24 рисовался
+   прямоугольник во всю кнопку (132,5×48 у варианта с иконками; в пробе с
+   одной подписью 76,5×48) с радиусом 8: спиннер получал `width: 100%`,
+   `min-height: 48px` и `border-radius: inherit` от тач-слоя. Поэтому
+   `.ds-btn--loading` исключён из правила тач-слоя — у него
+   `pointer-events: none`, нажимать всё равно нечего.
+   Замер после правки: кольцо **24×24 / 20×20 / 16×16**, `border-radius: 50%`,
+   `inset: 0`, `margin: auto` — как задано в веб-слое.
+
+   Ширина не прыгает
+   -----------------
+   Контент скрывается `visibility: hidden`, а не `display: none`, поэтому
+   коробка кнопки остаётся прежней: замер — Loading 132,5×44 против Default
+   132,5×44 (M, иконка + подпись + иконка), разница 0. У FAB размер задан
+   формулой (56 = 16 + 24 + 16), там та же логика: спиннер кладётся поверх,
+   коробка не меняется.
+   В Figma у Loading контент, наоборот, остаётся видимым (в disable-цветах
+   #9E9E9E) — в коде он скрыт: иначе подпись и иконки просвечивают из-под
+   спиннера. Расхождение осознанное, записано в отчёте
+   `reports/mobile/Button.md`. */
 /* ══ 2. Button group: ширина в строке (fill) ═══════════════════
 
    На мобиле кнопки заполняют строку по ширине:
@@ -146,6 +257,15 @@ icon-button-touch-target-size: 48px.
 радиус 16,
 иконка 24 по центру. Отдельный компонент только для мобильного:
    на десктопе главное действие живёт в шапке/футере страницы.
+
+   Имя (обязательно)
+   -----------------
+   FAB — кнопка без подписи, поэтому `aria-label` = название действия
+   («Добавить», «Сканировать»), а не имя компонента и не состояние. Правило
+   то же, что у Button icon: у иконки нет текста, без `aria-label` скринридер
+   читает «кнопка». Подсказки по долгому нажатию (long-press 1500 мс, как в
+   M3/Angular tooltip) в ДС нет — это общая JS-задача вместе с Button и
+   Button icon (карточка k129), CSS её решить не может.
 
    Варианты (Figma COMPONENT_SET «FAB_mob»,
 61832:103569)
@@ -265,6 +385,40 @@ Neutral #FFFFFF; Hover/Press — те же пары токенов);
   pointer-events: none;
   cursor: default;
 }
+/* ── FAB: Loading (Figma: Style=Disable, State=Loading) ───────────
+   В наборе `FAB_mob` (61832:103569) вариант Loading есть — ровно один,
+   56×56, заливка #EBEBEB, иконка #9E9E9E, но **индикатора в нём нет**:
+   узел `61832:103564` отличается от Disable только именем состояния, спиннера
+   в дереве нет (REST, 25.11.2026). «Loading» без индикатора неотличим от
+   Disable, поэтому код делает по правилу кнопки (п. 1a): иконка скрыта через
+   `visibility` (коробка не меняется), по центру — кольцо 24 — тот же размер,
+   что иконка FAB (`Icon size/Size 6x`), толщина 2 px — `Stroke/0,5x`.
+   Иконка в разметке остаётся: если её убрать, FAB схлопнется с 56 до кольца.
+   Дефект макета (состояние без индикатора) записан в `reports/mobile/Button.md`. */
+[data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *) {
+  position: relative;
+  pointer-events: none;
+  cursor: default;
+}
+[data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *) > * {
+  visibility: hidden;
+}
+[data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--ds-icon-size-size-6x);                 /* 24 */
+  height: var(--ds-icon-size-size-6x);
+  border: var(--ds-stroke-0-5x) solid currentColor;  /* 2 */
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ds-fab-spin 0.8s linear infinite;
+}
+@keyframes ds-fab-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *)::after { animation-duration: 2s; }
+}
 /* ══ 4. Bottom action bar — нижний бар действий ═════════════════
 
    Что это
@@ -380,3 +534,42 @@ Primary + Secondary — две,
   [data-mode="mobile"] .ds-fab--warning:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-default); }
   [data-mode="mobile"] .ds-fab--negative:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-default); }
 }
+/* ══ 6. Правила раскладки экрана (НЕ свойства компонента) ═══════
+
+   Бар и FAB — это детали экрана, а не кнопки, поэтому в компоненте их
+   позиционирование не задаётся. Ниже — что должен сделать экран; правила
+   повторяют то, что показывает стенд (`Button_DS/demo.html`, вкладка
+   «Bottom action bar», блок «Экран 375×812»).
+
+   Bottom action bar
+   -----------------
+   · Бар идёт последним в потоке экрана и прилипает к низу:
+       .screen { height: 100dvh; display: flex; flex-direction: column }
+       .screen__scroll { flex: 1 1 auto; overflow-y: auto; min-height: 0 }
+       .ds-bottom-action-bar { position: sticky; bottom: 0 }
+     Замер 25.11.2026, 375×812: без sticky бар уезжает вместе с контентом
+     (`position: static` — так он и лежит в компоненте), со sticky — нижняя
+     грань всегда 812, при прокрутке до конца barTop = 722 (высота 90).
+   · Контент не должен заезжать под бар: у скролл-контейнера
+     `padding-bottom` = высота бара (90 / 142) либо `scroll-padding-bottom`.
+   · Клавиатура. `bottom: 0` у sticky считается от layout viewport, а
+     клавиатура уменьшает visual viewport, поэтому бар уезжает за неё.
+     Экран задаёт `<meta name="viewport" content="…, interactive-widget=resizes-content">`
+     (тогда клавиатура сжимает layout viewport и бар остаётся видимым) либо
+     прячет бар, пока фокус в поле ввода. Safe area уже в компоненте —
+     `34px + env(safe-area-inset-bottom, 0px)`.
+   · В баре — одна главная кнопка (`ds-btn--full-width`); вторичная — под ней
+     (`--primary-secondary`). Два главных действия на экран не ставим.
+
+   FAB
+   ---
+   · Место FAB — правый нижний угол контента: `right: 16px; bottom: 16px`
+     (16 = `Space/4x`, как паддинг бара).
+   · Если на экране есть бар, FAB поднимается над ним:
+       bottom = высота бара + 16
+     Замер 25.11.2026, 375×812, бар 90: FAB 56×56 при `bottom: 16` попадает
+     в бар целиком (перекрытие 56×56 = вся площадь кнопки), без перекрытия —
+     `bottom: 90`, с зазором 16 — `bottom: 106`.
+   · Если главное действие уже в баре, FAB на этом экране не нужен: два
+     главных действия конкурируют.
+   ════════════════════════════════════════════════════════════════ */

@@ -10,6 +10,16 @@
    Строка подписи support/hint: паддинг 12 → 16 — подпись выравнивается
    по рамке поля.
 
+   Состояния
+   ---------
+   Press добавлен в код (25.11.2026): в наборе Input/Input_mob его нет,
+   рекомендации 61791:6413 требуют «добавить», аудит 25.11 — P0. Значение —
+   токен фона Hover поля (#F5F5F5), как у Textarea и Input number; рамка при
+   нажатии остаётся цветом Focus. Loading не заводим — состояния нет ни в
+   макете, ни в коде, нужен спиннер и блокировка (вопрос к дизайну).
+   Hover на тач погашен (`@media (hover: none)`), на устройствах с курсором
+   остаётся как в input.css.
+
    Что НЕ меняется
    ---------------
    S (36, pad 6/12) и XS (28, pad 4/8) — мобильные значения только у самого
@@ -48,17 +58,39 @@
   padding-right: var(--ds-form-field-m-size-pad-input-right);
 }
 
+/* ── Press (нажатие) ─────────────────────────────────────────────
+   В наборе Input/Input_mob состояния Press нет, а рекомендации
+   (фрейм 61791:6413, пункт «Состояния / Press») требуют его добавить:
+   «Desktop: отсутствует → Mobile: ДОБАВИТЬ»; аудит 25.11 — P0.
+   Значение — существующий токен фона Hover поля, тот же приём, что уже
+   принят в мобильном слое у Textarea (textarea-mobile.css:138) и
+   Input number (input-number-mobile.css:123): на тач цвета Hover
+   показываются по :active.
+   Рамку press не трогает: на тач фокус и нажатие приходят вместе
+   (tap → focus-within + :active), и бордюр должен остаться цветом
+   Focus (#448AFF), иначе кольцо фокуса гаснет в момент нажатия.
+   Disabled исключён — у него своя заливка и pointer-events. */
+[data-mode="mobile"] .ds-input--m .ds-input__frame:not([data-mode="desktop"] *):active:not(.ds-input--disabled *) {
+  background: var(--ds-color-form-field-filled-hover-input-background-hover);   /* #F5F5F5 */
+}
+
 /* ── Hover только на устройствах с курсором ──────────────────────
    В input.css hover меняет фон рамки на #F5F5F5 и рамку на #9E9E9E.
    На тач-экране (hover: none) тап ставит :hover, и поле остаётся
-   в hover-виде до следующего касания. Возвращаем Default рамки;
-   фокус (focus-within) и нажатие (:active) не трогаем. */
+   в hover-виде до следующего касания. Возвращаем Default рамки.
+   Две оговорки по замерам 25.11.2026:
+   • у Error-поля hover-правило input.css специфичнее focus-within, поэтому
+     после тапа с фокусом фон залипал (#F5F5F5 вместо #F8F9FC) — у Error
+     снимаем hover без оговорки про focus;
+   • правило подавления специфичнее Disable и перекрашивало выключенное поле
+     в цвета Default (#F5F5F5/#EBEBEB → #F8F9FC/#E0E0E0), поэтому Disable
+     исключён явно. */
 @media (hover: none) {
-  [data-mode="mobile"] .ds-input__frame:not([data-mode="desktop"] *):hover:not(:active):not(:focus-within) {
+  [data-mode="mobile"] .ds-input__frame:not([data-mode="desktop"] *):hover:not(:active):not(:focus-within):not(.ds-input--disabled *) {
     background: var(--ds-color-shapes-default-variant);
     border-color: var(--ds-color-stroke-default);
   }
-  [data-mode="mobile"] .ds-input--error .ds-input__frame:not([data-mode="desktop"] *):hover:not(:active):not(:focus-within) {
+  [data-mode="mobile"] .ds-input--error .ds-input__frame:not([data-mode="desktop"] *):hover:not(:active):not(.ds-input--disabled *) {
     background: var(--ds-color-shapes-default-variant);
     border-color: var(--ds-color-stroke-negative);
   }

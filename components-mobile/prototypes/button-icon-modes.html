@@ -11,6 +11,9 @@
   Источник — Figma «Iiko Web DS (New)»: Button icon (17123:81299; 153 варианта = M/S/XS ×
   Neutral/Accent/Positive/Warning/Negative × Filled/Outlined/Text × State) и Button icon group (53828:5738; 2 варианта).
   Мобильные значения: только M — 40×40 (10 + 20 + 10), тач-зона 48 слоем ::after; S (28) и XS (24) — как на десктопе.
+  25.11.2026: витрина обёрнута в прокручиваемый блок (документ был 19 353 px при окне 375),
+  у клеток вместо одинакового aria-label="Button icon" — название варианта, поправлены подписи
+  «макет 40 / паддинг 10» (в макете M 36 / паддинг 8: 40 и 10 — значение мобильного слоя).
 -->
 <link rel="stylesheet" href="../../components-web/font.css">
 <link rel="stylesheet" href="../../components-web/tokens.css">
@@ -88,6 +91,11 @@
   .view .ds-tabs { margin-bottom: 24px; }
   .panel { width: fit-content; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #E0E0E0); background: #fff; }
   .panel[data-vpanel="modes"] { width: 100%; }
+  /* витрина: без width: 100% панель считает ширину по контенту (fit-content) и
+     снова растягивает документ до 1920 — обёртка прокручивается только внутри
+     панели, ширина которой ограничена экраном */
+  .panel[data-vpanel="button-icon"] { width: 100%; }
+  .panel[data-vpanel="button-icon-group"] { width: 100%; }
   .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
   .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
   .snap-sect { margin: 0 0 40px; }
@@ -97,14 +105,18 @@
 
   /* витрина компонента: зоны размеров и блоки стилей — как в Figma */
   .snap-wall { display: flex; gap: 96px; align-items: flex-start; }
+  /* Витрина в Figma лежит одной длинной лентой (153 варианта, ~19 300 px).
+     Без обёртки она растягивала весь документ: замер 25.11.2026 — scrollWidth
+     страницы 19 353 при окне 375. Обёртка прокручивает ленту внутри себя,
+     страница остаётся шириной экрана. */
+  .snap-wall-wrap { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-bottom: 8px; }
   .snap-zone { display: flex; flex-direction: column; }
   .snap-block { display: grid; grid-template-columns: repeat(3, max-content); column-gap: 32px; row-gap: 24px; justify-items: center; align-items: center; }
   /* состояния группы — заморожены на среднем сегменте (значения — токены Figma) */
   .ds-btn-icon.is-hover.ds-btn-icon--neutral.ds-btn-icon--filled { background: var(--ds-color-button-icon-neutral-filled-hover-background); }
   .ds-btn-icon.is-press.ds-btn-icon--neutral.ds-btn-icon--filled { background: var(--ds-color-button-icon-neutral-filled-press-background); }
 
-  .group-grid { display: grid; grid-template-columns: max-content max-content max-content; column-gap: 32px; row-gap: 24px; align-items: start; justify-items: start; margin-top: 12px; }
-</style>
+  .group-grid { display: grid; grid-template-columns: max-content max-content max-content; column-gap: 32px; row-gap: 24px; align-items: start; justify-items: start; margin-top: 12px; }</style>
 <script src="../../icons/icons.js" defer></script>
 </head>
 <body>
@@ -122,15 +134,16 @@
 
   <!-- 1. Button icon (компонент 17123:81299, 153 варианта; порядок и расположение — как в Figma, без подписей) -->
   <div class="panel" data-vpanel="button-icon" role="tabpanel">
-    <div class="snap-wall" id="wall"></div>
-    <p class="snap-note">Пометки для ревью: (а) витрина = весь компонент (153 варианта) — три зоны по размерам В РЯД (M / S / XS), в каждой зоне колонки Default / Hover / Press, ряды — стиль × тип (Filled / Outlined / Text); у Neutral 5 состояний, у цветных 3; блоки Disable / Loading — «стопкой» в первой колонке зоны (как в Figma); зазоры — как в Figma: между зонами 96, между стиль-блоками 64 (M) / 88 (S/XS), внутри блока ряды 24; без подписей; (б) состав варианта: инстанс «Icon size» в слоте ds-btn-icon__icon (M/S — 20, XS и все Loading — 16) + в Loading инстанс «mat-progress-circular» (спиннер 24/20/16; в css спиннера нет — №40); (в) Hover/Press заморожены классами st-hover/st-press на токенах, сами состояния живые в css; (г) в мобильном режиме меняется только M: 36 → 40 (паддинг 10), S/XS остаются 28/24.</p>
+    <div class="snap-wall-wrap"><div class="snap-wall" id="wall"></div></div>
+    <p class="snap-note">Витрина прокручивается по горизонтали внутри блока: в Figma это одна лента шириной ~19 300 px, на телефоне она не должна растягивать страницу (замер 25.11.2026: было 19 353 px в документе при окне 375).</p>
+    <p class="snap-note">Пометки для ревью: (а) витрина = весь компонент (153 варианта), порядок как в наборе Figma: стиль (Neutral → Accent → Positive → Warning → Negative) × тип (Filled / Outlined / Text) × состояние (Default / Hover / Press), и внутри каждого шага — три размера подряд (M / S / XS); затем блок Disable и Loading (по типам, для трёх размеров); (б) состав варианта: инстанс «Icon size» в слоте ds-btn-icon__icon (M/S — 20, XS и все Loading — 16) + в Loading инстанс «mat-progress-circular» (спиннер 24/20/16; в css спиннера нет — №40); (в) Hover/Press заморожены классами st-hover/st-press на токенах, сами состояния живые в css; (г) в мобильном режиме меняется только M: 36 → 40 (паддинг 10), S/XS остаются 28/24; (д) у каждой клетки в `aria-label` название варианта — имя компонента («Button icon») не годится: по правилу ДС имя = действие или, для витрины, сам вариант.</p>
   </div>
 
   <!-- 2. Button icon group (компонент 53828:5738, 2 варианта × состояния) -->
   <div class="panel" data-vpanel="button-icon-group" role="tabpanel" hidden>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Button icon group — 2 варианта × состояния</div>
-      <div class="group-grid" id="group-grid"></div>
+      <div class="snap-wall-wrap"><div class="group-grid" id="group-grid"></div></div>
     </div>
     <p class="snap-note">Пометки для ревью: (а) компонент «Button icon group» (53828:5738): 2 варианта — Orientation=Horizontally и Vertically (3 инстанса Button icon Size=M, Style=Neutral, Type=Filled, зазор 8); (б) состояния — те же, что у Button icon: Default, Hover, Press, Disable, Loading (Hover/Press — на среднем сегменте); (в) сегменты — живые кнопки ДС; в мобильном режиме сегмент 40, группа растягивается по ширине блока.</p>
   </div>
@@ -140,9 +153,8 @@
     <div class="sect">
       <p class="cap">Замеры из браузера (getBoundingClientRect)</p>
       <div class="table-wrap"><table class="measure" id="measure"></table></div>
-      <p class="cap" style="margin-top:12px">Высота M: макет 40, код 40 — ok</p>
-      <p class="cap">pad-top: макет 10, код 10 — ok</p>
-      <p class="cap">решение кода: мобильные значения S и XS и тач-зона — в макете их нет.</p>
+      <p class="cap" style="margin-top:12px">Мобильного набора в Figma нет: в наборе `Button icon` (17123:81299) M — 36 и паддинг 8, это десктопные значения. 40 и паддинг 10 — значения мобильного слоя (M3 icon button: контейнер 40; Angular Material: 40 на плотностях 0…−2), поэтому «макета 40» не существует и строка «ok» была бы сравнением кода с самим собой.</p>
+      <p class="cap">S 28 и XS 24 в макете есть, на мобиле не меняются — расхождения нет. Тач-слой 48 — code-first: в макете его нет ни у одного размера (Material Web: max(48px, 100%); Angular: icon-button-touch-target-size 48).</p>
     </div>
 
     <div class="stage" style="margin-top:32px">
@@ -156,6 +168,8 @@
       <p class="cap">— Иконка: 20 (XS 16) без изменений — единый стандарт системы; touch target решается размером контейнера, а не увеличением иконки.</p>
       <p class="cap">— Без изменений: радиус 8, цвета и стили.</p>
       <p class="cap">— Мобильного сета в Figma нет: значения из рекомендаций платформ, S и XS — решение кода.</p>
+      <p class="cap">— Имя: у кнопки-иконки нет подписи, поэтому `aria-label` обязателен и равен названию действия («Добавить», «Удалить»). На витрине место действия занимает название варианта — имя компонента «Button icon» для всех 199 клеток было бы именем без смысла.</p>
+      <p class="cap">— Подсказка по долгому нажатию (1500 мс, как M3 / Angular tooltip): в ДС пока нет JS-слоя — имя живёт только в `aria-label`; подсказка — отдельная задача, общая с Button.</p>
     </div>
   </div>
 
@@ -189,7 +203,7 @@
     if (st === 'disabled') cls = 'ds-btn-icon ds-btn-icon--' + size + ' ds-btn-icon--' + type + ' ds-btn-icon--disabled';
     if (st === 'loading') cls = 'ds-btn-icon ds-btn-icon--' + size + ' ds-btn-icon--' + type;
     var btn = '<button type="button" class="' + cls + '"' + (dis ? ' disabled' : '') +
-      ' aria-label="Button icon">' + inner + '</button>';
+      ' aria-label="' + ('Button icon ' + size.toUpperCase() + ', ' + style + ', ' + type + ', ' + st) + '">' + inner + '</button>';
     if (st === 'loading') btn = '<span class="spin-box">' + btn + '<span class="spinner"></span></span>';
     if (st === 'hover') return '<span class="st-hover">' + btn + '</span>';
     if (st === 'press') return '<span class="st-press">' + btn + '</span>';
@@ -242,7 +256,7 @@
         var spinner = state === 'loading' ? '<span class="spinner"></span>' : '';
         var styleAttr = state === 'loading' ? ' style="position: relative;"' : '';
         html += '<button type="button" class="' + btnCls + '"' + (disabled ? ' disabled' : '') + styleAttr +
-          ' aria-label="Button icon">' + icon + spinner + '</button>';
+          ' aria-label="' + ('Button icon group, ' + (vertical ? 'Vertically' : 'Horizontally') + ', ' + state + ', сегмент ' + (i + 1)) + '">' + icon + spinner + '</button>';
       });
       return '<div class="ds-btn-icon-group' + (vertical ? ' ds-btn-icon-group--vertically' : '') + '">' + html + '</div>';
     }

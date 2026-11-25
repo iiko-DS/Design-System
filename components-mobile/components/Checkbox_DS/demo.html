@@ -16,6 +16,9 @@
   (иконки — Google Material: Selected/Indeterminate заливные — check_box_fill / indeterminate_check_box_fill, как в Figma;
   15.10.2026). Подложка состояний Hover/Press (State 28×28) — fixes.css п. 38 (токены Checkbox/*); на витрине ряды
   Hover/Press заморожены классами st-hover/st-press. Обойдено: fixes п. 28 (цвета иконок в label; фон текста у radio-лейбла).
+  Мобильный слой — components-mobile/components/Checkbox_DS/checkbox-touch.css (строка 48, подпись переносится,
+  группа переносится, support 4 px от строки, hover гасится только при hover: none и не во время нажатия).
+  Замер и правки — 25.11.2026 (см. вкладку «Desktop / Mobile», блок «Проверено 25.11.2026»).
   Журнал DS/fixes.md №119, №160, №187.
 -->
 <link rel="stylesheet" href="../../../components-web/font.css">
@@ -82,6 +85,9 @@
   .modes-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
   .modes-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
   .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  /* Узкий экран: блоки друг под другом. В две колонки на 375 подпись «Checkbox label»
+     переносится в 2 строки, и строка десктопа в таблице читалась как 40 вместо 20 (замер 25.11). */
+  @media (max-width: 720px) { .stage { grid-template-columns: 1fr; } }
   .mode { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; padding: 16px; min-width: 0; }
   .mode__tag { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
   .mode .snap-col { gap: 12px; }
@@ -100,7 +106,7 @@
 <body>
 <div class="demo-bar">
   <h1 class="demo-bar__title">Checkbox — мобильная версия</h1>
-  <span>Замер: 23.11.2026</span>
+  <span>Замер: 25.11.2026</span>
   <span>
     Figma:
     <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=53806-5694" target="_blank" rel="noopener">Checkbox (53806:5694)</a> ·
@@ -382,7 +388,7 @@
         </div>
       </div>
     </div>
-    <p class="snap-note">Пометки для ревью: (а) живой чекбокс: клик переключает Deselected ↔ Selected; второй вариант — с подписью поддержки (обёртка ds-checkbox-wrap: контрол 20 + 4 + подпись 16); (б) индетерминат (data-ind) — в витрине «Checkbox»; (в) кадры примеров «Checkbox (Examples)» (58195:5346) вынесены в отдельную вкладку «Checkbox (Examples)» (16.11.2026); (г) мобильные компоненты — вне веба. Журнал №119, №160, №187.</p>
+    <p class="snap-note">Пометки для ревью: (а) живой чекбокс: клик переключает Deselected ↔ Selected; второй вариант — с подписью поддержки (обёртка ds-checkbox-wrap: строка 48 + 4 + подпись 16, замер 25.11.2026); (б) индетерминат (data-ind) — в витрине «Checkbox»; (в) кадры примеров «Checkbox (Examples)» (58195:5346) вынесены в отдельную вкладку «Checkbox (Examples)» (16.11.2026); (г) мобильные компоненты — вне веба. Журнал №119, №160, №187.</p>
   </div>
   <!-- 5. Desktop / Mobile -->
   <div class="panel" data-mode="mobile" data-vpanel="modes" role="tabpanel" hidden>
@@ -393,6 +399,16 @@
       <p class="snap-cap">Кегль, строка, иконка и gap совпадают с макетом.</p>
     </div>
     <div class="snap-sect">
+      <p class="snap-cap snap-sect__title">Проверено 25.11.2026 (375×812, mobile, touch-эмуляция)</p>
+      <p class="snap-cap">— Тач-цель: строка с подписью 126×48, маркер без подписи 20×48; тап по подписи и по маркеру переключает (false → true).</p>
+      <p class="snap-cap">— WCAG 2.5.8: маркер 20×48 проходит по исключению о зазорах — 24-кружок выходит за маркер на 2 px по бокам (по высоте он внутри 48), нужен зазор ≥ 4 px; фактически 8 px по вертикали (шаг 56) и 32 px в горизонтальной группе и витрине (дистанция центров 52), круги не пересекаются (минимальная дистанция центров 52, пересечений 0). min-width маркеру не ставим: в Menu чекбокс без подписи стоит в flex-строке пункта и сдвинет подпись.</p>
+      <p class="snap-cap">— Подсказка (support) стоит 4 px под строкой и больше не перехватывает тап: до правки её верхние 10 px лежали в габарите строки, тап по видимой подсказке переключал чекбокс; при переносе подписи в 2–3 строки подсказка накладывалась на текст (−6…−10 px).</p>
+      <p class="snap-cap">— Hover после тапа погашен (подложка прозрачная), press остаётся: на таче подложка #E0E0E0 (deselected) / #CCDFFF (selected) / #FFCCCC (error) — до правки hover-гашение перекрывало press и нажатие не давало отклика.</p>
+      <p class="snap-cap">— Фокус с клавиатуры: Tab до маркера — кольцо 2 px #448AFF, offset 2 (:focus-visible, правило в components-web/components/Checkbox_DS/checkbox.css, п. 49); Space переключает. В мобильном слое отдельных правил не требует.</p>
+      <p class="snap-cap">— Длинная подпись: 3 строки на 375, строка растёт до 60, обрезки и горизонтального переполнения нет; горизонтальная группа в контейнере 375 переносится с row-gap 8.</p>
+      <p class="snap-cap">— Страница по горизонтали не едет: 320 / 375 / 430 = ширина вьюпорта, переполнения панелей 0, ошибок в консоли 0.</p>
+    </div>
+    <div class="snap-sect">
       <div class="stage">
         <section class="mode" data-mode="desktop" id="mode-desktop"></section>
         <section class="mode" data-mode="mobile" id="mode-mobile"></section>
@@ -401,15 +417,20 @@
     <div class="snap-sect">
       <p class="snap-cap">Рекомендации по мобильной адаптации (Figma «📱 Мобильные рекомендации — Checkbox label» 61794:3890; источники: Material Design 3, Angular Material, Apple HIG, WCAG 2.2):</p>
       <p class="snap-cap">— Тач-цель 20 → 48: принято, строка чекбокса min-height 48 (MD3 тач-таргет 48, Angular checkbox-touch-target-size 48).</p>
-      <p class="snap-cap">— Маркер 20 → 24: отклонено — в M3 контейнер 18 dp, 24 — старый M2; маркер ДС остаётся 20.</p>
-      <p class="snap-cap">— Подпись 14/20 → 16/24: отклонено — 16 нужен только полям ввода (авто-зум Safari); M3 body-medium 14/20.</p>
-      <p class="snap-cap">— Gap 8 → 12 и support 28 → 32: отклонено — цифры выведены из маркера 24; при маркере 20 остаются 8 и 28.</p>
+      <p class="snap-cap">— Маркер 20 → 24: отклонено — в M3 контейнер 18 dp и иконка 18 dp, state layer 40, тач-цель 48; 24 — старый M2. Маркер ДС остаётся 20.</p>
+      <p class="snap-cap">— Подпись 14/20 → 16/24: отклонено — 16 нужен только полям ввода (авто-зум Safari); подпись selection control в M3/Angular — body-medium 14/20.</p>
+      <p class="snap-cap">— Gap 8 → 12 и support 28 → 32: отклонено — цифры выведены из маркера 24; при маркере 20 остаются 8 и 28 (20 + 8).</p>
       <p class="snap-cap">— Support 12/16, gap 4 — без изменений.</p>
-      <p class="snap-cap">— Группа gap 8 → 12: отклонено — при строке 48 шаг 56, тач-цели не перекрываются.</p>
-      <p class="snap-cap">— Hover/Haptic/Focus — не в мобильном слое: подложка hover/press 28 уже в fixes.css п. 38; haptic в вебе нет; focus-visible — отдельный дефект ДС.</p>
-      <p class="snap-cap">— Full-width строка: отклонено — правило раскладки родителя, не свойство компонента.</p>
+      <p class="snap-cap">— Группа gap 8 → 12: отклонено — при строке 48 шаг 56, тач-цели не перекрываются; горизонтальная группа переносится (flex-wrap + row-gap 8).</p>
+      <p class="snap-cap">— Hover «убрать»: отклонено — терминалы с мышью остаются, hover закрыт @media (hover: none), press перенесён в :not(:active) и остаётся видимым на таче.</p>
+      <p class="snap-cap">— Press усилить (scale 0.95): отклонено — press = цвет подложки 28×28 (в M3 press — state layer, а не трансформация); масштабирование строки на плотных экранах даёт дрожание и ломает выравнивание соседей.</p>
+      <p class="snap-cap">— Focus ring: принято в веб-слое — :focus-visible на маркере, кольцо 2 px #448AFF offset 2 (checkbox.css п. 49); мобильный слой дополнительных правил не требует.</p>
+      <p class="snap-cap">— Haptic: не применимо — в мобильном вебе нет Vibration API.</p>
+      <p class="snap-cap">— Контраст Disable: свойство токенов, не слоя (WCAG 1.4.11 исключает неактивные элементы).</p>
+      <p class="snap-cap">— Full-width строка: отклонено — правило раскладки родителя, компонент HUG.</p>
       <p class="snap-cap">— Подпись 2 строки + ellipsis: отклонено — обрезка недопустима, подпись переносится и строка растёт.</p>
-      <p class="snap-cap">— Мобильных _mob-сетов чекбокса в Figma нет: мобильные значения — решение кода.</p>
+      <p class="snap-cap">— Мобильных _mob-сетов чекбокса в Figma нет: мобильные значения — решение кода. Отдельный _mob не собираем: набор 33 варианта (21 + 9 + 3) пришлось бы собирать руками, а вид меняется тремя числами (строка 48, перенос подписи, зазор support) — их и держит мобильный слой.</p>
+      <p class="snap-cap">CSS: <code>components-mobile/components/Checkbox_DS/checkbox-touch.css</code> (мобильный слой) + <code>components-web/components/Checkbox_DS/checkbox.css</code>, <code>checkbox-label.css</code>, <code>checkbox-icons.css</code> (база) + <code>components-web/fixes.css</code> п. 38 (подложка Hover/Press).</p>
     </div>
   </div>
 </div>
@@ -480,6 +501,8 @@
     { key: 'line', label: 'line-height', tok: '--ds-typography-line-height-5x' },
     { key: 'icon', label: 'icon-size', tok: '--ds-size-5x' },
     { key: 'radius', label: 'border-radius' },
+    { key: 'stateLayer', label: 'state layer (hover/press)' },
+    { key: 'focus', label: 'focus ring' },
     { key: 'gap', label: 'gap', tok: '--ds-space-2x' },
     { key: 'touch', label: 'touch-target' }
   ];
@@ -501,6 +524,8 @@
       font: px(ls.fontSize), weight: ls.fontWeight, line: px(ls.lineHeight),
       icon: Math.round(box.getBoundingClientRect().width),
       radius: px(bs.borderTopLeftRadius),
+      stateLayer: px(getComputedStyle(box, '::after').width) + '×' + px(getComputedStyle(box, '::after').height),
+      focus: '2 px #448AFF · offset 2',
       gap: gap,
       touch: mode === 'mobile' ? 'строка 48 (min-height)' : null
     };
@@ -534,6 +559,9 @@
   /* пересчёт при открытии вкладки Desktop / Mobile */
   var modesTab = document.querySelector('.ds-tab[data-vtab="modes"]');
   if (modesTab) modesTab.addEventListener('click', function () { setTimeout(fill, 0); });
+  /* панель уже показана (прогон замеров/скриншотов раскрывает вкладки скриптом) — заполнить сразу */
+  var modesPanel = document.querySelector('[data-vpanel="modes"]');
+  if (modesPanel && !modesPanel.hidden) fill();
 })();
 </script>
 </body>

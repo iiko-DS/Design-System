@@ -1,0 +1,128 @@
+/* ============================================================
+   iiko DS Mobile — Radio button: строка 48 px
+   ------------------------------------------------------------
+   Что меняется и почему
+   ---------------------
+   1. Нажимаемая строка: 20 px на десктопе → 48 px на мобиле
+      (.ds-radio — min-height 48). Вся строка — <label>, поэтому тап
+      по подписи выбирает пункт, а не только по маркеру.
+   2. «Radio button label» (композит из Figma 54095:4306): строка формы
+      (.ds-radio-button-label__form) тоже 48 — как .ds-checkbox-label__form
+      у чекбокса. До правки (замер 25.11.2026) на мобиле форма оставалась
+      20, корень композита 173×40; после — форма 48, корень 173×68
+      (48 + 4 + 16 support).
+   3. Длинная подпись «Radio button label» переносится и растит строку:
+      в базе у .ds-radio-button-label__label стоит white-space: nowrap
+      (замер: 386 px текста в контейнере 200 → вылет), на мобиле — normal.
+      У используемого в разметке класса-артефакта
+      .ds-radio-button-label__цвет-и-палитра текст переносится и так.
+   4. Горизонтальная группа при сжатии переносится: flex-wrap + row-gap 8;
+      column-gap 32 — из базы. До правки в контейнере 343 три пункта
+      сжимались до 93 px каждый, подпись рвалась на 3 строки, а зазор по
+      вертикали был 32 (gap целиком); после — пункты 145 px, 2 в первом
+      ряду (145 + 32 + 145 = 322 ≤ 343), третий внизу, шаг 56.
+   5. Hover гасится только на устройствах без курсора (@media (hover: none))
+      и не во время нажатия (:not(:active)); press — :active — остаётся
+      единственным откликом на тач-экране (HIG: «always include a press state»).
+
+   Отличия от Checkbox — ТОЛЬКО маркер
+   -----------------------------------
+   Круг 16,67 внутри слота 20×20 (SVG из 24-сетки, путь 2…22; в Figma
+   VECTOR 16,67) против квадратного глифа 15 у чекбокса. Всё остальное —
+   та же строка и состояния: 48, gap 8, подпись 14/20 400 #333333,
+   support 12/16 #616161 с индентом 28 и зазором 4, подложка State 28×28
+   (Hover #EBEBEB / #E8F0FF, Press #E0E0E0 / #CCDFFF; Error #FFE5E5 → #FFCCCC),
+   набор Normal/Error/Disable × Deselected/Selected (+ Default/Hover/Press),
+   фокус 2 px #448AFF offset 2, hover/press-политика на таче, группа 8/32
+   с переносом. Различий в разметке два: у radio нет состояния indeterminate
+   и нет обёртки .ds-radio-wrap — support кладётся в группу
+   (.ds-radio__support) или в композит .ds-radio-button-label.
+
+   Откуда 48
+   ---------
+     · Material Web (MD3, tokens/versions/v0_192/_md-comp-radio-button.scss):
+       icon-size 20 dp, state-layer-size 40 dp, тач-таргет 48 dp —
+       margin: max(0px, ((48px − icon-size) / 2)) у input;
+     · Angular Material (_m3-radio.scss): radio-touch-target-size: 48px,
+       radio-state-layer-size 40px (36/32/28 на плотностях), подпись —
+       body-medium, т.е. 14/20;
+     · Apple HIG: хит-регион ≥ 44×44 pt.
+   Маркер не растёт: у платформ нет «крупного» радио, 20 dp — размер M3;
+   подложка 28 — значение ДС (в Figma State 28×28, в M3 state layer 40 dp —
+   другое решение, и оно принадлежит токенам и виду компонента, а не слою).
+
+   Тач-цель и WCAG 2.5.8 (AA)
+   --------------------------
+     · строка с подписью — 145×48: правило 24×24 выполнено по обеим осям;
+     · маркер без подписи — 20×48: по ширине 20 < 24, поэтому цель проходит
+       по исключению «Spacing»: 24-кружок, центрированный в габарите, выходит
+       за него на 2 px по бокам и целиком лежит внутри по высоте → достаточно
+       зазора 4 px до соседней цели (24 − 20); фактически 8 px по вертикали
+       (шаг 56) и 32 px в горизонтальной группе — круги не пересекаются;
+     · min-width маркеру НЕ ставим: радио без подписи встречается в плотных
+       строках (пункт меню, ячейка таблицы), где +4 px сдвигают текст —
+       то же решение, что у Checkbox (25.11.2026).
+
+   Hover и Press
+   -------------
+   Мышь и стилус получают :hover как обычно. На тач-экране (hover: none) тап
+   ставит :hover, и подложка State 28×28 залипает до следующего касания —
+   поэтому hover в transparent, но только пока элемент НЕ нажат (:not(:active)):
+   press — единственный отклик на тач-экране и должен оставаться видимым.
+   Тот же приём, что у Checkbox (checkbox-touch.css), Button (button-mobile.css)
+   и Textarea (textarea-mobile.css).
+
+   Проверено 25.11.2026 (375×812, headless Chrome 158, touch-эмуляция):
+   строка 145×48 и маркер 20×48, форма «Radio button label» 48 (корень 173×68),
+   тап по подписи выбирает (false → true), hover после тапа прозрачный,
+   press #E0E0E0 / #CCDFFF / #FFCCCC (в т.ч. Error), Tab даёт кольцо 2 px
+   #448AFF offset 2 (правило — radio.css (б)), стрелки переключают выбор,
+   горизонтальная группа в контейнере 343 переносится (2 + 1, row-gap 8),
+   на 320/375/430 страница не едет по горизонтали.
+
+   Подключение: components-mobile/components/index.css
+   ============================================================ */
+
+/* 1. Строка 48: маркер + подпись (.ds-radio — это <label> пункта) */
+[data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *) {
+  min-height: 48px;
+}
+
+/* 2. «Radio button label»: строка формы — та же 48, как у Checkbox label */
+[data-mode="mobile"] .ds-radio-button-label__form:not([data-mode="desktop"] *) {
+  min-height: 48px;
+}
+
+/* 3. Длинная подпись переносится и растит строку — без ellipsis */
+[data-mode="mobile"] .ds-radio-button-label__label:not([data-mode="desktop"] *) {
+  white-space: normal;
+}
+
+/* 4. Горизонтальная группа: в ряд, при сжатии переносится; column-gap 32 — из базы */
+[data-mode="mobile"] .ds-radio-group--horizontal:not([data-mode="desktop"] *) {
+  flex-wrap: wrap;
+  row-gap: var(--ds-space-2x);
+}
+
+/* ── Hover только на устройствах с курсором, press — всегда ──────
+   На тач-экране (hover: none) тап ставит :hover, и подложка State 28×28
+   залипает до следующего касания; в Default она прозрачная — поэтому гасим
+   её в transparent, НО не во время нажатия (:not(:active)): иначе гашение
+   (правило идёт позже базового и с большей специфичностью) перекрывает
+   press из radio.css, и на тач-экране нажатие не даёт отклика.
+   Замер 25.11.2026 (375×812, hover: none): hover после тапа — transparent,
+   press — #E0E0E0 / #CCDFFF / #FFCCCC / #FFCCCC, после отпускания — transparent. */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *):not(:active):hover .ds-radio__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *):not(:active):hover .ds-radio__input:checked + .ds-radio__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-radio--error:not([data-mode="desktop"] *):not(:active):hover .ds-radio__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-radio--error:not([data-mode="desktop"] *):not(:active):hover .ds-radio__input:checked + .ds-radio__box::after {
+    background-color: transparent;
+  }
+}

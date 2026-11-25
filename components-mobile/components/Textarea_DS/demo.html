@@ -24,6 +24,19 @@
   gap 8 и 4, радиус 12, иконка 20 — без изменений; полоса Scroll скрыта (системный индикатор);
   hover — только @media (hover: hover), нажатие — :active на рамке (решение кода).
   CSS компонента — components-mobile/components/Textarea_DS/textarea-mobile.css.
+
+  Обновление 25.11.2026 (задача k143, замер 375×812, headless Chrome 158):
+  — контент рамки тянется на всю ширину (flex: 1 1 auto; min-width: 0): поле было 38,7 px
+    при рамке 185,2 и не ловило тап правее 81 px, длинный текст растягивал кадр до 325 px;
+  — паддинг кадра считается как токен 16 − бордер 1 = 15, поэтому от внешнего края ровно 16,
+    а высота кадра — ровно 104 (было 106, контент стоял на 17);
+  — на поле добавлен contain: inline-size: field-sizing: content больше не растягивает
+    ширину (300 символов — поле 153,2 и кадр 185,2 вместо 325);
+  — в «Basic example» добавлен блок «Атрибуты поля»: aria-describedby, aria-invalid,
+    aria-required, enterkeyhint, живой счётчик maxlength;
+  — потолка роста нет: 20 строк = 528 px, внутренний скролл не появляется. Варианты
+    ограничения (max-height + overflow) и арифметика — reports/mobile/Textarea.md, решение
+    не принято, код не менялся.
 -->
 <link rel="stylesheet" href="../../../components-web/font.css">
 <link rel="stylesheet" href="../../../components-web/tokens.css">
@@ -48,6 +61,15 @@
   .snap-sect:last-child { margin-bottom: 0; }
   .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
   .snap-live-hint { margin: 0 0 16px; }
+
+  /* блок «Атрибуты поля» — как в стенде Form-Field-Input_DS (та же сетка и подписи) */
+  .ep-cap { margin: 0; font: var(--ds-font-header-s-20-normal-regular, 400 20px/28px "Roboto"); letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .snap-ex { display: flex; flex-wrap: wrap; gap: 40px 48px; align-items: flex-start; }
+  .snap-ex__col { flex: 0 0 375px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .snap-attrs { margin-top: 48px; padding-top: 32px; border-top: 1px dashed var(--ds-color-stroke-default, #e0e0e0); }
+  .snap-attrs .ep-cap { margin-bottom: 8px; }
+  .snap-attrs > .snap-cap { margin: 0 0 24px; }
+  .snap-ex .snap-ta-live { max-width: none; }
 
   /* вкладка «Textarea»: раскладка набора — 2 колонки (Empty | Populated), шаг рядов 36;
      на мобильной ширине колонка одна — поле по ширине контейнера, без горизонтального скролла */
@@ -139,7 +161,7 @@
 <body>
 <div class="demo-bar">
   <h1 class="demo-bar__title">Textarea — демо стенд (mobile)</h1>
-  <span>Замер: 23.11.2026</span>
+  <span>Замер: 25.11.2026</span>
   <span>
     Figma:
     <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=57759-23094" target="_blank" rel="noopener">Textarea_DS (57759:23094)</a> ·
@@ -167,11 +189,51 @@
           <div class="ds-textarea__input-frame">
             <div class="ds-textarea__input-content">
               <span class="snap-ta-caption" id="ta-live-caption" hidden>Label</span>
-              <textarea class="ds-textarea__field" id="ta-live" placeholder="Label" aria-label="Label" rows="3"></textarea>
+              <textarea class="ds-textarea__field" id="ta-live" placeholder="Label" aria-label="Label" rows="3" aria-describedby="ta-live-support ta-live-hint"></textarea>
             </div>
             <div class="ds-scroll ds-scroll--s ds-textarea__scroll snap-ta__scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
           </div>
-          <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="snap-ta-support">Support text</span></div><div class="ds-textarea__hint"><span class="snap-ta-hint">Hint text</span></div></div>
+          <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="snap-ta-support" id="ta-live-support">Support text</span></div><div class="ds-textarea__hint"><span class="snap-ta-hint" id="ta-live-hint">Hint text</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Атрибуты поля: связь поля с подписью, поддержкой и ошибкой — разметка применения,
+         а не вариант компонента. В наборе Textarea 57916:9023 (13 вариантов) таких групп нет;
+         мобильного набора и рекомендаций у Textarea в Figma нет вообще. Аудит 25.11.2026, P2 (k143).
+         Поля живые: видно, какую клавиатуру поднимает enterkeyhint и что прочитает скринридер. -->
+    <div class="snap-sect snap-attrs">
+      <p class="ep-cap">Атрибуты поля: aria-describedby / aria-invalid / enterkeyhint</p>
+      <p class="snap-cap">Подпись связана с полем через <code>for</code>, поддержка и счётчик — через <code>aria-describedby</code>, ошибка — через <code>aria-invalid</code>.</p>
+      <div class="snap-ex">
+        <div class="snap-ex__col">
+          <div class="ds-textarea ds-textarea--populated snap-ta snap-ta-live">
+            <div class="ds-textarea__input-frame">
+              <div class="ds-textarea__input-content">
+                <label class="snap-ta-caption" for="attr-note">Комментарий к заказу</label>
+                <textarea class="ds-textarea__field" id="attr-note" rows="3" maxlength="200" enterkeyhint="enter" placeholder="Например: без лука, приборы на 4" aria-describedby="attr-note-support attr-note-hint"></textarea>
+              </div>
+            </div>
+            <div class="ds-textarea__support">
+              <div class="ds-textarea__text"><span class="snap-ta-support" id="attr-note-support">До 200 символов</span></div>
+              <div class="ds-textarea__hint"><span class="snap-ta-hint" id="attr-note-hint">0/200</span></div>
+            </div>
+          </div>
+          <p class="snap-cap">enterkeyhint="enter" (на телефоне — «ввод», перенос строки), maxlength + счётчик в hint.</p>
+        </div>
+        <div class="snap-ex__col">
+          <div class="ds-textarea ds-textarea--populated snap-ta snap-ta--error snap-ta-live">
+            <div class="ds-textarea__input-frame">
+              <div class="ds-textarea__input-content">
+                <label class="snap-ta-caption" for="attr-error">Адрес доставки *</label>
+                <textarea class="ds-textarea__field" id="attr-error" rows="3" aria-invalid="true" aria-required="true" enterkeyhint="done" aria-describedby="attr-error-support">ул. Ленина, 1</textarea>
+              </div>
+            </div>
+            <div class="ds-textarea__support">
+              <div class="ds-textarea__text"><span class="snap-ta-support" id="attr-error-support">Нужен номер дома и квартиры</span></div>
+            </div>
+          </div>
+          <p class="snap-cap">Ошибка: aria-invalid="true" + support через aria-describedby; цвета Error даёт состояние макета.</p>
         </div>
       </div>
     </div>
@@ -290,8 +352,9 @@
       <div class="snap-measure-wrap"><table class="snap-measure" id="snap-measure"></table></div>
       <p class="snap-cap" style="margin-top: 12px;">Сверка с макетом:</p>
       <p class="snap-cap">Высота рамки (десктоп): макет 76 — код 76 — ok.</p>
-      <p class="snap-cap">Паддинги (десктоп): макет 12 по всем сторонам — код 12 — ok.</p>
-      <p class="snap-cap">Мобильные значения: паддинги 16, минимум 3 строки (мин. высота 104) — решение кода от 2026-11-23 (в макете только десктоп).</p>
+      <p class="snap-cap">Паддинги (десктоп): макет 12 по всем сторонам — код 12 (11 + бордер 1) — ok.</p>
+      <p class="snap-cap">Мобильные значения: паддинг 16 от внешнего края (15 + бордер 1), минимум 3 строки — кадр ровно 104 = 3 × 24 + 16 + 16. Решение кода от 2026-11-23, компенсация бордера и ширина контента — 25.11.2026 (k143; в макете только десктоп).</p>
+      <p class="snap-cap">Потолка роста нет: 12 строк = 336, 20 строк = 528, внутренний скролл не появляется (scrollTop = 0). Нужен ли max-height — открытый вопрос, см. reports/mobile/Textarea.md.</p>
     </div>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Один и тот же код в двух режимах</div>
@@ -343,8 +406,9 @@
           <thead><tr><th>Параметр</th><th>Было (десктоп)</th><th>Стало (мобила)</th><th>Почему</th><th>Источник</th></tr></thead>
           <tbody>
             <tr><th scope="row">Ширина</th><td>250 фикс</td><td>100 % блока</td><td>full-width: поле тянется по ширине контейнера (правило раскладки)</td><td>PB-8004</td></tr>
+            <tr><th scope="row">Контент рамки</th><td>подпись по max-content</td><td>100 % ширины рамки (поле 153,2 при рамке 185,2)</td><td>без этого поле было 38,7 px и не ловило тап правее 81 px; длинный текст растягивал кадр до 325 px (замер 25.11.2026)</td><td>k143</td></tr>
             <tr><th scope="row">Высота</th><td>76 фикс</td><td>auto, минимум 3 строки (104)</td><td>многострочное поле: высота не фиксируется</td><td>PB-8004</td></tr>
-            <tr><th scope="row">Паддинги рамки</th><td>12 по всем сторонам</td><td>16 по всем сторонам</td><td>принято, согласовано 2026-11-23; режимные токены modes.css</td><td>PB-8004</td></tr>
+            <tr><th scope="row">Паддинги рамки</th><td>12 по всем сторонам</td><td>16 по всем сторонам: 15 + бордер 1</td><td>принято 2026-11-23; режимные токены modes.css, компенсация бордера как у десктопа (п. 53а textarea.css); без неё контент стоял на 17, кадр был 106 вместо 104</td><td>PB-8004 · k143</td></tr>
             <tr><th scope="row">Pad support</th><td>12</td><td>16</td><td>принято: подпись выравнивается с рамкой</td><td>PB-8004</td></tr>
             <tr><th scope="row">Кегль ввода</th><td>16/24</td><td>16/24 — без изменений</td><td>не уменьшать — авто-зум Safari</td><td>PB-8004</td></tr>
             <tr><th scope="row">Подпись и поддержка</th><td>12/16</td><td>12/16 — без изменений</td><td>—</td><td>PB-8004</td></tr>
@@ -354,6 +418,8 @@
             <tr><th scope="row">Press</th><td>—</td><td>:active на рамке</td><td>решение кода, в макете состояния нет</td><td>PB-8004</td></tr>
             <tr><th scope="row">Support в 2–3 строки</th><td>—</td><td>высота по контенту, перенос строк</td><td>принято</td><td>PB-8004</td></tr>
             <tr><th scope="row">Truncation подписи</th><td>—</td><td>обрезка многоточием, без выхода за рамку</td><td>принято</td><td>PB-8004</td></tr>
+            <tr><th scope="row">aria: describedby / invalid / required</th><td>—</td><td>в примерах: aria-describedby на support и hint, aria-invalid + aria-required у ошибки</td><td>связь поля с поддержкой и ошибкой; свойство разметки, не компонента (в наборе Figma таких групп нет)</td><td>аудит 25.11 · k143</td></tr>
+            <tr><th scope="row">Потолок роста (max-height)</th><td>кадр 76 фикс</td><td><b>нет</b>: 12 строк = 336, 20 строк = 528, скролла нет</td><td>открытый вопрос: нужен ли max-height с внутренним скроллом (варианты в отчёте Textarea.md), код не менялся</td><td>k143</td></tr>
           </tbody>
         </table>
       </div>
@@ -361,7 +427,8 @@
       <p class="snap-cap">— Иконки 20 → 24 — стандарт ДС 20, не масштабируем.</p>
       <p class="snap-cap">— Loading — не берём: нет в компоненте, отдельная задача.</p>
       <p class="snap-cap">— Clear button — не берём: свойство Element right есть, по умолчанию скрыто.</p>
-      <p class="snap-cap">— Full-screen search, bottom sheet, inputmode, safe area, клавиатура — не применимо: поведение организмов и полей по типу, не свойство Textarea.</p>
+      <p class="snap-cap">— Full-screen search, bottom sheet, safe area, клавиатура — не применимо: поведение организмов и полей по типу, не свойство Textarea.</p>
+      <p class="snap-cap">— inputmode / enterkeyhint / aria — не свойство компонента, а разметка поля: показаны живыми в блоке «Атрибуты поля» (Basic example), в набор Figma не переносятся.</p>
     </div>
   </div>
 </div>
@@ -421,6 +488,17 @@
     input.addEventListener('focus', sync);
     input.addEventListener('blur', sync);
     sync();
+  })();
+
+  /* Атрибуты поля: счётчик maxlength (норма мобильного ввода — видимый лимит) */
+  (function () {
+    var note = document.getElementById('attr-note');
+    var hint = document.getElementById('attr-note-hint');
+    if (!note || !hint) return;
+    var max = Number(note.getAttribute('maxlength')) || 0;
+    function paint() { hint.textContent = note.value.length + '/' + max; }
+    note.addEventListener('input', paint);
+    paint();
   })();
 
   /* Замеры вкладки Desktop / Mobile — снимаются из живого рендера (getBoundingClientRect
