@@ -212,4 +212,9 @@ if (!checkOnly) {
   console.log('\nзаписано: ' + outPath);
 } else {
   console.log('\n--check: файл не писали');
+  // CI: устаревшие токены — ошибка; ручные записи в tokens.css проверяются отдельно.
+  if (missingInExisting.length || valueDiff.length) {
+    console.error('--check: tokens.css расходится с выгрузкой Figma');
+    process.exitCode = 1;
+  }
 }
