@@ -122,3 +122,37 @@
 }
 .ds-slide-toggle__icon svg { width: var(--ds-icon-size-size-5x); height: var(--ds-icon-size-size-5x); display: block; }
 .ds-slide-toggle__icon svg path { fill: currentColor; }
+
+/* ── Перенесено из fixes.css п. 51 (25.11.2026) ─────────────────────
+   Правило живёт здесь, чтобы правка компонента была видна в git по компоненту.
+   Причина и замеры — `fixes.md`, правило для конвертера — `components-web/generator-rules.md`. */
+/* 51. Slide toggle — сломанный каскад Disable/Hover, фокус с клавиатуры, цвет support в Disable
+   (25.11.2026; журнал №310; отчёт reports/Slide-Toggle.md).
+   Набор 52887:2592 (6 вариантов Active=Off/On × State=Default/Hover/Disable) и кадры примеров
+   58203:3452 / контент-блок 58247:1474. Замеры — стенд demo.html, headless Chrome 158. */
+/* (а) Disable сильнее Hover. Правило Hover включённого тумблера
+   `.ds-slide-toggle__row:hover .ds-slide-toggle__input:checked + .ds-slide-toggle__track` имеет
+   специфичность (0,5,0), а Disable — `.ds-slide-toggle__input:checked:disabled + ...` — (0,4,0),
+   хотя в css стоит ниже: при наведении на включённый Disable-тумблер трек красился акцентом
+   #3969D5 вместо #E0E0E0 (замер до: forced :hover на строке ячейки [5] → rgb(57,105,213)).
+   У выключенного Disable специфичности равны и порядок давал верный #E0E0E0 — правило добавлено
+   для симметрии и на случай потребительских каскадов. */
+.ds-slide-toggle__row:hover .ds-slide-toggle__input:disabled + .ds-slide-toggle__track {
+  background: var(--ds-color-slide-toggle-deselected-disable-background, #e0e0e0);
+}
+.ds-slide-toggle__row:hover .ds-slide-toggle__input:checked:disabled + .ds-slide-toggle__track {
+  background: var(--ds-color-slide-toggle-selected-disable-background, #e0e0e0);
+}
+/* (б) Фокус. В наборе 52887:2592 состояния Focus нет (@figma: pending), а у нативного input
+   `opacity: 0` и габарит 0×0 — UA-кольцо не рисуется: реальный Tab на тумблер не давал ни одного
+   пикселя индикатора (замер до: fv=true, у трека outline «none 3px»). Кольцо на треке 34×20:
+   2 px accent, offset 2 — как у Checkbox (п. 49а) и Radio (п. 50); контраст к белому 3,32:1. */
+.ds-slide-toggle__input:focus-visible + .ds-slide-toggle__track {
+  outline: 2px solid var(--ds-color-stroke-accent, #448aff);
+  outline-offset: 2px;
+}
+/* (в) Support в Disable оставался #616161: класс `--disabled` гасит только цвет Title. В Figma
+   Support down у Disable-вариантов — Text/Disable #9E9E9E (замер до: rgb(97,97,97)). */
+.ds-slide-toggle--disabled .ds-slide-toggle__support {
+  color: var(--ds-color-slide-toggle-deselected-disable-text-color, #9e9e9e);
+}

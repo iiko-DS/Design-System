@@ -87,10 +87,8 @@ icon-button-touch-target-size: 48px.
 что на странице: см. «Что меняется на мобиле». */
 
 [data-mode="mobile"] .ds-btn--m:not([data-mode="desktop"] *) {
-  /* 44 = 12 (pad top) + 20 (строка) + 12 (pad bottom). height фиксирует габарит
-     (border-box, как у десктопа), min-height — на случай другого шрифта. */
-  height: calc(var(--ds-space-3x) * 2 + var(--ds-typography-body-line-height-s));
-  min-height: calc(var(--ds-space-3x) * 2 + var(--ds-typography-body-line-height-s));
+  /* 44 = 12 (pad top) + 20 (строка) + 12 (pad bottom). Высота HUG — из
+     паддингов и строки, как в Figma; фиксировать height не нужно. */
   padding: var(--ds-space-3x) var(--ds-space-4x);      /* 12 / 16 */
   /* Кегль подписи на мобиле — 14/20, как на десктопе (Body S): кнопка не крупнее
      окружающего текста, M3 держит подпись кнопки на Label Large 14sp. Вариант 16
@@ -320,7 +318,9 @@ bottom 34 —
   gap: var(--ds-space-2x);
   box-sizing: border-box;
   width: 100%;
-  padding: var(--ds-space-3x) var(--ds-space-4x) var(--ds-size-8-5x);
+  /* 34 — safe area из макета (Size/8,5x); на устройствах с вырезом
+     добавляется системный inset, иначе бар липнет к жестовой зоне. */
+  padding: var(--ds-space-3x) var(--ds-space-4x) calc(var(--ds-size-8-5x) + env(safe-area-inset-bottom, 0px));
   background: var(--ds-color-surface-default);
   box-shadow: var(--ds-bottom-action-bar-shadow);
 }
@@ -332,4 +332,51 @@ Primary + Secondary — две,
 [data-mode="mobile"] .ds-bottom-action-bar--primary-only:not([data-mode="desktop"] *),
 [data-mode="mobile"] .ds-bottom-action-bar--primary-secondary:not([data-mode="desktop"] *) {
   flex-direction: column;
+}
+
+
+/* hover-none:button */
+/* ══ 5. Hover — только на устройствах с курсором ═════════════════
+   На тач-экране (hover: none) тап ставит :hover, и подсветка залипает
+   до следующего касания. Возвращаем Default; press (:active) остаётся —
+   он и есть отклик на нажатие (HIG: always include a press state).
+   Тот же приём, что у Textarea (textarea-mobile.css, раздел 7) и Input number.
+   Правила сгенерированы из button.css / button-icon.css: hover-цвет
+   заменён на Default того же стиля и типа. Всего правил: 35. */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-btn--accent.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-default); }
+  [data-mode="mobile"] .ds-btn--accent.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-lite-default); }
+  [data-mode="mobile"] .ds-btn--accent.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-lite-default); }
+  [data-mode="mobile"] .ds-btn--neutral.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-btn--neutral.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-btn--neutral.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-btn--positive.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-default); }
+  [data-mode="mobile"] .ds-btn--positive.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-lite-default); }
+  [data-mode="mobile"] .ds-btn--positive.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-lite-default); }
+  [data-mode="mobile"] .ds-btn--negative.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-default); }
+  [data-mode="mobile"] .ds-btn--negative.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-lite-default); }
+  [data-mode="mobile"] .ds-btn--negative.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-lite-default); }
+  [data-mode="mobile"] .ds-btn--warning.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-default); }
+  [data-mode="mobile"] .ds-btn--warning.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-lite-default); }
+  [data-mode="mobile"] .ds-btn--warning.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-lite-default); }
+  [data-mode="mobile"] .ds-btn-icon--accent.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-accent-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--accent.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-accent-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--accent.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-accent-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--negative.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-negative-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--negative.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-negative-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--negative.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-negative-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--neutral.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-neutral-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--neutral.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-neutral-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--neutral.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-neutral-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--positive.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-positive-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--positive.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-positive-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--positive.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-positive-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--warning.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-warning-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--warning.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-warning-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--warning.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-warning-text-default-background); }
+  [data-mode="mobile"] .ds-fab--neutral:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-fab--accent:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-default); }
+  [data-mode="mobile"] .ds-fab--positive:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-default); }
+  [data-mode="mobile"] .ds-fab--warning:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-default); }
+  [data-mode="mobile"] .ds-fab--negative:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-default); }
 }

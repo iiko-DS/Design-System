@@ -61,3 +61,20 @@
   background: var(--ds-color-button-toggle-filled-background, #ffffff);
 }
 
+/* Outlined: обводка внутри габарита ------------------------------------
+   У Outlined стоит `border: 1px` при `box-sizing: border-box`, поэтому рамка ПРИБАВЛЯЕТСЯ
+   к HUG-габариту: было M 126×46 вместо 124×44, S 102×38 вместо 100×36, XS 90×34 вместо 88×32,
+   сегменты вставали в 5,5 вместо 4,4. В Figma (набор 17039:71554) обводка INSIDE, паддинг
+   отсчитывается от внешнего края — сегменты в 4,4, габарит 124×44.
+   Сейчас: паддинг −1 px, ширина рамки из токена. После правки M 124×44, S 100×36, XS 88×32,
+   сегменты 36/28/24 в 4,4, зазор 4, радиус 12.
+   Правило конвертера — `components-web/generator-rules.md`, разбор — `fixes.md` №307. */
+
+.ds-button-toggle.ds-button-toggle--outlined {
+  padding: calc(var(--ds-button-toggle-pad-top, 4px) - var(--ds-button-toggle-outlined-border-size, 1px))
+           calc(var(--ds-button-toggle-pad-right, 4px) - var(--ds-button-toggle-outlined-border-size, 1px))
+           calc(var(--ds-button-toggle-pad-bottom, 4px) - var(--ds-button-toggle-outlined-border-size, 1px))
+           calc(var(--ds-button-toggle-pad-left, 4px) - var(--ds-button-toggle-outlined-border-size, 1px));
+  border-width: var(--ds-button-toggle-outlined-border-size, 1px);
+}
+

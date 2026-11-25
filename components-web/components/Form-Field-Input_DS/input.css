@@ -204,3 +204,45 @@
   display: flex; cursor: pointer; color: inherit;
 
 }
+
+/* ── Перенесено из fixes.css п. 52 (25.11.2026) ─────────────────────
+   Правило живёт здесь, чтобы правка компонента была видна в git по компоненту.
+   Причина и замеры — `fixes.md`, правило для конвертера — `components-web/generator-rules.md`. */
+/* 52. Form field input — паддинг кадра не компенсировал бордер, плейсхолдер в Disable не гас
+   (25.11.2026; журнал №311; отчёт reports/Form-Field-Input.md).
+   Набор 52670:7573 (29 вариантов: Size M/S/XS × Variant Empty/Populated/No label up × State 8),
+   кадр примеров 57781:45298 (7 групп). Замеры — стенд demo.html, headless Chrome 158. */
+/* (а) Кадр — border-box с обводкой 1 px (`input.css:25`), а паддинги Figma отсчитывает от внешнего
+   габарита кадра: контент стартовал с 13 вместо 12, иконка слева на x13 вместо 12, справа на x217
+   вместо 218, ширина контента 168 вместо 170 (в примерах — 224/196 вместо 226/198; узел примера
+   57781:45298, группа «Symbol limit»: Input content 226×40 на +12 от кадра). Компенсация та же,
+   что у Outlined-контейнеров (п. 48): паддинг = компонентный токен − ширина бордера.
+   Внешний габарит не меняется (250×48 / 250×36 / 250×28), XS — подчёркивание только снизу (п. 15),
+   поэтому у него вычитается только нижний паддинг. */
+.ds-input--m .ds-input__frame {
+  padding:
+    calc(var(--ds-form-field-m-size-pad-input-top, 12px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-m-size-pad-input-right, 12px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-m-size-pad-input-bottom, 12px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-m-size-pad-input-left, 12px) - var(--ds-form-field-border-size, 1px));
+}
+.ds-input--s .ds-input__frame {
+  padding:
+    calc(var(--ds-form-field-s-size-pad-input-top, 6px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-s-size-pad-input-right, 12px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-s-size-pad-input-bottom, 6px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-s-size-pad-input-left, 12px) - var(--ds-form-field-border-size, 1px));
+}
+.ds-input--xs .ds-input__frame {
+  padding:
+    var(--ds-form-field-xs-size-pad-input-top, 4px)
+    var(--ds-form-field-xs-size-pad-input-right, 8px)
+    calc(var(--ds-form-field-xs-size-pad-input-bottom, 4px) - var(--ds-form-field-border-size, 1px))
+    var(--ds-form-field-xs-size-pad-input-left, 8px);
+}
+/* (б) Плейсхолдер в Disable оставался цветом Empty/Placeholder: у M — #616161 (правило п. 16
+   не исключает Disable), у S — #D6D6D6. В Figma текст Disable-вариантов — Text/Disable #9E9E9E
+   (в наборе 57783:46924 «Label» 16/24 #9E9E9E, в примерах 57781:45298 группа «Input disable»). */
+.ds-input.ds-input--disabled .ds-input__field::placeholder {
+  color: var(--ds-color-form-field-filled-disable-label-text-color, #9e9e9e);
+}

@@ -133,7 +133,7 @@
 /* лейбл «в строке» центруем ПО ФРЕЙМУ, а не по обёртке: обёртка включает support-текст ошибки,
    из-за чего top:50% уезжал вниз на половину высоты подписи (текст прилипал к низу поля) */
 .ds-input-datepicker .ds-input__frame{position:relative}
-.ds-input-datepicker--empty:not(:has(.ds-input__field:focus)) .ds-input__label{position:absolute;left:calc(var(--ds-form-field-m-size-pad-input-left,12px) + var(--ds-form-field-border-size,1px));top:50%;transform:translateY(-50%);font-size:var(--ds-typography-font-size-4x);line-height:var(--ds-font-body-m-16-normal-regular-line,24px);color:var(--ds-color-text-secondary,#616161);pointer-events:none}   /* пад+бордер — токенами ДС */
+.ds-input-datepicker--empty:not(:has(.ds-input__field:focus)) .ds-input__label{position:absolute;left:calc(var(--ds-form-field-m-size-pad-input-left,12px) - var(--ds-form-field-border-size,1px));top:50%;transform:translateY(-50%);font-size:var(--ds-typography-font-size-4x);line-height:var(--ds-font-body-m-16-normal-regular-line,24px);color:var(--ds-color-text-secondary,#616161);pointer-events:none}   /* пад − бордер: паддинг кадра компенсирует обводку (п. 52а), left отсчитывается от padding-box — токенами ДС */
 .ds-input-datepicker--empty:not(:has(.ds-input__field:focus)) .ds-input__field::placeholder{color:transparent}
 .ds-input-datepicker .ds-input__icon .material-icons{font-size:var(--ds-size-5x);line-height:var(--ds-size-5x)}
 .ds-input-datepicker__dropdown{position:absolute;top:calc(100% + var(--ds-size-1x,4px));left:0;z-index:20}
@@ -349,9 +349,11 @@ input.ds-search__label::placeholder { color: var(--ds-color-search-focus-text-co
    Иконки слотов: цвет в css не задан — нейтральная серия в Figma #616161 (при тексте #333), у тёмных заливок
    белые, у цветных контуров/текста — цвет стиля (наследуется от текста); кадр иконки 20 (M/S) и 16 (XS) — для svg. */
 .ds-btn--filled:not(:disabled):not(.ds-btn--disabled) {
-  box-shadow: 0 2px 2px 0 rgba(33, 33, 33, .04), 0 0 4px 0 rgba(33, 33, 33, .12);
+  box-shadow:
+    0 var(--ds-shadow-shadows-sl-1-y) var(--ds-shadow-shadows-sl-1-blur) var(--ds-shadow-shadows-sl-1-color),
+    0 var(--ds-shadow-shadows-sl-2-y) var(--ds-shadow-shadows-sl-2-blur) var(--ds-shadow-shadows-sl-2-color);
 }
-.ds-btn--neutral .ds-btn__icon { color: var(--ds-color-text-secondary, #616161); }
+.ds-btn--neutral:not(:disabled):not(.ds-btn--disabled) .ds-btn__icon { color: var(--ds-color-icon-primary, #616161); }
 .ds-btn__icon svg { fill: currentColor; display: block; }
 .ds-btn--m .ds-btn__icon svg, .ds-btn--s .ds-btn__icon svg { width: var(--ds-button-m-size-icon-size, 20px); height: var(--ds-button-m-size-icon-size, 20px); }
 .ds-btn--xs .ds-btn__icon svg { width: var(--ds-button-xs-size-icon-size, 16px); height: var(--ds-button-xs-size-icon-size, 16px); }
@@ -359,6 +361,77 @@ input.ds-search__label::placeholder { color: var(--ds-color-search-focus-text-co
    из-за чего десктопная подпись считается по 14, а в Figma строка 20 (Body S). Высоты размеров заданы
    числами (24/28/36), поэтому правка не меняет габариты; на мобиле те же 20 приходят из button-mobile.css. */
 .ds-btn { line-height: var(--ds-typography-body-line-height-s); }
+
+/* 17в. Button — P0 (24.11.2026; журнал №305). HUG, бордер только у Outlined,
+   прозрачный фон Outlined/Text/Disable, XS-строка 16, размеры из токенов.
+   Временный слой: после правки конвертера удалить (generator-rules.md). */
+
+/* HUG: высота из паддинга и строки; бордер только у Outlined */
+.ds-btn {
+  height: auto;
+  border: 0;
+  border-radius: var(--ds-button-border-radius);
+  font-size: var(--ds-button-m-size-text-size);
+}
+.ds-btn--s { font-size: var(--ds-button-s-size-text-size); }
+.ds-btn--xs {
+  font-size: var(--ds-button-xs-size-text-size);
+  line-height: var(--ds-typography-caption-line-height-l);
+}
+
+/* Паддинги и gap — из компонентных токенов (mobile M подхватит modes.css) */
+.ds-btn--m {
+  padding: var(--ds-button-m-size-pad-top) var(--ds-button-m-size-pad-right)
+           var(--ds-button-m-size-pad-bottom) var(--ds-button-m-size-pad-left);
+  gap: var(--ds-button-m-size-gap);
+}
+.ds-btn--s {
+  padding: var(--ds-button-s-size-pad-top) var(--ds-button-s-size-pad-right)
+           var(--ds-button-s-size-pad-bottom) var(--ds-button-s-size-pad-left);
+  gap: var(--ds-button-s-size-gap);
+}
+.ds-btn--xs {
+  padding: var(--ds-button-xs-size-pad-top) var(--ds-button-xs-size-pad-right)
+           var(--ds-button-xs-size-pad-bottom) var(--ds-button-xs-size-pad-left);
+  gap: var(--ds-button-xs-size-gap);
+}
+
+/* Outlined: 1 px внутри, паддинг −1 px — высота и контент как в макете */
+.ds-btn--outlined { border-width: 1px; border-style: solid; }
+.ds-btn--m.ds-btn--outlined {
+  padding: calc(var(--ds-button-m-size-pad-top) - 1px) calc(var(--ds-button-m-size-pad-right) - 1px)
+           calc(var(--ds-button-m-size-pad-bottom) - 1px) calc(var(--ds-button-m-size-pad-left) - 1px);
+}
+.ds-btn--s.ds-btn--outlined {
+  padding: calc(var(--ds-button-s-size-pad-top) - 1px) calc(var(--ds-button-s-size-pad-right) - 1px)
+           calc(var(--ds-button-s-size-pad-bottom) - 1px) calc(var(--ds-button-s-size-pad-left) - 1px);
+}
+.ds-btn--xs.ds-btn--outlined {
+  padding: calc(var(--ds-button-xs-size-pad-top) - 1px) calc(var(--ds-button-xs-size-pad-right) - 1px)
+           calc(var(--ds-button-xs-size-pad-bottom) - 1px) calc(var(--ds-button-xs-size-pad-left) - 1px);
+}
+
+/* Фон Outlined/Text — прозрачный per-state (в Figma Background = transparent) */
+.ds-btn--neutral.ds-btn--outlined { background: var(--ds-color-button-neutral-outlined-default-background); }
+.ds-btn--neutral.ds-btn--text { background: var(--ds-color-button-neutral-text-default-background); }
+.ds-btn--accent.ds-btn--outlined { background: var(--ds-color-button-accent-outlined-default-background); }
+.ds-btn--accent.ds-btn--text { background: var(--ds-color-button-accent-text-default-background); }
+.ds-btn--positive.ds-btn--outlined { background: var(--ds-color-button-positive-outlined-default-background); }
+.ds-btn--positive.ds-btn--text { background: var(--ds-color-button-positive-text-default-background); }
+.ds-btn--warning.ds-btn--outlined { background: var(--ds-color-button-warning-outlined-default-background); }
+.ds-btn--warning.ds-btn--text { background: var(--ds-color-button-warning-text-default-background); }
+.ds-btn--negative.ds-btn--outlined { background: var(--ds-color-button-negative-outlined-default-background); }
+.ds-btn--negative.ds-btn--text { background: var(--ds-color-button-negative-text-default-background); }
+.ds-btn--outlined:disabled { background: var(--ds-color-button-disable-background-outlined); }
+.ds-btn--text:disabled { background: var(--ds-color-button-disable-background-text); }
+
+/* Подпись: в button.css комментарий внутри селектора сломал правило (работало только у XS) */
+.ds-btn .ds-btn__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
 
 /* 18. List (стенд List_DS/demo.html; журнал №94). Артефакты генератора и состояния, которых нет в css.
    (а) тексты и слоты красили себя фоном (в цвет текста / белым) — как у Select item (№37) и Text UI (№88) — снято;
@@ -968,3 +1041,10 @@ table tr.ds-table-content-row--footer > td {
   letter-spacing: var(--ds-font-body-s-14-normal-medium-spacing);
   color: var(--ds-color-text-primary);
 }
+
+
+
+
+
+
+

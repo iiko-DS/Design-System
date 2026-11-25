@@ -109,3 +109,59 @@
   pointer-events: none;
 }
 
+/* ── Перенесено из fixes.css п. 53 (25.11.2026) ─────────────────────
+   Правило живёт здесь, чтобы правка компонента была видна в git по компоненту.
+   Причина и замеры — `fixes.md`, правило для конвертера — `components-web/generator-rules.md`. */
+/* 53. Textarea — паддинг кадра не компенсировал бордер, Empty стоял на 7 px выше, трекинг support/hint,
+   состояния Focus и Disable в компоненте (25.11.2026; журнал №312; отчёт reports/Textarea.md).
+   Набор 57916:9023 (13 вариантов: Size=M × Variant Empty/Populated × State Default/Hover/Focus/
+   Focus+Placeholder/Focus+Value/Error/Error+Hover/Disable). Замеры — стенд demo.html, headless Chrome 158. */
+/* (а) Кадр — border-box с обводкой 1 px (`textarea.css:42`), а паддинги Figma отсчитывает от внешнего
+   габарита кадра: контент стоял на 13 вместо 12 и на 5 вместо 4, ширина контента 224 вместо 226
+   (замер до: Input content 224x58@13,5, Label 13,5 / подпись 13,5 + значение 13,21). Компенсация та же,
+   что у Input (п. 52а) и Outlined-контейнеров (п. 48): паддинг = компонентный токен − ширина бордера.
+   Внешний габарит кадра не меняется — 250x76 (height фиксирован, п. 34). */
+.ds-textarea__input-frame {
+  padding:
+    calc(var(--ds-form-field-pad-textarea-top, 4px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-m-size-pad-input-right, 12px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-m-size-pad-input-bottom, 12px) - var(--ds-form-field-border-size, 1px))
+    calc(var(--ds-form-field-m-size-pad-input-left, 12px) - var(--ds-form-field-border-size, 1px));
+}
+/* (б) Empty: в Figma паддинг кадра 12/12/12/12 (boundVariables.paddingTop = «Form field/M size/Pad input top»),
+   у Populated — 4/12/12/12 («Form field/Pad textarea top»). В css паддинг один на оба варианта (4 сверху),
+   поэтому подпись Empty стояла на 5 вместо 12 (замер до: Label y5). Стенд компенсировал это правилом
+   `.snap-ta .ds-textarea--empty .ds-textarea__input-content { margin-top: 7px }`, которое не срабатывает:
+   `.ds-textarea--empty` и `.snap-ta` — один и тот же элемент, а селектор требует вложенности (margin-top
+   по замеру 0). Правило в demo.html после этой правки лишнее — его нужно удалить, а не «починить». */
+.ds-textarea--empty .ds-textarea__input-frame {
+  padding-top: calc(var(--ds-form-field-m-size-pad-input-top, 12px) - var(--ds-form-field-border-size, 1px));
+}
+/* (в) Support/Hint 12/16 без трекинга: в Figma Text support и Hint text — ls 0.5, в компоненте трекинга
+   не было (замер до: «Hint text» 45,19 при 50 в макете; «Support text» 65,5). */
+.ds-textarea__text,
+.ds-textarea__hint {
+  letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, 0.5px);
+}
+/* (г) Focus в компоненте не реализован: `.ds-textarea--populated:focus-visible` (textarea.css:92) красит
+   `color` корня, который до подписи и значения не доходит (у `__label` свой цвет), а рамку не красит никто —
+   в Figma у трёх Focus-вариантов обводка «Form field/Filled/Focus/Border color» #448AFF. Фокус приходит
+   на вложенное поле, поэтому состояние — `:focus-within` на кадре (замер до, проба без обвязки стенда:
+   рамка оставалась rgb(224,224,224)). */
+.ds-textarea__input-frame:focus-within {
+  border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff);
+}
+/* (д) Disable: класс гасил только `pointer-events` (textarea.css:108), кадр оставался Default —
+   фон #F8F9FC и рамка #E0E0E0, поле выглядело активным (замер до, проба только с классом компонента:
+   bg rgb(248,249,252), border rgb(224,224,224); в Figma у обоих Disable-вариантов
+   bg «Form field/Filled/Disable/Input background» #F5F5F5, рамка «.../Disable/Border color» #EBEBEB).
+   Там же цвет корня — чтобы тексты Disable были #9E9E9E и без пары `--populated`/`--empty`. */
+.ds-textarea--disabled .ds-textarea__input-frame,
+.ds-textarea:disabled .ds-textarea__input-frame {
+  background: var(--ds-color-form-field-filled-disable-input-background, #f5f5f5);
+  border-color: var(--ds-color-form-field-filled-disable-border-color, #ebebeb);
+}
+.ds-textarea--disabled,
+.ds-textarea:disabled {
+  color: var(--ds-color-form-field-filled-disable-input-text-color, #9e9e9e);
+}

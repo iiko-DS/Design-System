@@ -68,3 +68,40 @@
 [data-mode="mobile"] .ds-checkbox-label__support:not([data-mode="desktop"] *) {
   margin-top: calc(-1 * var(--ds-space-3-5x));
 }
+
+/* ── Hover только на устройствах с курсором ──────────────────────
+   Мышь и стилус получают :hover как обычно. На тач-экране (hover: none)
+   тап ставит :hover, и подложка State 28×28 залипает до следующего
+   касания; в Default она прозрачная — поэтому гасим в transparent.
+   Press (:active) остаётся: это и есть отклик на нажатие.
+   Тот же приём, что у Textarea (textarea-mobile.css, раздел 7). */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):hover .ds-checkbox__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):hover .ds-checkbox__input:checked ~ .ds-checkbox__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-checkbox:not([data-mode="desktop"] *):hover .ds-checkbox__input:indeterminate ~ .ds-checkbox__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):hover .ds-checkbox__box::after,
+  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):hover .ds-checkbox__input:checked ~ .ds-checkbox__box::after,
+  [data-mode="mobile"] .ds-checkbox--error:not([data-mode="desktop"] *):hover .ds-checkbox__input:indeterminate ~ .ds-checkbox__box::after {
+    background-color: transparent;
+  }
+
+  /* Radio: те же Hover-подложки в radio.css (журнал №309), гасим так же */
+  [data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *):hover .ds-radio__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-radio:not([data-mode="desktop"] *):hover .ds-radio__input:checked + .ds-radio__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-radio--error:not([data-mode="desktop"] *):hover .ds-radio__box::after {
+    background-color: transparent;
+  }
+  [data-mode="mobile"] .ds-radio--error:not([data-mode="desktop"] *):hover .ds-radio__input:checked + .ds-radio__box::after {
+    background-color: transparent;
+  }
+}

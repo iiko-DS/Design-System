@@ -193,3 +193,36 @@
   color: var(--ds-color-text-negative);           /* #FF5252 */
 
 }
+
+/* ── Перенесено из fixes.css п. 49 (25.11.2026) ─────────────────────
+   Правило живёт здесь, чтобы правка компонента была видна в git по компоненту.
+   Причина и замеры — `fixes.md`, правило для конвертера — `components-web/generator-rules.md`. */
+/* 49. Checkbox — фокус с клавиатуры, цвет иконки в «Checkbox label», каскад Disable, трекинг support
+   (25.11.2026; журнал №308). Аудит стенда Checkbox_DS против наборов 53806:5694 (21 вариант),
+   53810:880 (9) и 53810:889 (3). */
+/* (а) Фокус. В наборе состояния Focus нет (@figma: pending), а у нативного input `opacity: 0` и габарит
+   0×0 — UA-кольцо не видно: Tab на чекбокс не давал ни одного пикселя индикатора. Кольцо рисуем на боксе
+   20×20: 2 px accent, offset 2; контраст к белому 3,32:1 (WCAG 1.4.11 — не ниже 3:1). */
+.ds-checkbox__input:focus-visible ~ .ds-checkbox__box {
+  outline: 2px solid var(--ds-color-stroke-accent, #448aff);
+  outline-offset: 2px;
+}
+/* (б) «Checkbox label», Normal/Deselected: иконка наследовала цвет текста #333333, в Figma — Icon/Primary
+   #616161 (по остальным вариантам цвета стоят в п. 28). */
+.ds-checkbox-label--normal.ds-checkbox-label--deselected .ds-checkbox-label__icon {
+  color: var(--ds-color-checkbox-normal-deselected-icon-color, #616161);
+}
+/* (в) «Checkbox label», Disable: цвет #9E9E9E стоял на корне, но у `.ds-checkbox-label__label` свой
+   `color: …label-text-color` (#333333) — подпись оставалась тёмной во всех трёх Disable-вариантах. */
+.ds-checkbox-label--disable .ds-checkbox-label__label {
+  color: var(--ds-color-checkbox-label-text-disable-color, #9e9e9e);
+}
+/* (г) Support у самого чекбокса в Disable оставался #616161: сиблинг-правило было только для Error. */
+.ds-checkbox--disabled ~ .ds-checkbox__support {
+  color: var(--ds-color-checkbox-label-text-disable-color, #9e9e9e);
+}
+/* (д) Support/Error text: 12/16 без трекинга, в Figma — ls 0.5 (Text support). Тот же токен уже стоит
+   в `.ds-checkbox-label__support-text`; после правки ширина «Support/Error text» 96,19 → 104,69 при 105 в Figma. */
+.ds-checkbox__support {
+  letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, 0.5px);
+}
