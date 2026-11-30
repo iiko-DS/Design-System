@@ -26,6 +26,7 @@ const STAND_FILES = GUIDE_FILES.map((f) => f.replace('preview.html', 'demo.html'
 const steps = [
   { id: 'tokens', title: 'Токены: сборка сходится', cmd: 'tools/tokens-build.mjs', args: ['--check'] },
   { id: 'contracts', title: 'Контракты компонентов', cmd: 'tools/contract-check.mjs', args: [] },
+  { id: 'home-counts', title: 'Главная: счётчики гайдов и стендов из каталогов', cmd: 'tools/home-counts.mjs', args: ['--check'] },
   ...(quick ? [] : [
     { id: 'rules-guides', title: 'Правила: гайды (8 файлов)', cmd: 'tools/rules-lint.mjs', args: ['--json', ...GUIDE_FILES.flatMap((f) => ['--file', f])], optional: true },
     { id: 'rules-stands', title: 'Правила: стенды (8 файлов)', cmd: 'tools/rules-lint.mjs', args: ['--json', ...STAND_FILES.flatMap((f) => ['--file', f])], optional: true },

@@ -34,7 +34,7 @@
      которые идут после этого заголовка (примеры из «Поведения» не трогаем) */
   var main = document.getElementById('main') || document.body;
   var anchor = document.getElementById('examples');
-  var all = Array.prototype.slice.call(main.querySelectorAll('.example-window'));
+  var all = Array.prototype.slice.call(main.querySelectorAll('.example-window, [data-ex360-win]'));
   var windows = anchor
     ? all.filter(function (w) { return anchor.compareDocumentPosition(w) & 4; })
     : all;
@@ -135,8 +135,8 @@
   var titleEl = popup.querySelector('[data-ex360-title]');
   var closeBtn = popup.querySelector('[data-ex360-close]');
   var sizeTabs = popup.querySelectorAll('[data-ex360-size]');
-  var currentWin = null;
-  var holder = null;
+  var currentWins = [];
+  var marks = [];
   var trigger = null;
 
   function setMode(size) {
@@ -164,32 +164,37 @@
     return clone.textContent.replace(/\s+/g, ' ').trim() || 'Адаптивная версия';
   }
 
-  function open(btn, win) {
-    if (!win) return;
-    /* заголовок ищем до переноса окна в попап */
-    var head = headingFor(win);
+  function open(btn, wins) {
+    if (!wins || !wins.length) return;
+    /* заголовок ищем до переноса окон в попап */
+    var head = headingFor(wins[0]);
     trigger = btn;
-    holder = document.createComment('ex360');
-    win.parentNode.insertBefore(holder, win);
-    stage.appendChild(win);
+    marks = wins.map(function (w) {
+      var m = document.createComment('ex360');
+      w.parentNode.insertBefore(m, w);
+      stage.appendChild(w);
+      return { mark: m, win: w };
+    });
     titleEl.textContent = titleOf(head || (btn && btn.closest('.ex-h') ? btn.closest('.ex-h').querySelector('h2, h3') : null));
     /* каждый попап открывается с планшета — первый таб */
     setMode('768');
     scrim.hidden = false;
     popup.hidden = false;
     document.body.style.overflow = 'hidden';
-    currentWin = win;
+    currentWins = wins.slice();
     closeBtn.focus();
   }
 
   function close(refocus) {
-    if (!currentWin) return;
-    if (holder && holder.parentNode) {
-      holder.parentNode.insertBefore(currentWin, holder);
-      holder.parentNode.removeChild(holder);
-    }
-    currentWin = null;
-    holder = null;
+    if (!currentWins.length) return;
+    marks.forEach(function (m) {
+      if (m.mark.parentNode) {
+        m.mark.parentNode.insertBefore(m.win, m.mark);
+        m.mark.parentNode.removeChild(m.mark);
+      }
+    });
+    currentWins = [];
+    marks = [];
     scrim.hidden = true;
     popup.hidden = true;
     document.body.style.overflow = '';
@@ -230,23 +235,26 @@
   });
 
   /* ── подключение триггеров ───────────────────────────────── */
+  var groups = [];
   windows.forEach(function (win) {
     var holder = holderFor(win);
     if (!holder) return;
-    /* у одного заголовка может быть несколько окон — каждому своя кнопка */
-    var btn = holder.querySelector('[data-ex360-open]:not([data-ex-wired])');
-    if (!btn) {
-      btn = makeTrigger();
-      holder.appendChild(btn);
-    }
+    var g = null;
+    groups.forEach(function (x) { if (x.holder === holder) g = x; });
+    if (!g) { g = { holder: holder, wins: [] }; groups.push(g); }
+    g.wins.push(win);
+  });
+  groups.forEach(function (g) {
+    var btn = g.holder.querySelector('[data-ex360-open]:not([data-ex-wired])');
+    if (!btn) { btn = makeTrigger(); g.holder.appendChild(btn); }
     btn.setAttribute('data-ex-wired', '');
-    btn.addEventListener('click', function () { open(btn, win); });
+    btn.addEventListener('click', function () { open(btn, g.wins); });
   });
 
   closeBtn.addEventListener('click', function () { close(true); });
   scrim.addEventListener('click', function () { close(true); });
   document.addEventListener('keydown', function (e) {
-    if (!currentWin || e.key !== 'Escape') return;
+    if (!currentWins.length || e.key !== 'Escape') return;
     /* сначала Esc закрывает диалог или панель внутри примера, потом — попап */
     var innerDlg = popup.querySelector('[data-dlg]');
     if (innerDlg && !innerDlg.hidden) return;
