@@ -178,12 +178,20 @@
   /* ── 5. сквозной поиск по всем гайдам ───────────────────────────────── */
   (function () {
     var data = window.DS_SEARCH;
-    var topbar = document.querySelector('.g-topbar');
+    /* шапка сквозная: поиск стоит и в гайдах (g-topbar), и в стендах (demo-bar) */
+    var topbar = document.querySelector('.g-topbar') || document.querySelector('.demo-bar');
     if (!data || !data.pages || !topbar) return;
 
-    var m = location.pathname.match(/^(.*\/components\/)/);
-    if (!m) return;
-    var base = m[1];
+    /* результаты поиска всегда ведут на веб-гайды: с мобильных страниц
+       путь components-mobile/components/ переводим в components-web/components/ */
+    var p = location.pathname, base = null;
+    var mw = p.match(/^(.*\/components-web\/components\/)/);
+    if (mw) base = mw[1];
+    else {
+      var mm = p.match(/^(.*\/)components-mobile\/components\//);
+      if (mm) base = mm[1] + 'components-web/components/';
+    }
+    if (!base) return;
 
     var wrap = document.createElement('div');
     wrap.className = 'g-search';

@@ -51,6 +51,13 @@ body { min-width: 320px; }
 }
 .g-topbar__title { font-size: 14px; line-height: 20px; font-weight: 500; }
 .g-topbar__note { color: var(--ds-color-text-secondary, #616161); }
+/* шапка стенда — ровно как шапка гайдов: тот же шаг, остаётся при прокрутке,
+   подпись (Figma/компонент) — серым Text/Secondary (сквозное оформление) */
+div.demo-bar { gap: 16px; position: sticky; top: 0; z-index: 60; background: #fff; }
+div.demo-bar > span:not([class]) { color: var(--ds-color-text-secondary, #616161); }
+/* заголовок и подпись не растягиваются: расстояния как в шапке гайда (16 между элементами) */
+div.demo-bar > span.demo-bar__title { flex: 0 1 auto; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 500; }
+div.demo-bar > span:not([class]):not(.g-branch) { flex: 0 1 auto; }
 /* выходы из гайда: каталог и раздел стендов */
 .g-topbar__links {
   margin-left: auto;
@@ -65,6 +72,13 @@ body { min-width: 320px; }
   font-weight: 500;
   text-decoration: none;
 }
+/* «домой» и «назад» в шапке — сквозное оформление всех страниц гайдов и стендов:
+   серый Icon/Primary 40×40, подложка на ховере (перенесено из инлайнов страниц 30.11.2026).
+   Специфичность выше `.demo-bar a` / `.g-topbar a` из инлайнов страниц (иконки не синие). */
+.g-back, .g-home,
+.g-topbar .g-home, .g-topbar .g-back, .demo-bar .g-home, .demo-bar .g-back { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+.g-back:hover, .g-home:hover,
+.g-topbar .g-home:hover, .g-topbar .g-back:hover, .demo-bar .g-home:hover, .demo-bar .g-back:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
 
 /* ── сетка страницы ───────────────────────────────────────────────────── */
 .g-page {
@@ -142,15 +156,21 @@ body { min-width: 320px; }
   text-decoration: none;
 }
 /* иконки платформы — Button icon (36×36, иконка 20 внутри): паддинг и рамка компонента,
-   а не кнопок с подписью из правила .g-branch a выше */
-.g-topbar .g-branch .g-platform-toggle a {
+   а не кнопок с подписью из правила .g-branch a выше; на стендах (demo-bar) — то же */
+.g-topbar .g-branch .g-platform-toggle a,
+.demo-bar .g-branch .g-platform-toggle a {
   padding: var(--ds-space-2x, 8px);
   border: 1px solid transparent;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
 }
-.g-topbar .g-branch .g-platform-toggle a.ds-btn-icon--outlined {
+.g-topbar .g-branch .g-platform-toggle a.ds-btn-icon--outlined,
+.demo-bar .g-branch .g-platform-toggle a.ds-btn-icon--outlined {
   border-color: var(--ds-color-button-icon-neutral-outlined-border-color, #e0e0e0);
 }
-.g-topbar .g-branch .g-platform-toggle a.ds-btn-icon--accent.ds-btn-icon--outlined {
+.g-topbar .g-branch .g-platform-toggle a.ds-btn-icon--accent.ds-btn-icon--outlined,
+.demo-bar .g-branch .g-platform-toggle a.ds-btn-icon--accent.ds-btn-icon--outlined {
   border-color: var(--ds-color-button-icon-accent-outlined-border-color, #448aff);
 }
 
@@ -897,9 +917,11 @@ h4:hover > .g-anchor,
 /* поиск — первым в правом блоке шапки: слева от «Гайды / Стенды» и платформ
    (order — чтобы положение не зависело от порядка вставки в разметку) */
 .g-topbar .g-search { order: 1; margin: 0 0 0 auto; }
-.g-topbar .g-branch { order: 2; margin-left: 0; }
+/* поиск в шапке стенда — ровно как в шапке гайдов (сквозная шапка) */
+.demo-bar .g-search { order: 1; margin: 0 0 0 auto; }
+.g-topbar .g-branch, .demo-bar .g-branch { order: 2; margin-left: 0; }
 /* без поиска (узкое окно) переключатели остаются у правого края */
-@media (max-width: 760px) { .g-topbar .g-branch { margin: 0 0 0 auto; } }
+@media (max-width: 760px) { .g-topbar .g-branch, .demo-bar .g-branch { margin: 0 0 0 auto; } }
 .g-search__icon {
   position: absolute;
   left: 10px;
