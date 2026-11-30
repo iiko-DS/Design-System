@@ -190,6 +190,8 @@
     else {
       var mm = p.match(/^(.*\/)components-mobile\/components\//);
       if (mm) base = mm[1] + 'components-web/components/';
+      /* главная страница дизайн-системы: index.html в корне репозитория */
+      else if (/\/(index\.html)?$/.test(p)) base = p.replace(/index\.html$/, '') + 'components-web/components/';
     }
     if (!base) return;
 
