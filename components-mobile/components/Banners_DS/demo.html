@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Banners — мобильная версия</title>
+<!--
+  Мобильный демо стенд компонента Banners.
+  Формат R49, образец — components-mobile/components/Button_DS/demo.html:
+  demo-nav, demo-bar, вкладки по наборам Figma + Basic example + Desktop / Mobile.
+
+  Источник — файл мобильной ДС Figma «Iiko Web DS (New)» (CJBjyS1OnRXqiOqaXYVCVd):
+    · Banners_1_mob 62208:30596 — 12 мобильных вариантов: Style Neutral/Accent/Positive/
+      Warning/Negative/Tip × Orientation Horizontal/Vertical, кадр 375;
+      паддинги 16/16/16/16, gap 8, радиус 12, иконка 20, текст 16/24 (у Tip — 14/20),
+      кнопки — Button group_mob (Button M 44);
+      Horizontal 375×76 = 16 + 44 + 16; Vertical 375×108 = 16 + 24 + 8 + 44 + 16; Tip Vertical 375×104;
+    · Banners 54367:2566 — десктопный набор (12 вариантов, кадр 570): H 570×52, V 570×80,
+      кнопки S 28, текст 14/20 (у Tip 12/16) — на веб-стенде Banners_DS.
+  Мобильный набор есть — колонка Figma с вердиктами заполняется по Banners_1_mob.
+
+  Что делает мобильный слой (components-mobile/components/Banners_DS/banner-mobile.css):
+    паддинги 12/16 → 16/16; высота H становится 76 (выше минимума 52 из mdc-banner).
+    Раскладка на мобиле — вертикальная (`.ds-banner--vertical`, действия под текстом):
+    класс в ДС есть, режим его не подменяет — раскладка это выбор разметки.
+  Текст 16/24 из мобильного набора в css не перенесён (мобильного правила нет) — расхождение
+  видно в таблице замеров. Селекторы мобильного слоя без guard-а `:not([data-mode="desktop"] *)` —
+  колонка desktop на стенде сбрасывает мобильные паддинги (пробел мобильного слоя).
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=13">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* каркас демо-стенда — как у стенда Button (R49) */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-icon-accent, #448aff); }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-cap code, .snap-note code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 11px; line-height: 15px; background: #f5f5f5; padding: 0 2px; border-radius: 2px; }
+
+  /* полоса «Макет / Рекомендация / Код» */
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+  /* ширина кадра мобильного набора и десктопного */
+  .snap-w375 { width: 375px; max-width: 100%; box-sizing: border-box; }
+  .snap-mode .snap-w375 { max-width: none; }
+  /* на узком экране блоки режимов выходят в поля панели: ширина кадра — как в Figma */
+  @media (max-width: 600px) { .snap-modes { margin-left: -56px; margin-right: -56px; } .snap-mode { padding: 8px; } }
+
+  /* витрина 12 вариантов: две колонки (Horizontal / Vertical), прокрутка внутри */
+  .snap-xscroll { max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+  .snap-bnr-grid { display: grid; grid-template-columns: max-content max-content; gap: 24px 48px; align-items: start; }
+  .snap-bnr-col { display: flex; flex-direction: column; gap: 16px; }
+  .snap-stage { padding: 16px; background: var(--ds-paint-surface-default-v2, #f8f9fc); box-sizing: border-box; }
+  .snap-bnr-tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-primary, #333); }
+
+  /* иконки баннера: глиф — Icon size 20 */
+  .ds-banner__icon svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+
+  /* Basic example */
+  .snap-live-hint { margin: 0 0 16px; }
+  .snap-live-row { display: flex; align-items: center; gap: 16px; }
+  .snap-stage--live { width: fit-content; max-width: 100%; overflow-x: auto; }
+  .snap-stage--live .snap-w375 { max-width: none; }
+  @media (max-width: 600px) { .snap-stage--live { width: 375px; max-width: none; margin-left: -56px; padding: 8px; } .snap-stage--live .snap-w375 { width: 100%; max-width: 100%; } }
+
+  /* один и тот же код в двух режимах */
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; overflow-x: auto; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 4px; }
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  .snap-mode__diff b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .snap-row { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+  /* таблица замеров */
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+  #bn-measure { table-layout: fixed; min-width: 600px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+  .snap-measure thead th:first-child { text-align: left; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+  .snap-measure td { text-align: center; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-measure td.col-figma, .snap-measure th.col-figma { background: #F5F5F5; }
+  .snap-measure .ok { color: var(--ds-color-button-positive-press, #0F852C); font-weight: 500; }
+  .snap-measure .warn { color: var(--ds-color-button-warning-press, #EA7806); font-weight: 500; }
+  .snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+  /* тач-зона парой */
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+
+  .snap-dev { margin: 16px 0 0; }
+
+  /* ── колонка desktop: мобильный слой Banners без guard-а — сбрасываем его паддинги ── */
+  .snap-mode[data-mode="desktop"] .ds-banner { padding: var(--ds-space-3x) var(--ds-space-4x); }
+
+  /* ── список компонентов слева (переход между стендами) ───────────────── */
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+    .demo-bar { position: static; margin-left: 0; height: auto; padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 700px) { .snap-mode { min-width: 0; } }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<style id="ds-stand-shell">
+  /* стенд на той же оболочке, что гайд: .g-page + .g-nav + .g-main из guide.css */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .g-main .view { padding: 0; }
+  @media (max-width: 900px) {
+    .demo-bar { padding: 0 16px; }
+    .g-main .view { padding: 0 16px; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<style>
+  /* витрина не шире экрана на телефоне */
+  .snap-stage, .snap-stage--live { max-width: 100%; }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #bn-measure { min-width: 520px !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="demo-bar__title">Banners — мобильная версия</span>
+
+  
+<span>Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62208-30596" target="_blank" rel="noopener">Banners</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#guides"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Banners_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</div>
+
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html" aria-current="page">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Banners</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Banners">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="banners">Banners</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: живой баннер — крестик закрывает, «Вернуть баннер» показывает снова -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <p class="snap-cap snap-live-hint">Basic example: живой баннер — кнопки нажимаются, крестик закрывает; «Вернуть баннер» показывает снова</p>
+    <p class="snap-mob"><span>Макет Banners_1_mob: <b>375×76</b> (H)</span><span>Рекомендация: кнопки <b>≥ 44</b> (HIG)</span><span>Код: <b>76 = 16 + 44 + 16</b>, паддинги 16, текст 14/20</span><span>Кнопки — Button M (mobile), не S</span></p>
+    <div class="snap-stage snap-stage--live">
+      <div class="ds-banner ds-banner--neutral ds-banner--horizontal snap-w375" id="bn-live">
+        <span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+        <span class="ds-banner__text">Banner text</span>
+        <span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></button></span></span>
+        <span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" aria-label="Закрыть баннер" id="bn-close"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+      </div>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="bn-restore" hidden><span class="ds-btn__label">Вернуть баннер</span></button>
+    </div>
+    <p class="snap-note">Фон нейтрального баннера белый и без обводки — как в Figma (fixes п. 23); светлая подложка — чтобы баннер был виден на белой странице.</p>
+  </div>
+
+  <!-- 2. Banners: мобильный набор 62208-30596 — 12 вариантов (Style × Orientation) -->
+  <div class="panel" data-vpanel="banners" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-sect__title">Banners_1_mob — 12 вариантов</div>
+      <p class="snap-cap" style="margin:0 0 16px">Как в мобильном наборе Figma: 6 стилей × 2 ориентации, кадр 375, паддинги 16, кнопки Button M (Button group_mob), крестик справа. Horizontal — строка (иконка, текст, кнопки, крестик); Vertical — действия под текстом.</p>
+      <div class="snap-xscroll">
+        <div class="snap-bnr-grid">
+          <div class="snap-bnr-col">
+            <span class="snap-bnr-tag">Horizontal (375×76)</span>
+            <div class="snap-stage"><div class="ds-banner ds-banner--neutral ds-banner--horizontal snap-w375"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--accent ds-banner--horizontal snap-w375"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--positive ds-banner--horizontal snap-w375"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--warning ds-banner--horizontal snap-w375"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--negative ds-banner--horizontal snap-w375"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--tip ds-banner--horizontal snap-w375"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div>
+          </div>
+          <div class="snap-bnr-col">
+            <span class="snap-bnr-tag">Vertical (375×108, у Tip — 104)</span>
+            <div class="snap-stage"><div class="ds-banner ds-banner--neutral ds-banner--vertical snap-w375"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--accent ds-banner--vertical snap-w375"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--positive ds-banner--vertical snap-w375"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--warning ds-banner--vertical snap-w375"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--negative ds-banner--vertical snap-w375"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span></div></div>
+            <div class="snap-stage"><div class="ds-banner ds-banner--tip ds-banner--vertical snap-w375"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">Tip — пунктирная обводка 1 px (fixes п. 23), текст 12/16 в коде; в мобильном наборе у Tip текст 14/20. Иконка всех стилей — «notifications» (колокол); крестик — Icon size 20 с подложкой 28.</p>
+    </div>
+  </div>
+
+  <!-- 3. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Banners — Horizontal: 60 на десктопе, 76 на мобиле; текст в наборе 16/24</div>
+      <p class="snap-mob"><span>Макет Banners_1_mob: <b>375×76</b> (H), 375×108 (V), паддинги 16, кнопки M 44</span><span>Рекомендация: кнопки <b>≥ 44</b> (HIG), текст <b>16/24</b></span><span>Код: <b>76 = 16 + 44 + 16</b>, текст 14/20</span><span>Колонка Figma — эталон Banners_1_mob</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="bn-measure"></table></div>
+      <p class="snap-note" id="bn-diff"></p>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Banners · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="bn-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop" (дефолт)</p>
+          <p class="snap-mode__diff">гориз.: H 60 pad 12/16 кнопка 36 · верт.: H 88 pad 12/16 кнопка 36</p>
+          <div class="snap-row">
+            <div class="snap-w375" data-mbanner="h">
+              <div class="ds-banner ds-banner--neutral ds-banner--horizontal" style="width:100%;box-sizing:border-box">
+                <span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <span class="ds-banner__text">Banner text</span>
+                <span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span>
+                <span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+            <div class="snap-w375" data-mbanner="v">
+              <div class="ds-banner ds-banner--neutral ds-banner--vertical" style="width:100%;box-sizing:border-box">
+                <div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div>
+                <span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="bn-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">гориз.: H 60 → 76 · pad 12/16 → 16/16 · кнопка 36 → 44 · верт.: H 88 → 104 · pad 12/16 → 16/16 · кнопка 36 → 44</p>
+          <div class="snap-row">
+            <div class="snap-w375" data-mbanner="h">
+              <div class="ds-banner ds-banner--neutral ds-banner--horizontal" style="width:100%;box-sizing:border-box">
+                <span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <span class="ds-banner__text">Banner text</span>
+                <span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span>
+                <span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+            <div class="snap-w375" data-mbanner="v">
+              <div class="ds-banner ds-banner--neutral ds-banner--vertical" style="width:100%;box-sizing:border-box">
+                <div class="ds-banner__row"><span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-notifications" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-banner__text">Banner text</span><span class="ds-banner__icon" style="color:var(--ds-color-icon-primary, #616161)"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div>
+                <span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Кнопка баннера · тач-зона — 48 на 48, слой ::after</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: кнопка баннера 44</p><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></button></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона кнопки: 48, слой ::after (пунктир)</p><span class="tap-zone" style="--tap: 48px"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></button></span></div>
+      </div>
+      <p class="snap-note">Кнопки баннера — Button M: 44 в обоих режимах (на мобиле — 44 по правилу Button, на десктопе — 36), слой ::after расширяет нажатие до 48. Крестик баннера — Icon size 20 с подложкой 28, без слоя 48: на мобиле остаётся мелким — кандидат на увеличение.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-cap" style="margin:0 0 8px">Источники: Material Design 2 / mdc-banner, Material Design 3, Angular Material, Apple HIG.</p>
+      <p class="snap-cap">— Паддинги: <b>12/16 → 16/16</b> — принято в mobile-слое; Horizontal 52 → <b>76</b> (выше минимума 52 из mdc-banner).</p>
+      <p class="snap-cap">— Кнопки: Button S 28 → <b>Button M 44</b> (в наборе — Button group_mob) — HIG требует ≥ 44×44; тач-слой 48 перекрывает.</p>
+      <p class="snap-cap">— Текст: в наборе Banners_1_mob — <b>16/24</b>, в коде 14/20 (Body S): мобильного правила нет — расхождение в таблице, решение за ДС. У Tip в наборе 14/20 против 12/16 в коде.</p>
+      <p class="snap-cap">— Раскладка: на мобиле предпочтительна <b>вертикальная</b> (<code>ds-banner--vertical</code>, действия под текстом) — класс в ДС есть, режим его не подменяет: раскладка — выбор разметки.</p>
+      <p class="snap-cap">— Правило платформ: не больше двух действий, оба текстовые, dismissive слева, confirming справа — совпадает с составом варианта (Button group).</p>
+      <p class="snap-cap">— Без изменений: радиус 12, иконка 20, gap 8. Крестик 20/28 без тач-слоя — кандидат на 48.</p>
+    </div>
+    <p class="snap-cap snap-dev">components-mobile/components/Banners_DS/banner-mobile.css</p>
+  </div>
+</div>
+
+<script>
+  /* табы — компонент ДС Tabs */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+    });
+  });
+
+  /* Basic example: живой баннер — крестик закрывает, «Вернуть баннер» показывает снова */
+  (function () {
+    var live = document.getElementById('bn-live');
+    if (!live) return;
+    var closeBtn = document.getElementById('bn-close');
+    var restore = document.getElementById('bn-restore');
+    function hide() { live.hidden = true; restore.hidden = false; }
+    function show() { live.hidden = false; restore.hidden = true; }
+    closeBtn.addEventListener('click', hide);
+    closeBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hide(); } });
+    restore.addEventListener('click', show);
+  })();
+
+  /* Замеры вкладки Desktop / Mobile — с живого рендера.
+     Шапка в две строки: Свойство · Horizontal → Desktop / Mobile / Figma · Vertical → Desktop / Mobile / Figma.
+     Колонка Figma — мобильный набор Banners_1_mob. */
+  (function () {
+    function px(v) { return Math.round(parseFloat(v) || 0); }
+
+    var FIGMA = {
+      h: { height: '76', padTop: '16px', padRight: '16px', padBottom: '16px', padLeft: '16px', font: '16px · 400', line: '24px', icon: '20px', radius: '12px', gap: '8px', touch: '—' },
+      v: { height: '108', padTop: '16px', padRight: '16px', padBottom: '16px', padLeft: '16px', font: '16px · 400', line: '24px', icon: '20px', radius: '12px', gap: '8px', touch: '—' }
+    };
+
+    var TOKENS = {
+      padTop: '--ds-space-4x', padRight: '--ds-space-4x', padBottom: '--ds-space-4x', padLeft: '--ds-space-4x',
+      gap: '--ds-space-2x', radius: '--ds-radius-3x'
+    };
+
+    function read(root, kind) {
+      var host = root.querySelector('[data-mbanner="' + kind + '"]');
+      var banner = host && host.querySelector('.ds-banner');
+      if (!banner) return null;
+      var text = banner.querySelector('.ds-banner__text');
+      var icon = banner.querySelector('.ds-banner__icon .ds-icon-size');
+      var cs = getComputedStyle(banner);
+      var ts = getComputedStyle(text);
+      var rect = banner.getBoundingClientRect();
+      var after = getComputedStyle(banner, '::after');
+      var layer = after.content !== 'none' ? parseFloat(after.minWidth) || 0 : 0;
+      return {
+        height: String(Math.round(rect.height * 10) / 10),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        font: ts.fontSize + ' · ' + ts.fontWeight,
+        line: ts.lineHeight,
+        icon: icon ? px(icon.getBoundingClientRect().width) + 'px' : '—',
+        radius: cs.borderTopLeftRadius,
+        gap: cs.gap && cs.gap !== 'normal' ? cs.gap : cs.rowGap,
+        touch: layer >= 48 ? '48×48, слой ::after' : '—'
+      };
+    }
+
+    var ROWS = [
+      { key: 'height', label: 'height' },
+      { key: 'padTop', label: 'padding-top' },
+      { key: 'padRight', label: 'padding-right' },
+      { key: 'padBottom', label: 'padding-bottom' },
+      { key: 'padLeft', label: 'padding-left' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height' },
+      { key: 'icon', label: 'icon-size' },
+      { key: 'radius', label: 'border-radius' },
+      { key: 'gap', label: 'gap' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+
+    function run() {
+      var table = document.getElementById('bn-measure');
+      var dRoot = document.getElementById('bn-mode-desktop');
+      var mRoot = document.getElementById('bn-mode-mobile');
+      if (!table || !dRoot || !mRoot) return;
+      if (!dRoot.getBoundingClientRect().width) return;   /* скрытая панель даёт нули */
+      var dh = read(dRoot, 'h'), mh = read(mRoot, 'h');
+      var dv = read(dRoot, 'v'), mv = read(mRoot, 'v');
+      if (!dh || !mh || !dv || !mv) return;
+
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="3">Horizontal</th><th colspan="3">Vertical</th></tr>' +
+        '<tr><th>Desktop</th><th class="col-mobile">Mobile</th><th class="col-figma">Figma</th>' +
+        '<th>Desktop</th><th class="col-mobile">Mobile</th><th class="col-figma">Figma</th></tr></thead>';
+
+      var mismatch = [];
+      function cellHtml(row, mode, kind) {
+        var rec = kind === 'h' ? (mode === 'desktop' ? dh : mh) : (mode === 'desktop' ? dv : mv);
+        var tok = TOKENS[row.key] ? '<span class="tok">' + TOKENS[row.key] + '</span>' : '';
+        return rec[row.key] + tok;
+      }
+      function figmaCell(row, kind) {
+        var f = FIGMA[kind][row.key];
+        if (f === undefined) return '<td class="col-figma">—</td>';
+        var rec = kind === 'h' ? mh : mv;
+        var same = String(rec[row.key]) === String(f);
+        if (!same) mismatch.push((kind === 'h' ? 'H' : 'V') + ' ' + row.label + ': в коде ' + rec[row.key] + ', в макете ' + f);
+        return '<td class="col-figma">' + f + ' <span class="' + (same ? 'ok' : 'warn') + '">' + (same ? '✓' : '≠') + '</span></td>';
+      }
+
+      var body = '<tbody>' + ROWS.map(function (row) {
+        return '<tr><th scope="row">' + row.label + '</th>' +
+          '<td>' + cellHtml(row, 'desktop', 'h') + '</td><td class="col-mobile">' + cellHtml(row, 'mobile', 'h') + '</td>' + figmaCell(row, 'h') +
+          '<td>' + cellHtml(row, 'desktop', 'v') + '</td><td class="col-mobile">' + cellHtml(row, 'mobile', 'v') + '</td>' + figmaCell(row, 'v') +
+          '</tr>';
+      }).join('') + '</tbody>';
+      table.innerHTML = head + body;
+
+      var note = document.getElementById('bn-diff');
+      if (note) {
+        note.textContent = mismatch.length
+          ? 'Figma (Banners_1_mob): расхождения — ' + mismatch.join('; ') + '. Остальное совпадает: паддинги 16, иконка 20, радиус 12, gap 8.'
+          : 'Figma (Banners_1_mob): расхождений нет — код совпадает с макетом.';
+      }
+    }
+
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(run, 0); });
+    });
+    if (document.readyState === 'complete') run();
+    else window.addEventListener('load', run);
+    window.addEventListener('resize', function () { setTimeout(run, 120); });
+  })();
+</script>
+  </main>
+</div>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=6"></script>
+</body>
+</html>

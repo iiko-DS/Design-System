@@ -191,3 +191,100 @@
   z-index: 0;
 
 }
+
+/* ── Перенесено из fixes.css п. 50 (25.11.2026) ─────────────────────
+   Правило живёт здесь, чтобы правка компонента была видна в git по компоненту.
+   Причина и замеры — `fixes.md`, правило для конвертера — `components-web/generator-rules.md`. */
+/* 50. Radio button — подложка Hover/Press 28×28, фокус с клавиатуры, цвет иконки и трекинг текста
+   в «Radio button label», трекинг support (25.11.2026; журнал №309). Аудит стенда Radio-Button_DS
+   против наборов 54095:4263 (14 вариантов), 54095:4306 (6) и 54095:4392 (2). */
+/* (а) Hover/Press. В наборе 54095:4263 состояния Hover и Press несут подложку State 28×28 (эллипс,
+   центр совпадает с центром иконки 20×20, сдвиг −4 по обеим осям): Normal/Deselected #EBEBEB → #E0E0E0,
+   Normal/Selected #E8F0FF → #CCDFFF, Error #FFE5E5 → #FFCCCC; у Disable State скрыт — подложки нет.
+   В css состояний Hover/Press не было вовсе (ни `:hover`, ни `:active`, ни подложки): замер до правки —
+   `::after` content none, background rgba(0,0,0,0), клетки Hover/Press стенда рисовались как Default.
+   Подложка — `::after` у `.ds-radio__box` (как у Checkbox, п. 38): box — контейнер, `.ds-radio` —
+   контекст наложения, z-index:-1 уводит подложку под иконку-фон. Класс `.ds-radio__state` из radio.css
+   (28×28 без фона и без разметки) остаётся мёртвым — правильное место подложки решает конвертер. */
+.ds-radio { position: relative; z-index: 0; }
+.ds-radio__box::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ds-size-7x, 28px);
+  height: var(--ds-size-7x, 28px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background-color: transparent;
+  transition: background-color 0.15s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+/* Hover */
+.ds-radio:hover .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-normal-deselected-hover-background, #ebebeb);
+}
+.ds-radio:hover .ds-radio__input:checked + .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-normal-selected-hover-background, #e8f0ff);
+}
+.ds-radio--error:hover .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-error-deselected-hover-background, #ffe5e5);
+}
+.ds-radio--error:hover .ds-radio__input:checked + .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-error-selected-hover-background, #ffe5e5);
+}
+/* Press */
+.ds-radio:active .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-normal-deselected-press-background, #e0e0e0);
+}
+.ds-radio:active .ds-radio__input:checked + .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-normal-selected-press-background, #ccdfff);
+}
+.ds-radio--error:active .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-error-deselected-press-background, #ffcccc);
+}
+.ds-radio--error:active .ds-radio__input:checked + .ds-radio__box::after {
+  background-color: var(--ds-color-radio-button-error-selected-press-background, #ffcccc);
+}
+/* Disable — подложки нет. Правила Hover/Press ниже по специфичности, чем «checked + :hover»
+   (0,5,0), поэтому гасим и их, а не только базовое состояние. */
+.ds-radio--disabled .ds-radio__box::after,
+.ds-radio--disabled:hover .ds-radio__box::after,
+.ds-radio--disabled:hover .ds-radio__input:checked + .ds-radio__box::after,
+.ds-radio--disabled:active .ds-radio__input:checked + .ds-radio__box::after {
+  display: none;
+}
+/* (б) Фокус. В наборах 54095:4263/4306 состояния Focus нет (@figma: pending), у нативного input
+   `opacity: 0` и габарит 0×0 — UA-кольцо не рисуется: Tab на радиокнопку не давал ни одного пикселя
+   индикатора (замер до правки: outline у box «none 3px», у input «auto 1px» при 0×0). Кольцо на боксе
+   20×20: 2 px accent, offset 2 — как у Checkbox (п. 49а); контраст к белому 3,32:1 (WCAG 1.4.11 ≥ 3:1). */
+.ds-radio__input:focus-visible + .ds-radio__box {
+  outline: 2px solid var(--ds-color-stroke-accent, #448aff);
+  outline-offset: 2px;
+}
+/* (в) «Radio button label», Normal/Deselected: у иконки не было своего цвета — она наследовала цвет
+   корня варианта #333333, в Figma Icon/Primary #616161 (остальные варианты закрыты п. 28). */
+.ds-radio-button-label--normal.ds-radio-button-label--deselected .ds-radio-button-label__icon {
+  color: var(--ds-color-radio-button-label-normal-deselected-icon-color, #616161);
+}
+/* (г) Текст «Radio button label»: разметка стенда и генератор кладут текст на класс-артефакт
+   `.ds-radio-button-label__цвет-и-палитра`, а `letter-spacing: 0.25px` стоит только у `.ds-radio-button-label__label`
+   (в разметке не используется). Замер до правки: ls normal, «Цвет и палитра» 101,44 вместо 105,19.
+   Токена под 0,25 px в tokens.css нет (`--ds-typography-letter-spacing-m` = 1 px), поэтому литерал,
+   как в radio-button-label.css:14. */
+.ds-radio-button-label__цвет-и-палитра {
+  letter-spacing: 0.25px; /* Figma Radio button label/Text: Roboto 14/20, ls 0.25 */
+}
+/* (д) Support/Error text у радиокнопки: 12/16 без трекинга, в Figma — ls 0.5 (как у Checkbox, п. 49д). */
+.ds-radio__support {
+  letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, 0.5px);
+}
+/* (е) «Radio button label», Disable: текст оставался #333333 во всех двух Disable-вариантах — цвет #9E9E9E
+   стоит на корне варианта, но у `.ds-radio-button-label__label` и у класса-артефакта текста свой
+   `color: …label-text-color` (#333333), который перебивает наследование (как у Checkbox, п. 49в).
+   В Figma текст Disable-вариантов — Text/Disable #9E9E9E. */
+.ds-radio-button-label--disable .ds-radio-button-label__label,
+.ds-radio-button-label--disable .ds-radio-button-label__цвет-и-палитра {
+  color: var(--ds-color-radio-button-label-text-disable-color, #9e9e9e);
+}

@@ -1,3 +1,4 @@
+
 /* ============================================================
    iiko DS Mobile — Button (семейство): Button · Button icon ·
    Button group · FAB · Bottom action bar
@@ -9,13 +10,23 @@
    Состав
    ------
    1. Button / Button icon — размеры на мобиле и тач-зона 48.
+      Там же — кольцо фокуса Button icon, правило имени (aria-label), решение
+      по long-press-подсказке, замеры наложения тач-слоёв соседей и решение
+      по `Button icon_mob` (набора в Figma нет).
+   1a. Loading (Button и FAB): почему у кнопки в Loading нет тач-слоя и как
+      включается состояние (спиннер 24/20/16, `aria-busy`, ширина не прыгает).
    2. Button group — кнопки заполняют строку (fill) и full-width.
    3. FAB — плавающая кнопка главного действия 56×56.
    4. Bottom action bar — нижний бар действий с safe area.
+   5. Hover — гаснет на тач-экране (`(hover: none)`).
+   6. Правила раскладки экрана (не свойства компонента): sticky-бар, место
+      FAB относительно бара, клавиатура.
 
    Источник мобильных значений — Figma «Iiko Web DS (New)» (REST):
-   Button_mob 61827:103096 (51 вариант), Button group_mob 61837:4995,
-   FAB_mob 61832:103569 (17), Bottom action bar_mob 61832:103610 (10).
+   Button_mob 61827:103096 (51 вариант),
+Button group_mob 61837:4995,
+FAB_mob 61832:103569 (17),
+Bottom action bar_mob 61832:103610 (10).
 
    Подключение: components-mobile/components/index.css
    ============================================================ */
@@ -24,41 +35,51 @@
 /* ══ 1. Button и Button icon: тач-зона 48 px ═══════════════════
 
    Невидимый слой нажатия: сам элемент остаётся своего размера (на мобиле
-   44 у кнопки с текстом, 40 у иконка-кнопки), но нажимаемая область вокруг
+   44 у кнопки с текстом,
+40 у иконка-кнопки),
+но нажимаемая область вокруг
    него — не меньше 48×48. Ровно этот механизм у платформ:
-     · Material Web, кнопка:      height: max(48px, 100%);
-     · Material Web, иконка-кнопка: height/width: max(48px, 100%);
+     · Material Web,
+кнопка:      height: max(48px,
+100%);
+     · Material Web,
+иконка-кнопка: height/width: max(48px,
+100%);
      · Angular Material:          touch-target-size: 48px (button),
-                                  icon-button-touch-target-size: 48px.
-   iOS HIG высоту не задаёт, но требует хит-регион минимум 44×44 pt —
+icon-button-touch-target-size: 48px.
+   iOS HIG высоту не задаёт,
+но требует хит-регион минимум 44×44 pt —
    48 его перекрывает.
 
    Почему не паддингом
    -------------------
    Паддинг изменил бы визуальный размер кнопки и разъехался бы с макетом.
    Абсолютный слой не влияет на раскладку: край кнопки остаётся там же,
-   куда его поставил дизайн.
+куда его поставил дизайн.
 
    Ограничение (честно)
    --------------------
-   Слои соседних кнопок могут перекрываться, если кнопки стоят тесно
-   (вертикальный ряд с отступом меньше 48). Тогда, как и у Angular, тач-зону
+   Слои соседних кнопок могут перекрываться,
+если кнопки стоят тесно
+   (вертикальный ряд с отступом меньше 48). Тогда,
+как и у Angular,
+тач-зону
    надо выключать — на мобиле такие плотные ряды не используем.
    ════════════════════════════════════════════════════════════════ */
 
-[data-mode="mobile"] .ds-btn,
-[data-mode="mobile"] .ds-btn-icon {
+[data-mode="mobile"] .ds-btn:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-btn-icon:not([data-mode="desktop"] *) {
   position: relative;
 }
-
-[data-mode="mobile"] .ds-btn::after,
-[data-mode="mobile"] .ds-btn-icon::after {
+[data-mode="mobile"] .ds-btn:not(.ds-btn--loading):not([data-mode="desktop"] *)::after,
+[data-mode="mobile"] .ds-btn-icon:not([data-mode="desktop"] *)::after {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
   width: 100%;
   height: 100%;
+  /* 48 — хит-регион Material/Angular; токена такого размера в ДС нет */
   min-width: 48px;
   min-height: 48px;
   transform: translate(-50%, -50%);
@@ -66,17 +87,16 @@
   background: none;
   border-radius: inherit;
 }
-
 /* ── Размеры на мобиле: заданы явно ────────────────────────────────
-   Десктопный CSS держит размеры числами (`height: 36px`), поэтому режим
+   Десктопный CSS держит размеры числами (`height: 36px`),
+поэтому режим
    не может их сдвинуть. Библиотеку не трогаем — задаём мобильные значения
-   здесь. Числа те же, что на странице: см. «Что меняется на мобиле». */
+   здесь. Числа те же,
+что на странице: см. «Что меняется на мобиле». */
 
-[data-mode="mobile"] .ds-btn--m {
-  /* Высота — минимальная, не фиксированная: подпись на мобиле переносится на вторую
-     строку (паттерн «Длинная подпись»), и кнопка обязана вырасти. 12 + 20 + 12 = 44
-     остаётся высотой однострочной кнопки. */
-  min-height: 44px;
+[data-mode="mobile"] .ds-btn--m:not([data-mode="desktop"] *) {
+  /* 44 = 12 (pad top) + 20 (строка) + 12 (pad bottom). Высота HUG — из
+     паддингов и строки, как в Figma; фиксировать height не нужно. */
   padding: var(--ds-space-3x) var(--ds-space-4x);      /* 12 / 16 */
   /* Кегль подписи на мобиле — 14/20, как на десктопе (Body S): кнопка не крупнее
      окружающего текста, M3 держит подпись кнопки на Label Large 14sp. Вариант 16
@@ -85,77 +105,179 @@
   font-size: var(--ds-typography-body-font-size-s);    /* 14px */
   line-height: var(--ds-typography-body-line-height-s); /* 20px */
 }
-
-[data-mode="mobile"] .ds-btn--s {
-  min-height: 44px;
-  padding: var(--ds-space-3x) var(--ds-space-4x);      /* 12 / 16 */
+/* S и XS на мобиле не меняются: остаются десктопные 28 и 24 (паддинги 4/8 и 4/6,
+   кегли 14 и 12, иконки 20 и 16) — переопределений для них нет. */
+/* Button icon: на мобиле меняется только M — 40 x 40 (10 + 20 + 10).
+   S (28) и XS (24) остаются десктопными — правил для них нет. */
+[data-mode="mobile"] .ds-btn-icon--m:not([data-mode="desktop"] *) {
+  width: var(--ds-size-10x);                            /* 40 */
+  height: var(--ds-size-10x);
+  padding: var(--ds-space-2-5x);                        /* 10 — иконка 20 */
 }
 
-[data-mode="mobile"] .ds-btn--xs {
-  min-height: 44px;
-  padding: var(--ds-space-3-5x) var(--ds-space-4x);    /* 14 / 16 — кегль 12, иначе не дотянуть до 44 */
+/* ── Button icon: фокус с клавиатуры ──────────────────────────────
+   У `.ds-btn` кольцо есть с самого начала (`button.css`: `:focus-visible` →
+   2 px `--ds-palette-accent-300`, offset 2), у `.ds-btn-icon` его не было ни
+   в одном слое: замер 25.11.2026 на мобильном стенде — при Tab к иконке
+   браузер рисовал своё `outline: 1px auto rgb(16,16,16)` вместо кольца ДС.
+   Значения — те же, что у кнопки и у FAB в этом же файле (ниже, п. 3), чтобы
+   кольцо было одно на всё семейство. WCAG 2.4.7 требует видимый фокус;
+   в Figma состояния Focus нет — это code-first правило.
+   В веб-слое у `.ds-btn-icon` кольца тоже нет — там отдельная задача
+   (веб-десктоп в этой правке не трогаем). */
+[data-mode="mobile"] .ds-btn-icon:focus-visible:not([data-mode="desktop"] *) {
+  outline: 2px solid var(--ds-palette-accent-300);
+  outline-offset: 2px;
 }
 
-/* Button icon: на мобиле контейнер 40 x 40 во всех размерах (дефолт MD3) */
-[data-mode="mobile"] .ds-btn-icon--m,
-[data-mode="mobile"] .ds-btn-icon--s {
-  width: 40px;
-  height: 40px;
-  padding: var(--ds-space-2-5x);                        /* 10 */
-}
+/* ── Button icon: имя, подсказка, тач-слои соседей (правила компонента) ──
+   Имя (обязательно)
+   ------------------
+   У кнопки-иконки нет подписи, поэтому `aria-label` = название действия
+   («Добавить», «Удалить», «Фильтр») — не имя компонента и не имя иконки.
+   Скринридер без него читает «кнопка» без имени, голосовое управление её
+   не находит. CSS этого не проверяет: правило записано здесь и в описании
+   компонента (`components-web/iiko-ds-spec.md`, раздел Button icon), стенды
+   показывают правильную разметку — `Button_DS/demo.html`,
+   `prototypes/button-icon-modes.html`.
 
-[data-mode="mobile"] .ds-btn-icon--xs {
-  width: 40px;
-  height: 40px;
-  padding: var(--ds-space-3x);                          /* 12 — иконка 16 */
-}
+   Подсказка (long-press)
+   ----------------------
+   В ДС нет JS-слоя, поэтому подсказки по долгому нажатию сейчас НЕТ и
+   подделывать её в CSS нечем: имя живёт в `aria-label` (для скринридера) и
+   больше нигде. Подсказка 1500 мс, как в M3/Angular tooltip, — отдельная
+   задача на JS-слой, общая с Button (у него то же самое). Решение записано
+   в отчёте `reports/mobile/Button-icon.md`.
 
+   Тач-слои соседних кнопок
+   ------------------------
+   Слой `::after` — 48×48 по центру кнопки (см. п. 1), поэтому он выходит за
+   габарит: у M на 4 px с каждой стороны, у S на 10, у XS на 12. Насколько
+   слой соседа справа (он выше по порядку отрисовки и выигрывает в наложении)
+   заходит в видимый габарит левой кнопки:
+     заход = 24 − size/2 − gap
+   Замер 25.11.2026, 375×812, mobile, `elementFromPoint` по линии центров:
+     · Button icon group, M, gap 8 — заход 0: слои ровно стыкуются, мёртвой
+       зоны нет (до края кнопки 4 px, дальше сразу сосед);
+     · плотный ряд, M, gap 4 (сегменты Button toggle) — заход 0: граница
+       ровно по краю габарита, весь зазор 4 px достаётся правому соседу;
+     · S, gap 8 — заход 2 (2 из 28 px габарита отданы соседу);
+     · XS, gap 8 — заход 4; XS, gap 4 (сегменты toggle) — заход 8 (треть
+       габарита 24).
+   Мёртвых зон нет ни в одном случае: каждая точка принадлежит кому-то из
+   соседей. Нужен ли зазор ≥ 2 × выступ в правилах раскладки для S/XS —
+   вопрос дизайна (в отчёте). */
 
+/* ── Мобильного сета `Button icon_mob` в Figma нет (сверено 25.11.2026:
+   138 наборов файла, 26 из них `_mob`, Button icon среди них нет; фрейма
+   рекомендаций по нему тоже нет). Мобильные значения (M 40, паддинг 10,
+   тач-слой 48) живут только в этом файле — второй экземпляр вида в Figma
+   не заводим (решение серии 25.11: мобильные версии собираются в коде). */
+/* ══ 1a. Loading: состояние, спиннер 24/20/16, тач-слой ═════════
+
+   Состояние живёт в веб-слое
+   --------------------------
+   Класс — `components-web/components/Button_DS/button.css`, `.ds-btn--loading`
+   (стр. 99–126): `pointer-events: none`, контент скрыт `visibility: hidden`,
+   спиннер — `::after` 24 (M) / 20 (S) / 16 (XS), кольцо 2 px `currentColor`
+   с прозрачным правым сектором, вращение 0.8 s (при `prefers-reduced-motion`
+   — 2 s). Здесь он не дублируется: это поведение одно на веб и на мобиле,
+   а не ещё один набор размеров.
+
+   Разметка состояния
+   ------------------
+     <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled
+                    ds-btn--loading" aria-busy="true" disabled>…</button>
+   В Figma Loading стоит под Style=Disable (все три варианта `Button_mob` —
+   `Style=Disable, State=Loading`), поэтому кнопка ещё и `disabled`:
+   `aria-busy` сообщает «идёт работа», `disabled` убирает её из табуляции и
+   запрещает повторный тап.
+
+   Почему у кнопки в Loading нет тач-слоя
+   --------------------------------------
+   На тач-экране `::after` у кнопки занят тач-слоем 48×48 (см. п. 1), и этот
+   слой перебивал спиннер по специфичности: замер 25.11.2026 на мобильном
+   стенде (375×812, тач-эмуляция) — вместо кольца 24×24 рисовался
+   прямоугольник во всю кнопку (132,5×48 у варианта с иконками; в пробе с
+   одной подписью 76,5×48) с радиусом 8: спиннер получал `width: 100%`,
+   `min-height: 48px` и `border-radius: inherit` от тач-слоя. Поэтому
+   `.ds-btn--loading` исключён из правила тач-слоя — у него
+   `pointer-events: none`, нажимать всё равно нечего.
+   Замер после правки: кольцо **24×24 / 20×20 / 16×16**, `border-radius: 50%`,
+   `inset: 0`, `margin: auto` — как задано в веб-слое.
+
+   Ширина не прыгает
+   -----------------
+   Контент скрывается `visibility: hidden`, а не `display: none`, поэтому
+   коробка кнопки остаётся прежней: замер — Loading 132,5×44 против Default
+   132,5×44 (M, иконка + подпись + иконка), разница 0. У FAB размер задан
+   формулой (56 = 16 + 24 + 16), там та же логика: спиннер кладётся поверх,
+   коробка не меняется.
+   В Figma у Loading контент, наоборот, остаётся видимым (в disable-цветах
+   #9E9E9E) — в коде он скрыт: иначе подпись и иконки просвечивают из-под
+   спиннера. Расхождение осознанное, записано в отчёте
+   `reports/mobile/Button.md`. */
 /* ══ 2. Button group: ширина в строке (fill) ═══════════════════
 
    На мобиле кнопки заполняют строку по ширине:
      · одна кнопка — всю строку (модификатор .ds-btn--full-width);
      · две и больше в горизонтальной группе — строку делят поровну,
-       каждая растягивается (fill), даже если подпись короче.
+каждая растягивается (fill),
+даже если подпись короче.
    На десктопе кнопка идёт по содержимому (HUG): в ряду из двух кнопок
-   каждая своей ширины, и ряд может не занимать всю строку.
+   каждая своей ширины,
+и ряд может не занимать всю строку.
 
    Откуда числа
    ------------
    План перевода компонента (components-mobile/desktop-to-mobile-plan.md,
-   строка Button): «Крупнее высота и паддинги под тач; текст и состояния
+строка Button): «Крупнее высота и паддинги под тач; текст и состояния
    без изменений; опция «на всю ширину» в футерах форм».
    В макете «Склад_Заказ-товаров» так стоят оба собранных компонента:
-   Button group_mob — 2 × 175,5 + 8 (gap) = 359, то есть строка целиком;
+   Button group_mob — 2 × 175,
+5 + 8 (gap) = 359,
+то есть строка целиком;
    Bottom action bar_mob — кнопка на всю ширину.
-   Значения не выдуманы: строку делит flex, ширина кнопок не задаётся числами.
+   Значения не выдуманы: строку делит flex,
+ширина кнопок не задаётся числами.
    ════════════════════════════════════════════════════════════════ */
 
-[data-mode="mobile"] .ds-btn--full-width {
+[data-mode="mobile"] .ds-btn--full-width:not([data-mode="desktop"] *) {
   width: 100%;
 }
-
-[data-mode="mobile"] .ds-btn-group--horizontal > .ds-btn {
+[data-mode="mobile"] .ds-btn-group--horizontal > .ds-btn:not([data-mode="desktop"] *) {
   flex: 1 1 0;
   min-width: 0;
 }
-
-
 /* ══ 3. FAB — плавающая кнопка главного действия ═══════════════
 
    Что это
    -------
-   Квадратная кнопка главного действия экрана: 56×56, радиус 16,
-   иконка 24 по центру. Отдельный компонент только для мобильного:
+   Квадратная кнопка главного действия экрана: 56×56,
+радиус 16,
+иконка 24 по центру. Отдельный компонент только для мобильного:
    на десктопе главное действие живёт в шапке/футере страницы.
 
-   Варианты (Figma COMPONENT_SET «FAB_mob», 61832:103569)
+   Имя (обязательно)
+   -----------------
+   FAB — кнопка без подписи, поэтому `aria-label` = название действия
+   («Добавить», «Сканировать»), а не имя компонента и не состояние. Правило
+   то же, что у Button icon: у иконки нет текста, без `aria-label` скринридер
+   читает «кнопка». Подсказки по долгому нажатию (long-press 1500 мс, как в
+   M3/Angular tooltip) в ДС нет — это общая JS-задача вместе с Button и
+   Button icon (карточка k129), CSS её решить не может.
+
+   Варианты (Figma COMPONENT_SET «FAB_mob»,
+61832:103569)
    ------------------------------------------------------
    Style Neutral/Accent/Positive/Warning/Negative ×
-   State Default/Hover/Press (15) + Style=Disable, State=Disable (1)
-   + Style=Disable, State=Loading (1) = 17 вариантов.
+   State Default/Hover/Press (15) + Style=Disable,
+State=Disable (1)
+   + Style=Disable,
+State=Loading (1) = 17 вариантов.
 
-   Откуда числа (сверено по REST, узел FAB_mob 61832:103569)
+   Откуда числа (сверено по REST,
+узел FAB_mob 61832:103569)
    ---------------------------------------------------------
    · 56×56 — размер кадра в наборе (absoluteBoundingBox всех 17 вариантов);
      в коде высота/ширина держатся паддингами: 16 + 24 + 16 = 56
@@ -163,17 +285,30 @@
    · паддинги 16 — из задания на мобильную волну (Space/4x);
    · иконка 24 — переменная Icon size/Size 6x (у слоя Icon size = 24);
    · радиус 16 — Radius/4x (boundVariables rectangleCornerRadii);
-   · заливки — те же токены Button/*, что у кнопки соответствующего стиля
-     (Accent #448AFF, Positive #14B456, Warning #FFAB40, Negative #FF5252,
-     Neutral #FFFFFF; Hover/Press — те же пары токенов);
-   · иконка Neutral — Icon/Primary (как у нейтральной кнопки), у остальных
-     стилей — Text/Inversive, как у Filled-кнопки;
-   · тень в Figma — два слоя 0 4 12 rgba(0,0,0,.15) и 0 2 4 rgba(0,0,0,.08);
+   · заливки — те же токены Button/*,
+что у кнопки соответствующего стиля
+     (Accent #448AFF,
+Positive #14B456,
+Warning #FFAB40,
+Negative #FF5252,
+Neutral #FFFFFF; Hover/Press — те же пары токенов);
+   · иконка Neutral — Icon/Primary (как у нейтральной кнопки),
+у остальных
+     стилей — Text/Inversive,
+как у Filled-кнопки;
+   · тень в Figma — два слоя 0 4 12 rgba(0,
+0,
+0,
+.15) и 0 2 4 rgba(0,
+0,
+0,
+.08);
      в ДС группы токенов FAB/* нет — значения объявлены локальным алиасом
-     --ds-fab-shadow, пробел записан в Design-System/fixes.md №295.
+     --ds-fab-shadow,
+пробел записан в Design-System/fixes.md №295.
    ════════════════════════════════════════════════════════════════ */
 
-[data-mode="mobile"] .ds-fab {
+[data-mode="mobile"] .ds-fab:not([data-mode="desktop"] *) {
   /* локальный алиас: группы FAB/* в токенах нет (пробел ДС №295).
      Значения — тень FAB_mob из Figma (0 4 12 / 0 2 4). */
   --ds-fab-shadow: 0 var(--ds-size-1x) var(--ds-size-3x) rgba(0, 0, 0, 0.15),
@@ -183,8 +318,9 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 56px;
-  height: 56px;
+  /* 56 = 16 (pad) + 24 (иконка) + 16 (pad) — без числа 56 */
+  width: calc(var(--ds-space-4x) * 2 + var(--ds-icon-size-size-6x));
+  height: calc(var(--ds-space-4x) * 2 + var(--ds-icon-size-size-6x));
   padding: var(--ds-space-4x);
   border: 0;
   border-radius: var(--ds-radius-4x);
@@ -194,13 +330,11 @@
   user-select: none;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-
-[data-mode="mobile"] .ds-fab:focus-visible {
+[data-mode="mobile"] .ds-fab:focus-visible:not([data-mode="desktop"] *) {
   outline: 2px solid var(--ds-palette-accent-300);
   outline-offset: 2px;
 }
-
-[data-mode="mobile"] .ds-fab__icon {
+[data-mode="mobile"] .ds-fab__icon:not([data-mode="desktop"] *) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -210,83 +344,124 @@
   font-size: var(--ds-icon-size-size-6x);
   line-height: 1;
 }
+/* Стили (заливки — те же токены,
+что у Button) */
 
-/* Стили (заливки — те же токены, что у Button) */
-
-[data-mode="mobile"] .ds-fab--neutral {
+[data-mode="mobile"] .ds-fab--neutral:not([data-mode="desktop"] *) {
   background: var(--ds-color-button-neutral-default);
   color: var(--ds-color-text-secondary);
 }
-[data-mode="mobile"] .ds-fab--neutral:hover  { background: var(--ds-color-button-neutral-hover); }
-[data-mode="mobile"] .ds-fab--neutral:active { background: var(--ds-color-button-neutral-press); }
-
-[data-mode="mobile"] .ds-fab--accent {
+[data-mode="mobile"] .ds-fab--neutral:hover:not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-hover); }
+[data-mode="mobile"] .ds-fab--neutral:active:not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-press); }
+[data-mode="mobile"] .ds-fab--accent:not([data-mode="desktop"] *) {
   background: var(--ds-color-button-accent-default);
   color: var(--ds-color-text-inversive);
 }
-[data-mode="mobile"] .ds-fab--accent:hover  { background: var(--ds-color-button-accent-hover); }
-[data-mode="mobile"] .ds-fab--accent:active { background: var(--ds-color-button-accent-press); }
-
-[data-mode="mobile"] .ds-fab--positive {
+[data-mode="mobile"] .ds-fab--accent:hover:not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-hover); }
+[data-mode="mobile"] .ds-fab--accent:active:not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-press); }
+[data-mode="mobile"] .ds-fab--positive:not([data-mode="desktop"] *) {
   background: var(--ds-color-button-positive-default);
   color: var(--ds-color-text-inversive);
 }
-[data-mode="mobile"] .ds-fab--positive:hover  { background: var(--ds-color-button-positive-hover); }
-[data-mode="mobile"] .ds-fab--positive:active { background: var(--ds-color-button-positive-press); }
-
-[data-mode="mobile"] .ds-fab--warning {
+[data-mode="mobile"] .ds-fab--positive:hover:not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-hover); }
+[data-mode="mobile"] .ds-fab--positive:active:not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-press); }
+[data-mode="mobile"] .ds-fab--warning:not([data-mode="desktop"] *) {
   background: var(--ds-color-button-warning-default);
   color: var(--ds-color-text-inversive);
 }
-[data-mode="mobile"] .ds-fab--warning:hover  { background: var(--ds-color-button-warning-hover); }
-[data-mode="mobile"] .ds-fab--warning:active { background: var(--ds-color-button-warning-press); }
-
-[data-mode="mobile"] .ds-fab--negative {
+[data-mode="mobile"] .ds-fab--warning:hover:not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-hover); }
+[data-mode="mobile"] .ds-fab--warning:active:not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-press); }
+[data-mode="mobile"] .ds-fab--negative:not([data-mode="desktop"] *) {
   background: var(--ds-color-button-negative-default);
   color: var(--ds-color-text-inversive);
 }
-[data-mode="mobile"] .ds-fab--negative:hover  { background: var(--ds-color-button-negative-hover); }
-[data-mode="mobile"] .ds-fab--negative:active { background: var(--ds-color-button-negative-press); }
-
+[data-mode="mobile"] .ds-fab--negative:hover:not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-hover); }
+[data-mode="mobile"] .ds-fab--negative:active:not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-press); }
 /* Disable */
-[data-mode="mobile"] .ds-fab:disabled,
-[data-mode="mobile"] .ds-fab--disabled {
+[data-mode="mobile"] .ds-fab:disabled:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-fab--disabled:not([data-mode="desktop"] *) {
   background: var(--ds-color-button-neutral-disable);
   color: var(--ds-color-text-disable);
   pointer-events: none;
   cursor: default;
 }
-
-
+/* ── FAB: Loading (Figma: Style=Disable, State=Loading) ───────────
+   В наборе `FAB_mob` (61832:103569) вариант Loading есть — ровно один,
+   56×56, заливка #EBEBEB, иконка #9E9E9E, но **индикатора в нём нет**:
+   узел `61832:103564` отличается от Disable только именем состояния, спиннера
+   в дереве нет (REST, 25.11.2026). «Loading» без индикатора неотличим от
+   Disable, поэтому код делает по правилу кнопки (п. 1a): иконка скрыта через
+   `visibility` (коробка не меняется), по центру — кольцо 24 — тот же размер,
+   что иконка FAB (`Icon size/Size 6x`), толщина 2 px — `Stroke/0,5x`.
+   Иконка в разметке остаётся: если её убрать, FAB схлопнется с 56 до кольца.
+   Дефект макета (состояние без индикатора) записан в `reports/mobile/Button.md`. */
+[data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *) {
+  position: relative;
+  pointer-events: none;
+  cursor: default;
+}
+[data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *) > * {
+  visibility: hidden;
+}
+[data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--ds-icon-size-size-6x);                 /* 24 */
+  height: var(--ds-icon-size-size-6x);
+  border: var(--ds-stroke-0-5x) solid currentColor;  /* 2 */
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ds-fab-spin 0.8s linear infinite;
+}
+@keyframes ds-fab-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-mode="mobile"] .ds-fab--loading:not([data-mode="desktop"] *)::after { animation-duration: 2s; }
+}
 /* ══ 4. Bottom action bar — нижний бар действий ═════════════════
 
    Что это
    -------
-   Полоса действий внизу экрана: Primary (главная кнопка) и, если нужно,
-   Secondary под ней. Ширина — 100% контейнера, внутренние кнопки —
+   Полоса действий внизу экрана: Primary (главная кнопка) и,
+если нужно,
+Secondary под ней. Ширина — 100% контейнера,
+внутренние кнопки —
    на всю ширину (`ds-btn--full-width`).
 
-   Варианты (Figma COMPONENT_SET «Bottom action bar_mob», 61832:103610)
+   Варианты (Figma COMPONENT_SET «Bottom action bar_mob»,
+61832:103610)
    -------------------------------------------------------------------
    Style Neutral/Accent/Positive/Warning/Negative ×
    Layout Primary only / Primary + Secondary = 10 вариантов.
 
-   Откуда числа (сверено по REST, узел 61832:103610)
+   Откуда числа (сверено по REST,
+узел 61832:103610)
    -------------------------------------------------
-   · pad left/right 16 (Space/4x), top 12 (Space/3x), bottom 34 —
-     safe area (Size/8,5x = переменная paddingBottom слоя);
+   · pad left/right 16 (Space/4x),
+top 12 (Space/3x),
+bottom 34 —
+     safe area (Size/8,
+5x = переменная paddingBottom слоя);
    · gap 8 (Button group/Gap = Space/2x);
    · Primary only: 12 + 44 + 34 = 90; Primary + Secondary:
      12 + 44 + 8 + 44 + 34 = 142 (absoluteBoundingBox 375×90 и 375×142);
    · фон — Surface/Default (решение задачи на мобильную волну);
-   · тень сверху — по макету: 0 -1 0 rgba(0,0,0,.06) и 0 -4 12 rgba(0,0,0,.04).
+   · тень сверху — по макету: 0 -1 0 rgba(0,
+0,
+0,
+.06) и 0 -4 12 rgba(0,
+0,
+0,
+.04).
      Группы токенов Bottom action bar/* в ДС нет — значения объявлены
      локальным алиасом --ds-bottom-action-bar-shadow (пробел ДС №295).
      В Figma дополнительно фон 92% + backdrop blur 20: в токенах
-     прозрачности нет, заливка взята Surface/Default.
+     прозрачности нет,
+заливка взята Surface/Default.
    ════════════════════════════════════════════════════════════════ */
 
-[data-mode="mobile"] .ds-bottom-action-bar {
+[data-mode="mobile"] .ds-bottom-action-bar:not([data-mode="desktop"] *) {
   /* локальный алиас: группы Bottom action bar/* в токенах нет (пробел ДС №295).
      Значения — тень бара из Figma (0 -1 0 / 0 -4 12). */
   --ds-bottom-action-bar-shadow: 0 calc(-1 * var(--ds-size-0-25x)) 0 rgba(0, 0, 0, 0.06),
@@ -297,15 +472,104 @@
   gap: var(--ds-space-2x);
   box-sizing: border-box;
   width: 100%;
-  padding: var(--ds-space-3x) var(--ds-space-4x) var(--ds-size-8-5x);
+  /* 34 — safe area из макета (Size/8,5x); на устройствах с вырезом
+     добавляется системный inset, иначе бар липнет к жестовой зоне. */
+  padding: var(--ds-space-3x) var(--ds-space-4x) calc(var(--ds-size-8-5x) + env(safe-area-inset-bottom, 0px));
   background: var(--ds-color-surface-default);
   box-shadow: var(--ds-bottom-action-bar-shadow);
 }
-
 /* Раскладки: Primary only — одна кнопка (12 + 44 + 34 = 90),
-   Primary + Secondary — две, главная сверху, второстепенная под ней
+Primary + Secondary — две,
+главная сверху,
+второстепенная под ней
    (12 + 44 + 8 + 44 + 34 = 142). Обе раскладки — колонка. */
-[data-mode="mobile"] .ds-bottom-action-bar--primary-only,
-[data-mode="mobile"] .ds-bottom-action-bar--primary-secondary {
+[data-mode="mobile"] .ds-bottom-action-bar--primary-only:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-bottom-action-bar--primary-secondary:not([data-mode="desktop"] *) {
   flex-direction: column;
 }
+
+
+/* hover-none:button */
+/* ══ 5. Hover — только на устройствах с курсором ═════════════════
+   На тач-экране (hover: none) тап ставит :hover, и подсветка залипает
+   до следующего касания. Возвращаем Default; press (:active) остаётся —
+   он и есть отклик на нажатие (HIG: always include a press state).
+   Тот же приём, что у Textarea (textarea-mobile.css, раздел 7) и Input number.
+   Правила сгенерированы из button.css / button-icon.css: hover-цвет
+   заменён на Default того же стиля и типа. Всего правил: 35. */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-btn--accent.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-default); }
+  [data-mode="mobile"] .ds-btn--accent.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-lite-default); }
+  [data-mode="mobile"] .ds-btn--accent.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-lite-default); }
+  [data-mode="mobile"] .ds-btn--neutral.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-btn--neutral.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-btn--neutral.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-btn--positive.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-default); }
+  [data-mode="mobile"] .ds-btn--positive.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-lite-default); }
+  [data-mode="mobile"] .ds-btn--positive.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-lite-default); }
+  [data-mode="mobile"] .ds-btn--negative.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-default); }
+  [data-mode="mobile"] .ds-btn--negative.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-lite-default); }
+  [data-mode="mobile"] .ds-btn--negative.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-lite-default); }
+  [data-mode="mobile"] .ds-btn--warning.ds-btn--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-default); }
+  [data-mode="mobile"] .ds-btn--warning.ds-btn--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-lite-default); }
+  [data-mode="mobile"] .ds-btn--warning.ds-btn--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-lite-default); }
+  [data-mode="mobile"] .ds-btn-icon--accent.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-accent-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--accent.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-accent-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--accent.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-accent-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--negative.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-negative-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--negative.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-negative-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--negative.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-negative-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--neutral.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-neutral-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--neutral.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-neutral-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--neutral.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-neutral-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--positive.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-positive-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--positive.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-positive-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--positive.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-positive-text-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--warning.ds-btn-icon--filled:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-warning-filled-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--warning.ds-btn-icon--outlined:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-warning-outlined-default-background); }
+  [data-mode="mobile"] .ds-btn-icon--warning.ds-btn-icon--text:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-icon-warning-text-default-background); }
+  [data-mode="mobile"] .ds-fab--neutral:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-neutral-default); }
+  [data-mode="mobile"] .ds-fab--accent:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-accent-default); }
+  [data-mode="mobile"] .ds-fab--positive:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-positive-default); }
+  [data-mode="mobile"] .ds-fab--warning:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-warning-default); }
+  [data-mode="mobile"] .ds-fab--negative:hover:not(:active):not([data-mode="desktop"] *) { background: var(--ds-color-button-negative-default); }
+}
+/* ══ 6. Правила раскладки экрана (НЕ свойства компонента) ═══════
+
+   Бар и FAB — это детали экрана, а не кнопки, поэтому в компоненте их
+   позиционирование не задаётся. Ниже — что должен сделать экран; правила
+   повторяют то, что показывает стенд (`Button_DS/demo.html`, вкладка
+   «Bottom action bar», блок «Экран 375×812»).
+
+   Bottom action bar
+   -----------------
+   · Бар идёт последним в потоке экрана и прилипает к низу:
+       .screen { height: 100dvh; display: flex; flex-direction: column }
+       .screen__scroll { flex: 1 1 auto; overflow-y: auto; min-height: 0 }
+       .ds-bottom-action-bar { position: sticky; bottom: 0 }
+     Замер 25.11.2026, 375×812: без sticky бар уезжает вместе с контентом
+     (`position: static` — так он и лежит в компоненте), со sticky — нижняя
+     грань всегда 812, при прокрутке до конца barTop = 722 (высота 90).
+   · Контент не должен заезжать под бар: у скролл-контейнера
+     `padding-bottom` = высота бара (90 / 142) либо `scroll-padding-bottom`.
+   · Клавиатура. `bottom: 0` у sticky считается от layout viewport, а
+     клавиатура уменьшает visual viewport, поэтому бар уезжает за неё.
+     Экран задаёт `<meta name="viewport" content="…, interactive-widget=resizes-content">`
+     (тогда клавиатура сжимает layout viewport и бар остаётся видимым) либо
+     прячет бар, пока фокус в поле ввода. Safe area уже в компоненте —
+     `34px + env(safe-area-inset-bottom, 0px)`.
+   · В баре — одна главная кнопка (`ds-btn--full-width`); вторичная — под ней
+     (`--primary-secondary`). Два главных действия на экран не ставим.
+
+   FAB
+   ---
+   · Место FAB — правый нижний угол контента: `right: 16px; bottom: 16px`
+     (16 = `Space/4x`, как паддинг бара).
+   · Если на экране есть бар, FAB поднимается над ним:
+       bottom = высота бара + 16
+     Замер 25.11.2026, 375×812, бар 90: FAB 56×56 при `bottom: 16` попадает
+     в бар целиком (перекрытие 56×56 = вся площадь кнопки), без перекрытия —
+     `bottom: 90`, с зазором 16 — `bottom: 106`.
+   · Если главное действие уже в баре, FAB на этом экране не нужен: два
+     главных действия конкурируют.
+   ════════════════════════════════════════════════════════════════ */

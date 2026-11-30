@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button icon — демо стенд (mobile)</title>
+<!--
+  Мобильный стенд Button icon. Основа — веб-стенд DS/components-web/components/Button-Icon_DS/demo.html:
+  та же шапка, те же вкладки и секции, тот же порядок; режим переведён атрибутом html data-mode="mobile".
+  Последняя вкладка «Desktop / Mobile» добавлена для мобильного слоя (в вебе её нет).
+  Источник — Figma «Iiko Web DS (New)»: Button icon (17123:81299; 153 варианта = M/S/XS ×
+  Neutral/Accent/Positive/Warning/Negative × Filled/Outlined/Text × State) и Button icon group (53828:5738; 2 варианта).
+  Мобильные значения: только M — 40×40 (10 + 20 + 10), тач-зона 48 слоем ::after; S (28) и XS (24) — как на десктопе.
+  25.11.2026: витрина обёрнута в прокручиваемый блок (документ был 19 353 px при окне 375),
+  у клеток вместо одинакового aria-label="Button icon" — название варианта, поправлены подписи
+  «макет 40 / паддинг 10» (в макете M 36 / паддинг 8: 40 и 10 — значение мобильного слоя).
+-->
+<link rel="stylesheet" href="../../components-web/font.css">
+<link rel="stylesheet" href="../../components-web/tokens.css">
+<link rel="stylesheet" href="../modes.css">
+<link rel="stylesheet" href="../components/index.css">
+<link rel="stylesheet" href="../../components-web/components/index.css">
+<link rel="stylesheet" href="../../components-web/fixes.css">
+<link rel="stylesheet" href="../../icons/icons.css">
+<style>
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary, #333); }
+  .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #E0E0E0); font-size: 13px; }
+  .demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar a:hover { text-decoration: underline; }
+
+  .view { box-sizing: border-box; max-width: 1920px; margin: 0 auto; padding: 24px; }
+
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+  .mode { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; padding: 24px; min-width: 0; }
+  .mode__tag { margin: 0 0 16px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+
+  .sect { margin: 0 0 32px; }
+  .sect:last-child { margin-bottom: 0; }
+  .cap { margin: 0 0 12px; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+
+  /* замороженные состояния (в ДС :hover/:active; значения — токены Figma) */
+  .st-hover .ds-btn-icon--neutral.ds-btn-icon--filled { background: var(--ds-color-button-icon-neutral-filled-hover-background); }
+  .st-press .ds-btn-icon--neutral.ds-btn-icon--filled { background: var(--ds-color-button-icon-neutral-filled-press-background); }
+  .st-hover .ds-btn-icon--neutral.ds-btn-icon--outlined { background: var(--ds-color-button-icon-neutral-outlined-hover-background); }
+  .st-press .ds-btn-icon--neutral.ds-btn-icon--outlined { background: var(--ds-color-button-icon-neutral-outlined-press-background); }
+  .st-hover .ds-btn-icon--neutral.ds-btn-icon--text { background: var(--ds-color-button-icon-neutral-text-hover-background); }
+  .st-press .ds-btn-icon--neutral.ds-btn-icon--text { background: var(--ds-color-button-icon-neutral-text-press-background); }
+  .st-hover .ds-btn-icon--accent.ds-btn-icon--filled { background: var(--ds-color-button-icon-accent-filled-hover-background); }
+  .st-press .ds-btn-icon--accent.ds-btn-icon--filled { background: var(--ds-color-button-icon-accent-filled-press-background); }
+  .st-hover .ds-btn-icon--accent.ds-btn-icon--outlined { background: var(--ds-color-button-icon-accent-outlined-hover-background); }
+  .st-press .ds-btn-icon--accent.ds-btn-icon--outlined { background: var(--ds-color-button-icon-accent-outlined-press-background); }
+  .st-hover .ds-btn-icon--accent.ds-btn-icon--text { background: var(--ds-color-button-icon-accent-text-hover-background); }
+  .st-press .ds-btn-icon--accent.ds-btn-icon--text { background: var(--ds-color-button-icon-accent-text-press-background); }
+  .st-hover .ds-btn-icon--positive.ds-btn-icon--filled { background: var(--ds-color-button-icon-positive-filled-hover-background); }
+  .st-press .ds-btn-icon--positive.ds-btn-icon--filled { background: var(--ds-color-button-icon-positive-filled-press-background); }
+  .st-hover .ds-btn-icon--positive.ds-btn-icon--outlined { background: var(--ds-color-button-icon-positive-outlined-hover-background); }
+  .st-press .ds-btn-icon--positive.ds-btn-icon--outlined { background: var(--ds-color-button-icon-positive-outlined-press-background); }
+  .st-hover .ds-btn-icon--positive.ds-btn-icon--text { background: var(--ds-color-button-icon-positive-text-hover-background); }
+  .st-press .ds-btn-icon--positive.ds-btn-icon--text { background: var(--ds-color-button-icon-positive-text-press-background); }
+  .st-hover .ds-btn-icon--warning.ds-btn-icon--filled { background: var(--ds-color-button-icon-warning-filled-hover-background); }
+  .st-press .ds-btn-icon--warning.ds-btn-icon--filled { background: var(--ds-color-button-icon-warning-filled-press-background); }
+  .st-hover .ds-btn-icon--warning.ds-btn-icon--outlined { background: var(--ds-color-button-icon-warning-outlined-hover-background); }
+  .st-press .ds-btn-icon--warning.ds-btn-icon--outlined { background: var(--ds-color-button-icon-warning-outlined-press-background); }
+  .st-hover .ds-btn-icon--warning.ds-btn-icon--text { background: var(--ds-color-button-icon-warning-text-hover-background); }
+  .st-press .ds-btn-icon--warning.ds-btn-icon--text { background: var(--ds-color-button-icon-warning-text-press-background); }
+  .st-hover .ds-btn-icon--negative.ds-btn-icon--filled { background: var(--ds-color-button-icon-negative-filled-hover-background); }
+  .st-press .ds-btn-icon--negative.ds-btn-icon--filled { background: var(--ds-color-button-icon-negative-filled-press-background); }
+  .st-hover .ds-btn-icon--negative.ds-btn-icon--outlined { background: var(--ds-color-button-icon-negative-outlined-hover-background); }
+  .st-press .ds-btn-icon--negative.ds-btn-icon--outlined { background: var(--ds-color-button-icon-negative-outlined-press-background); }
+  .st-hover .ds-btn-icon--negative.ds-btn-icon--text { background: var(--ds-color-button-icon-negative-text-hover-background); }
+  .st-press .ds-btn-icon--negative.ds-btn-icon--text { background: var(--ds-color-button-icon-negative-text-press-background); }
+
+  .spin-box { position: relative; display: inline-flex; width: fit-content; }
+  .spinner { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid var(--ds-color-button-neutral-disable, #EBEBEB); border-top-color: var(--ds-color-button-accent-default, #448AFF);
+    animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .table-wrap { max-width: 100%; overflow-x: auto; }
+  table.measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
+  table.measure th, table.measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
+  table.measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+  table.measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+  table.measure td { text-align: center; }
+  .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+  /* вкладки и панели — как в веб-стенде */
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: fit-content; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #E0E0E0); background: #fff; }
+  .panel[data-vpanel="modes"] { width: 100%; }
+  /* витрина: без width: 100% панель считает ширину по контенту (fit-content) и
+     снова растягивает документ до 1920 — обёртка прокручивается только внутри
+     панели, ширина которой ограничена экраном */
+  .panel[data-vpanel="button-icon"] { width: 100%; }
+  .panel[data-vpanel="button-icon-group"] { width: 100%; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
+  .snap-cell { display: flex; flex-direction: column; gap: 6px; }
+
+  /* витрина компонента: зоны размеров и блоки стилей — как в Figma */
+  .snap-wall { display: flex; gap: 96px; align-items: flex-start; }
+  /* Витрина в Figma лежит одной длинной лентой (153 варианта, ~19 300 px).
+     Без обёртки она растягивала весь документ: замер 25.11.2026 — scrollWidth
+     страницы 19 353 при окне 375. Обёртка прокручивает ленту внутри себя,
+     страница остаётся шириной экрана. */
+  .snap-wall-wrap { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-bottom: 8px; }
+  .snap-zone { display: flex; flex-direction: column; }
+  .snap-block { display: grid; grid-template-columns: repeat(3, max-content); column-gap: 32px; row-gap: 24px; justify-items: center; align-items: center; }
+  /* состояния группы — заморожены на среднем сегменте (значения — токены Figma) */
+  .ds-btn-icon.is-hover.ds-btn-icon--neutral.ds-btn-icon--filled { background: var(--ds-color-button-icon-neutral-filled-hover-background); }
+  .ds-btn-icon.is-press.ds-btn-icon--neutral.ds-btn-icon--filled { background: var(--ds-color-button-icon-neutral-filled-press-background); }
+
+  .group-grid { display: grid; grid-template-columns: max-content max-content max-content; column-gap: 32px; row-gap: 24px; align-items: start; justify-items: start; margin-top: 12px; }</style>
+<script src="../../icons/icons.js" defer></script>
+</head>
+<body>
+<div class="demo-bar">
+  <h1 class="demo-bar__title">Button icon — демо стенд (mobile)</h1>
+  <span>Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17123-80697" target="_blank" rel="noopener">страница Button icon_DS (17123:80697)</a></span>
+</div>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Button icon">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="button-icon">Button icon</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="button-icon-group">Button icon group</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="modes">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Button icon (компонент 17123:81299, 153 варианта; порядок и расположение — как в Figma, без подписей) -->
+  <div class="panel" data-vpanel="button-icon" role="tabpanel">
+    <div class="snap-wall-wrap"><div class="snap-wall" id="wall"></div></div>
+    <p class="snap-note">Витрина прокручивается по горизонтали внутри блока: в Figma это одна лента шириной ~19 300 px, на телефоне она не должна растягивать страницу (замер 25.11.2026: было 19 353 px в документе при окне 375).</p>
+    <p class="snap-note">Пометки для ревью: (а) витрина = весь компонент (153 варианта), порядок как в наборе Figma: стиль (Neutral → Accent → Positive → Warning → Negative) × тип (Filled / Outlined / Text) × состояние (Default / Hover / Press), и внутри каждого шага — три размера подряд (M / S / XS); затем блок Disable и Loading (по типам, для трёх размеров); (б) состав варианта: инстанс «Icon size» в слоте ds-btn-icon__icon (M/S — 20, XS и все Loading — 16) + в Loading инстанс «mat-progress-circular» (спиннер 24/20/16; в css спиннера нет — №40); (в) Hover/Press заморожены классами st-hover/st-press на токенах, сами состояния живые в css; (г) в мобильном режиме меняется только M: 36 → 40 (паддинг 10), S/XS остаются 28/24; (д) у каждой клетки в `aria-label` название варианта — имя компонента («Button icon») не годится: по правилу ДС имя = действие или, для витрины, сам вариант.</p>
+  </div>
+
+  <!-- 2. Button icon group (компонент 53828:5738, 2 варианта × состояния) -->
+  <div class="panel" data-vpanel="button-icon-group" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Button icon group — 2 варианта × состояния</div>
+      <div class="snap-wall-wrap"><div class="group-grid" id="group-grid"></div></div>
+    </div>
+    <p class="snap-note">Пометки для ревью: (а) компонент «Button icon group» (53828:5738): 2 варианта — Orientation=Horizontally и Vertically (3 инстанса Button icon Size=M, Style=Neutral, Type=Filled, зазор 8); (б) состояния — те же, что у Button icon: Default, Hover, Press, Disable, Loading (Hover/Press — на среднем сегменте); (в) сегменты — живые кнопки ДС; в мобильном режиме сегмент 40, группа растягивается по ширине блока.</p>
+  </div>
+
+  <!-- 4. Desktop / Mobile (добавлена в мобильном слое) -->
+  <div class="panel" data-vpanel="modes" role="tabpanel" hidden>
+    <div class="sect">
+      <p class="cap">Замеры из браузера (getBoundingClientRect)</p>
+      <div class="table-wrap"><table class="measure" id="measure"></table></div>
+      <p class="cap" style="margin-top:12px">Мобильного набора в Figma нет: в наборе `Button icon` (17123:81299) M — 36 и паддинг 8, это десктопные значения. 40 и паддинг 10 — значения мобильного слоя (M3 icon button: контейнер 40; Angular Material: 40 на плотностях 0…−2), поэтому «макета 40» не существует и строка «ok» была бы сравнением кода с самим собой.</p>
+      <p class="cap">S 28 и XS 24 в макете есть, на мобиле не меняются — расхождения нет. Тач-слой 48 — code-first: в макете его нет ни у одного размера (Material Web: max(48px, 100%); Angular: icon-button-touch-target-size 48).</p>
+    </div>
+
+    <div class="stage" style="margin-top:32px">
+      <section class="mode" data-mode="desktop" id="mode-desktop"></section>
+      <section class="mode" data-mode="mobile" id="mode-mobile"></section>
+    </div>
+    <div class="sect" style="margin-top:32px">
+      <p class="cap">Рекомендации по мобильной адаптации (источники: Material Design 3, Material Web, Angular Material, Apple HIG):</p>
+      <p class="cap">— Контейнер M: 36 → 40 (паддинг 10 + иконка 20) — M3 icon button даёт 40 (state-layer 40), Angular Material — 40 на плотностях 0…−2.</p>
+      <p class="cap">— Тач-таргет: 48×48 слоем ::after — Material Web (height/width: max(48px, 100%)) и Angular (icon-button-touch-target-size: 48px); iOS HIG минимум 44×44. При сегментах 40 и gap 4 слои соседей перекрываются на 4 px — эффективная зона не меньше 44, мёртвых зон нет.</p>
+      <p class="cap">— Иконка: 20 (XS 16) без изменений — единый стандарт системы; touch target решается размером контейнера, а не увеличением иконки.</p>
+      <p class="cap">— Без изменений: радиус 8, цвета и стили.</p>
+      <p class="cap">— Мобильного сета в Figma нет: значения из рекомендаций платформ, S и XS — решение кода.</p>
+      <p class="cap">— Имя: у кнопки-иконки нет подписи, поэтому `aria-label` обязателен и равен названию действия («Добавить», «Удалить»). На витрине место действия занимает название варианта — имя компонента «Button icon» для всех 199 клеток было бы именем без смысла.</p>
+      <p class="cap">— Подсказка по долгому нажатию (1500 мс, как M3 / Angular tooltip): в ДС пока нет JS-слоя — имя живёт только в `aria-label`; подсказка — отдельная задача, общая с Button.</p>
+    </div>
+  </div>
+
+  <p class="cap">CSS компонента: <code>components-mobile/components/Button_DS/button-mobile.css</code></p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SIZES = ['m', 's', 'xs'];
+  var STYLES = ['neutral', 'accent', 'positive', 'warning', 'negative'];
+  var TYPES = ['filled', 'outlined', 'text'];
+  var STATES_V = [
+    { key: 'default', label: 'Default' },
+    { key: 'hover', label: 'Hover' },
+    { key: 'press', label: 'Press' },
+    { key: 'disabled', label: 'Disable' },
+    { key: 'loading', label: 'Loading' }
+  ];
+  var ICON = '<svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>';
+
+  function iconSizeClass(size) { return size === 'xs' ? 'ds-icon-size--4x' : 'ds-icon-size--5x'; }
+
+  function iconBtn(size, style, type, state, opts) {
+    opts = opts || {};
+    var st = state || 'default';
+    var dis = st === 'disabled' || st === 'loading';
+    var iconCls = (size === 'xs' || st === 'loading') ? 'ds-icon-size ds-icon-size--4x' : 'ds-icon-size ds-icon-size--5x';
+    var inner = '<span class="ds-btn-icon__icon"><span class="' + iconCls + '">' + ICON + '</span></span>';
+    var cls = 'ds-btn-icon ds-btn-icon--' + size + ' ds-btn-icon--' + style + ' ds-btn-icon--' + type;
+    if (st === 'disabled') cls = 'ds-btn-icon ds-btn-icon--' + size + ' ds-btn-icon--' + type + ' ds-btn-icon--disabled';
+    if (st === 'loading') cls = 'ds-btn-icon ds-btn-icon--' + size + ' ds-btn-icon--' + type;
+    var btn = '<button type="button" class="' + cls + '"' + (dis ? ' disabled' : '') +
+      ' aria-label="' + ('Button icon ' + size.toUpperCase() + ', ' + style + ', ' + type + ', ' + st) + '">' + inner + '</button>';
+    if (st === 'loading') btn = '<span class="spin-box">' + btn + '<span class="spinner"></span></span>';
+    if (st === 'hover') return '<span class="st-hover">' + btn + '</span>';
+    if (st === 'press') return '<span class="st-press">' + btn + '</span>';
+    return btn;
+  }
+
+  /* витрина компонента: строка = одно состояние (Default/Hover/Press) × стиль × тип для M / S / XS,
+     затем Disable и Loading — так одинаковые состояния у разных размеров стоят в одной строке */
+  function buildWall() {
+    var wall = document.getElementById('wall');
+    if (!wall) return;
+    var html = '';
+    STYLES.forEach(function (style) {
+      TYPES.forEach(function (type) {
+        ['default', 'hover', 'press'].forEach(function (state) {
+          SIZES.forEach(function (size) { html += iconBtn(size, style, type, state); });
+        });
+      });
+    });
+    TYPES.forEach(function (type) {
+      ['disabled', 'loading'].forEach(function (state) {
+        SIZES.forEach(function (size) { html += iconBtn(size, 'neutral', type, state); });
+      });
+    });
+    wall.innerHTML = html;
+  }
+
+  /* Button icon group: 2 варианта × 5 состояний (как у Button icon) */
+  function buildGroups() {
+    var host = document.getElementById('group-grid');
+    if (!host) return;
+    var STATES_G = [
+      { key: 'default', label: 'Default' },
+      { key: 'hover', label: 'Hover' },
+      { key: 'press', label: 'Press' },
+      { key: 'disable', label: 'Disable' },
+      { key: 'loading', label: 'Loading' }
+    ];
+    function group(vertical, state) {
+      var html = '';
+      [0, 1, 2].forEach(function (i) {
+        var mark = '';
+        if (state === 'hover' && i === 1) mark = ' is-hover';
+        if (state === 'press' && i === 1) mark = ' is-press';
+        var disabled = state === 'disable' || state === 'loading';
+        var btnCls = 'ds-btn-icon ds-btn-icon--m ds-btn-icon--filled' +
+          (disabled ? '' : ' ds-btn-icon--neutral') +
+          (state === 'disable' ? ' ds-btn-icon--disabled' : '') + mark;
+        var icon = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' + ICON + '</span></span>';
+        var spinner = state === 'loading' ? '<span class="spinner"></span>' : '';
+        var styleAttr = state === 'loading' ? ' style="position: relative;"' : '';
+        html += '<button type="button" class="' + btnCls + '"' + (disabled ? ' disabled' : '') + styleAttr +
+          ' aria-label="' + ('Button icon group, ' + (vertical ? 'Vertically' : 'Horizontally') + ', ' + state + ', сегмент ' + (i + 1)) + '">' + icon + spinner + '</button>';
+      });
+      return '<div class="ds-btn-icon-group' + (vertical ? ' ds-btn-icon-group--vertically' : '') + '">' + html + '</div>';
+    }
+    var html = '<div class="snap-cap"></div><div class="snap-cap">Horizontally</div><div class="snap-cap">Vertically</div>';
+    STATES_G.forEach(function (st) {
+      html += '<div class="snap-cap">' + st.label + '</div>' +
+        '<div class="snap-cell">' + group(false, st.key) + '</div>' +
+        '<div class="snap-cell">' + group(true, st.key) + '</div>';
+    });
+    host.innerHTML = html;
+  }
+
+  function buildMode(root) {
+    var html = '<p class="mode__tag">' + root.getAttribute('data-mode') + '</p>';
+
+    /* размеры — источник замеров для таблицы */
+    html += '<div class="sect"><p class="cap">Размеры</p><div class="row">';
+    SIZES.forEach(function (s) {
+      html += '<div data-msize="' + s + '">' + iconBtn(s, 'accent', 'filled') + '</div>';
+    });
+    html += '</div></div>';
+
+    /* состояния — тот же набор, что на остальных вкладках */
+    html += '<div class="sect"><p class="cap">Состояния</p><div class="row">';
+    STATES_V.forEach(function (st) {
+      html += '<div><p class="cap">' + st.label + '</p>' + iconBtn('m', 'neutral', 'filled', st.key) + '</div>';
+    });
+    html += '</div></div>';
+
+    root.innerHTML = html;
+  }
+
+  buildMode(document.getElementById('mode-desktop'));
+  buildMode(document.getElementById('mode-mobile'));
+
+  /* табы стенда */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'modes') measure();
+    });
+  });
+
+  /* замеры: Desktop/Mobile — getBoundingClientRect, макет — сет 17123:81299 (M 36/28/24, паддинг 8/4/4) */
+  var FIGMA = {
+    m: { height: 36, pad: 8, icon: 20, radius: 8 },
+    s: { height: 28, pad: 4, icon: 20, radius: 8 },
+    xs: { height: 24, pad: 4, icon: 16, radius: 8 }
+  };
+
+  function read(mode, size) {
+    var root = document.getElementById('mode-' + mode);
+    var box = root.querySelector('[data-msize="' + size + '"]');
+    var b = box && box.querySelector('.ds-btn-icon');
+    if (!b) return null;
+    var icon = b.querySelector('.ds-btn-icon__icon');
+    var cs = getComputedStyle(b);
+    var iconCs = icon ? getComputedStyle(icon) : null;
+    var after = getComputedStyle(b, '::after');
+    return {
+      height: Math.round(b.getBoundingClientRect().height),
+      padTop: Math.round(parseFloat(cs.paddingTop)),
+      padLeft: Math.round(parseFloat(cs.paddingLeft)),
+      icon: iconCs ? Math.round(parseFloat(iconCs.width)) : null,
+      radius: Math.round(parseFloat(cs.borderTopLeftRadius)),
+      touch: (after.content && after.content !== 'none') ? '48×48, слой ::after' : null
+    };
+  }
+
+  function measure() {
+    var table = document.getElementById('measure');
+    var panel = document.querySelector('[data-vpanel="modes"]');
+    if (!table || !panel || panel.hidden) return;
+    var data = { desktop: {}, mobile: {} };
+    ['desktop', 'mobile'].forEach(function (mode) {
+      SIZES.forEach(function (s) { data[mode][s] = read(mode, s); });
+    });
+    window.__measure = data;
+
+    var M_TOKENS = { padTop: '--ds-space-2x', padLeft: '--ds-space-2x' };
+    var M_MOBILE_TOKENS = { padTop: '--ds-space-2-5x', padLeft: '--ds-space-2-5x' };
+    var S_TOKENS = { padTop: '--ds-space-1x', padLeft: '--ds-space-1x' };
+
+    function token(size, mode, key) {
+      if (key === 'radius') return '--ds-radius-2x';
+      if (size === 'm') return (mode === 'mobile' ? M_MOBILE_TOKENS : M_TOKENS)[key] || '';
+      if (size === 's' && mode === 'desktop') return S_TOKENS[key] || '';
+      return '';
+    }
+
+    function cell(value, tokenText) {
+      var html = String(value);
+      if (tokenText) html += '<span class="tok">' + tokenText + '</span>';
+      return '<td>' + html + '</td>';
+    }
+
+    var ROWS = [
+      { label: 'Высота, px', key: 'height' },
+      { label: 'pad-top', key: 'padTop' },
+      { label: 'pad-left', key: 'padLeft' },
+      { label: 'Кегль · вес', dash: true },
+      { label: 'Строка', dash: true },
+      { label: 'Иконка', key: 'icon' },
+      { label: 'Радиус', key: 'radius' },
+      { label: 'Gap', dash: true, note: 'у группы 8 --ds-space-2x' },
+      { label: 'Тач-зона', key: 'touch' }
+    ];
+
+    var head = '<colgroup><col style="width: 110px;"><col><col><col><col><col><col></colgroup>' +
+      '<thead>' +
+      '<tr><th rowspan="2">Свойство</th>' +
+      '<th colspan="2">M</th><th colspan="2">S</th><th colspan="2">XS</th></tr>' +
+      '<tr><th>Desktop</th><th>Mobile</th>' +
+      '<th>Desktop</th><th>Mobile</th>' +
+      '<th>Desktop</th><th>Mobile</th></tr></thead>';
+
+    var body = '';
+    ROWS.forEach(function (r) {
+      var html = '<tr><th scope="row">' + r.label +
+        (r.note ? '<span class="tok">' + r.note + '</span>' : '') + '</th>';
+      SIZES.forEach(function (s) {
+        if (r.dash) {
+          html += '<td>—</td><td>—</td>';
+          return;
+        }
+        var d = data.desktop[s], m = data.mobile[s];
+        var dv = d && d[r.key] != null ? d[r.key] : '—';
+        var mv = m && m[r.key] != null ? m[r.key] : '—';
+        html += cell(dv, token(s, 'desktop', r.key)) + cell(mv, token(s, 'mobile', r.key));
+      });
+      body += html + '</tr>';
+    });
+
+    table.innerHTML = head + '<tbody>' + body + '</tbody>';
+  }
+
+  buildWall();
+  buildGroups();
+
+  function ready() {
+    if (window.DSIcons) window.DSIcons.apply();
+    measure();
+  }
+  if (document.readyState === 'complete') ready();
+  else window.addEventListener('load', ready);
+})();
+</script>
+</body>
+</html>

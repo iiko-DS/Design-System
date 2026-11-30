@@ -5,7 +5,7 @@
    -----------------------------------
    Этот файл переопределяет ТОЛЬКО те токены, которые компонентный CSS
    реально читает. Там, где десктопный CSS держит размер числом
-   (`height: 36px` у кнопки, `height: 48px` у поля, трек тумблера),
+   (`height: 36px` у кнопки, `height: 48px` у поля),
    режимные токены ничего не меняют — такие значения заданы рядом, в
    components-mobile/components/<Имя>_DS/*.css. Обе части — один мобильный
    слой; библиотека components-web при этом не правится.
@@ -66,8 +66,8 @@
 
    Ещё не сделано (следующие шаги)
    -------------------------------
-   · Button icon, Button toggle, Checkbox, Radio, Slide toggle, Input, List,
-     Tabs, Chips, Banner, Snackbar — размеры по той же схеме.
+   · Radio, Input, List, Tabs, Chips, Banner, Snackbar — размеры по той же
+     схеме.
    · Структурные мобильные компоненты (`*_mob`: Button group_mob,
      Bottom action bar_mob, шторки, полноэкранные диалоги) — отдельными
      файлами в components-mobile/components/<Имя>_DS/.
@@ -101,28 +101,12 @@
      --ds-button-m-size-gap = 8 · --ds-button-m-size-icon-size = 20 ·
      --ds-button-border-radius = 8 · цвет/тень — ось темы. */
 
-  /* ── Button: плотные размеры S и XS ────────────────────────
-     На десктопе S = 28, XS = 24. Ни одна платформа таких кнопок на
-     мобиле не допускает:
-       · iOS HIG: «a button needs a hit region of at least 44x44 pt»,
-         а план прямо фиксирует «минимум для веба — 44 px»;
-       · MD3: тач-таргет задан жёстко — height: max(48px, 100%);
-       · Angular Material: дефолт 40, шкала плотности 40/36/32/28 —
-         всё это плотности десктопа, не мобильные размеры.
-     Поэтому на мобиле S и XS поднимаются до того же тач-минимума, что и M:
-     паддинги дают 44 (HUG, высота числом не задаётся). Размеры при этом
-     не теряются: у S кегль 14, у XS 12 — по тексту варианты по-прежнему
-     различимы, а M остаётся базовым (кегль 16).
-     Источники: рекомендации платформ.
+  /* ── Button: S и XS на мобиле НЕ меняются ────────────────────
+     По задаче мобильный слой меняет только M (36 → 44): S остаётся 28
+     (паддинги 4/8, кегль 14, иконка 20), XS — 24 (4/6, кегль 12, иконка 16).
+     Поэтому переопределений токенов для S/XS здесь нет — значения приходят
+     из tokens.css как на десктопе.
      ──────────────────────────────────────────────────────────── */
-  --ds-button-s-size-pad-top: var(--ds-space-3x);                       /* 12px → 12+12+20 = 44 */
-  --ds-button-s-size-pad-bottom: var(--ds-space-3x);                    /* 12px */
-  --ds-button-s-size-pad-left: var(--ds-space-4x);                      /* 16px */
-  --ds-button-s-size-pad-right: var(--ds-space-4x);                     /* 16px */
-  --ds-button-xs-size-pad-top: var(--ds-space-3-5x);                    /* 14px → 14+14+16 = 44 */
-  --ds-button-xs-size-pad-bottom: var(--ds-space-3-5x);                 /* 14px */
-  --ds-button-xs-size-pad-left: var(--ds-space-4x);                     /* 16px */
-  --ds-button-xs-size-pad-right: var(--ds-space-4x);                    /* 16px */
 
   /* ── Button: тач-зона 48 (общая для всех размеров) ─────────
      Невидимый слой нажатия вокруг кнопки: визуально кнопка 44, нажимаемая
@@ -145,22 +129,11 @@
   --ds-button-icon-m-size-pad-bottom: var(--ds-space-2-5x);             /* 10px */
   --ds-button-icon-m-size-pad-left: var(--ds-space-2-5x);               /* 10px */
   --ds-button-icon-m-size-pad-right: var(--ds-space-2-5x);              /* 10px */
-  /* ── Button icon: плотные размеры S и XS ───────────────────
-     У иконка-кнопки размер контейнера на мобиле один у всех вариантов —
-     40×40 (дефолт MD3; Angular 40 на плотности 0). Паддинг считается от
-     иконки своего размера: S — иконка 20 → паддинг 10, XS — иконка 16 →
-     паддинг 12. Плотные значения 28/24 с платформами несовместимы
-     (Angular описывает их только вместе со выключенным тач-таргетом).
-     Источники: рекомендации платформ.
+  /* ── Button icon: S и XS на мобиле не меняются ──────────────
+     Меняется только M: контейнер 40×40 = 10 + 20 + 10 (M3 icon button,
+     тач-таргет 48). S остаётся 28×28 (паддинг 4, иконка 20), XS — 24×24
+     (паддинг 4, иконка 16); для них переопределений нет.
      ──────────────────────────────────────────────────────────── */
-  --ds-button-icon-s-size-pad-top: var(--ds-space-2-5x);                /* 10px → 10+10+20 = 40 */
-  --ds-button-icon-s-size-pad-bottom: var(--ds-space-2-5x);             /* 10px */
-  --ds-button-icon-s-size-pad-left: var(--ds-space-2-5x);               /* 10px */
-  --ds-button-icon-s-size-pad-right: var(--ds-space-2-5x);              /* 10px */
-  --ds-button-icon-xs-size-pad-top: var(--ds-space-3x);                 /* 12px → 12+12+16 = 40 */
-  --ds-button-icon-xs-size-pad-bottom: var(--ds-space-3x);              /* 12px */
-  --ds-button-icon-xs-size-pad-left: var(--ds-space-3x);                /* 12px */
-  --ds-button-icon-xs-size-pad-right: var(--ds-space-3x);               /* 12px */
   /* Без изменений: --ds-button-icon-*-size-icon-size (20 / 20 / 16) ·
      --ds-button-icon-border-radius = 8 · цвет — ось темы.
      Тач-зона 48 — общая для всех размеров, файл
@@ -176,18 +149,25 @@
      Платформы: MD3 switch и Angular Material (mat-slide-toggle) сходятся на
      треке 52×32, ручке 16/24/28 и тач-зоне 48; «трек меньше 32 и ручка вне
      шкалы 16/24/28» — значения, которые платформы не рекомендуют.
-     Здесь меняются только токены ручки и её отступа — трек пересчитывается
-     сам (высота = паддинги + ручка, ширина = ручка × 2 + отступ):
-       4 + 24 + 4 = 32 высота, 24 × 2 + 4 = 52 ширина, ход ручки 52−24−4 = 20.
+     Десктопный CSS читает те же токены, поэтому трек пересчитывается сам:
+       высота = pad-top + ручка + pad-bottom = 4 + 24 + 4 = 32;
+       ширина = selected-pad-left + ручка + selected-pad-right = 24 + 24 + 4 = 52;
+       ход ручки = selected-pad-left − deselected-pad-left = 24 − 4 = 20;
+       отступ support = ширина трека + gap = 52 + 8 = 60.
      Источники: рекомендации платформ.
      ──────────────────────────────────────────────────────────── */
   --ds-slide-toggle-knob-width: var(--ds-size-6x);            /* 24px */
   --ds-slide-toggle-knob-height: var(--ds-size-6x);           /* 24px */
   --ds-slide-toggle-pad-top: var(--ds-space-1x);              /* 4px */
   --ds-slide-toggle-pad-bottom: var(--ds-space-1x);           /* 4px */
-  --ds-slide-toggle-deselected-pad-left: var(--ds-space-1x);  /* 4px — отступ ручки выключенной */
-  --ds-slide-toggle-selected-pad-right: var(--ds-space-1x);   /* 4px — отступ ручки включённой */
-  /* Без изменений: --ds-slide-toggle-gap = 8, радиус трека 12, цвета — ось темы. */
+  --ds-slide-toggle-selected-pad-left: var(--ds-size-6x);     /* 24px — отступ ручки включённой */
+  --ds-slide-toggle-deselected-pad-right: var(--ds-size-6x);  /* 24px — отступ ручки выключенной */
+  --ds-slide-toggle-selected-pad-right: var(--ds-space-1x);   /* 4px */
+  --ds-slide-toggle-deselected-pad-left: var(--ds-space-1x);  /* 4px */
+  --ds-slide-toggle-border-radius: var(--ds-radius-4x);       /* 16px — полная пилюля 32 / 2 */
+  --ds-slide-toggle-pad-left-support-10-5x: 60px;             /* 52 трека + 8 gap */
+  /* Без изменений: --ds-slide-toggle-gap = 8, --ds-slide-toggle-gap-support = 4,
+     ручка r9999, иконка 20, кегли 14/20 и 12/16, цвета — ось темы. */
   /* ── Form field / Input (размер M) ─────────────────────────
      MD3 (MDC Web $height: 56px, паддинги 16) и Angular Material
      (form-field-container-height 56px при density 0, вертикальный паддинг 16)
@@ -202,4 +182,60 @@
   --ds-form-field-m-size-pad-input-bottom: var(--ds-space-4x); /* 16px */
   --ds-form-field-m-size-pad-input-left: var(--ds-space-4x);   /* 16px */
   --ds-form-field-m-size-pad-input-right: var(--ds-space-4x);  /* 16px */
+}
+
+
+/* ── Сброс режима: вложенный desktop ──────────────────────────
+   Когда страница целиком в data-mode="mobile" (стенд), внутри неё может стоять
+   блок с data-mode="desktop" — там мобильные переопределения токенов не должны
+   работать. Значения — те же алиасы, что в components-web/tokens.css.
+   Пока сброс для Button, Button icon, Slide toggle и Form field/Input:
+   у Input стенд «Desktop / Mobile» сравнивает оба режима, и без сброса
+   десктопная колонка мерила мобильные 16 (замер 25.11.2026: pad M 15/15
+   вместо 11/11 — 16 − бордер 1). */
+[data-mode="desktop"] {
+  --ds-button-m-size-pad-top: var(--ds-space-2x);
+  --ds-button-m-size-pad-bottom: var(--ds-space-2x);
+  --ds-button-m-size-pad-left: var(--ds-space-3x);
+  --ds-button-m-size-pad-right: var(--ds-space-3x);
+  --ds-button-m-size-text-size: var(--ds-typography-body-font-size-s);
+
+
+  --ds-button-icon-m-size-pad-top: var(--ds-space-2x);
+  --ds-button-icon-m-size-pad-bottom: var(--ds-space-2x);
+  --ds-button-icon-m-size-pad-left: var(--ds-space-2x);
+  --ds-button-icon-m-size-pad-right: var(--ds-space-2x);
+
+  --ds-button-icon-s-size-pad-top: var(--ds-space-1x);
+  --ds-button-icon-s-size-pad-bottom: var(--ds-space-1x);
+  --ds-button-icon-s-size-pad-left: var(--ds-space-1x);
+  --ds-button-icon-s-size-pad-right: var(--ds-space-1x);
+
+  --ds-button-icon-xs-size-pad-top: var(--ds-space-1x);
+  --ds-button-icon-xs-size-pad-bottom: var(--ds-space-1x);
+  --ds-button-icon-xs-size-pad-left: var(--ds-space-1x);
+  --ds-button-icon-xs-size-pad-right: var(--ds-space-1x);
+
+  /* ── Slide toggle: значения tokens.css ───────────────────── */
+  --ds-slide-toggle-knob-width: var(--ds-size-4x);            /* 16px */
+  --ds-slide-toggle-knob-height: var(--ds-size-4x);           /* 16px */
+  --ds-slide-toggle-pad-top: var(--ds-space-0-5x);            /* 2px */
+  --ds-slide-toggle-pad-bottom: var(--ds-space-0-5x);         /* 2px */
+  --ds-slide-toggle-selected-pad-left: var(--ds-space-4x);    /* 16px */
+  --ds-slide-toggle-deselected-pad-right: var(--ds-space-4x); /* 16px */
+  --ds-slide-toggle-selected-pad-right: var(--ds-space-0-5x); /* 2px */
+  --ds-slide-toggle-deselected-pad-left: var(--ds-space-0-5x);/* 2px */
+  --ds-slide-toggle-border-radius: var(--ds-radius-3x);       /* 12px */
+  --ds-slide-toggle-pad-left-support-10-5x: 42px;             /* 34 трека + 8 gap */
+
+  /* ── Form field / Input (размер M): значения tokens.css ────────
+     Мобильный режим поднимает паддинги M до Space/4x (16). Внутри
+     вложенного [data-mode="desktop"] правило компонента считает
+     padding как токен − бордер, поэтому без сброса десктопная колонка
+     получала 15 вместо 11. См. components-mobile/components/
+     Form-Field-Input_DS/form-field-mobile.css. */
+  --ds-form-field-m-size-pad-input-top: var(--ds-space-3x);    /* 12px */
+  --ds-form-field-m-size-pad-input-bottom: var(--ds-space-3x); /* 12px */
+  --ds-form-field-m-size-pad-input-left: var(--ds-space-3x);   /* 12px */
+  --ds-form-field-m-size-pad-input-right: var(--ds-space-3x);  /* 12px */
 }

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button group — гайд компонента ДС</title>
+<!-- Страница компонента Button group: правила использования сверху, живые примеры снизу. -->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Button-Toggle_DS/button-toggle.css">
+<link rel="stylesheet" href="../Button-Icon_DS/button-icon.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<style id="ds-nav-css">
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-platform + .g-branch { margin-left: 0; }
+
+</style>
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, площадки
+     и позиция диалога. Типографику и цвета задают компоненты ДС и их токены. */
+  #main [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+  .ex-stack { display: flex; flex-direction: column; gap: 16px; }
+  .ex-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .ex-result { margin: 0; }
+  .ex-center { display: flex; justify-content: center; }
+
+  /* таблица примера: полосы компонента таблицы растягиваются по окну */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+  .ex-c-name { flex: 1 1 auto; }
+  .ex-c-place { flex: 0 0 200px; }
+
+  /* площадки правил: две группы рядом, подпись под площадкой */
+  .gd-groups { display: grid; grid-template-columns: repeat(2, max-content); gap: 24px 40px; align-items: start; }
+  .gd-groups__cell { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .gd-groups__demo { display: flex; align-items: center; justify-content: flex-start; min-height: 96px; }
+  .ex-box { display: flex; width: 300px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: var(--ds-color-brand-neutral-default, #ffffff); }
+  @media (max-width: 720px) { .gd-groups { grid-template-columns: minmax(0, 1fr); } }
+
+  /* площадка поведения: группа, подпись, результат */
+  .gd-beh { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .gd-beh__cell { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+  /* пара «хорошо / плохо»: группа ниже текста */
+  .g-do > .ds-btn-group, .g-dont > .ds-btn-group { margin-top: 16px; }
+
+  /* пример 1 — диалог внутри окна: затемнение и центрированный диалог */
+  .ex-dlgwin { position: relative; min-height: 420px; }
+  .ex-dlg-layer { position: absolute; inset: 0; z-index: 1; }
+  .ex-dlg-scrim { position: absolute; inset: 0; opacity: .2; cursor: pointer; }
+  .ex-dlg-stage { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; pointer-events: none; }
+  .ex-dlg-stage .ds-dialog-view { pointer-events: auto; }
+  .ex-dlg { max-width: 100%; }
+  /* padding шапки и слота диалога в css компонента не выгружены — обвязка на токенах */
+  .ex-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px); padding: var(--ds-dialog-header-pad-top, 24px) var(--ds-dialog-header-pad-right, 24px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 24px); }
+  .ex-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; white-space: normal; }
+  .ex-dlg-close { border: 0; background: none; padding: 0; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .ex-dlg-close:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
+  .ex-dlg-slot { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 24px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 24px); }
+  .ex-dlg-actions { height: auto; flex-direction: row; justify-content: flex-end; gap: var(--ds-space-2x, 8px); }
+
+  /* пример 3 — узкий блок: группа с Margins=On внутри рамки */
+  .ex-narrow { width: 240px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: var(--ds-color-brand-neutral-default, #ffffff); }
+  .ex-narrow .ds-btn-group { width: 100%; box-sizing: border-box; }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Button group — гайд</span>
+
+  <span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#stands"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/index.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Group_DS/preview.html" aria-current="page">Button group</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#orientation">Выбор типа</a>
+    <a class="g-nav__sub" href="#order">Группа и порядок</a>
+    <a class="g-nav__sub" href="#margins">Отступы группы</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-toolbar">Button group в полосе над таблицей</a>
+    <a class="g-nav__sub" href="#ex-dialog">Button group в подвале диалога</a>
+    <a class="g-nav__sub" href="#ex-vertical">Button group в узком блоке: вертикально</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Button group</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Группа кнопок — несколько действий рядом с единым выравниванием и отступами: подвал диалога, шапка блока, полоса над таблицей.</p>
+
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Группа нужна там, где рядом стоят несколько действий одного блока и между ними должен быть одинаковый отступ. Группа задаёт только раскладку и отступы — сами кнопки остаются компонентом Button со своими стилями и состояниями.</p>
+      <ul class="g-rules">
+        <li>Несколько действий одного блока: «Отмена» и «Создать» в подвале диалога, «Экспорт» и «Добавить» в полосе над таблицей, действия в шапке блока.</li>
+        <li>Действия одного объекта читаются как один набор: сохранить, отменить, выгрузить — и стоят рядом с одинаковым отступом.</li>
+        <li>Раскладку и отступы задаёт группа; стили, состояния и поведение остаются у кнопок внутри.</li>
+      </ul>
+
+
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Если сомневаетесь, что взять: группа объединяет действия с подписями; действие одной иконкой и переключение режима — другие компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Button</td>
+              <td>
+                <p class="g-vs__task">Одно действие с подписью</p>
+                <p class="g-vs__why">Отдельная кнопка: группа для одного действия не нужна</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button icon group</td>
+              <td>
+                <p class="g-vs__task">Несколько действий одной иконкой</p>
+                <p class="g-vs__why">Там кнопки без подписи; группа кнопок — для действий с подписями</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-btn-icon-group"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-edit" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-delete" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button toggle</td>
+              <td>
+                <p class="g-vs__task">Переключение режима</p>
+                <p class="g-vs__why">Кнопка-переключатель хранит выбранное состояние, группа — нет</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Список</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Карточки</span></button></span></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+
+      <h2 class="g-sect-title" id="orientation">Выбор типа</h2>
+      <p class="g-cap">Горизонтально — основной случай: подвал диалога, полоса над таблицей, шапка блока. Вертикально — для узких блоков и боковых панелей, где кнопки не помещаются в строку; порядок сохраняется сверху вниз.</p>
+      <div class="g-stage g-stage--muted">
+        <div class="gd-groups">
+          <div class="gd-groups__cell">
+            <div class="gd-groups__demo">
+              <div class="ds-btn-group ds-btn-group--horizontal">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+              </div>
+            </div>
+            <span class="g-matrix__label">Horizontally — подвал, полоса, шапка</span>
+          </div>
+          <div class="gd-groups__cell">
+            <div class="gd-groups__demo">
+              <div class="ds-btn-group ds-btn-group--vertical">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+              </div>
+            </div>
+            <span class="g-matrix__label">Vertically — узкий блок, боковая панель</span>
+          </div>
+        </div>
+      </div>
+
+
+      <h2 class="g-sect-title" id="order">Группа и порядок</h2>
+      <p class="g-cap">В группе от двух до трёх кнопок. Порядок читается слева направо: сначала второстепенные действия, последним — главное. «Отмена» всегда стоит левее действия, которое подтверждает результат.</p>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Второстепенные действия слева, главное — последним справа: глаз заканчивает скан на главном действии.</p>
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Удалить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Главное действие стоит первым: порядок читается наоборот, и группа не подсказывает, чем она закончится.</p>
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Удалить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Главное действие — акцентная кнопка (<code>--accent --filled</code>), акцентная в группе одна; второстепенные — Neutral.</li>
+        <li>Больше трёх кнопок в группу не ставят: лишние действия уходят в меню «Ещё», а не в тесный ряд.</li>
+        <li><code>gap: 8 px</code> задаёт группа токеном, своих <code>margin</code> между кнопками нет.</li>
+      </ul>
+
+
+      <h2 class="g-sect-title" id="margins">Отступы группы</h2>
+      <p class="g-cap">Отступ между кнопками — 8 px, его задаёт токен группы. Вариант Margins=On добавляет внутренние отступы группы 8 px по вертикали и 16 px по горизонтали; Margins=Off нужен, когда отступы уже задал контейнер — подвал диалога или полоса над таблицей.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Вариант → внутренние отступы → где применять</caption>
+          <thead>
+            <tr><th scope="col">Вариант</th><th scope="col">Внутренние отступы группы</th><th scope="col">Где применять</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Margins=Off</td><td>нет</td><td>Внутри подвала, полосы и шапки, где отступы уже задал контейнер</td></tr>
+            <tr><td>Margins=On</td><td>8 px сверху и снизу, 16 px по бокам</td><td>Отдельно стоящая группа на странице и в узком блоке</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="g-stage g-stage--muted">
+        <div class="gd-groups">
+          <div class="gd-groups__cell">
+            <div class="gd-groups__demo">
+              <div class="ex-box">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+            <span class="g-matrix__label">Margins=Off — отступы задаёт контейнер</span>
+          </div>
+          <div class="gd-groups__cell">
+            <div class="gd-groups__demo">
+              <div class="ex-box">
+                <div class="ds-btn-group ds-btn-group--horizontal ds-btn-group--margins">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+            <span class="g-matrix__label">Margins=On — внутренние отступы группы</span>
+          </div>
+        </div>
+      </div>
+
+
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <ul class="g-rules">
+        <li>Подпись — глагол, который называет результат: «Создать», «Сохранить», «Экспорт», «Отмена».</li>
+        <li>«Отмена» не меняют на «Закрыть», если действие именно отменяет ввод.</li>
+        <li>Подписи в группе различаются глаголом: «Сохранить» и «Отменить» — разные результаты, а не оттенки одного.</li>
+      </ul>
+
+
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <ul class="g-rules">
+        <li>Кнопки группы работают независимо: недоступная кнопка не блокирует остальные.</li>
+        <li>Главное действие можно переводить в Loading — кнопка показывает кольцо и не нажимается повторно.</li>
+        <li>Группа не переносит кнопки по одной: на узком экране она либо остаётся строкой, либо переходит в вертикальную ориентацию.</li>
+        <li>Отступы и выравнивание кнопок не меняются при смене состояния — группа держит одну линию.</li>
+      </ul>
+      <div class="g-stage g-stage--muted">
+        <div class="gd-beh">
+          <div class="gd-beh__cell">
+            <div class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bg-ind><span class="ds-btn__label">Отмена</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" disabled><span class="ds-btn__label">Создать</span></button>
+            </div>
+            <span class="g-matrix__label">Недоступная кнопка не блокирует соседнюю</span>
+            <p class="ds-text-body-s-14-normal-regular ex-result" data-bg-ind-result hidden></p>
+          </div>
+          <div class="gd-beh__cell">
+            <div class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bg-load><span class="ds-btn__label">Сохранить</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-bg-load-cancel><span class="ds-btn__label">Отмена</span></button>
+            </div>
+            <span class="g-matrix__label">Loading — нажмите «Сохранить»</span>
+            <p class="ds-text-body-s-14-normal-regular ex-result" data-bg-load-result hidden></p>
+          </div>
+        </div>
+      </div>
+
+
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Порядок Tab совпадает с визуальным: второстепенные кнопки, затем главная.</li>
+        <li>Недоступная кнопка пропускается клавиатурой и не объявляется кликабельной.</li>
+        <li>Фокус виден на каждой кнопке; Enter и Space нажимают кнопку.</li>
+      </ul>
+
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где группа кнопок работает: полоса над таблицей, подвал диалога, узкий блок.</p>
+
+      <h3 class="g-subtitle" id="ex-toolbar">Button group в полосе над таблицей: второстепенное и главное</h3>
+      <p class="snap-cap">Полоса списка баннеров: «Экспорт» — второстепенное действие, «Добавить» — главное. Кнопки стоят справа с отступом 8 px. «Добавить» приносит строку в таблицу, «Экспорт» показывает сообщение о готовности файла.</p>
+      <div class="example-window">
+        <div class="ex-pad ex-stack">
+          <div class="ex-bar">
+            <span class="ds-text-header-s-20-normal-medium">Баннеры</span>
+            <div class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bg-export><span class="ds-btn__label">Экспорт</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bg-add><span class="ds-btn__label">Добавить</span></button>
+            </div>
+          </div>
+          <div class="ex-tbl" data-bg-rows>
+            <div class="ds-table-header-row">
+              <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Название</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-c-place"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Место расположения</span></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Баннер «Завтраки»</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Экран ожидания</span></div></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Баннер «Счастливые часы»</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Категории меню</span></div></div></div></div></div>
+            </div>
+          </div>
+          <p class="ds-text-body-s-14-normal-regular ex-result" data-bg-toolbar-result hidden></p>
+        </div>
+      </div>
+      <template data-bg-row-tpl>
+        <div class="ds-table-content-row">
+          <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-bg-new-name>Новый баннер</span></div></div></div></div></div>
+          <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Экран ожидания</span></div></div></div></div></div>
+        </div>
+      </template>
+
+      <h3 class="g-subtitle" id="ex-dialog">Button group в подвале диалога: отмена и создание</h3>
+      <p class="snap-cap">Подвал диалога «Новая группа»: «Отмена» — второстепенная кнопка слева, «Создать» — главное действие справа, отступ 8 px. Пока поле «Название» пустое, «Создать» недоступна; после ввода она включается. «Создать» показывает сообщение о созданной группе, «Отмена», крестик и клик по затемнению закрывают диалог без изменений, «Новая группа» открывает его снова.</p>
+      <div class="example-window ex-dlgwin">
+        <div class="ex-pad">
+          <div class="ex-bar">
+            <span class="ds-text-header-s-20-normal-medium">Группы баннеров</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bg-open><span class="ds-btn__label">Новая группа</span></button>
+          </div>
+          <p class="ds-text-body-s-14-normal-regular ex-result" data-bg-result hidden></p>
+        </div>
+        <div class="ex-dlg-layer" data-bg-layer>
+          <div class="ds-backdrop ex-dlg-scrim" data-bg-scrim></div>
+          <div class="ex-dlg-stage">
+            <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-label="Новая группа">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Новая группа</span>
+                    <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-bg-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons">close</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot">
+                  <div class="ds-input ds-input--m ds-input--empty" data-bg-input>
+                    <div class="ds-input__frame">
+                      <div class="ds-input__content">
+                        <span class="ds-input__label" hidden>Название</span>
+                        <input class="ds-input__field" type="text" placeholder="Название" aria-label="Название">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <div class="ds-btn-group ds-btn-group--horizontal">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bg-cancel><span class="ds-btn__label">Отмена</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bg-create disabled><span class="ds-btn__label">Создать</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-vertical">Button group в узком блоке: вертикально</h3>
+      <p class="snap-cap">Блок уже, чем группа кнопок в строку: кнопки встают столбцом с отступом 8 px. Margins=On добавляет внутренние отступы 8 px по вертикали и 16 px по горизонтали. «Сбросить» показывает сообщение о сбросе, «Сохранить» — о сохранении.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-center">
+            <div class="ex-narrow">
+              <div class="ds-btn-group ds-btn-group--vertical ds-btn-group--margins">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bg-reset><span class="ds-btn__label">Сбросить</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bg-save><span class="ds-btn__label">Сохранить</span></button>
+              </div>
+            </div>
+          </div>
+          <p class="ds-text-body-s-14-normal-regular ex-result" data-bg-vertical-result hidden></p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script src="../../ds-patterns.js" defer></script>
+<script>
+(function () {
+  'use strict';
+
+  /* Обвязка страницы, а не компонент: диалог, добавление строки, экспорт,
+     сообщения вертикальной группы, независимость кнопок и Loading.
+     Классы и состояния кнопок — ДС; здесь только обработчики. */
+  var show = function (el, text) {
+    if (!el) return;
+    el.hidden = false;
+    el.textContent = text;
+  };
+
+  /* Пример 1 — диалог «Новая группа»: группа в подвале, «Создать» включается по вводу */
+  var layer = document.querySelector('[data-bg-layer]');
+  var scrim = document.querySelector('[data-bg-scrim]');
+  var open = document.querySelector('[data-bg-open]');
+  var close = document.querySelector('[data-bg-close]');
+  var cancel = document.querySelector('[data-bg-cancel]');
+  var create = document.querySelector('[data-bg-create]');
+  var wrap = document.querySelector('[data-bg-input]');
+  var field = wrap ? wrap.querySelector('input') : null;
+  var dialogResult = document.querySelector('[data-bg-result]');
+
+  function syncCreate() {
+    if (create && field) create.disabled = !field.value.trim();
+  }
+
+  function resetField() {
+    if (!field) return;
+    field.value = '';
+    syncCreate();
+    if (window.DSPatterns) window.DSPatterns.syncFloatLabel(wrap);
+  }
+
+  function closeDialog(text) {
+    if (layer) layer.hidden = true;
+    resetField();
+    show(dialogResult, text);
+    if (open) open.focus();
+  }
+
+  /* диалог — стандартный паттерн: Esc закрывает, Tab и Shift+Tab ходят по кругу внутри окна */
+  if (layer) layer.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeDialog('Диалог закрыт без изменений');
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    var focusables = Array.prototype.slice.call(layer.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')).filter(function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+    if (!focusables.length) return;
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  if (field) field.addEventListener('input', syncCreate);
+  if (open && layer) open.addEventListener('click', function () {
+    layer.hidden = false;
+    if (dialogResult) dialogResult.hidden = true;
+    if (field) field.focus();
+  });
+  if (cancel) cancel.addEventListener('click', function () { closeDialog('Диалог закрыт без изменений'); });
+  if (close) close.addEventListener('click', function () { closeDialog('Диалог закрыт без изменений'); });
+  if (scrim) scrim.addEventListener('click', function () { closeDialog('Диалог закрыт без изменений'); });
+  if (create) create.addEventListener('click', function () {
+    var name = field ? field.value.trim() : '';
+    if (!name) return;
+    closeDialog('Группа «' + name + '» создана');
+  });
+
+  /* Пример 2 — полоса над таблицей: «Добавить» приносит строку, «Экспорт» — сообщение */
+  var rows = document.querySelector('[data-bg-rows]');
+  var rowTpl = document.querySelector('template[data-bg-row-tpl]');
+  var add = document.querySelector('[data-bg-add]');
+  var exportBtn = document.querySelector('[data-bg-export]');
+  var toolbarResult = document.querySelector('[data-bg-toolbar-result]');
+  var n = 0;
+  if (add && rows && rowTpl) add.addEventListener('click', function () {
+    n += 1;
+    var row = rowTpl.content.cloneNode(true);
+    var nameEl = row.querySelector('[data-bg-new-name]');
+    if (nameEl) nameEl.textContent = 'Новый баннер ' + n;
+    rows.appendChild(row);
+    show(toolbarResult, 'В таблицу добавлена строка «Новый баннер ' + n + '»');
+  });
+  if (exportBtn) exportBtn.addEventListener('click', function () {
+    show(toolbarResult, 'Экспорт готов: файл сформирован');
+  });
+
+  /* Пример 3 — вертикальная группа в узком блоке */
+  var reset = document.querySelector('[data-bg-reset]');
+  var save = document.querySelector('[data-bg-save]');
+  var verticalResult = document.querySelector('[data-bg-vertical-result]');
+  if (reset) reset.addEventListener('click', function () { show(verticalResult, 'Изменения сброшены'); });
+  if (save) save.addEventListener('click', function () { show(verticalResult, 'Изменения сохранены'); });
+
+  /* Правило «Поведение»: независимость кнопок и Loading */
+  var ind = document.querySelector('[data-bg-ind]');
+  var indResult = document.querySelector('[data-bg-ind-result]');
+  if (ind) ind.addEventListener('click', function () {
+    show(indResult, '«Отмена» сработала: недоступная «Создать» не блокирует соседнюю');
+  });
+  var load = document.querySelector('[data-bg-load]');
+  var loadCancel = document.querySelector('[data-bg-load-cancel]');
+  var loadResult = document.querySelector('[data-bg-load-result]');
+  if (load) load.addEventListener('click', function () {
+    if (load.classList.contains('ds-btn--loading')) return;
+    load.classList.add('ds-btn--loading');
+    load.setAttribute('aria-busy', 'true');
+    load.disabled = true;
+    if (loadResult) loadResult.hidden = true;
+    window.setTimeout(function () {
+      load.classList.remove('ds-btn--loading');
+      load.removeAttribute('aria-busy');
+      load.disabled = false;
+      show(loadResult, 'Сохранено: кнопка вернулась в обычное состояние');
+    }, 1500);
+  });
+  if (loadCancel && loadResult) loadCancel.addEventListener('click', function () {
+    if (load.classList.contains('ds-btn--loading')) return;
+    show(loadResult, '«Отмена» нажата');
+  });
+
+  syncCreate();
+})();
+</script>
+</body>
+</html>
+

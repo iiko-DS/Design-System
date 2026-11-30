@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button — гайд компонента ДС</title>
+<!--
+  Гайдлайн компонента Button: сверху — разделы правил, снизу — живые примеры
+  с поведением. Пара к стенду: demo.html — витрина вариантов и состояний.
+  demo.html, button.css и tokens.css не менялись.
+-->
+
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+
+<link rel="stylesheet" href="../Button-Toggle_DS/button-toggle.css">
+<link rel="stylesheet" href="../Button-Icon_DS/button-icon.css">
+<link rel="stylesheet" href="../UI-Components_DS/text-ui.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Menu_DS/menu-item.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<!-- организмы ДС — готовые крупные блоки, берём как есть (разметка + свои css/js) -->
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../organisms/app-right-panel/app-right-panel.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка примеров: окно — общий .example-window (../../examples.css,
+     как у таблиц); крупные блоки — готовые организмы (../../../organisms),
+     внутри — компоненты ДС. Здесь только раскладка: поля, ширины, механика
+     наведения и высота окон с панелью; своих цветов и типографики нет. ───── */
+
+  /* поля контентной зоны внутри окна — 16 px, как в мобильном гайде */
+  .ex-pad { padding: 16px; }
+  .ex-stack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* [hidden] должен гасить и компоненты со своим display */
+  .example-window [hidden] { display: none !important; }
+
+  /* таблицы примеров: полосы компонентов ДС растягиваются по окну,
+     ширины колонок задаёт страница (в компоненте их нет) */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  /* выгрузка ДС: у Element cell белая заливка слота — на странице перекрывает фон строки
+     (та же правка на стенде Table_DS) */
+  .ex-tbl .ds-element-cell { background: transparent; }
+
+  /* колонки таблицы «Действия над таблицей»: чекбокс 44, название тянется, значения — по макету */
+  .ex-c-check { flex: 0 0 44px; justify-content: center; }
+  .ex-c-name { flex: 1 1 auto; }
+  .ex-c-sku { flex: 0 0 140px; }
+  .ex-c-type { flex: 0 0 140px; }
+  .ex-c-cat { flex: 0 0 170px; }
+
+  /* колонки таблицы «Заказ товаров»: шапка на Accent/50, значения в одну строку */
+  .ex-tbl--order .ds-table-header-row { background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-o-supplier { flex: 1 1 0; min-width: 0; }
+  .ex-o-pos { flex: 1 1 0; min-width: 0; }
+  .ex-o-qty { flex: 0 1 160px; }
+  .ex-o-sum { flex: 0 1 120px; }
+  .ex-order-tbl .ds-table-header-cell .ds-text-ui__list-item,
+  .ex-order-tbl .ds-table-content-cell .ds-text-ui__list-item { white-space: nowrap; }
+
+  /* пример 1 — полоса шапки раздела: высота 56 px, разделитель снизу (обвязка раскладки) */
+  .ex-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2x, 8px); height: 56px; padding: 0 var(--ds-space-4x, 16px); box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-bar__title { min-width: 0; }
+  .ex-bar__actions { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+
+  /* пример 2 — на узком окне полоса переносится, чтобы не было горизонтальной прокрутки */
+  @media (max-width: 1200px) {
+    .ex-order-bar { flex-wrap: wrap; row-gap: 8px; }
+    .ex-order-bar .tha__right { flex-wrap: wrap; row-gap: 8px; margin-left: auto; }
+  }
+
+  /* пример 3 — окно подтянуто по таблице (без пустой полосы снизу) и служит контейнером
+     правой панели: position: relative; счётчик и крестик — с gap 8 px */
+  .ex-bulkwin { position: relative; }
+  .ex-sel { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-form { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  .ex-saved { margin: 0; }
+  .ex-stack > .ds-btn { align-self: flex-start; }
+
+  /* пример 4 — окно примера — контейнер панели (position: relative) и её высота */
+  .ex-panelwin { position: relative; height: 460px; }
+
+  /* пример 5 — окно модального: затемнение и центрированный диалог внутри окна */
+  .ex-dlgwin { position: relative; min-height: 360px; }
+  .ex-dlg-scrim { position: absolute; inset: 0; z-index: 1; opacity: .4; }
+  .ex-dlg-stage { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .ex-dlg { max-width: 100%; }
+  /* padding шапки и слота диалога в css компонента не выгружены (журнал ДС №129) */
+  .ex-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px); padding: var(--ds-dialog-header-pad-top, 24px) var(--ds-dialog-header-pad-right, 24px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 24px); }
+  .ex-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; white-space: normal; }
+  .ex-dlg-head .ds-dialog-header__icon { color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .ex-dlg-slot { padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 24px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 24px); }
+  .ex-dlg-text { margin: 0; }
+  .ex-dlg-pass { margin: var(--ds-space-2x, 8px) 0 0; }
+  .ex-dlg-actions { flex-direction: row; justify-content: flex-end; gap: var(--ds-space-2x, 8px); }
+
+  /* пример 6 — кнопка в одной строке с полем: подпись, поле и кнопка по 36 */
+  .ex-formrow { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-formrow__label { color: var(--ds-color-text-primary, #333333); }
+
+  /* пример 7 — бар блока и карточки столов */
+  .ex-hall-list { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .ex-hall-card .ds-card__header { padding-bottom: var(--ds-space-2x, 8px); }
+  .ex-hall-card__actions { justify-content: flex-end; }
+  .ex-empty { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* ── гайдлайн: подписи под живыми кнопками ──────────────────────────────── */
+  .gd-role { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .gd-role .g-matrix__label { max-width: 168px; white-space: normal; }
+
+  /* группы кнопок: две колонки по содержимому; в ячейке — площадка
+     min-height 96 px (кнопки по центру), под ней подпись — на одной линии */
+  .gd-groups { display: grid; grid-template-columns: repeat(2, max-content); gap: 24px 40px; align-items: start; }
+  .gd-groups__cell { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .gd-groups__demo { display: flex; align-items: center; justify-content: flex-start; min-height: 96px; }
+
+  /* пары «хорошо / плохо»: заголовок, текст, затем кнопки — 16 px между текстом и рядом;
+     у обоих столбцов ряд кнопок прижат к нижнему padding 16 px */
+  .g-do, .g-dont { display: flex; flex-direction: column; }
+  .g-do > p, .g-dont > p { margin-bottom: 16px; }
+  .g-do > :last-child, .g-dont > :last-child { margin-top: auto; }
+
+  /* «Состояния»: пять равных колонок, кнопки одной ширины, подписи в 2 строки фиксированной высоты */
+  .gd-states { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .gd-states .gd-role { width: 100%; }
+  .gd-states .gd-role .g-matrix__label { max-width: none; min-height: 32px; white-space: normal; }
+  .gd-states .ds-btn { width: 100%; }
+
+  /* пробел ДС №319: у `.ds-btn-icon` нет :focus-visible (у `.ds-btn` есть) — обводка как у Button */
+  #main .ds-btn-icon:focus-visible {
+    outline: 2px solid var(--ds-palette-accent-300, #a8c9ff);
+    outline-offset: 2px;
+  }
+
+  /* узкий экран: между окнами примеров 32 px, «хорошо/плохо» встают в столбик */
+  #main .g-subtitle { margin-top: 32px; }
+  @media (max-width: 720px) {
+    .g-cols { grid-template-columns: minmax(0, 1fr); }
+  }
+
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Button — гайд</span>
+
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17022-63091" target="_blank" rel="noopener">Button</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Button_DS/preview.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html" aria-current="page">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#roles">Выбор типа</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#accent">Акцентные кнопки</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#danger">Опасные действия</a>
+    <a class="g-nav__sub" href="#text">Тексты и правила</a>
+    <a class="g-nav__sub" href="#states">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-header">Кнопки в шапке раздела</a>
+    <a class="g-nav__sub" href="#ex-order">Кнопки в полосе над таблицей</a>
+    <a class="g-nav__sub" href="#ex-bulk">Кнопки выбора в полосе над таблицей</a>
+    <a class="g-nav__sub" href="#ex-stoly">Кнопки в заголовке блока</a>
+    <a class="g-nav__sub" href="#ex-footer">Кнопки в подвале панели</a>
+    <a class="g-nav__sub" href="#ex-generate">Кнопка в строке с полем</a>
+    <a class="g-nav__sub" href="#ex-dialog">Кнопки в модальном окне</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Button</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="g-lead">Кнопка запускает действие: сохранить, добавить, удалить, отправить. Правила — сверху, живые примеры — снизу: какую роль выбрать, какого размера кнопка, сколько акцента можно на экран, как собрать группу, что делать с опасными действиями, что писать в подписи и как отвечать на нажатие. Всё, что можно нажать, — настоящие компоненты ДС.</p>
+
+    <!-- ═══ 1. Когда использовать ═════════════════════════════════════════ -->
+    <section class="panel" id="when">
+      <h2 class="g-sect-title">Когда использовать</h2>
+      <p class="snap-cap">Кнопка запускает действие на текущей странице; переход по адресу — Link, а выбор «нажата / не нажата» — Button toggle: кнопка сама ничего не запоминает.</p>
+      <ul class="g-rules">
+        <li><b>Одно главное действие на область.</b> Акцентная заливка — одна: в шапке блока, в подвале панели или диалога. Остальные действия остаются кнопками, но вес у них ниже.</li>
+        <li><b>Переход по адресу — ссылка,</b> в том числе внешний. Кнопка запускает действие, а не открывает страницу.</li>
+        <li><b>Выбор «нажата / не нажата» — Button toggle.</b> Кнопка не хранит выбранное состояние: после нажатия возвращается в Default.</li>
+        <li><b>Иконка — слот рядом с подписью, а не замена подписи.</b> Действие одной иконкой — Button icon.</li>
+        <li><b>Не кнопка:</b> сортировка и фильтр в шапке таблицы — Icon size, пункт меню — Menu item.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="choose">
+      <h2 class="g-sect-title">Отличие от похожих компонентов</h2>
+      <p class="snap-cap">Если сомневаетесь, что взять: кнопка всегда означает «сейчас произойдёт действие», а не «откроется адрес» и не «запомнится выбор».</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Link (Text / UI Link)</td>
+              <td>
+                <p class="g-vs__task">Перейти по адресу, в том числе внешнему</p>
+                <p class="g-vs__why">Кнопка запускает действие, а не открывает страницу — иначе ломается привычка «кнопка = сделает»</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__list-item">Открыть заказ</span></span></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button icon · Button group</td>
+              <td>
+                <p class="g-vs__task">Действие одной иконкой, без подписи · Несколько действий рядом</p>
+                <p class="g-vs__why">У кнопки подпись обязательна; иконка — слот, а не замена текста · Группа задаёт раскладку и gap: 8 px — вес действий задают кнопки внутри</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-edit" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button toggle</td>
+              <td>
+                <p class="g-vs__task">Выбор «нажата / не нажата»</p>
+                <p class="g-vs__why">Кнопка не хранит состояние: после нажатия она возвращается в Default</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Список</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Карточки</span></button></span></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Icon size · Menu item</td>
+              <td>
+                <p class="g-vs__task">Сортировка и фильтр в шапке таблицы · Пункт меню</p>
+                <p class="g-vs__why">В шапке таблицы это не кнопка, а иконка-действие: у ячейки нет фона ховера, действует вся площадь · Кнопка в меню ломает высоту строки и навигацию стрелками</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-filter_list" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><div class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Изменить</span></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="roles">
+      <h2 class="g-sect-title">Выбор типа</h2>
+      <p class="snap-cap">Роль задаётся парой «стиль + тип»: Filled — заметная, Outlined — второй план, Text — без фона, для плотных мест. Цвет отвечает не за важность, а за смысл действия.</p>
+
+      <div class="g-stage">
+        <div class="g-row">
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            <span class="g-matrix__label">Accent Filled — главное действие</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+            <span class="g-matrix__label">Neutral Outlined — рядом с главным</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Сбросить</span></button>
+            <span class="g-matrix__label">Neutral Text — мелкое в полосах и строках</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled"><span class="ds-btn__label">Принять</span></button>
+            <span class="g-matrix__label">Positive — приём и согласование</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--warning ds-btn--filled"><span class="ds-btn__label">На доработку</span></button>
+            <span class="g-matrix__label">Warning — внимание, но обратимо</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled"><span class="ds-btn__label">Удалить</span></button>
+            <span class="g-matrix__label">Negative — необратимое действие</span>
+          </div>
+        </div>
+      </div>
+
+
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Размер выбирают по месту: чем плотнее интерфейс, тем меньше поле.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Размер и высота</th>
+              <th scope="col">Где использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>M — 36 px</td>
+              <td>шапка раздела, панели, формы</td>
+              <td>
+                <div class="g-vs__demo">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Применить</span></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>S — 28 px</td>
+              <td>плотные полосы, меню, баннеры</td>
+              <td>
+                <div class="g-vs__demo">
+                  <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Применить</span></button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>XS — 24 px</td>
+              <td>строки таблиц и ячеек</td>
+              <td>
+                <div class="g-vs__demo">
+                  <button type="button" class="ds-btn ds-btn--xs ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Применить</span></button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Высота кнопки — по содержимому</b> — подпись и отступы; иконка в слоте высоту не меняет.</p>
+    </section>
+
+    <section class="panel" id="accent">
+      <h2 class="g-sect-title">Акцентные кнопки</h2>
+      <p class="snap-cap">Акцент — не «самая красивая кнопка», а указатель «делай это». Когда акцентных две, указателя нет: пользователь выбирает наугад.</p>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Одна заливка на подвал: «Отмена» контурная, «Сохранить» акцентная. То же в шапке блока и в диалоге — по одной.</p>
+          <div class="g-row g-row--8">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Две заливки рядом — «Сохранить» и «Сохранить и закрыть». Второе действие теряется: непонятно, чем они отличаются по важности.</p>
+          <div class="g-row g-row--8">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить и закрыть</span></button>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Одна заливка на область: в шапке раздела, в подвале панели, в диалоге — по одной.</li>
+        <li>Если в области нет главного действия, акцентной может не быть ни одной кнопки — это нормально.</li>
+        <li>Positive, Warning и Negative не считаются «вторым акцентом»: они отвечают за смысл действия.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="group">
+      <h2 class="g-sect-title">Группа и порядок</h2>
+      <p class="snap-cap">Две кнопки и больше — это Button group: она задаёт раскладку и <code>gap: 8 px</code> из токена, своих <code>margin</code> между кнопками не ставят.</p>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Второстепенные слева, главное — последним справа: глаз заканчивает скан на главном действии.</p>
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Удалить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Главное действие в середине или слева: порядок читается как «главное — любое».</p>
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Удалить</span></button>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>В группе не больше трёх кнопок. Четвёртое действие — в меню «Ещё» или иконкой, а не четвёртой кнопкой.</li>
+        <li>Не влезает в строку — группа становится вертикальной, главное действие сверху.</li>
+        <li><code>gap: 8 px</code> задаёт группа (токен), своих <code>margin</code> нет. Внешние отступы добавляет <code>ds-btn-group--margins</code>.</li>
+      </ul>
+      <div class="g-stage g-stage--muted">
+        <div class="gd-groups">
+          <div class="gd-groups__cell">
+            <div class="gd-groups__demo">
+              <div class="ds-btn-group ds-btn-group--horizontal ds-btn-group--margins">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+              </div>
+            </div>
+            <span class="g-matrix__label">Horizontally · Margins On</span>
+          </div>
+          <div class="gd-groups__cell">
+            <div class="gd-groups__demo">
+              <div class="ds-btn-group ds-btn-group--vertical">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+              </div>
+            </div>
+            <span class="g-matrix__label">Vertically — главное сверху</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="danger">
+      <h2 class="g-sect-title">Опасные действия</h2>
+      <p class="snap-cap">Цвет выбирается по обратимости: необратимое — Negative с подтверждением, обратимое, но требующее внимания — Warning.</p>
+      <ul class="g-rules">
+        <li><b>Negative Filled — только в диалоге подтверждения.</b> Диалог спрашивает и называет действие буквально: «Удалить 4 позиции», а не «Да».</li>
+        <li><b>В полосе и строке — Negative Text без заливки.</b> «Удалить» стоит там же, где «Редактировать», и не перетягивает внимание на весь экран.</li>
+        <li><b>В строке таблицы для правки записи иконок нет:</b> название строки — ссылка. В действиях строки — только удаление.</li>
+        <li><b>Подтверждение обязательно</b> там, где отменить нельзя: удаление, сброс, блокировка, отмена заказа.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="text">
+      <h2 class="g-sect-title">Тексты и правила</h2>
+      <p class="snap-cap">Подпись называет действие в совершенном виде — что произойдёт по нажатию и когда закончится.</p>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>«Сохранить» — сразу понятно, что произойдёт и что действие завершится.</p>
+          <div class="g-row g-row--8">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>«Сохранять» — непонятно, когда закончится. «ОК» — не называет действие.</p>
+          <div class="g-row g-row--8">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранять</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">ОК</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Пять правил подписи</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Форма</td><td>Инфинитив совершенного вида, с заглавной буквы, без точки</td><td>«Сохранить», «Удалить», «Применить»</td></tr>
+            <tr><td>Многоточие</td><td>Без многоточия: подпись называется действием, а не паузой</td><td>«Применить»</td></tr>
+            <tr><td>Иконка</td><td>В терминальных «Сохранить» и «Отмена» иконки нет</td><td>«Сохранить» — без иконки</td></tr>
+            <tr><td>В группе</td><td>Подписи различаются глаголом</td><td>«Сохранить» и «Отменить»</td></tr>
+            <tr><td>Длина и перенос</td><td>Подпись в одну строку: не переносится и не обрезается; ширина кнопки не меньше текста. Длинное название сокращаем словами, а не обрезкой</td><td>«Сохранить всё» вместо «Сохранить все изменения документа»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="states">
+      <h2 class="g-sect-title">Поведение</h2>
+      <p class="snap-cap">Пять состояний: Default, Hover, Press, Disable, Loading — все живые: наведите курсор и нажмите.</p>
+      <div class="g-stage">
+        <div class="gd-states">
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            <span class="g-matrix__label">Default</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Наведите</span></button>
+            <span class="g-matrix__label">Hover — наведение</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Нажмите</span></button>
+            <span class="g-matrix__label">Press — нажатие</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" disabled><span class="ds-btn__label">Сохранить</span></button>
+            <span class="g-matrix__label">Disable — действие недоступно</span>
+          </div>
+          <div class="gd-role">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-loading><span class="ds-btn__label">Сохранить</span></button>
+            <span class="g-matrix__label">Loading — нажмите: уйдёт в загрузку на 1,5 с</span>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li><b>Loading вместо повторного клика.</b> Подпись скрыта, ширина кнопки не меняется, повторное нажатие заблокировано до ответа операции.</li>
+        <li><b>Disable — когда причина видна рядом:</b> «Сохранить» гаснет, пока пустое обязательное поле. Если причина неочевидна — объяснить рядом, а не гасить кнопку.</li>
+        <li><b>Ошибка — не состояние кнопки.</b> Ошибка показывается у поля или строки, кнопка остаётся рабочей.</li>
+        <li><b>Фокус с клавиатуры</b> — кольцо 2 px. Оно не заменяет ховер и не сдвигает соседей.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="a11y">
+      <h2 class="g-sect-title">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li><b>Клавиатура:</b> Tab обходит каждую кнопку, Enter и Space нажимают. Выключенная кнопка вне табуляции.</li>
+        <li><b>Кнопка-иконка без подписи</b> обязана иметь имя для чтения с экрана — действием («Удалить», «Снять выбор»), а не именем иконки.</li>
+        <li><b>На мобильном</b> кнопка с текстом — 44 px, кнопка-иконка — 40 px, а нажимаемая область вокруг — не меньше 48×48 px.</li>
+        <li><b>На тач-экране ховера нет</b> — отклик даёт нажатие.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="examples">
+      <h2 class="g-sect-title">Примеры в интерфейсе</h2>
+      <p class="snap-cap">Примеры того, где кнопка стоит в интерфейсе и что происходит по нажатию. Все элементы на экране — компоненты дизайн-системы, поведение живое: можно навести, нажать и посмотреть результат.</p>
+    </section>
+
+    <!-- 1. Шапка раздела — слева заголовок Header S (20/500), справа поиск (Search XS, круг 36)
+         и две кнопки Button M: «Выгрузить» (Neutral Outlined, иконка download),
+         «Создать» (главное действие раздела — Accent Filled, иконка add) -->
+    <section class="panel">
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-header">Кнопки в шапке раздела</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-header" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">Слева заголовок «Отчет о прибылях и убытках», справа — круглая кнопка поиска и две кнопки: «Выгрузить» контурная с иконкой скачивания и «Создать» с акцентной заливкой и плюсом — единственное главное действие раздела. Высота полосы 56 px, снизу разделитель.</p>
+      <div class="example-window">
+        <div class="ex-bar">
+          <span class="ds-text-header-s-20-normal-medium ex-bar__title">Отчет о прибылях и убытках</span>
+          <div class="ex-bar__actions">
+            <span class="ds-search ds-search--xs" role="button" tabindex="0" aria-label="Поиск">
+              <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+            </span>
+            <div class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">download</span></span></span><span class="ds-btn__label">Выгрузить</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span><span class="ds-btn__label">Создать</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Полоса над таблицей — организм app-table-header-actions (вариант «Title+actions»):
+         действия справа: «Скачать» и «Комментарий» — текстовые нейтральные, «Добавить товар» —
+         акцентная заливка (главное действие); таблица только читается. Источник — макет
+         «Склад_Заказ товаров» (файл f8sLLb404Caj45VM8p9Roh): Title actions table 99×36 / 139×36 / 155×36 -->
+    <section class="panel">
+
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-order">Кнопки в полосе над таблицей</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-order" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">«Заказ товаров», вкладка «Заказ»: справа текстовые «Скачать» и «Комментарий», а «Добавить товар» — акцентная заливка: единственное главное действие полосы, других заливок нет. Таблица только читается. «Скачать» уходит в загрузку и возвращается; «Комментарий» открывает поле комментария; «Добавить товар» добавляет строку в таблицу.</p>
+      <div class="example-window">
+        <div class="ex-pad ex-stack">
+          <div class="tha ex-order-bar">
+            <div class="tha__left"></div>
+            <div class="tha__right">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-loading><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">download</span></span></span><span class="ds-btn__label">Скачать</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-order-comment><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">comment</span></span></span><span class="ds-btn__label">Комментарий</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-order-add><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span><span class="ds-btn__label">Добавить товар</span></button>
+            </div>
+          </div>
+          <div class="ds-input ds-input--m ds-input--empty" data-order-comment-field hidden>
+            <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Комментарий</span><input class="ds-input__field" type="text" value=""></div></div>
+          </div>
+          <div class="ex-tbl ex-order-tbl" data-order-table>
+            <div class="ds-table-header-row">
+              <div class="ds-table-header-cell ex-o-supplier"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Поставщик</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-o-pos"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Позиция</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-o-qty"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Количество</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-o-sum"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Сумма</span></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-o-supplier"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Муравьиная ферма</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-o-pos"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Сырая куриная грудка</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-o-qty"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">70 кг.</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-o-sum"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">2 000,00 ₽</span></div></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-o-supplier"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Букашка</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-o-pos"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">BBQ Sauce (BarBeQ)</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-o-qty"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">100 порц.</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-o-sum"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">2 000,00 ₽</span></div></div></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template data-order-row-tpl>
+        <div class="ds-table-content-row">
+          <div class="ds-table-content-cell ex-o-supplier"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Букашка</span></div></div></div></div></div>
+          <div class="ds-table-content-cell ex-o-pos"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Новый товар</span></div></div></div></div></div>
+          <div class="ds-table-content-cell ex-o-qty"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">1</span></div></div></div></div></div>
+          <div class="ds-table-content-cell ex-o-sum"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">0,00 ₽</span></div></div></div></div></div>
+        </div>
+      </template>
+    </section>
+
+    <!-- 3. Действия над таблицей — организм app-table-header-actions (вариант «Выбрано: N»)
+         + таблица ДС: выбор строк, счётчик, удаление и панель редактирования записи.
+         Данные — из макета «Номенклатура V2» (файл D1eaJOyfQcFLia61g1vK8l) -->
+    <section class="panel">
+
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-bulk">Кнопки выбора в полосе над таблицей</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-bulk" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">Пока ничего не отмечено, слева — название «Номенклатура», кнопок действий нет. Чекбоксы строк и «выбрать все» в шапке включают счётчик «Выбрано: N» и крестик снятия выбора, справа появляются «Редактировать» и «Удалить». Заливки нет ни у одной — в полосе нет главного действия; опасное действие отличается цветом текста (красный), а не заливкой. «Удалить» убирает отмеченные строки; «Редактировать» открывает правую панель с данными записи.</p>
+      <div class="example-window ex-bulkwin">
+        <div class="ex-pad ex-stack">
+          <div class="tha" data-bulk-bar>
+            <div class="tha__left">
+              <div class="ex-sel">
+                <span class="tha__title" data-bulk-title>Номенклатура</span>
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-bulk-clear hidden aria-label="Снять выбор"><span class="ds-btn-icon__icon"><img data-tha-icon="close" width="20" height="20" alt=""></span></button>
+              </div>
+            </div>
+            <div class="tha__right" data-bulk-actions hidden>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-bulk-edit><span class="ds-btn__icon"><img data-tha-icon="edit" width="20" height="20" alt=""></span><span class="ds-btn__label">Редактировать</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--text" data-bulk-delete><span class="ds-btn__icon"><img data-tha-icon="delete-negative" width="20" height="20" alt=""></span><span class="ds-btn__label">Удалить</span></button>
+            </div>
+          </div>
+          <div class="ex-tbl" data-bulk-table>
+            <div class="ds-table-header-row">
+              <div class="ds-table-header-cell ex-c-check"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-check-all><span class="ds-checkbox__box"></span></label></div>
+              <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Наименование</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-c-sku"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Артикул</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-c-type"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Тип</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-c-cat"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Категория</span></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row" data-row-id="r1">
+              <div class="ds-table-content-cell ex-c-check"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--checkbox"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-check><span class="ds-checkbox__box"></span></label></div></div></div>
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="name">Корневая группа</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="sku">987654</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="type">Группа</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="cat">Офигенная</span></div></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row" data-row-id="r2">
+              <div class="ds-table-content-cell ex-c-check"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--checkbox"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-check><span class="ds-checkbox__box"></span></label></div></div></div>
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="name">Супы</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="sku">987654</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="type">Группа</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="cat">Офигенная</span></div></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row" data-row-id="r3">
+              <div class="ds-table-content-cell ex-c-check"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--checkbox"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-check><span class="ds-checkbox__box"></span></label></div></div></div>
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="name">Овощи</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="sku">987654</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="type">Группа</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="cat">Офигенная</span></div></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row" data-row-id="r4">
+              <div class="ds-table-content-cell ex-c-check"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--checkbox"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-check><span class="ds-checkbox__box"></span></label></div></div></div>
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="name">Томаты</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="sku">987654</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="type">Группа</span></div></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-cell="cat">Офигенная</span></div></div></div></div></div>
+            </div>
+          </div>
+        </div>
+        <!-- панель редактирования — организм app-right-panel: поля записи и подвал с кнопками.
+             Разметка живёт в шаблоне и ставится в DOM по первому клику «Редактировать» -->
+        <template data-edit-panel-tpl>
+        <div class="app-rp-scrim ds-backdrop" data-rp-scrim="ex-edit" hidden=""></div>
+        <aside class="app-rp" data-rp="ex-edit" hidden="" aria-label="Редактирование записи" style="--app-rp-width: 360px;">
+          <div class="ds-card ds-card--shadow app-rp__frame">
+            <div class="ds-card__header">
+              <p class="ds-card__title app-rp__title" data-edit-title>Наименование</p>
+              <span class="app-rp__close" role="button" tabindex="0" aria-label="Закрыть">
+                <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">close</span></span>
+              </span>
+            </div>
+            <div class="ds-card__content">
+              <div class="ex-form">
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Наименование</span><input class="ds-input__field" type="text" data-edit-field="name" value=""></div></div>
+                </div>
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Артикул</span><input class="ds-input__field" type="text" data-edit-field="sku" value=""></div></div>
+                </div>
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Тип</span><input class="ds-input__field" type="text" data-edit-field="type" value=""></div></div>
+                </div>
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Категория</span><input class="ds-input__field" type="text" data-edit-field="cat" value=""></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="ds-card__footer ds-card__footer--right">
+              <div class="ds-card__footer__action">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-edit-cancel><span class="ds-btn__label">Отменить</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-edit-save><span class="ds-btn__label">Сохранить</span></button>
+              </div>
+            </div>
+          </div>
+        </aside>
+        </template>
+      </div>
+    </section>
+
+    <!-- 4. Кнопки внизу панели — организм app-right-panel с подвалом:
+         акцент один — у завершающего действия; «Сохранить» остаётся второстепенным.
+         Сохранение недоступно, пока не заполнено обязательное поле -->
+    <section class="panel">
+
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-stoly">Кнопки в заголовке блока</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-stoly" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">В блоке «Столы» у заголовка стоит «Добавить» — акцентная заливка с плюсом, других заливок в блоке нет. В карточке стола удаление — красным текстом с иконкой. «Добавить» приносит карточку и увеличивает счётчик, «Удалить стол» убирает карточку и пересчитывает список; последняя карточка сменяется пустым состоянием блока.</p>
+      <div class="example-window">
+        <div class="ex-pad ex-stack">
+          <div class="tha">
+            <div class="tha__left"><span class="tha__title">Столы · <span data-hall-count>2</span></span></div>
+            <div class="tha__right">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-hall-add><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span><span class="ds-btn__label">Добавить</span></button>
+            </div>
+          </div>
+          <div class="ex-hall-list" data-hall-list>
+            <div class="ds-card ds-card--outlined ex-hall-card" data-hall-card>
+              <div class="ds-card__header"><p class="ds-card__title" data-hall-name>Стол 1</p></div>
+              <div class="ds-card__footer">
+                <div class="ds-card__footer__action ex-hall-card__actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--text" data-hall-del><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span><span class="ds-btn__label">Удалить стол</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="ds-card ds-card--outlined ex-hall-card" data-hall-card>
+              <div class="ds-card__header"><p class="ds-card__title" data-hall-name>Стол 2</p></div>
+              <div class="ds-card__footer">
+                <div class="ds-card__footer__action ex-hall-card__actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--text" data-hall-del><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span><span class="ds-btn__label">Удалить стол</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ds-text-body-m-16-normal-regular ex-empty" data-hall-empty hidden>Столы не добавлены</p>
+        </div>
+      </div>
+      <template data-hall-tpl>
+        <div class="ds-card ds-card--outlined ex-hall-card" data-hall-card>
+          <div class="ds-card__header"><p class="ds-card__title" data-hall-name>Стол</p></div>
+          <div class="ds-card__footer">
+            <div class="ds-card__footer__action ex-hall-card__actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--text" data-hall-del><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span><span class="ds-btn__label">Удалить стол</span></button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-footer">Кнопки в подвале панели</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-footer" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">Внизу правой панели три кнопки: «Отменить» контурная, «Сохранить» контурная и «Сохранить и закрыть» с акцентной заливкой — акцент один, у действия, которое завершает работу с панелью. Прижаты вправо. Пока обязательное поле «Наименование» пустое, обе кнопки сохранения выключены: причина видна — пустое поле. «Сохранить» записывает и оставляет панель, «Сохранить и закрыть» записывает и закрывает, «Отменить» закрывает без сохранения. Крестик, Esc и клик по затемнению тоже закрывают панель.</p>
+      <div class="example-window ex-panelwin">
+        <div class="ex-pad ex-stack">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-rp-open="ex-panel"><span class="ds-btn__label">Открыть панель</span></button>
+          <p class="ds-text-body-m-16-normal-regular ex-saved" data-saved-line hidden>Сохранено: <span data-saved-value></span></p>
+        </div>
+        <div class="app-rp-scrim ds-backdrop" data-rp-scrim="ex-panel" hidden=""></div>
+        <aside class="app-rp" data-rp="ex-panel" hidden="" aria-label="Панель">
+          <div class="ds-card ds-card--shadow app-rp__frame">
+            <div class="ds-card__header">
+              <p class="ds-card__title app-rp__title" data-panel-title>Заголовок панели</p>
+              <span class="app-rp__close" role="button" tabindex="0" aria-label="Закрыть">
+                <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">close</span></span>
+              </span>
+            </div>
+            <div class="ds-card__content">
+              <div class="ex-form">
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Наименование</span><input class="ds-input__field" type="text" data-req value="" placeholder="Наименование"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="ds-card__footer ds-card__footer--right">
+              <div class="ds-card__footer__action">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-footer-cancel><span class="ds-btn__label">Отменить</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-save disabled><span class="ds-btn__label">Сохранить</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-save-close disabled><span class="ds-btn__label">Сохранить и закрыть</span></button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 5. Модальное окно — Dialog view ДС (500, r12): шапка с крестиком, текст, подвал.
+         Текст и подписи — из макета «Персонал» (файл X6Xe0rVuWrUbTFCi9quqWl, Dialog alert 3923:11900) -->
+    <section class="panel">
+
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-generate">Кнопка в строке с полем</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-generate" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">У полей «Пароль» и «Пин-код» кнопка «Сгенерировать новый» стоит в одной строке с полем: подпись поля слева, кнопка прижата к правому краю, <code>gap: 8 px</code>. Высота строки не меняется — поле и кнопка по 36 px. Нажатие уходит в Loading — подпись скрыта, ширина не скачет — и подставляет новое значение в связанное поле; поле остаётся редактируемым.</p>
+      <div class="example-window">
+        <div class="ex-pad ex-stack">
+          <div class="ex-formrow">
+            <span class="ds-text-body-m-16-normal-medium ex-formrow__label">Пароль</span>
+            <div class="ds-input ds-input--s ds-input--empty" data-gen-wrap="pass">
+              <div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" autocomplete="off"></div></div>
+            </div>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-gen="pass"><span class="ds-btn__label">Сгенерировать новый</span></button>
+          </div>
+          <div class="ex-formrow">
+            <span class="ds-text-body-m-16-normal-medium ex-formrow__label">Пин-код</span>
+            <div class="ds-input ds-input--s ds-input--empty" data-gen-wrap="pin">
+              <div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" autocomplete="off"></div></div>
+            </div>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-gen="pin"><span class="ds-btn__label">Сгенерировать новый</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Заголовок блока — панель «Столы»: в баре блока (Title actions table) «Добавить»
+         акцентной заливкой с плюсом; в карточке стола — «Удалить стол» красным текстом с иконкой
+         (макет «Редактор схемы залов», FRcbFVpO8jDF7X24eoWuC5, кадр 2205:4197: 110×36 и 136×36) -->
+    <section class="panel">
+
+      <div class="ex-h">
+        <h3 class="g-subtitle" id="ex-dialog">Кнопки в модальном окне</h3>
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-dialog" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
+      </div>
+      <p class="snap-cap">Окно «Сгенерировать новый пароль»: внизу «Отмена» контуром и «Сгенерировать новый» с зелёной заливкой — единственная заливка диалога. По нажатию кнопка уходит в Loading: подпись скрыта, ширина не меняется, повторное нажатие недоступно; через 1,5 с в окне появляется новый пароль. «Отмена» закрывает диалог без изменений.</p>
+      <div class="example-window ex-dlgwin">
+        <div class="ex-pad">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-dlg-open hidden><span class="ds-btn__label">Сгенерировать новый пароль</span></button>
+        </div>
+        <div class="ex-dlg-scrim ds-backdrop" data-dlg-scrim></div>
+        <div class="ex-dlg-stage" data-dlg>
+          <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-labelledby="ex-dlg-title">
+            <div class="ds-dialog-header">
+              <div class="ex-dlg-head">
+                <div class="ds-dialog-header__title-container">
+                  <span class="ds-dialog-header__label" id="ex-dlg-title">Сгенерировать новый пароль</span>
+                  <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-dlg-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons">close</span></span></span>
+                </div>
+              </div>
+            </div>
+            <div class="ds-dialog-content">
+              <div class="ex-dlg-slot">
+                <p class="ds-text-body-m-16-normal-regular ex-dlg-text">Новый пароль будет создан и отправлен сотруднику Ивану на ivan@mail.ru</p>
+                <p class="ds-text-body-m-16-normal-medium ex-dlg-pass" data-dlg-pass hidden></p>
+              </div>
+            </div>
+            <div class="ds-dialog-view__footer">
+              <div class="ds-dialog-view__action ex-dlg-actions">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-dlg-cancel><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-dlg-ok><span class="ds-btn__label">Сгенерировать новый</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Кнопка в паре с полем — «Пароль» и «Пин-код» с кнопкой «Сгенерировать новый»
+         (макет «Персонал», X6Xe0rVuWrUbTFCi9quqWl, Frame 833 4268:16948): поле и кнопка по 36,
+         по нажатию кнопка уходит в Loading на 1,5 с и заполняет связанное поле -->
+    <section class="panel">
+
+    </section>
+
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer=""></script>
+<!-- организмы ДС — их скрипты ставят иконки, переключают части и управляют панелью -->
+<script src="../../../organisms/app-table-header-actions/table-header-actions.js?v=2" defer=""></script>
+<script src="../../../organisms/app-right-panel/app-right-panel.js?v=1" defer=""></script>
+<script src="../../ds-patterns.js" defer=""></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: у примеров живое поведение — выбор строк,
+     удаление и правка записи, загрузка кнопки, доступность сохранения по обязательному полю,
+     диалог, генерация пароля и пин-кода, карточка «Столы».
+     Классы и состояния кнопок — ДС; здесь только обработчики. */
+  (function () {
+
+    /* Пример 2 — полоса «Заказ товаров»: «Комментарий» открывает поле,
+       «Добавить товар» добавляет строку в таблицу; «Скачать» — общий data-loading выше */
+    var order = document.querySelector('[data-order-table]');
+    if (order) {
+      var orderTpl = document.querySelector('template[data-order-row-tpl]');
+      var orderComment = document.querySelector('[data-order-comment-field]');
+      var orderCommentField = orderComment.querySelector('.ds-input__field');
+      document.querySelector('[data-order-comment]').addEventListener('click', function () {
+        orderComment.hidden = false;
+        orderCommentField.focus();
+      });
+      orderCommentField.addEventListener('input', function () {
+        var on = orderCommentField.value.trim() !== '';
+        orderComment.classList.toggle('ds-input--populated', on);
+        orderComment.classList.toggle('ds-input--empty', !on);
+      });
+      document.querySelector('[data-order-add]').addEventListener('click', function () {
+        order.appendChild(orderTpl.content.cloneNode(true));
+      });
+    }
+
+    /* Пример 3 — выбор строк, «Выбрано: N», удаление и панель редактирования */
+    var bulk = document.querySelector('[data-bulk-table]');
+    if (bulk) {
+      var barTitle = document.querySelector('[data-bulk-title]');
+      var barClear = document.querySelector('[data-bulk-clear]');
+      var barActions = document.querySelector('[data-bulk-actions]');
+      var checkAll = bulk.querySelector('[data-check-all]');
+      var editTpl = document.querySelector('template[data-edit-panel-tpl]');
+      var editPanel = null;
+      var editTitle = null;
+      var editRow = null;
+
+      function rowChecks() {
+        return Array.prototype.slice.call(bulk.querySelectorAll('input[data-check]'));
+      }
+      function selectedRows() {
+        return Array.prototype.slice.call(bulk.querySelectorAll('.ds-table-content-row')).filter(function (row) {
+          var check = row.querySelector('input[data-check]');
+          return check && check.checked;
+        });
+      }
+      function syncBar() {
+        var checks = rowChecks();
+        var on = checks.filter(function (c) { return c.checked; }).length;
+        checkAll.checked = checks.length > 0 && on === checks.length;
+        checkAll.indeterminate = on > 0 && on < checks.length;
+        barTitle.textContent = on ? 'Выбрано: ' + on : 'Номенклатура';
+        barClear.hidden = on === 0;
+        barActions.hidden = on === 0;
+      }
+
+      bulk.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t.matches('[data-check-all]')) {
+          rowChecks().forEach(function (c) { c.checked = t.checked; });
+        }
+        if (t.matches('input[data-check]') || t.matches('[data-check-all]')) syncBar();
+      });
+
+      barClear.addEventListener('click', function () {
+        rowChecks().forEach(function (c) { c.checked = false; });
+        syncBar();
+      });
+
+      document.querySelector('[data-bulk-delete]').addEventListener('click', function () {
+        var rows = selectedRows();
+        if (!rows.length) return;
+        var editedWasRemoved = editRow && rows.indexOf(editRow) >= 0;
+        rows.forEach(function (row) { row.parentNode.removeChild(row); });
+        if (editedWasRemoved && window.AppRightPanel) AppRightPanel.close('ex-edit');
+        syncBar();
+      });
+
+      /* панель редактирования ставится в DOM по первому клику: её разметка — в <template> */
+      function mountEditPanel() {
+        if (editPanel) return editPanel;
+        editTpl.parentNode.appendChild(editTpl.content.cloneNode(true));
+        editPanel = document.querySelector('.app-rp[data-rp="ex-edit"]');
+        editTitle = editPanel.querySelector('[data-edit-title]');
+        /* панель пришла из <template> — иконки в ней ещё не превращены в svg-маски ДС */
+        if (window.DSIcons) DSIcons.apply(editPanel);
+        editPanel.querySelector('[data-edit-save]').addEventListener('click', function () {
+          if (!editRow) return;
+          ['name', 'sku', 'type', 'cat'].forEach(function (k) {
+            editRow.querySelector('[data-cell="' + k + '"]').textContent = editPanel.querySelector('[data-edit-field="' + k + '"]').value;
+          });
+          if (window.AppRightPanel) AppRightPanel.close('ex-edit');
+        });
+        editPanel.querySelector('[data-edit-cancel]').addEventListener('click', function () {
+          if (window.AppRightPanel) AppRightPanel.close('ex-edit');
+        });
+        editPanel.addEventListener('app-rp-close', function () { editRow = null; });
+        return editPanel;
+      }
+
+      document.querySelector('[data-bulk-edit]').addEventListener('click', function () {
+        var rows = selectedRows();
+        if (!rows.length) return;
+        mountEditPanel();
+        editRow = rows[0];
+        editTitle.textContent = editRow.querySelector('[data-cell="name"]').textContent;
+        ['name', 'sku', 'type', 'cat'].forEach(function (k) {
+          editPanel.querySelector('[data-edit-field="' + k + '"]').value = editRow.querySelector('[data-cell="' + k + '"]').textContent;
+        });
+        if (window.AppRightPanel) AppRightPanel.open('ex-edit');
+      });
+
+      syncBar();
+    }
+
+    /* Состояние Loading — кнопки с data-loading: уходят в загрузку на 1,5 с,
+       повторное нажатие в это время невозможно (pointer-events + disabled) */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-loading]'), function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.classList.contains('ds-btn--loading')) return;
+        btn.classList.add('ds-btn--loading');
+        btn.setAttribute('aria-busy', 'true');
+        btn.disabled = true;
+        window.setTimeout(function () {
+          btn.classList.remove('ds-btn--loading');
+          btn.removeAttribute('aria-busy');
+          btn.disabled = false;
+        }, 1500);
+      });
+    });
+
+    /* Пример 4 — «Сохранить» записывает и оставляет панель открытой, «Сохранить и закрыть»
+       записывает и закрывает; обе выключены, пока обязательное поле пустое */
+    var footerPanel = document.querySelector('.app-rp[data-rp="ex-panel"]');
+    if (footerPanel) {
+      var req = footerPanel.querySelector('[data-req]');
+      var saveStay = footerPanel.querySelector('[data-save]');
+      var saveClose = footerPanel.querySelector('[data-save-close]');
+      var savedLine = document.querySelector('[data-saved-line]');
+      var savedValue = document.querySelector('[data-saved-value]');
+      var panelTitle = footerPanel.querySelector('[data-panel-title]');
+      var lastSaved = '';
+
+      function syncSaves() {
+        var on = req.value.trim() !== '';
+        saveStay.disabled = !on;
+        saveClose.disabled = !on;
+      }
+      function store() {
+        lastSaved = req.value.trim();
+        if (!lastSaved) return;
+        savedValue.textContent = lastSaved;
+        savedLine.hidden = false;
+        panelTitle.textContent = lastSaved;
+      }
+      req.addEventListener('input', syncSaves);
+      saveStay.addEventListener('click', function () {
+        if (!saveStay.disabled) store();
+      });
+      saveClose.addEventListener('click', function () {
+        if (saveClose.disabled) return;
+        store();
+        if (window.AppRightPanel) AppRightPanel.close('ex-panel');
+      });
+      footerPanel.querySelector('[data-footer-cancel]').addEventListener('click', function () {
+        if (window.AppRightPanel) AppRightPanel.close('ex-panel');
+      });
+      footerPanel.addEventListener('app-rp-open', function () { req.value = lastSaved; syncSaves(); });
+      footerPanel.addEventListener('app-rp-close', function () { req.value = lastSaved; syncSaves(); });
+      syncSaves();
+    }
+
+    /* Пример 5 — модальное окно: открыто по умолчанию, закрывается крестиком, Esc,
+       затемнением и «Отменой»; «Сгенерировать новый» уходит в Loading и показывает новый пароль */
+    var dlg = document.querySelector('[data-dlg]');
+    if (dlg) {
+      var dlgScrim = document.querySelector('[data-dlg-scrim]');
+      var dlgOpenBtn = document.querySelector('[data-dlg-open]');
+      var dlgCloseBtn = dlg.querySelector('[data-dlg-close]');
+      var dlgOk = dlg.querySelector('[data-dlg-ok]');
+      var dlgPass = dlg.querySelector('[data-dlg-pass]');
+      function randomPass() {
+        var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+        var s = '';
+        for (var i = 0; i < 7; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+        return 'Op-' + s;
+      }
+      function openDialog() {
+        dlg.hidden = false;
+        dlgScrim.hidden = false;
+        dlgOpenBtn.hidden = true;
+        dlgOk.focus();
+      }
+      function closeDialog() {
+        dlg.hidden = true;
+        dlgScrim.hidden = true;
+        dlgPass.hidden = true;
+        dlgPass.textContent = '';
+        dlgOpenBtn.hidden = false;
+        dlgOpenBtn.focus();
+      }
+      dlgOpenBtn.addEventListener('click', openDialog);
+      dlgScrim.addEventListener('click', closeDialog);
+      /* клик по свободному месту окна примера (мимо диалога) — тоже закрывает:
+         сцена диалога лежит выше затемнения и перехватывает клики */
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg) closeDialog();
+      });
+      dlg.querySelector('[data-dlg-cancel]').addEventListener('click', closeDialog);
+      dlgOk.addEventListener('click', function () {
+        if (dlgOk.classList.contains('ds-btn--loading')) return;
+        dlgOk.classList.add('ds-btn--loading');
+        dlgOk.setAttribute('aria-busy', 'true');
+        dlgOk.disabled = true;
+        dlgPass.hidden = true;
+        window.setTimeout(function () {
+          dlgOk.classList.remove('ds-btn--loading');
+          dlgOk.removeAttribute('aria-busy');
+          dlgOk.disabled = false;
+          dlgPass.textContent = randomPass();
+          dlgPass.hidden = false;
+        }, 1500);
+      });
+      dlgCloseBtn.addEventListener('click', closeDialog);
+      dlgCloseBtn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeDialog(); }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !dlg.hidden) closeDialog();
+      });
+    }
+
+    /* Пример 6 — «Сгенерировать новый» у поля: Loading 1,5 с, затем новое значение в поле */
+    function randomValue(kind) {
+      if (kind === 'pin') {
+        var pin = '';
+        for (var i = 0; i < 4; i++) pin += Math.floor(Math.random() * 10);
+        return pin;
+      }
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      var s = '';
+      for (var j = 0; j < 7; j++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+      return 'Op-' + s;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-gen]'), function (btn) {
+      var wrap = document.querySelector('[data-gen-wrap="' + btn.getAttribute('data-gen') + '"]');
+      var field = wrap.querySelector('input.ds-input__field');
+      btn.addEventListener('click', function () {
+        if (btn.classList.contains('ds-btn--loading')) return;
+        btn.classList.add('ds-btn--loading');
+        btn.setAttribute('aria-busy', 'true');
+        btn.disabled = true;
+        window.setTimeout(function () {
+          btn.classList.remove('ds-btn--loading');
+          btn.removeAttribute('aria-busy');
+          btn.disabled = false;
+          field.value = randomValue(btn.getAttribute('data-gen'));
+          wrap.classList.remove('ds-input--empty');
+          wrap.classList.add('ds-input--populated');
+        }, 1500);
+      });
+    });
+
+    /* Пример 7 — блок «Столы»: «Добавить» приносит карточку и увеличивает счётчик,
+       «Удалить стол» убирает карточку и пересчитывает список; пустое состояние — когда карточек нет */
+    var hallList = document.querySelector('[data-hall-list]');
+    if (hallList) {
+      var hallTpl = document.querySelector('template[data-hall-tpl]');
+      var hallCount = document.querySelector('[data-hall-count]');
+      var hallEmpty = document.querySelector('[data-hall-empty]');
+      function syncHalls() {
+        var cards = hallList.querySelectorAll('[data-hall-card]');
+        Array.prototype.forEach.call(cards, function (card, i) {
+          card.querySelector('[data-hall-name]').textContent = 'Стол ' + (i + 1);
+        });
+        hallCount.textContent = cards.length;
+        hallEmpty.hidden = cards.length > 0;
+      }
+      hallList.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-hall-del]');
+        if (!btn) return;
+        var card = btn.closest('[data-hall-card]');
+        if (card) {
+          card.parentNode.removeChild(card);
+          syncHalls();
+        }
+      });
+      document.querySelector('[data-hall-add]').addEventListener('click', function () {
+        hallList.appendChild(hallTpl.content.cloneNode(true));
+        syncHalls();
+      });
+      syncHalls();
+    }
+
+  })();
+</script>
+
+<script src="../../examples-360.js"></script>
+
+<script src="../../guide/toc.js"></script>
+</body></html>
+

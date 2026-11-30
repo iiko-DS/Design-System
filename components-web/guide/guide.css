@@ -1,0 +1,1036 @@
+/* Каркас страницы-гайда компонента ДС.
+   Один файл на все гайды: components-web/components/<Name>_DS/preview.html.
+   Здесь только обвязка страницы (топбар, содержание, типографика, блоки примеров).
+   Компоненты внутри примеров собираются классами ДС и токенами — свои стили им не пишем. */
+
+html { scroll-behavior: smooth; overflow-y: scroll; scrollbar-gutter: stable; }
+/* полоса прокрутки не занимает ширину — как в мобильном слое ДС: страницы любой длины
+   имеют одинаковую ширину, и колонки/шапка не смещаются при переходе между ними */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { width: 0; height: 0; }
+html, body {
+  margin: 0;
+  background: #fff;
+  font-family: var(--ds-font-family, Roboto, sans-serif);
+  color: var(--ds-color-text-primary, #333333);
+  -webkit-font-smoothing: antialiased;
+}
+body { min-width: 320px; }
+
+/* ── пропустить содержание (клавиатура) ───────────────────────────────── */
+.g-skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ds-color-icon-accent, #448aff);
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+}
+.g-skip:focus { top: 8px; }
+
+/* ── топбар ───────────────────────────────────────────────────────────── */
+.g-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 24px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  background: #fff;
+  font-size: 13px;
+  line-height: 18px;
+}
+.g-topbar__title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.g-topbar__note { color: var(--ds-color-text-secondary, #616161); }
+/* шапка стенда — ровно как шапка гайдов: тот же шаг, остаётся при прокрутке,
+   подпись (Figma/компонент) — серым Text/Secondary (сквозное оформление) */
+div.demo-bar { gap: 16px; position: sticky; top: 0; z-index: 60; background: #fff; }
+div.demo-bar > span:not([class]) { color: var(--ds-color-text-secondary, #616161); }
+/* заголовок и подпись не растягиваются: расстояния как в шапке гайда (16 между элементами) */
+div.demo-bar > span.demo-bar__title { flex: 0 1 auto; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 500; }
+div.demo-bar > span:not([class]):not(.g-branch) { flex: 0 1 auto; }
+/* выходы из гайда: каталог и раздел стендов */
+.g-topbar__links {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+  white-space: nowrap;
+}
+.g-topbar__links a {
+  color: var(--ds-color-icon-accent, #448aff);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-decoration: none;
+}
+/* «домой» и «назад» в шапке — сквозное оформление всех страниц гайдов и стендов:
+   серый Icon/Primary 40×40, подложка на ховере (перенесено из инлайнов страниц 30.11.2026).
+   Специфичность выше `.demo-bar a` / `.g-topbar a` из инлайнов страниц (иконки не синие). */
+.g-back, .g-home,
+.g-topbar .g-home, .g-topbar .g-back, .demo-bar .g-home, .demo-bar .g-back { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+.g-back:hover, .g-home:hover,
+.g-topbar .g-home:hover, .g-topbar .g-back:hover, .demo-bar .g-home:hover, .demo-bar .g-back:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+
+/* ── сетка страницы ───────────────────────────────────────────────────── */
+.g-page {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 24px 24px 56px;
+}
+.g-main { min-width: 0; max-width: 1200px; min-height: calc(100vh - 96px); }
+/* стенд: тот же отступ контента, что у гайда — отступы только у .g-page */
+.g-main > .view { padding: 0; }
+
+/* ── содержание ───────────────────────────────────────────────────────── */
+.g-nav {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 20px;
+}
+.g-nav__title {
+  margin: 0 0 8px;
+  /* на шаг меньше прежнего 12 px: заголовок меню не спорит с пунктами (юзер, 30.11.2026) */
+  font-size: var(--ds-typography-caption-font-size-m, 10px);
+  line-height: var(--ds-typography-caption-line-height-m, 14px);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-nav a {
+  display: block;
+  padding: 5px 0 5px 12px;
+  border-left: 2px solid transparent;
+  color: var(--ds-color-text-secondary, #616161);
+  text-decoration: none;
+  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+}
+.g-nav a:hover { color: var(--ds-color-text-primary, #333333); }
+.g-nav a.is-active { color: var(--ds-color-icon-accent, #448aff); border-left-color: var(--ds-color-icon-accent, #448aff); }
+.g-nav a:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+.g-nav a.g-nav__h2 {
+  margin-top: 10px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-nav a.g-nav__h2.is-active { color: var(--ds-color-icon-accent, #448aff); }
+.g-nav a.g-nav__h2:first-of-type { margin-top: 0; }
+.g-nav a.g-nav__sub { padding-left: 24px; font-size: 13px; line-height: 18px; }
+
+/* ── переключатель разделов «Гайды / Стенды» — в шапке, справа от подписи ─ */
+/* высота зафиксирована: шапка на гайдах и стендах одинаковая */
+.g-topbar .g-branch { margin: 0 0 0 auto; display: inline-flex; flex: none; }
+.g-topbar .g-branch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+.g-topbar .g-branch a,
+.g-topbar .g-branch a:hover,
+.g-topbar .g-branch a[aria-current="page"] {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--ds-button-border-radius, 8px);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-decoration: none;
+}
+/* иконки платформы — Button icon (36×36, иконка 20 внутри): паддинг и рамка компонента,
+   а не кнопок с подписью из правила .g-branch a выше; на стендах (demo-bar) — то же */
+.g-topbar .g-branch .g-platform-toggle a,
+.demo-bar .g-branch .g-platform-toggle a {
+  padding: var(--ds-space-2x, 8px);
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+}
+.g-topbar .g-branch .g-platform-toggle a.ds-btn-icon--outlined,
+.demo-bar .g-branch .g-platform-toggle a.ds-btn-icon--outlined {
+  border-color: var(--ds-color-button-icon-neutral-outlined-border-color, #e0e0e0);
+}
+.g-topbar .g-branch .g-platform-toggle a.ds-btn-icon--accent.ds-btn-icon--outlined,
+.demo-bar .g-branch .g-platform-toggle a.ds-btn-icon--accent.ds-btn-icon--outlined {
+  border-color: var(--ds-color-button-icon-accent-outlined-border-color, #448aff);
+}
+
+/* иконка «Мобильная версия» в переключателе платформ: в библиотеке ДС телефона
+   без кнопки и камеры нет — линейный глиф смартфона (как иконка ИИ), 20×20 */
+.g-plat-icon { width: 20px; height: 20px; display: block; fill: currentColor; }
+
+/* полоса стенда: заголовок и подпись — на одной базовой линии (строка 20, как у заголовка) */
+.demo-bar > span:not(.g-branch) { line-height: 20px; }
+/* подпись в шапке гайда: базовая линия ровно как у заголовка (разница кеглей 14 и 13 — 0,5 px) */
+.g-topbar__note,
+.demo-bar > span:not(.g-branch) { transform: translateY(.5px); }
+.g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── список компонентов в боковом меню: переход между гайдами ──────────── */
+.g-nav a[aria-current="page"] {
+  color: var(--ds-color-icon-accent, #448aff);
+  border-left-color: var(--ds-color-icon-accent, #448aff);
+  font-weight: 500;
+}
+@media (max-width: 900px) {
+  .g-nav a[aria-current="page"] {
+    background: var(--ds-palette-accent-50, #f0f5ff);
+    border-left-color: transparent;
+  }
+}
+/* «Все гайды» — вход в каталог, отделён от списка компонентов */
+.g-nav a[href="../index.html"] {
+  margin-bottom: 8px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  color: var(--ds-color-text-primary, #333333);
+  font-weight: 500;
+}
+@media (max-width: 900px) {
+  .g-nav a[href="../index.html"] { margin-bottom: 0; padding-bottom: 6px; border-bottom: 0; }
+}
+
+/* ── типографика страницы ─────────────────────────────────────────────── */
+/* акценты в тексте — тот же вес, что у заголовков (500); 600 и 700 на страницах гайдов нет */
+b, strong { font-weight: 500; }
+.g-title {
+  margin: 0 0 16px;
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+}
+.g-title__date {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--ds-color-text-secondary, #616161);
+}
+
+/* ── «Выжимка для ИИ» справа от заголовка страницы ────────────────────── */
+/* все блоки страницы — во всю ширину колонки, правые края совпадают
+   (юзер, 30.11.2026: «кажется должно быть все ровно. Нет?») */
+.g-title-row { display: flex; align-items: flex-end; gap: 12px; margin: 0 0 16px; max-width: 100%; }
+.g-title-row .g-title { margin: 0; }
+.g-ai { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+/* иконка ИИ — без рамки, но с серой подложкой: читается как действие */
+.g-ai__btn {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ds-palette-accent-50, #f0f5ff);
+  color: var(--ds-color-brand-accent, #448aff);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+  margin-bottom: 2px;   /* визуально садится на линию базовой строки заголовка */
+}
+.g-ai__btn:hover { background: var(--ds-palette-accent-100, #e8f0ff); color: var(--ds-palette-accent-500, #448aff); }
+.g-ai__btn:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; }
+.g-ai__btn .g-ai__icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  stroke: none;
+}
+/* всплывающая подсказка — слева от иконки: она стоит у правого края */
+.g-ai__btn::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #263136;
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  width: max-content;
+  max-width: 230px;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+  z-index: 40;
+}
+.g-ai__btn:hover::after, .g-ai__btn:focus-visible::after { opacity: 1; }
+.g-ai__toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #263136;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+.g-ai__toast.is-on { opacity: 1; }
+.g-lead {
+  max-width: 100%;
+  margin: 0 0 24px;
+  font-size: 18px;
+  line-height: 28px;
+}
+.g-sect-title {
+  margin: 48px 0 12px;   /* было 64: воздух между блоками уменьшен на шаг (юзер, 30.11.2026) */
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  scroll-margin-top: 72px;
+}
+.g-subtitle {
+  margin: 40px 0 12px;   /* было 48: тот же шаг, иерархия «раздел > подзаголовок» сохранена */
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.1px;
+  scroll-margin-top: 72px;
+}
+.g-cap {
+  max-width: 100%;
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-note {
+  max-width: 100%;
+  margin: 20px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+.g-main code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--ds-palette-neutral-50, #f5f5f5);
+  font-family: 'Roboto Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 18px;
+}
+.g-main a { color: var(--ds-color-text-accent, #448aff); }
+
+/* ── списки правил ────────────────────────────────────────────────────── */
+.g-rules {
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 0 0 0 20px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.g-rules li { margin: 0 0 8px; }
+.g-rules li:last-child { margin-bottom: 0; }
+.g-rules--no { list-style: none; padding-left: 0; }
+.g-rules--no li { position: relative; padding-left: 24px; }
+.g-rules--no li::before {
+  content: '—';
+  position: absolute;
+  left: 0;
+  color: var(--ds-color-text-secondary, #616161);
+}
+
+/* ── анатомия: цепочка компонентов ────────────────────────────────────── */
+.g-chain {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 0;
+}
+.g-step {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: 12px;
+  background: #fff;
+}
+.g-step__num {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ds-palette-accent-50, #f0f5ff);
+  color: var(--ds-color-icon-accent, #448aff);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.g-step__title { margin: 0 0 6px; font-size: 18px; line-height: 24px; font-weight: 500; }
+.g-step__text { margin: 0; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+.g-step__states { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+.g-step__states b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+.g-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.g-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--ds-palette-neutral-50, #f5f5f5);
+  color: var(--ds-color-text-secondary, #616161);
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+}
+.g-tag:hover { background: var(--ds-palette-neutral-100, #ebebeb); color: var(--ds-color-text-primary, #333333); }
+.g-tag:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 1px; }
+
+/* дерево вложенности */
+.g-tree {
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: 12px;
+  background: var(--ds-palette-neutral-50, #f5f5f5);
+  font-family: 'Roboto Mono', Consolas, monospace;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--ds-color-text-primary, #333333);
+  white-space: pre;
+}
+.g-tree b { font-weight: 500; }
+.g-tree i { font-style: normal; color: var(--ds-color-text-secondary, #616161); }
+
+/* ── таблица параметров ───────────────────────────────────────────────── */
+.g-spec {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 20px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+.g-spec caption {
+  margin: 0 0 8px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-spec th {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: bottom;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ds-color-text-secondary, #616161);
+  border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  white-space: nowrap;
+}
+.g-spec td {
+  padding: 10px 12px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb);
+}
+.g-spec tr:last-child td { border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb); }
+.g-spec td:first-child { color: var(--ds-color-text-primary, #333333); }
+.g-spec td b { font-weight: 500; }
+
+/* ── таблица с подписью и рамкой: один класс на десктоп и мобайл ─────────
+   эталон — мобильный гайд компонента Button icon («Токены размеров»);
+   разметка: .pg-tokens-wrap > table.pg-tokens с caption и th scope="col" */
+.pg-tokens-wrap { max-width: 100%; margin: 0 0 12px; border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); background: #fff; overflow-x: auto; }
+.pg-tokens { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+.pg-tokens caption { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px;
+  color: var(--ds-color-text-secondary, #616161); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+.pg-tokens th { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--ds-color-text-secondary, #616161); background: var(--ds-palette-neutral-50, #f5f5f5);
+  border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); white-space: nowrap; }
+.pg-tokens td { padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); vertical-align: top; }
+.pg-tokens tbody tr:last-child td { border-bottom: 0; }
+.pg-tokens code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; }
+
+/* ── площадка живого примера ──────────────────────────────────────────── */
+.g-stage {
+  margin: 0 0 8px;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: 8px;
+  background: #fff;
+}
+.g-stage--muted { background: var(--ds-palette-neutral-50, #f5f5f5); }
+.g-stage--column { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.g-example { margin: 0 0 40px; }
+.g-example:last-child { margin-bottom: 0; }
+
+/* раскладка внутри примеров */
+.g-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.g-row--8 { gap: 8px; }
+.g-row--start { align-items: flex-start; }
+.g-col { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.g-grid { display: grid; gap: 16px 24px; align-items: center; justify-items: start; }
+
+/* подпись строки матрицы вариантов */
+.g-matrix__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ds-color-text-secondary, #616161);
+  white-space: nowrap;
+}
+
+/* ── «хорошо / плохо» ─────────────────────────────────────────────────── */
+.g-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 100%;
+  margin: 0 0 20px;
+}
+.g-do, .g-dont {
+  padding: 16px;
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: 8px;
+  background: #fff;
+}
+.g-do { border-top: 3px solid var(--ds-color-icon-positive, #14b456); }
+.g-dont { border-top: 3px solid var(--ds-color-icon-negative, #ff5252); }
+.g-do__title, .g-dont__title,
+.g-do .g-do__title, .g-dont .g-dont__title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.g-do__title { color: var(--ds-color-text-positive, #14b456); }
+.g-dont__title { color: var(--ds-color-text-negative, #ff5252); }
+.g-do p:not([class*='__title']), .g-dont p:not([class*='__title']) { margin: 0; font-size: 14px; line-height: 20px; }
+/* текст под живым примером в блоке «Хорошо / Плохо / Нельзя» — всегда с отступом 12 px от компонента
+   (юзер, 30.11.2026: «Сделай отступ от компонента до нижнего текста. Везде.») */
+.g-do p:not([class*='__title']) + p:not([class*='__title']),
+.g-dont p:not([class*='__title']) + p:not([class*='__title']),
+.g-do .g-stage + p:not([class*='__title']),
+.g-dont .g-stage + p:not([class*='__title']),
+.g-do .ex-do__check + p:not([class*='__title']),
+.g-dont .ex-do__check + p:not([class*='__title']) { margin-top: 12px; }
+.g-do .g-stage, .g-dont .g-stage { margin: 12px 0 0; padding: 16px; }
+/* живая строка примеров внутри «Хорошо / Плохо / Нельзя»: компоненты в одну строку — с отступами
+   между ними, а не вплотную (юзер, 30.11.2026: «соблюдай отступы между тэглами в строчке») */
+.g-do .ex-do__check, .g-dont .ex-do__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-4x, 16px) var(--ds-space-6x, 24px);
+}
+/* компонент под текстом в «Хорошо / Плохо» — отступ 12 px от текста, чем бы он ни был
+   (строка кнопок, площадка примера, группа): юзер, 30.11.2026: «Сделай отступы от текста
+   до компонента» */
+.g-do > p:not([class*='__title']) + *,
+.g-dont > p:not([class*='__title']) + * { margin-top: 12px; }
+
+/* ── врезка ───────────────────────────────────────────────────────────── */
+.g-callout {
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border-left: 3px solid var(--ds-color-icon-accent, #448aff);
+  border-radius: 0 8px 8px 0;
+  background: var(--ds-palette-accent-50, #f0f5ff);
+  font-size: 14px;
+  line-height: 20px;
+}
+.g-callout b { font-weight: 500; }
+.g-callout--warning {
+  border-left-color: var(--ds-color-icon-warning, #f2a600);
+  background: #fff8e6;
+}
+.g-callout--warning b { color: var(--ds-color-text-warning, #b26a00); }
+
+/* ── ссылки в конце ───────────────────────────────────────────────────── */
+.g-links {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.g-links b { font-weight: 500; }
+
+/* ── адаптив ──────────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .g-page { grid-template-columns: 180px minmax(0, 1fr); gap: 24px; }
+}
+@media (max-width: 900px) {
+  .g-page { display: block; padding: 24px 16px 64px; }
+  .g-nav {
+    position: static;
+    max-height: none;
+    margin: 0 0 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  }
+  .g-nav a { display: inline-flex; padding: 6px 10px; border-left: 0; border-radius: 8px; }
+  .g-nav a.is-active { background: var(--ds-palette-accent-50, #f0f5ff); border-left-color: transparent; }
+  .g-nav a.g-nav__h2 { margin-top: 0; padding: 6px 10px; font-size: 14px; }
+  .g-nav a.g-nav__sub { display: none; }
+  .g-title { font-size: 32px; line-height: 40px; }
+  .g-lead { font-size: 16px; line-height: 24px; }
+  .g-sect-title { margin-top: 48px; font-size: 24px; line-height: 32px; }
+  .g-subtitle { margin-top: 32px; font-size: 20px; line-height: 28px; }
+  .g-cols { grid-template-columns: 1fr; }
+  .g-step { grid-template-columns: 32px minmax(0, 1fr); padding: 12px 16px; }
+  .g-step__num { width: 32px; height: 32px; font-size: 14px; }
+}
+@media (max-width: 600px) {
+  .g-topbar { padding: 0 16px; }
+  .g-topbar__note { display: none; }
+  .g-title { font-size: 28px; line-height: 36px; }
+  .g-stage { padding: 16px; }
+  .g-spec { display: block; overflow-x: auto; }
+}
+
+/* ── содержание страницы — в контентной области, справа от текста ────────
+   Слева в .g-nav живёт только меню компонентов; разделы страницы — отдельная
+   колонка .g-toc справа. Правила стоят в конце файла, чтобы перебить
+   брейкпоинты .g-page выше. */
+.g-page--toc {
+  grid-template-columns: 180px minmax(0, 1fr) 200px;
+  grid-template-areas: "nav main toc";
+}
+.g-page--toc .g-nav { grid-area: nav; }
+.g-page--toc .g-main { grid-area: main; }
+.g-toc {
+  grid-area: toc;
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.g-toc__title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-toc a {
+  display: block;
+  padding: 5px 0 5px 12px;
+  border-left: 2px solid transparent;
+  color: var(--ds-color-text-secondary, #616161);
+  text-decoration: none;
+  transition: color .15s ease, border-color .15s ease;
+}
+.g-toc a:hover { color: var(--ds-color-text-primary, #333333); }
+.g-toc a:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+/* текущий раздел — синяя полоса-якорь, как в меню компонентов */
+.g-toc a.is-active { color: var(--ds-color-icon-accent, #448aff); border-left-color: var(--ds-color-icon-accent, #448aff); }
+.g-toc a.g-nav__h2.is-active { color: var(--ds-color-icon-accent, #448aff); }
+.g-toc a.g-nav__h2 {
+  margin-top: 10px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-toc a.g-nav__h2:first-of-type { margin-top: 0; }
+.g-toc a.g-nav__sub { padding-left: 24px; font-size: 13px; line-height: 18px; }
+
+@media (max-width: 1119px) {
+  .g-page--toc {
+    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-areas: "nav main";
+  }
+  /* на узком экране содержание не занимает пол-страницы — убираем блок */
+  .g-toc { display: none; }
+}
+@media (max-width: 900px) {
+  .g-page--toc { display: block; }
+  .g-toc { margin: 0 0 24px; padding-bottom: 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .g-toc a.g-nav__sub { display: block; }
+}
+
+/* ── Отличие от похожих компонентов: строки «текст → живой пример» ─────
+   Не таблица. В строке: имя компонента, задача, почему — и под ними живой пример.
+   Отступы одинаковые, строки разделены линией. Свои классы — только обвязка. */
+.g-vs {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  margin: 2px 0 4px;
+}
+.g-vs__row {
+  display: grid;
+  grid-template-columns: 380px auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+}
+.g-vs__row:first-child { border-top: 0; }
+/* строка без живого примера (структурный компонент) — только текст на всю ширину */
+.g-vs__row--text { grid-template-columns: minmax(0, 1fr); }
+.g-vs__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+/* иерархия строки: подпись компонента → задача (главная строка) → пояснение */
+.g-vs__name {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-vs__task {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-vs__why {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-vs__demo {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 260px;
+  min-width: 0;
+  justify-self: start;
+}
+/* вариант «с шапкой»: три колонки — компонент / когда использовать / живой пример */
+.g-vs--cols {
+  max-width: 100%;
+}
+.g-vs--cols .g-vs__head,
+.g-vs--cols .g-vs__row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 260px;
+  gap: 32px;
+  align-items: start;
+}
+.g-vs--cols .g-vs__head {
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+}
+.g-vs--cols .g-vs__head span {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+.g-vs--cols .g-vs__row {
+  padding: 20px 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+}
+.g-vs--cols .g-vs__row:last-child { border-bottom: 0; }
+.g-vs--cols .g-vs__name {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-vs--cols .g-vs__task {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-vs--cols .g-vs__why {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-color-text-secondary, #616161);
+}
+/* все образцы-поля одной ширины — правые края примеров совпадают */
+.g-vs__demo .ds-input,
+.g-vs__demo .ds-input-number-but-icon,
+.g-vs__demo .ds-textarea,
+.g-vs__demo .ds-select-form,
+.g-vs__demo .ds-autocomplete-form,
+.g-vs__demo .ds-chips-input { width: 100%; min-width: 0; }
+.g-vs__demo > * { max-width: 100%; min-width: 0; }
+/* строки меню и списка в примере — по тексту, иначе не помещаются рядом с иконкой */
+.g-vs__demo .ds-menu-item,
+.g-vs__demo .ds-list-item { width: auto; }
+/* обвязка мини-примеров: поле ввода внутри рамки */
+.g-vs__field {
+  flex: 1 1 60px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: inherit;
+  resize: none;
+}
+/* компоненты с жёсткой шириной — по колонке (правило ДС: ширина по блоку) */
+.g-vs__demo .ds-hint-container,
+.g-vs__demo .ds-list-item,
+.g-vs__demo .ds-textarea,
+.g-vs__demo .ds-chips-input { width: 100%; min-width: 0; }
+/* у кнопок шага в css компонента нет сброса рамки — та же обвязка, что на стенде Input number */
+.g-vs__demo .ds-input-number-but-icon__button { border: 0; cursor: pointer; }
+/* поле внутри примера Textarea — во всю ширину, без внутренней полосы прокрутки */
+.g-vs__demo .ds-textarea__input-content { flex: 1 1 auto; min-width: 0; }
+.g-vs__demo textarea.g-vs__field { width: 100%; height: auto; overflow: hidden; flex: 0 0 auto; }
+/* образец в таблице отличий — по контенту: высота ДС (min 96) не раздувает строку таблицы */
+.g-vs__demo .ds-textarea,
+.g-vs__demo .ds-textarea__input-frame { min-height: 0; height: auto; }
+/* Populated: подпись 12/16 (в css выгрузки подпись осталась 16/24 — пробел ДС) */
+.g-vs__demo .ds-textarea__label { font-size: 12px; line-height: 16px; }
+/* в таблице отличий текст ячеек — как в остальных таблицах гайда: 13/18, вес 400, без жирного */
+.g-vs-table .g-vs__task,
+.g-vs-table .g-vs__why {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.g-vs-table .g-vs__task { color: var(--ds-color-text-primary, #333333); }
+.g-vs-table .g-vs__why { color: var(--ds-color-text-secondary, #616161); }
+/* подпись под примером в таблицах гада: параметр ДС у живой демонстрации */
+.g-vs__demo--stack { flex-direction: column; align-items: flex-start; gap: 8px; }
+.g-vs__demo--stack .g-vs__cap { margin: 0; font-size: 12px; line-height: 16px;
+  color: var(--ds-color-text-secondary, #616161); }
+
+
+/* Колонка «Размер» в таблицах «Какой размер выбрать»: буква сверху, число под ней.
+   Типографику задают классы ДС (ds-text-body-m-16-normal-medium,
+   ds-text-caption-l-12-normal-regular), здесь — только раскладка. */
+.ex-size { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+
+
+
+
+
+
+
+
+/* ссылка на компонент под примером в таблицах: Text/UI Link — акцент, без подчёркивания */
+.g-vs__link { color: var(--ds-color-text-accent, #448aff); text-decoration: none; }
+.g-vs__link:hover { text-decoration: none; }
+
+
+/* два текста шапки на одной линии */
+.g-topbar__note { line-height: 20px; }
+/* переход на другую платформу под заголовком страницы: без подчёркивания, акцентный цвет */
+.g-main .g-page-action a.ds-btn,
+.g-main .g-page-action a.ds-btn:hover,
+.g-main .g-page-action a.ds-btn .ds-btn__label { text-decoration: none; color: var(--ds-color-text-accent, #448aff); }
+/* переключатель платформы рядом с «Гайды | Стенды» */
+.g-branch { gap: var(--ds-space-4x, 16px); }
+.g-platform-toggle { display: inline-flex; }
+
+/* ── иконка-маска внутри слота компонента заполняет слот ────────────────
+   В компонентах иконка рисуется шрифтом-лигатурой размером со слот (24 px),
+   а маска ДС по умолчанию 16×16 — стрелки в списках выглядели мельче, чем
+   в макете (нашёл 30.11.2026: caption «стрелка перехода 24 px», фактически 16) */
+#main .ds-arrow-list__icon .material-icons,
+#main .ds-arrow-list__drop-down .material-icons { width: 100%; height: 100%; }
+
+/* ── ссылка «#» у заголовков разделов ────────────────────────────────────
+   юзер, 30.11.2026: «Ссылка на раздел (иконка «#» при наведении на заголовок) —
+   кинуть коллеге точный раздел». Клик копирует адрес раздела в буфер. */
+.g-anchor {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: .7em;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: middle;
+  color: var(--ds-color-icon-accent, #448aff);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+h2:hover > .g-anchor,
+h3:hover > .g-anchor,
+h4:hover > .g-anchor,
+.g-anchor:focus-visible { opacity: 1; }
+.g-anchor:hover { background: var(--ds-palette-accent-50, #f0f5ff); }
+/* на тач-экранах наведения нет — ссылка видна всегда, но бледнее */
+@media (hover: none) {
+  .g-anchor { opacity: .45; }
+}
+
+/* ── сквозной поиск по гайдам — в шапке ────────────────────────────────
+   юзер, 30.11.2026: «Сквозной поиск по всем гайдам — одна строка в шапке». */
+.g-search { position: relative; flex: 0 1 240px; min-width: 150px; margin: 0; }
+/* поиск — первым в правом блоке шапки: слева от «Гайды / Стенды» и платформ
+   (order — чтобы положение не зависело от порядка вставки в разметку) */
+.g-topbar .g-search { order: 1; margin: 0 0 0 auto; }
+/* поиск в шапке стенда — ровно как в шапке гайдов (сквозная шапка) */
+.demo-bar .g-search { order: 1; margin: 0 0 0 auto; }
+.g-topbar .g-branch, .demo-bar .g-branch { order: 2; margin-left: 0; }
+/* без поиска (узкое окно) переключатели остаются у правого края */
+@media (max-width: 760px) { .g-topbar .g-branch, .demo-bar .g-branch { margin: 0 0 0 auto; } }
+.g-search__icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  fill: var(--ds-color-icon-secondary, #9e9e9e);
+  pointer-events: none;
+}
+.g-search__input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 32px;
+  box-sizing: border-box;
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: 8px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ds-color-text-primary, #333333);
+}
+.g-search__input::placeholder { color: var(--ds-color-text-secondary, #9e9e9e); }
+.g-search__input:focus { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -1px; }
+.g-search__list {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  z-index: 200;
+  display: none;
+  width: min(420px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+}
+.g-search__list.is-open { display: block; }
+.g-search__item { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; }
+.g-search__item:hover, .g-search__item.is-active { background: var(--ds-palette-neutral-50, #f5f5f5); }
+.g-search__item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+.g-search__comp { display: block; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+.g-search__sect { display: block; font-size: 14px; line-height: 20px; color: var(--ds-color-text-primary, #333333); }
+.g-search__empty { margin: 0; padding: 10px 12px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+@media (max-width: 1100px) { .g-search { flex-basis: 180px; } }
+@media (max-width: 760px) { .g-search { display: none; } }
+
+/* ── «Содержание» на узком экране: меню разделов пропадает, кнопка остаётся ──
+   юзер, 30.11.2026: «на узком экране правое/левое меню пропадает совсем;
+   нужна кнопка «Содержание» с выпадающим списком». */
+/* базовая скрытость — вне медиазапроса: иначе панель, которую скрипт добавляет
+   в конец body, на широком экране висит голым списком ссылок (баг 30.11.2026) */
+.g-tocmob,
+.g-tocmob__panel { display: none; }
+@media (max-width: 1119px) {
+  .g-page { padding-bottom: 104px; }
+  .g-tocmob {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 130;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 22px;
+    background: #263136;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .22);
+  }
+  .g-tocmob:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; }
+  .g-tocmob__panel {
+    position: fixed;
+    right: 16px;
+    bottom: 72px;
+    z-index: 130;
+    display: none;
+    width: min(340px, calc(100vw - 32px));
+    max-height: 60vh;
+    overflow: auto;
+    padding: 8px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .22);
+  }
+  .g-tocmob__panel.is-open { display: block; }
+  .g-tocmob__panel a {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--ds-color-text-primary, #333333);
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+  }
+  .g-tocmob__panel a:hover { background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-tocmob__panel a.is-sub {
+    padding-left: 24px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ds-color-text-secondary, #616161);
+  }
+}

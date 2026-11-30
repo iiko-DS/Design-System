@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dialog — мобильная версия</title>
+<!--
+  Демо стенд мобильного компонента Dialog (семейство). Папка: DS/components-mobile/components/Dialog_DS/.
+  Источник анатомии — web-стенд components-web/components/Dialog_DS/demo.html (наборы Figma:
+  Dialog view 52952-1285, Dialog header 53535-1322, Dialog content 53535-1369, Dialog footer 53749-638,
+  Picture 58937-3985). Мобильные наборы Figma: Dialog view_mob 62210:37658 (375×358, r16),
+  Dialog header_mob 62210:37556 (Text 375×85 / Picture 375×200), Dialog content_mob 62210:37571 (375×204),
+  Dialog footer_mob 62210:37601 (375×69: Divider 1 + Action 68, паддинги 16/24).
+  Мобильные правила — dialog-mobile.css: ширина 100 %, кнопки в столбик на всю ширину, паддинги 24 остаются.
+  Формат стенда — R49 (образец Button): крупный заголовок, полоса «Макет / Рекомендация / Код / Figma»,
+  таблица замеров с вердиктами Figma, пример в двух режимах, тач-зона парой, рекомендации последним блоком.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="./dialog-mobile.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=13">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-accent, #448aff); text-decoration: none; }
+  .view { padding: 40px 0 24px; }
+  .view .ds-tabs { margin-bottom: 24px; max-width: 100%; overflow-x: auto; }
+  .panel { width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  .snap-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; min-width: 560px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; white-space: nowrap; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-measure td.col-figma, .snap-measure th.col-figma { background: #F5F5F5; }
+  .snap-measure .ok { color: var(--ds-color-button-positive-press, #0F852C); font-weight: 500; }
+  .snap-measure .warn { color: var(--ds-color-button-warning-press, #EA7806); font-weight: 500; }
+  .snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+  .snap-dev { margin: 16px 0 0; }
+  @media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
+
+  /* обвязка диалогов: паддинги/гэпы — токенами ДС (классов в css нет; значения из Figma) */
+  .snap-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px); padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px); }
+  .snap-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; }
+  .snap-dlg-head .ds-dialog-header__icon { color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .snap-dlg-slot { flex: 1 0 0; min-width: 1px; display: flex; flex-direction: column; gap: var(--ds-dialog-content-gap, 16px); padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 16px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 16px); }
+  .snap-dlg-block { display: flex; flex-direction: column; gap: var(--ds-dialog-content-gap-text, 8px); width: 100%; }
+  .snap-dlg-text { color: var(--ds-color-dialog-content-text-color, #616161); }
+  .snap-dlg-actions { display: flex; gap: 8px; align-items: flex-end; }
+  /* Scroll контента: в Figma инстанс повёрнут на 90° (вертикальная полоса 12×204) — поворот обвязкой */
+  .snap-dlg-scrollcol { width: 12px; flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .snap-dlg-scrollrot { transform: rotate(90deg); width: 204px; flex: none; }
+  .snap-dlg-scrollrot .ds-scroll { width: 100%; }
+  .snap-dlg-scrollrot .ds-scroll__knob { width: 96px; }
+  .snap-device { width: 100%; max-width: 375px; }
+  /* на телефоне примеры выходят в поля панели до ширины экрана 343 */
+  @media (max-width: 600px) {
+    .snap-bleed, .snap-device { width: auto; max-width: none; margin-left: -32px; margin-right: -32px; }
+  }
+  .snap-dlg-picture { width: 100%; height: 200px; background: var(--ds-color-brand-neutral-lightest, #ebebeb); }
+  /* Basic: живой диалог на сцене */
+  .snap-dlg-stage { position: relative; width: 100%; max-width: 720px; min-height: 460px; box-sizing: border-box; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-3x); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-dlg-stage__dlg { max-width: 100%; }
+  /* примеры в колонках не сжимаются: широкая часть прокручивается внутри своей колонки */
+  .snap-mode { overflow-x: auto; }
+  /* колонка Desktop стенда: сброс мобильного слоя (guard-а в dialog-mobile.css нет) */
+  .snap-mode[data-mode="desktop"] .ds-dialog-view,
+  .snap-mode[data-mode="desktop"] .ds-dialog-header,
+  .snap-mode[data-mode="desktop"] .ds-dialog-content { width: 500px; max-width: 500px; }
+  /* подвал в колонке Desktop — по ширине колонки (кнопки видны), до 500 */
+  .snap-mode[data-mode="desktop"] .ds-dialog-footer { width: 100%; max-width: 500px; }
+  .snap-mode[data-mode="desktop"] .ds-dialog-view__action,
+  .snap-mode[data-mode="desktop"] .ds-dialog-footer__action { flex-direction: row; justify-content: flex-end; align-items: center; height: 68px; min-height: 0; }
+  /* мобильный пример — телефон 375: ширина, на которой сняты значения таблицы */
+  .snap-mode[data-mode="mobile"] .ds-dialog-view,
+  .snap-mode[data-mode="mobile"] .ds-dialog-header,
+  .snap-mode[data-mode="mobile"] .ds-dialog-content { width: 375px; max-width: 375px; }
+  .snap-mode[data-mode="mobile"] .ds-dialog-footer { width: 100%; max-width: 375px; }
+
+  /* меню компонентов слева */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--ds-button-border-radius, 8px); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+    .demo-bar { position: static; margin-left: 0; height: auto; padding: 12px 16px; flex-wrap: wrap; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+    .view { padding: 24px 16px; }
+    .g-branch { margin: 4px 0 0; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 16px; }
+  .g-branch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<style id="ds-stand-shell">
+  /* стенд на той же оболочке, что гайд: .g-page + .g-nav + .g-main из guide.css */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .g-main .view { padding: 0; }
+  @media (max-width: 900px) {
+    .demo-bar { padding: 0 16px; }
+    .g-main .view { padding: 0 16px; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #dlg-measure, #dlgf-measure { min-width: 0 !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="demo-bar__title">Dialog — мобильная версия</span>
+
+  
+<span>Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52952-1285" target="_blank" rel="noopener">Dialog</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../../../components-web/components/Dialog_DS/preview.html"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Dialog_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</div>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html" aria-current="page">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Dialog</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Dialog">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="view">Dialog view</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="header">Dialog header</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="content">Dialog content</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="footer">Dialog footer</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="picture">Picture</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: живой диалог -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Basic example — живой диалог: крестик, Esc, «Подробнее» и клик по сцене закрывают</div>
+      <p class="snap-mob"><span>Макет: диалог <b>375</b> на всю ширину минус поля</span><span>Рекомендация: <b>≥ 44</b> (HIG), паддинги 24 (M3)</span><span>Код: ширина 100 %, кнопки в столбик</span></p>
+      <div class="snap-dlg-stage snap-bleed" id="dlg-stage">
+        <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="dlg-open" hidden><span class="ds-btn__label">Открыть диалог</span></button>
+        <div class="ds-dialog-view snap-dlg-stage__dlg" id="dlg-live" role="dialog" aria-modal="true" aria-label="Dialog title">
+          <div class="ds-dialog-header">
+            <div class="snap-dlg-head">
+              <div class="ds-dialog-header__title-container">
+                <span class="ds-dialog-header__label">Dialog title</span>
+                <span class="ds-dialog-header__icon" id="dlg-close" role="button" tabindex="0" aria-label="Закрыть"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons">close</span></span></span>
+              </div>
+              <span class="ds-dialog-header__description">Подзаголовок</span>
+            </div>
+          </div>
+          <div class="ds-divider"></div>
+          <div class="ds-dialog-content">
+            <div class="snap-dlg-slot">
+              <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+              <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+              <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+            </div>
+            <div class="snap-dlg-scrollcol"><div class="snap-dlg-scrollrot"><div class="ds-scroll ds-scroll--first"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div></div></div>
+          </div>
+          <div class="ds-dialog-view__footer">
+            <div class="ds-divider"></div>
+            <div class="ds-dialog-view__action snap-dlg-actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="dlg-done"><span class="ds-btn__label">Подробнее</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Dialog view (набор 52952-1285; мобильный — Dialog view_mob 62210:37658) -->
+  <div class="panel" data-vpanel="view" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Dialog view — шапка + контент + подвал (разделители, как в мобильном наборе)</div>
+      <div class="snap-device">
+        <div class="ds-dialog-view">
+          <div class="ds-dialog-header">
+            <div class="snap-dlg-head">
+              <div class="ds-dialog-header__title-container">
+                <span class="ds-dialog-header__label">Dialog title</span>
+                <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons">close</span></span></span>
+              </div>
+              <span class="ds-dialog-header__description">Подзаголовок</span>
+            </div>
+          </div>
+          <div class="ds-divider"></div>
+          <div class="ds-dialog-content">
+            <div class="snap-dlg-slot">
+              <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+              <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+              <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+            </div>
+            <div class="snap-dlg-scrollcol"><div class="snap-dlg-scrollrot"><div class="ds-scroll ds-scroll--first"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div></div></div>
+          </div>
+          <div class="ds-dialog-view__footer">
+            <div class="ds-divider"></div>
+            <div class="ds-dialog-view__action snap-dlg-actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">В мобильном наборе у шапки и подвала включены разделители: вид 375×358 = 85 (шапка + Divider) + 204 (контент) + 69 (Divider + Action). Паддинги шапки 16/16/8/16, контента 8/16/8/16.</p>
+    </div>
+  </div>
+
+  <!-- 3. Dialog header (компонент 53535-1322; мобильный — Dialog header_mob 62210:37556) -->
+  <div class="panel" data-vpanel="header" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Type=Text — заголовок 20/28, подзаголовок 16/24, крестик 24</div>
+      <div class="snap-device">
+        <div class="ds-dialog-header">
+          <div class="snap-dlg-head">
+            <div class="ds-dialog-header__title-container">
+              <span class="ds-dialog-header__label">Dialog title</span>
+              <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons">close</span></span></span>
+            </div>
+            <span class="ds-dialog-header__description">Подзаголовок</span>
+          </div>
+          <div class="ds-divider"></div>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Type=Picture — слот картинки 375×200</div>
+      <div class="snap-device">
+        <div class="ds-dialog-header">
+          <div class="snap-dlg-picture"></div>
+        </div>
+      </div>
+      <p class="snap-note">В мобильном наборе Type=Picture — только слот картинки 375×200 (заливка Brand/Neutral/Lightest #EBEBEB), заголовок не отрисован.</p>
+    </div>
+  </div>
+
+  <!-- 4. Dialog content (компонент 53535-1369; мобильный — Dialog content_mob 62210:37571) -->
+  <div class="panel" data-vpanel="content" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Dialog content — блоки «Content title + текст» и Scroll справа</div>
+      <div class="snap-device">
+        <div class="ds-dialog-content">
+          <div class="snap-dlg-slot">
+            <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+            <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+            <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+          </div>
+          <div class="snap-dlg-scrollcol"><div class="snap-dlg-scrollrot"><div class="ds-scroll ds-scroll--first"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div></div></div>
+        </div>
+      </div>
+      <p class="snap-note">Блок: заголовок 16/24 medium + текст 14/20 (гэп 8), между блоками 16, паддинги слота 8/16/8/16. Scroll — 12×204, ползунок 96.</p>
+    </div>
+  </div>
+
+  <!-- 5. Dialog footer (компонент 53749-638; мобильный — Dialog footer_mob 62210:37601) -->
+  <div class="panel" data-vpanel="footer" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Dialog footer — Divider + Action 68 (паддинги 16/24)</div>
+      <div class="snap-device">
+        <div class="ds-dialog-footer">
+          <div class="ds-divider"></div>
+          <div class="ds-dialog-footer__action snap-dlg-actions">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">В мобильном наборе — одна кнопка Button_mob 109×44 (паддинги 12/16); кнопки подвала на мобиле встают в столбик на всю ширину (dialog-mobile.css).</p>
+    </div>
+  </div>
+
+  <!-- 6. Picture (компонент 58937-3985) -->
+  <div class="panel" data-vpanel="picture" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Picture — подложка и кроп-слот</div>
+      <div class="snap-device">
+        <div class="ds-picture">
+          <div class="ds-picture__crop" style="align-items:center;justify-content:center;"><span class="snap-cap">Picture</span></div>
+        </div>
+      </div>
+      <p class="snap-note">Подложка #F8F9FC, паддинг 8, радиус 8; кроп-слот 173 с пунктирной рамкой #9E9E9E — место под изображение.</p>
+    </div>
+  </div>
+
+  <!-- 7. Desktop / Mobile -->
+
+  <!-- 7. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Dialog view — модальный диалог: 500 на десктопе, вся ширина на мобиле</div>
+      <p class="snap-mob"><span>Макет Dialog view_mob: <b>375×358</b>, радиус <b>16</b></span><span>Рекомендация: ширина = экран − поля; паддинги <b>24</b> (M3)</span><span>Код: ширина <b>100 %</b>, радиус 12, шапка 16/16/8/16</span><span>Колонка Figma — эталон Dialog view_mob</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="dlg-measure"></table></div>
+      <p class="snap-note" id="dlg-diff"></p>
+      <p class="snap-cap" style="margin:8px 0 0">Высота 366 = 84 (шапка) + 1 (Divider) + 204 (контент) + 1 (Divider) + 76 (подвал с одной кнопкой): в макете подвал 68, потому что у Action фиксированная высота; в коде высота отпущена (height auto, min-height 68).</p>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Dialog view · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="dlg-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop" (дефолт)</p>
+          <p class="snap-mode__diff">H 358</p>
+          <div class="ds-dialog-view">
+            <div class="ds-dialog-header">
+              <div class="snap-dlg-head">
+                <div class="ds-dialog-header__title-container">
+                  <span class="ds-dialog-header__label">Dialog title</span>
+                  <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons">close</span></span></span>
+                </div>
+                <span class="ds-dialog-header__description">Подзаголовок</span>
+              </div>
+            </div>
+            <div class="ds-divider"></div>
+            <div class="ds-dialog-content">
+              <div class="snap-dlg-slot">
+                <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+                <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+                <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+              </div>
+              <div class="snap-dlg-scrollcol"><div class="snap-dlg-scrollrot"><div class="ds-scroll ds-scroll--first"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div></div></div>
+            </div>
+            <div class="ds-dialog-view__footer">
+              <div class="ds-divider"></div>
+              <div class="ds-dialog-view__action snap-dlg-actions">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="dlg-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 358 → 366</p>
+          <div class="ds-dialog-view">
+            <div class="ds-dialog-header">
+              <div class="snap-dlg-head">
+                <div class="ds-dialog-header__title-container">
+                  <span class="ds-dialog-header__label">Dialog title</span>
+                  <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons">close</span></span></span>
+                </div>
+                <span class="ds-dialog-header__description">Подзаголовок</span>
+              </div>
+            </div>
+            <div class="ds-divider"></div>
+            <div class="ds-dialog-content">
+              <div class="snap-dlg-slot">
+                <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+                <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+                <div class="snap-dlg-block"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular snap-dlg-text">В блоке контента может быть всё что угодно</span></div>
+              </div>
+              <div class="snap-dlg-scrollcol"><div class="snap-dlg-scrollrot"><div class="ds-scroll ds-scroll--first"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div></div></div>
+            </div>
+            <div class="ds-dialog-view__footer">
+              <div class="ds-divider"></div>
+              <div class="ds-dialog-view__action snap-dlg-actions">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">На мобиле диалог занимает всю ширину контейнера (min 280, max 560 по M3); паддинги 16/16/8/16 остаются — это совпадающее значение MD3 и Angular.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Dialog footer — кнопки: в строке на десктопе, в столбик на мобиле</div>
+      <p class="snap-mob"><span>Макет Dialog footer_mob: <b>375×69</b> — Divider 1 + Action 68 (16/24)</span><span>Рекомендация: кнопки <b>≥ 44</b> (HIG), в столбик</span><span>Код: Action <b>height auto</b>, min 68, gap 8, кнопки 100 %</span><span>Колонка Figma — эталон Dialog footer_mob</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="dlgf-measure"></table></div>
+      <p class="snap-note" id="dlgf-diff"></p>
+      <p class="snap-cap" style="margin:8px 0 0">Сверка с набором: в Dialog footer_mob одна кнопка, в примере — две; поэтому Mobile 130 (44 + 8 + 44 + 32). Одна кнопка в mobile-слое даёт 76 (44 + 32).</p>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Dialog footer · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="dlgf-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop" (дефолт)</p>
+          <p class="snap-mode__diff">H 69</p>
+          <div class="ds-dialog-footer">
+            <div class="ds-divider"></div>
+            <div class="ds-dialog-footer__action snap-dlg-actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="dlgf-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 69 → 131</p>
+          <div class="ds-dialog-footer">
+            <div class="ds-divider"></div>
+            <div class="ds-dialog-footer__action snap-dlg-actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Кнопка подвала · тач-зона — 48 на 48, слой ::after</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: кнопка 44</p><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона: 48, слой ::after (пунктир)</p><span class="tap-zone" style="--tap: 48px"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></span></div>
+      </div>
+      <p class="snap-note">Кнопка остаётся 44, слой ::after расширяет нажатие до 48×48. На мобиле кнопки столбиком на всю ширину: две кнопки дают 44 + 8 + 44 + 32 = 128 — поэтому в dialog-mobile.css высота Action отпущена (height auto, min 68).</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-cap" style="margin:0 0 8px">Источники: Material Design 3, Angular Material, Apple HIG.</p>
+      <p class="snap-cap">— Ширина: 500 → <b>на всю ширину минус поля</b> (Angular max-width на small screens; M3 280…560).</p>
+      <p class="snap-cap">— Кнопки: <b>в столбик на всю ширину</b> — узкая кнопка «в строке» на телефоне промахивается чаще, чем попадает; одиночная кнопка и так растянута.</p>
+      <p class="snap-cap">— Сложные диалоги — <b>на весь экран</b> (full-screen dialog), простые подтверждения остаются по центру; выбор варианта — правило страницы.</p>
+      <p class="snap-cap">— Паддинги: <b>24 остаются</b> — совпадающее значение MD3 и Angular; паддинг блока действий тот же (16/24).</p>
+      <p class="snap-cap">— Радиус в мобильном наборе Figma — <b>16</b>, в коде 12 (токен <code>--ds-dialog-border-radius</code>): расхождение в таблице, решение за ДС.</p>
+      <p class="snap-cap">— Без изменений: заголовок 20/28 · 500, подзаголовок 16/24, крестик 24, кнопка M 44.</p>
+    </div>
+    <p class="snap-cap snap-dev">components-mobile/components/Dialog_DS/dialog-mobile.css · components-web/components/Dialog_DS/</p>
+  </div>
+</div>
+
+<script>
+  /* табы — компонент ДС Tabs */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'platform') setTimeout(function () { if (window.__dlgMeasure) window.__dlgMeasure(); }, 0);
+    });
+  });
+
+  /* Basic example: живой диалог — закрывают крестик, Esc, кнопка и клик по сцене */
+  (function () {
+    var stage = document.getElementById('dlg-stage');
+    var dlg = document.getElementById('dlg-live');
+    var open = document.getElementById('dlg-open');
+    var close = document.getElementById('dlg-close');
+    var done = document.getElementById('dlg-done');
+    if (!stage || !dlg || !open) return;
+    function hide() { dlg.hidden = true; open.hidden = false; }
+    function show() { dlg.hidden = false; open.hidden = true; }
+    close.addEventListener('click', hide);
+    close.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hide(); } });
+    done.addEventListener('click', hide);
+    open.addEventListener('click', show);
+    stage.addEventListener('click', function (e) { if (!dlg.hidden && !dlg.contains(e.target)) hide(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dlg.hidden) hide(); });
+  })();
+
+  if (window.DSIcons) window.DSIcons.apply();
+</script>
+
+<script>
+  /* Замеры вкладки Desktop / Mobile — с живого рендера; колонка Figma — мобильные наборы */
+  (function () {
+    function px(v) { return Math.round(parseFloat(v) || 0); }
+
+    function readView(root) {
+      var view = root.querySelector('.ds-dialog-view');
+      if (!view) return null;
+      var head = view.querySelector('.snap-dlg-head');
+      var label = view.querySelector('.ds-dialog-header__label');
+      var icon = view.querySelector('.ds-dialog-header__icon .ds-icon-size');
+      var cs = getComputedStyle(view);
+      var hs = getComputedStyle(head);
+      var ls = getComputedStyle(label);
+      var r = view.getBoundingClientRect();
+      return {
+        height: String(Math.round(r.height * 10) / 10),
+        padTop: hs.paddingTop, padRight: hs.paddingRight, padBottom: hs.paddingBottom, padLeft: hs.paddingLeft,
+        font: ls.fontSize + ' · ' + ls.fontWeight,
+        line: ls.lineHeight,
+        icon: icon ? px(icon.getBoundingClientRect().width) + 'px' : '—',
+        radius: cs.borderTopLeftRadius,
+        gap: hs.gap && hs.gap !== 'normal' ? hs.gap : hs.rowGap
+      };
+    }
+
+    function readFooter(root) {
+      var footer = root.querySelector('.ds-dialog-footer');
+      if (!footer) return null;
+      var action = footer.querySelector('.ds-dialog-footer__action');
+      var btn = footer.querySelector('.ds-btn');
+      var label = btn.querySelector('.ds-btn__label');
+      var as = getComputedStyle(action);
+      var bs = getComputedStyle(btn);
+      var ls = getComputedStyle(label);
+      var r = action.getBoundingClientRect();
+      var after = getComputedStyle(btn, '::after');
+      var layer = after.content !== 'none' ? parseFloat(after.minWidth) || 0 : 0;
+      return {
+        height: String(Math.round(r.height * 10) / 10),
+        padTop: as.paddingTop, padRight: as.paddingRight, padBottom: as.paddingBottom, padLeft: as.paddingLeft,
+        font: ls.fontSize + ' · ' + ls.fontWeight,
+        line: ls.lineHeight,
+        radius: bs.borderTopLeftRadius,
+        gap: as.gap && as.gap !== 'normal' ? as.gap : as.rowGap,
+        touch: layer >= 44 ? '48×48, слой ::after' : '—'
+      };
+    }
+
+    var FIGMA_VIEW = {
+      height: '358', padTop: '16px', padRight: '16px', padBottom: '8px', padLeft: '16px',
+      font: '20px · 500', line: '28px', icon: '24px', radius: '16px', gap: '8px'
+    };
+    var FIGMA_FOOTER = {
+      height: '68', padTop: '16px', padRight: '24px', padBottom: '16px', padLeft: '24px',
+      font: '14px · 500', line: '20px', radius: '8px', gap: undefined, touch: '44×44 (кнопка 44)'
+    };
+
+    var ROWS_VIEW = [
+      { key: 'height', label: 'height' },
+      { key: 'padTop', label: 'padding-top' },
+      { key: 'padRight', label: 'padding-right' },
+      { key: 'padBottom', label: 'padding-bottom' },
+      { key: 'padLeft', label: 'padding-left' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height' },
+      { key: 'icon', label: 'icon-size' },
+      { key: 'radius', label: 'border-radius' },
+      { key: 'gap', label: 'gap' }
+    ];
+    var ROWS_FOOTER = [
+      { key: 'height', label: 'height' },
+      { key: 'padTop', label: 'padding-top' },
+      { key: 'padRight', label: 'padding-right' },
+      { key: 'padBottom', label: 'padding-bottom' },
+      { key: 'padLeft', label: 'padding-left' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height' },
+      { key: 'radius', label: 'border-radius' },
+      { key: 'gap', label: 'gap' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+
+    var TOKENS_VIEW = {
+      padTop: '--ds-dialog-header-pad-top', padRight: '--ds-dialog-header-pad-right', padBottom: '--ds-dialog-header-pad-bottom', padLeft: '--ds-dialog-header-pad-left',
+      font: '--ds-font-header-s-20-normal-medium', line: '--ds-font-header-s-20-normal-medium-line', icon: '--ds-size-6x', radius: '--ds-dialog-border-radius', gap: '--ds-dialog-header-gap'
+    };
+    var TOKENS_FOOTER = {
+      padTop: '--ds-dialog-footer-pad-top', padRight: '--ds-dialog-footer-pad-right', padBottom: '--ds-dialog-footer-pad-bottom', padLeft: '--ds-dialog-footer-pad-left',
+      font: '--ds-font-body-s-14-normal-medium', line: '--ds-font-body-s-14-normal-medium-line', radius: '--ds-button-border-radius', gap: '--ds-space-2x'
+    };
+
+    function build(tableId, diffId, dRoot, mRoot, read, ROWS, TOKENS, FIGMA, label) {
+      var table = document.getElementById(tableId);
+      var diff = document.getElementById(diffId);
+      var d = dRoot ? read(dRoot) : null;
+      var m = mRoot ? read(mRoot) : null;
+      if (!table || !d || !m) return;
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="3">M</th></tr>' +
+        '<tr><th>Desktop</th><th class="col-mobile">Mobile</th><th class="col-figma">Figma</th></tr></thead>';
+      var mismatch = [];
+      function figmaCell(row) {
+        var f = FIGMA[row.key];
+        if (f === undefined) return '<td class="col-figma">—</td>';
+        var same = String(m[row.key]) === String(f);
+        if (!same) mismatch.push(row.label + ': в коде ' + m[row.key] + ', в макете ' + f);
+        return '<td class="col-figma">' + f + ' <span class="' + (same ? 'ok' : 'warn') + '">' + (same ? '✓' : '≠') + '</span></td>';
+      }
+      table.innerHTML = head + '<tbody>' + ROWS.map(function (row) {
+        var tok = TOKENS[row.key] ? '<span class="tok">' + TOKENS[row.key] + '</span>' : '';
+        return '<tr><th scope="row">' + row.label + '</th><td>' + d[row.key] + tok +
+          '</td><td class="col-mobile">' + m[row.key] + tok + '</td>' + figmaCell(row) + '</tr>';
+      }).join('') + '</tbody>';
+      if (diff) {
+        diff.textContent = mismatch.length
+          ? 'Figma (' + label + '): расхождения — ' + mismatch.join('; ') + '.'
+          : 'Figma (' + label + '): расхождений нет — код совпадает с макетом.';
+      }
+    }
+
+    function run() {
+      var dv = document.getElementById('dlg-mode-desktop');
+      var mv = document.getElementById('dlg-mode-mobile');
+      var df = document.getElementById('dlgf-mode-desktop');
+      var mf = document.getElementById('dlgf-mode-mobile');
+      if (!dv || !mv || !df || !mf) return;
+      if (!dv.getBoundingClientRect().width) return;   /* скрытая панель даёт нули */
+      build('dlg-measure', 'dlg-diff', dv, mv, readView, ROWS_VIEW, TOKENS_VIEW, FIGMA_VIEW, 'Dialog view_mob');
+      build('dlgf-measure', 'dlgf-diff', df, mf, readFooter, ROWS_FOOTER, TOKENS_FOOTER, FIGMA_FOOTER, 'Dialog footer_mob');
+    }
+
+    window.__dlgMeasure = run;
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(run, 0); });
+    });
+    window.addEventListener('resize', function () { setTimeout(run, 120); });
+    if (document.readyState === 'complete') run();
+    else window.addEventListener('load', run);
+  })();
+</script>
+
+  </main>
+</div>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=6"></script>
+</body>
+</html>

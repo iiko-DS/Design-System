@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card view — гайд компонента ДС</title>
+<!--
+  Страница организма Card view (карточки вместо таблицы) — компоненты Card (Card view / header /
+  content / footer) + организм organisms/app-table-card-adaptive.
+  Процесс: .ai/process-component-page.md. Сверху разделы правил, снизу живые примеры: список
+  заказов, карточка товара, накладная, инвентаризация.
+  demo.html компонента, CSS ДС, токены и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../List_DS/list-item.css">
+<link rel="stylesheet" href="../../fixes.css">
+<!-- чекбокс в шапке карточки: в components/index.css подключена только label-часть -->
+<!-- организм карточки: один источник стилей -->
+<link rel="stylesheet" href="../../../organisms/app-table-card-adaptive/table-card-adaptive.css?v=2">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  [hidden] { display: none !important; }
+
+  /* читаемость правил */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — живой пример»: текст, под ним площадка с компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-space-3x, 12px);
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__cap { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* карточка в примерах: ширина узкого списка из продуктовых макетов — 375 px */
+  .ex-card375 { width: 375px; max-width: 100%; }
+  /* коллекция карточек: карточки стоят рядом, отступ между ними — 16 px (карточный вид таблицы) */
+  .ex-cards { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 16px; }
+  .ex-cards--one { justify-content: center; }
+
+  /* кебаб и меню записи: меню выходит из своей иконки, идёт поверх и не сдвигает карточку */
+  .ex-kebab-wrap { position: relative; display: inline-flex; }
+  .ex-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; min-height: 0; }
+  .ex-menu .ds-menu-item { width: 100%; min-height: 36px; align-items: center; cursor: pointer; }
+
+  /* открытая запись в разделе поведения — строка состояния под карточкой */
+  .ex-open-line { margin: 0; }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Card view — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/index.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html" aria-current="page">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#type">Выбор типа</a>
+    <a class="g-nav__sub" href="#layout">Раскладка карточки</a>
+    <a class="g-nav__sub" href="#rowmap">Перенос из строки таблицы</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-orders">Карточки в списке заказов: выбор карточки и действия</a>
+    <a class="g-nav__sub" href="#ex-product">Карточка товара в узком списке: что за товар и сколько</a>
+    <a class="g-nav__sub" href="#ex-invoice">Карточка накладной: статус документа и суммы</a>
+    <a class="g-nav__sub" href="#ex-inventory">Карточка инвентаризации: действие в подвале на всю ширину</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Card view</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Card view — запись, показанная карточкой вместо строки таблицы: заголовок, статус,
+      значения и действия стоят друг под другом, а не в колонках. Карточка собирается из шапки,
+      содержимого и подвала, и каждая часть необязательна. Сверху — правила, ниже — живые примеры
+      из интерфейса iiko: карточки можно выбирать чекбоксом, открывать и выполнять в них действия.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Карточку берут там, где таблица перестаёт читаться: на узком окне и на тач-экране
+        сравнивать колонки уже неудобно, и запись раскладывают блоками сверху вниз.</p>
+      <ul class="g-rules">
+        <li>Узкое окно или тач-экран: строка таблицы становится карточкой, и значения читаются
+          друг под другом без горизонтальной прокрутки.</li>
+        <li>У записи несколько разных полей — статус, дата, склад, сумма: карточка разносит их
+          по блокам, а не сжимает в одну длинную строку.</li>
+        <li>К записи есть действия — открыть документ, продлить, отметить чекбоксом: они стоят
+          внутри карточки, рядом с её данными.</li>
+        <li>Один список на одной ширине показывают одним видом: либо таблица, либо карточки —
+          переключение вида делают на уровне списка, а не внутри него.</li>
+        <li>Короткие однотипные пункты без полей и действий — это List: карточка им не нужна.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Карточка — тот же список записей, только разложенный по вертикали. Что взять
+        вместо неё, решают ширина экрана и задача читателя.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Table</td>
+              <td>
+                <p class="g-vs__task">Сравнить записи по колонкам на широком экране</p>
+                <p class="g-vs__why">Колонки стоят рядом, значения выравниваются по вертикали — сравнение читается сразу</p>
+              </td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>List</td>
+              <td>
+                <p class="g-vs__task">Показать перечень коротких однотипных пунктов</p>
+                <p class="g-vs__why">У пункта нет блоков и своих действий — он состоит из одной строки</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-list-item"><span class="ds-list-item__label">Приходная накладная</span></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Right panel</td>
+              <td>
+                <p class="g-vs__task">Посмотреть свойства записи, не уходя со списка</p>
+                <p class="g-vs__why">Панель открывается поверх списка и показывает одну запись — список остаётся на месте</p>
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="type">Выбор типа</h2>
+      <p class="g-cap">Тип корпуса говорит, как карточка отделена от фона. Форма и содержимое
+        от него не меняются — меняется только обводка: заливка, рамка или тень.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Filled — с заливкой: для плиток
+            и списков карточек, когда фон под ними спокойный и карточки собираются в коллекцию.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--filled tc ex-card375" data-tc-check="off" data-tc-kebab="off" data-tc-icons="off" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <div class="tc__head-main">
+                  <div class="tc__title-row"><span class="tc__title">Приходная накладная</span><span class="tc__head-right"><span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span></span></div>
+                  <span class="tc__caption">Ozon fresh · 02.10.2026</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Type=Filled</p>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Outlined — с рамкой: когда карточек
+            много и они лежат на одном фоне, рамка показывает границы записи.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-tc-check="off" data-tc-kebab="off" data-tc-icons="off" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <div class="tc__head-main">
+                  <div class="tc__title-row"><span class="tc__title">Приходная накладная</span><span class="tc__head-right"><span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span></span></div>
+                  <span class="tc__caption">Ozon fresh · 02.10.2026</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Type=Outlined</p>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Shadow — с тенью: когда карточка
+            отделена от фона или по ней нажимают целиком и ведут на экран записи.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--shadow tc ex-card375" data-tc-check="off" data-tc-kebab="off" data-tc-icons="off" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <div class="tc__head-main">
+                  <div class="tc__title-row"><span class="tc__title">Приходная накладная</span><span class="tc__head-right"><span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span></span></div>
+                  <span class="tc__caption">Ozon fresh · 02.10.2026</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Type=Shadow</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="layout">Раскладка карточки</h2>
+      <p class="g-cap">Карточка собирается сверху вниз, и порядок частей один и тот же во всех списках:
+        шапка, содержимое, блок дат, подвал. Ненужные части просто не размечают — карточка товара
+        обходится без чекбокса, дат и подвала.</p>
+      <div class="g-pair__demo">
+        <div class="ds-card ds-card--custom ds-card--filled tc ex-card375">
+          <div class="tc__head">
+            <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать заказ 2026-1205235-1795"><span class="ds-checkbox__box"></span></label>
+            <div class="tc__head-main">
+              <div class="tc__title-row">
+                <span class="tc__title tc__title--accent">2026-1205235-1795</span>
+                <span class="tc__head-right">
+                  <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                  <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state tc__kebab" role="button" tabindex="0" aria-label="Действия"><img data-tc-icon="more-vert" width="24" height="24" alt=""></span>
+                </span>
+              </div>
+              <span class="tc__caption">от 30.09.2026</span>
+            </div>
+          </div>
+          <div class="ds-divider ds-divider--m tc__divider tc__divider--icons"></div>
+          <div class="tc__irows">
+            <div class="tc__irow"><span class="tc__pair"><img data-tc-icon="local-shipping" width="20" height="20" alt=""><span class="tc__pair-text">Ozon fresh</span></span></div>
+          </div>
+          <div class="ds-divider ds-divider--m tc__divider"></div>
+          <div class="tc__rows tc__rows--cols">
+            <div class="tc__row"><span class="tc__row-label">Дата</span><span class="tc__row-value">02.10.2026 08:15</span></div>
+            <div class="tc__row"><span class="tc__row-label">Позиций</span><span class="tc__row-value">27</span></div>
+            <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+            <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+          </div>
+          <div class="ds-divider ds-divider--m tc__divider tc__divider--dates"></div>
+          <div class="tc__dates">
+            <div class="tc__date"><span class="tc__date-icon"><img data-tc-icon="date-range" width="18" height="18" alt=""></span><span class="tc__date-text"><span class="tc__date-label">Отправка</span><span class="tc__date-value">02.10.2026</span></span></div>
+            <div class="tc__date"><span class="tc__date-icon"><img data-tc-icon="local-shipping" width="18" height="18" alt=""></span><span class="tc__date-text"><span class="tc__date-label">Доставка</span><span class="tc__date-value">04.10.2026</span></span></div>
+          </div>
+          <div class="ds-divider ds-divider--m tc__divider tc__divider--actions"></div>
+          <div class="tc__actions tc__actions--end">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Продлить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+          </div>
+        </div>
+        <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Все части карточки сразу: шапка, содержимое, блок дат, подвал</p>
+      </div>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Блок карточки → что содержит → когда показывать</caption>
+          <thead>
+            <tr><th scope="col">Блок карточки</th><th scope="col">Что содержит</th><th scope="col">Когда показывать</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Шапка</td><td>Чекбокс, заголовок, Status, кебаб, подпись</td><td>В списках с выбором и действиями; подпись — дата или контрагент</td></tr>
+            <tr><td>Содержимое</td><td>Строки «подпись → значение» или строки с иконками</td><td>Поля записи; подпись строки — название колонки таблицы</td></tr>
+            <tr><td>Блок дат</td><td>Две колонки: иконка, подпись и дата</td><td>Когда у записи есть сроки — отправка, доставка</td></tr>
+            <tr><td>Подвал</td><td>Divider и кнопки действий</td><td>Только когда действия у записи действительно есть</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note">Заголовок — 16 px / 24 px medium, подпись — 12 px / 16 px, строки — 12 px / 16 px
+        или 14 px / 20 px, кнопки и кебаб — ДС Button 36 px и Icon size 24 px, разделитель — 1 px,
+        отступ между блоками — 12 px, внутренний padding корпуса — 16 px, радиус — 8 px.</p>
+      <p class="g-note">Фильтр и сортировку ставят вне коллекции — в полосе над списком карточек,
+        а не внутри карточки: они действуют на весь список.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="rowmap">Перенос из строки таблицы</h2>
+      <p class="g-cap">В карточку попадает та же запись, что была строкой таблицы: ничего не добавляют
+        и не выбрасывают. Меняется только раскладка — колонки становятся блоками.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что в таблице → где в карточке → правило</caption>
+          <thead>
+            <tr><th scope="col">Что в таблице</th><th scope="col">Где в карточке</th><th scope="col">Правило</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Название записи</td><td>Заголовок шапки</td><td>Заголовок печатают один раз; в содержимом его не повторяют</td></tr>
+            <tr><td>Статус отдельной колонкой</td><td>Status в шапке</td><td>Статус виден до открытия записи, рядом с заголовком</td></tr>
+            <tr><td>Значения колонок</td><td>Строки «подпись → значение»</td><td>Подпись строки — название колонки, значение — содержимое ячейки</td></tr>
+            <tr><td>Действия строки</td><td>Кебаб в шапке и кнопки в подвале</td><td>Частые действия — кнопками, редкие — в меню кебаба</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">В карточке те же слова, что в таблице и на экране записи: название записи, статус,
+        названия колонок. Заголовок печатают один раз — в шапке.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Заголовок стоит в шапке, содержимое начинается с подписи и строк данных.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-tc-check="off" data-tc-kebab="off" data-tc-icons="off" data-tc-status="off" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <div class="tc__head-main">
+                  <div class="tc__title-row"><span class="tc__title">Приходная накладная</span></div>
+                  <span class="tc__caption">Ozon fresh · 02.10.2026</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Тот же заголовок повторён строкой в содержимом: карточка читается как два заголовка подряд.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-tc-check="off" data-tc-kebab="off" data-tc-icons="off" data-tc-status="off" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <div class="tc__head-main">
+                  <div class="tc__title-row"><span class="tc__title">Приходная накладная</span></div>
+                  <span class="tc__caption">Ozon fresh · 02.10.2026</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Документ</span><span class="tc__row-value">Приходная накладная</span></div>
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Заголовок</td><td>Название записи: номер документа, название товара</td><td>«Приходная накладная»</td></tr>
+            <tr><td>Подпись</td><td>Дата или контрагент одной короткой строкой</td><td>«Ozon fresh · 02.10.2026»</td></tr>
+            <tr><td>Строки</td><td>Подпись — название колонки, значение — как в ячейке таблицы</td><td>«Склад → Основной склад»</td></tr>
+            <tr><td>Кнопки</td><td>Глагол действия; главное действие одно</td><td>«Продлить», «Подробнее»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния</h2>
+      <p class="g-cap">У карточки три состояния: обычное, выбранное и загрузка действия. Выбор отмечает
+        чекбокс в шапке — сама карточка фон не меняет. Пока действие выполняется, кнопка в подвале
+        переходит в Loading, а карточка остаётся на месте.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Обычное состояние: карточка показывает
+            данные записи и действия, доступные по правам.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать накладную 20210-003"><span class="ds-checkbox__box"></span></label>
+                <div class="tc__head-main">
+                  <div class="tc__title-row">
+                    <span class="tc__title">Приходная накладная</span>
+                    <span class="tc__head-right">
+                      <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                    </span>
+                  </div>
+                  <span class="tc__caption tc__caption--primary"># 20210-003 / Ozon fresh</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Обычная: чекбокс не отмечен</p>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Выбранное состояние: в шапке отмечен
+            чекбокс. Выбранная карточка попадает в массовые действия списка, как выбранная строка таблицы.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-tc-dates="off" data-tc-actions="off">
+              <div class="tc__head">
+                <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" checked aria-label="Выбрать накладную 20210-003"><span class="ds-checkbox__box"></span></label>
+                <div class="tc__head-main">
+                  <div class="tc__title-row">
+                    <span class="tc__title">Приходная накладная</span>
+                    <span class="tc__head-right">
+                      <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                    </span>
+                  </div>
+                  <span class="tc__caption tc__caption--primary"># 20210-003 / Ozon fresh</span>
+                </div>
+              </div>
+              <div class="tc__rows">
+                <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+                <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Выбрана: чекбокс отмечен</p>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Загрузка действия: кнопка подвала
+            показывает кольцо вместо подписи и сообщает о загрузке через <code>aria-busy</code>.
+            Размер кнопки и карточки при этом не меняется.</p>
+          <div class="g-pair__demo">
+            <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-tc-kebab="off" data-tc-icons="off" data-tc-dates="off">
+              <div class="tc__head">
+                <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать накладную 20210-003"><span class="ds-checkbox__box"></span></label>
+                <div class="tc__head-main">
+                  <div class="tc__title-row">
+                    <span class="tc__title">Приходная накладная</span>
+                    <span class="tc__head-right">
+                      <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                    </span>
+                  </div>
+                  <span class="tc__caption tc__caption--primary"># 20210-003 / Ozon fresh</span>
+                </div>
+              </div>
+              <div class="ds-divider ds-divider--m tc__divider tc__divider--actions"></div>
+              <div class="tc__actions tc__actions--end">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--loading" aria-busy="true"><span class="ds-btn__label">Провести</span></button>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Загрузка действия</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Клик по карточке открывает запись — так же, как клик по строке таблицы. Чекбокс
+        и кебаб открытие не запускают: они отвечают за выбор и меню. Кебаб раскрывает меню поверх
+        содержимого и не сдвигает карточку.</p>
+      <ul class="g-rules">
+        <li>Заголовок карточки открывает запись: он работает как ссылка, Enter и Space нажимают его
+          с клавиатуры, а тело карточки повторяет то же действие.</li>
+        <li>Чекбокс в шапке только отмечает карточку — запись при этом не открывается.</li>
+        <li>Кебаб раскрывает меню записи из своей иконки: «Открыть», «Копировать», «Удалить».</li>
+        <li>Меню закрывается по Esc и по клику вне него; карточка под меню не смещается.</li>
+        <li>Своей прокрутки внутри карточки нет: длинное содержимое раскрывают на экране записи,
+          а не скроллят внутри карточки.</li>
+      </ul>
+      <div class="g-pair__demo">
+        <div class="ds-card ds-card--custom ds-card--outlined tc ex-card375" data-beh data-tc-dates="off" data-tc-actions="off">
+          <div class="tc__head">
+            <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать заказ 2026-1205235-1795"><span class="ds-checkbox__box"></span></label>
+            <div class="tc__head-main">
+              <div class="tc__title-row">
+                <span class="tc__title tc__title--accent" role="button" tabindex="0" data-open data-record="2026-1205235-1795">2026-1205235-1795</span>
+                <span class="tc__head-right">
+                  <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                  <span class="ex-kebab-wrap" data-kebab-wrap>
+                    <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state tc__kebab" role="button" tabindex="0" aria-label="Действия" aria-haspopup="menu" aria-expanded="false" data-kebab><img data-tc-icon="more-vert" width="24" height="24" alt=""></span>
+                    <div class="ds-menu-container ex-menu" role="menu" data-kebab-menu hidden>
+                      <div class="ds-menu-item" role="menuitem" tabindex="0" data-open data-record="2026-1205235-1795"><span class="ds-menu-item__label">Открыть</span></div>
+                      <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Копировать</span></div>
+                      <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Удалить</span></div>
+                    </div>
+                  </span>
+                </span>
+              </div>
+              <span class="tc__caption">от 30.09.2026</span>
+            </div>
+          </div>
+          <div class="tc__rows">
+            <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+            <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+          </div>
+        </div>
+        <p class="ex-open-line ds-text-body-s-14-normal-regular" data-opened aria-live="polite">Открыта запись: —</p>
+        <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Нажмите заголовок или «Открыть» в меню кебаба</p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <p class="g-cap">Карточкой работают мышью, пальцем и с клавиатуры: у каждой цели своё имя,
+        а порядок фокуса идёт от шапки к действиям.</p>
+      <ul class="g-rules">
+        <li>Открытие записи — на заголовке: это ссылка или кнопка с именем записи; тело карточки
+          повторяет то же действие.</li>
+        <li>Чекбокс — отдельная цель с именем «Выбрать заказ …»; он не вложен в ссылку и не открывает запись.</li>
+        <li>Кебаб — кнопка с именем «Действия» и <code>aria-expanded</code>; меню идёт с <code>role="menu"</code>,
+          пункты — с <code>role="menuitem"</code>.</li>
+        <li>Tab идёт по порядку: чекбокс, заголовок, кебаб, кнопки подвала; Enter и Space нажимают.</li>
+        <li>Статус читается словом, а не только цветом: «Черновик», «Завершена».</li>
+        <li>Загрузка действия сообщается через <code>aria-busy</code> на кнопке.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где карточки работают в интерфейсе iiko: список заказов, товар
+        в узком списке, накладная и инвентаризация. Все элементы — компоненты дизайн-системы;
+        поведение живое.</p>
+
+      <!-- 1. Список заказов -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-orders">Карточки в списке заказов: выбор карточки и действия</h3>
+        <p class="snap-cap">Склад · «Заказ товаров»: на узком экране строки таблицы показаны карточками.
+          В шапке — чекбокс выбора, номер заказа, Status и кебаб; ниже строки данных, сроки и действия.
+          Отметьте карточку чекбоксом — она попадёт в массовые действия списка; кебаб раскрывает меню,
+          «Подробнее» открывает запись. У второй карточки статуса и сроков нет: части карточки
+          необязательны.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-cards" data-orders>
+              <div class="ds-card ds-card--custom ds-card--shadow tc ex-card375" data-card data-record="2026-1205235-1795">
+                <div class="tc__head">
+                  <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать заказ 2026-1205235-1795"><span class="ds-checkbox__box"></span></label>
+                  <div class="tc__head-main">
+                    <div class="tc__title-row">
+                      <span class="tc__title tc__title--accent" role="button" tabindex="0" data-open>2026-1205235-1795</span>
+                      <span class="tc__head-right">
+                        <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                        <span class="ex-kebab-wrap" data-kebab-wrap>
+                          <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state tc__kebab" role="button" tabindex="0" aria-label="Действия" aria-haspopup="menu" aria-expanded="false" data-kebab><img data-tc-icon="more-vert" width="24" height="24" alt=""></span>
+                          <div class="ds-menu-container ex-menu" role="menu" data-kebab-menu hidden>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0" data-open><span class="ds-menu-item__label">Открыть</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Копировать</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Удалить</span></div>
+                          </div>
+                        </span>
+                      </span>
+                    </div>
+                    <span class="tc__caption">от 30.09.2026</span>
+                  </div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider tc__divider--icons"></div>
+                <div class="tc__irows">
+                  <div class="tc__irow"><span class="tc__pair"><img data-tc-icon="local-shipping" width="20" height="20" alt=""><span class="tc__pair-text">Ozon fresh</span></span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider"></div>
+                <div class="tc__rows tc__rows--cols">
+                  <div class="tc__row"><span class="tc__row-label">Дата</span><span class="tc__row-value">02.10.2026 08:15</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Позиций</span><span class="tc__row-value">27</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider tc__divider--dates"></div>
+                <div class="tc__dates">
+                  <div class="tc__date"><span class="tc__date-icon"><img data-tc-icon="date-range" width="18" height="18" alt=""></span><span class="tc__date-text"><span class="tc__date-label">Отправка</span><span class="tc__date-value">02.10.2026</span></span></div>
+                  <div class="tc__date"><span class="tc__date-icon"><img data-tc-icon="local-shipping" width="18" height="18" alt=""></span><span class="tc__date-text"><span class="tc__date-label">Доставка</span><span class="tc__date-value">04.10.2026</span></span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider tc__divider--actions"></div>
+                <div class="tc__actions tc__actions--end">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Продлить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-open><span class="ds-btn__label">Подробнее</span></button>
+                </div>
+              </div>
+
+              <div class="ds-card ds-card--custom ds-card--shadow tc ex-card375" data-card data-record="2026-1205235-1796" data-tc-status="off" data-tc-dates="off">
+                <div class="tc__head">
+                  <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать заказ 2026-1205235-1796"><span class="ds-checkbox__box"></span></label>
+                  <div class="tc__head-main">
+                    <div class="tc__title-row">
+                      <span class="tc__title tc__title--accent" role="button" tabindex="0" data-open>2026-1205235-1796</span>
+                      <span class="tc__head-right">
+                        <span class="ex-kebab-wrap" data-kebab-wrap>
+                          <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state tc__kebab" role="button" tabindex="0" aria-label="Действия" aria-haspopup="menu" aria-expanded="false" data-kebab><img data-tc-icon="more-vert" width="24" height="24" alt=""></span>
+                          <div class="ds-menu-container ex-menu" role="menu" data-kebab-menu hidden>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0" data-open><span class="ds-menu-item__label">Открыть</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Копировать</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Удалить</span></div>
+                          </div>
+                        </span>
+                      </span>
+                    </div>
+                    <span class="tc__caption">от 01.10.2026</span>
+                  </div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider tc__divider--icons"></div>
+                <div class="tc__irows">
+                  <div class="tc__irow"><span class="tc__pair"><img data-tc-icon="warehouse" width="20" height="20" alt=""><span class="tc__pair-text">Основной склад, Кухня</span></span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider"></div>
+                <div class="tc__rows tc__rows--cols">
+                  <div class="tc__row"><span class="tc__row-label">Дата</span><span class="tc__row-value">03.10.2026 11:40</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Позиций</span><span class="tc__row-value">14</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">62 400,00 ₽</span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider tc__divider--actions"></div>
+                <div class="tc__actions tc__actions--end">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-open><span class="ds-btn__label">Подробнее</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Карточка товара -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-product">Карточка товара в узком списке: что за товар и сколько</h3>
+        <p class="snap-cap">«Номенклатура»: товар в узком окне — заголовок, категория подписью, строка
+          с иконкой коробки и значения: фасовка, количество, сумма. Чекбокса, дат и подвала у карточки
+          товара нет; меню записи раскрывает кебаб.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-cards ex-cards--one" data-product>
+              <div class="ds-card ds-card--custom ds-card--shadow tc ex-card375" data-tc-check="off" data-tc-status="off" data-tc-dates="off" data-tc-actions="off">
+                <div class="tc__head">
+                  <div class="tc__head-main">
+                    <div class="tc__title-row">
+                      <span class="tc__title">Томаты сладкие «Бархатный мёд», Узбекистан, 500 г</span>
+                      <span class="tc__head-right">
+                        <span class="ex-kebab-wrap" data-kebab-wrap>
+                          <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state tc__kebab" role="button" tabindex="0" aria-label="Действия" aria-haspopup="menu" aria-expanded="false" data-kebab><img data-tc-icon="more-vert" width="24" height="24" alt=""></span>
+                          <div class="ds-menu-container ex-menu" role="menu" data-kebab-menu hidden>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Открыть</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Копировать</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Удалить</span></div>
+                          </div>
+                        </span>
+                      </span>
+                    </div>
+                    <span class="tc__caption">000-409 / Овощи</span>
+                  </div>
+                </div>
+                <div class="tc__irows">
+                  <div class="tc__irow"><span class="tc__pair"><img data-tc-icon="package" width="20" height="20" alt=""><span class="tc__pair-text tc__pair-text--secondary">Томаты сладкие 500 г</span></span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider"></div>
+                <div class="tc__rows">
+                  <div class="tc__row"><span class="tc__row-label">Фасовка</span><span class="tc__row-value">Шт.</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Количество позиций</span><span class="tc__row-value">2 000,00</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Карточка накладной -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-invoice">Карточка накладной: статус документа и суммы</h3>
+        <p class="snap-cap">«Приходные накладные»: статус стоит строкой под заголовком, поставщик —
+          подписью, а количество и сумма — парой «иконка + значение». Кебаб ⋯ открывает меню записи,
+          склад идёт отдельной строкой с иконкой.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-cards ex-cards--one" data-invoice>
+              <div class="ds-card ds-card--custom ds-card--shadow tc ex-card375" data-tc-check="off" data-tc-dates="off" data-tc-actions="off">
+                <div class="tc__head">
+                  <div class="tc__head-main">
+                    <div class="tc__title-row">
+                      <span class="tc__title">Приходная накладная</span>
+                      <span class="tc__head-right">
+                        <span class="ex-kebab-wrap" data-kebab-wrap>
+                          <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state tc__kebab" role="button" tabindex="0" aria-label="Действия" aria-haspopup="menu" aria-expanded="false" data-kebab><img data-tc-icon="more-horiz" width="24" height="24" alt=""></span>
+                          <div class="ds-menu-container ex-menu" role="menu" data-kebab-menu hidden>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Открыть</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Копировать</span></div>
+                            <div class="ds-menu-item" role="menuitem" tabindex="0"><span class="ds-menu-item__label">Удалить</span></div>
+                          </div>
+                        </span>
+                      </span>
+                    </div>
+                    <span class="tc__status-row"><span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span></span>
+                    <span class="tc__caption tc__caption--primary"># 20210-003 / Ozon fresh</span>
+                  </div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider"></div>
+                <div class="tc__irows">
+                  <div class="tc__irow"><span class="tc__pair"><img data-tc-icon="local-shipping" width="20" height="20" alt=""><span class="tc__pair-text">Ozon fresh</span></span></div>
+                  <div class="tc__irow">
+                    <span class="tc__pair tc__pair--mini"><img data-tc-icon="shopping-cart" width="18" height="18" alt=""><span class="tc__pair-text">27</span></span>
+                    <span class="tc__pair tc__pair--mini"><img data-tc-icon="credit-card" width="18" height="18" alt=""><span class="tc__pair-text">100 000,00 ₽</span></span>
+                  </div>
+                  <div class="tc__irow"><span class="tc__pair tc__pair--mini"><img data-tc-icon="warehouse" width="18" height="18" alt=""><span class="tc__pair-text">Основной склад, Кухня</span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Карточка инвентаризации -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-inventory">Карточка инвентаризации: действие в подвале на всю ширину</h3>
+        <p class="snap-cap">«Инвентаризация»: заголовок, даты и статус одной строкой, две строки
+          описания и кнопка на всю ширину подвала. Нажмите кнопку — она переходит в Loading
+          и возвращается, карточка при этом не меняет размеров.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-cards ex-cards--one" data-inventory>
+              <div class="ds-card ds-card--custom ds-card--shadow tc ex-card375" data-tc-check="off" data-tc-kebab="off" data-tc-icons="off" data-tc-dates="off">
+                <div class="tc__head">
+                  <div class="tc__head-main">
+                    <div class="tc__title-row">
+                      <span class="tc__title">20210</span>
+                    </div>
+                    <div class="tc__caption-row">
+                      <span class="tc__caption tc__caption--primary">05.09.2022 / 09.09.2022 17:32:35</span>
+                      <span class="ds-status ds-status--positive ds-status--text tc__status"><span class="ds-status__label">Завершена</span></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="tc__texts">
+                  <span class="tc__text">SIT Cafe storage</span>
+                  <span class="tc__text">Инвентаризация с расписанием</span>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider tc__divider--actions"></div>
+                <div class="tc__actions tc__actions--full">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-load><span class="ds-btn__label">Подробнее</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../organisms/app-table-card-adaptive/table-card-adaptive.js?v=2" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: меню кебаба, открытие записи и Loading кнопки живут здесь.
+     Компоненты дают вид и состояния; поведение списка собирает страница. */
+  (function () {
+    'use strict';
+
+    function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+
+    function closeMenus(except) {
+      each(document.querySelectorAll('[data-kebab-menu]'), function (menu) {
+        if (menu === except) return;
+        if (menu.hidden) return;
+        menu.hidden = true;
+        var btn = menu.closest('[data-kebab-wrap]').querySelector('[data-kebab]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function toggleMenu(btn) {
+      var menu = btn.closest('[data-kebab-wrap]').querySelector('[data-kebab-menu]');
+      var open = menu.hidden;
+      closeMenus(open ? menu : null);
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        var first = menu.querySelector('.ds-menu-item');
+        if (first) first.focus();
+      }
+    }
+
+    each(document.querySelectorAll('[data-kebab]'), function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleMenu(btn);
+      });
+      btn.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        toggleMenu(btn);
+      });
+    });
+
+    each(document.querySelectorAll('[data-kebab-menu]'), function (menu) {
+      menu.addEventListener('click', function (e) {
+        if (e.target.closest('.ds-menu-item')) closeMenus();
+      });
+      menu.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closeMenus();
+          var btn = menu.closest('[data-kebab-wrap]').querySelector('[data-kebab]');
+          if (btn) btn.focus();
+        }
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-kebab-wrap]')) closeMenus();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMenus();
+    });
+
+    /* открытие записи: заголовок, тело карточки, «Открыть» в меню и кнопки подвала */
+    function openRecord(node) {
+      var card = node.closest('[data-card]') || node.closest('[data-beh]');
+      var line = document.querySelector('[data-opened]');
+      var title = card ? card.querySelector('.tc__title') : null;
+      var name = (card && card.getAttribute('data-record')) || (title ? title.textContent.trim() : '');
+      if (line) line.textContent = 'Открыта запись: ' + name;
+    }
+
+    each(document.querySelectorAll('[data-open]'), function (el) {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeMenus();
+        openRecord(el);
+      });
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        openRecord(el);
+      });
+    });
+
+    each(document.querySelectorAll('[data-card], [data-beh]'), function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('.ds-checkbox, [data-kebab-wrap], .ds-menu-container, .tc__actions')) return;
+        openRecord(card);
+      });
+    });
+
+    /* загрузка действия: кнопка подвала на 1,2 с уходит в Loading и возвращается */
+    each(document.querySelectorAll('[data-load]'), function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.classList.contains('ds-btn--loading')) return;
+        btn.classList.add('ds-btn--loading');
+        btn.setAttribute('aria-busy', 'true');
+        window.setTimeout(function () {
+          btn.classList.remove('ds-btn--loading');
+          btn.removeAttribute('aria-busy');
+        }, 1200);
+      });
+    });
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

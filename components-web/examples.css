@@ -1,0 +1,212 @@
+/* ============================================================
+   iiko DS — общая форма «примеров» на страницах-гайдах компонентов
+   Один и тот же вид на странице таблиц (Table_DS/preview.html, раздел
+   «Примеры таблицы») и на странице кнопки (Button_DS/preview.html).
+   Значения перенесены из Table_DS/preview.html без изменений:
+   .panel / .subsect-title / .snap-cap / .snap-note и окно примера (.tbl-scroll).
+   Правила страниц подключаются после этого файла и могут перекрывать его.
+   ============================================================ */
+
+/* обёртка примера: без собственной рамки, отступов и фона */
+.panel { margin: 0; padding: 0; border: 0; background: transparent; }
+
+/* заголовок примера */
+.subsect-title { margin: 48px 0 12px; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.1px; scroll-margin-top: 72px; }
+
+/* описание примера — один абзац под заголовком */
+.snap-cap { max-width: 900px; margin: 0 0 20px; font-size: 16px; line-height: 24px; color: var(--ds-color-text-primary, #333333); }
+
+/* необязательное уточнение под окном примера */
+.snap-note { max-width: 900px; margin: 20px 0 0; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+.snap-note b { font-weight: 500; color: #333333; }
+
+/* окно примера — те же рамка, радиус, фон и внутренние отступы, что у окна
+   таблицы (.tbl-scroll в Table_DS/preview.html); ширина — колонка контента */
+.example-window {
+  width: 100%;
+  box-sizing: border-box;
+  overflow: visible;   /* меню и дропдауны выходят за окно и идут поверх — внутренних скроллов нет */
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+/* ── Полоса «Состояния» в примерах кнопки ──────────────────────
+   Раскладка и подписи. Цвета, размеры и типографика — компоненты ДС
+   и токены; своих значений нет. Наведение и нажатие показаны классами
+   .is-hov / .is-prs: это те же токены, что :hover и :active в
+   button.css и button-icon.css, поэтому состояние видно без наведения. */
+
+.ex-states { margin-top: var(--ds-space-4x, 16px); }
+.ex-states__cap { display: block; margin-bottom: var(--ds-space-2x, 8px); color: var(--ds-color-text-secondary, #616161); }
+.ex-states__row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-5x, 24px); }
+.ex-states__item { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-2x, 8px); }
+.ex-states__label { color: var(--ds-color-text-secondary, #616161); }
+
+/* Button — состояния «стиль × тип» из примеров страницы */
+.ex-states__btn.is-hov.ds-btn--accent.ds-btn--filled   { background: var(--ds-color-button-accent-hover); }
+.ex-states__btn.is-prs.ds-btn--accent.ds-btn--filled   { background: var(--ds-color-button-accent-press); }
+.ex-states__btn.is-hov.ds-btn--neutral.ds-btn--filled  { background: var(--ds-color-button-neutral-hover); }
+.ex-states__btn.is-prs.ds-btn--neutral.ds-btn--filled  { background: var(--ds-color-button-neutral-press); }
+.ex-states__btn.is-hov.ds-btn--neutral.ds-btn--text    { background: var(--ds-color-button-neutral-hover); }
+.ex-states__btn.is-prs.ds-btn--neutral.ds-btn--text    { background: var(--ds-color-button-neutral-press); }
+.ex-states__btn.is-hov.ds-btn--negative.ds-btn--text   { background: var(--ds-color-button-negative-lite-hover); }
+.ex-states__btn.is-prs.ds-btn--negative.ds-btn--text   { background: var(--ds-color-button-negative-lite-press); }
+
+/* Button icon — нейтральная текстовая (шапка раздела, строка таблицы) */
+.ex-states__btn.is-hov.ds-btn-icon--neutral.ds-btn-icon--text { background: var(--ds-color-button-icon-neutral-text-hover-background); }
+.ex-states__btn.is-prs.ds-btn-icon--neutral.ds-btn-icon--text { background: var(--ds-color-button-icon-neutral-text-press-background); }
+
+/* Кольцо загрузки кнопки-иконки: в button-icon.css состояния Loading нет
+   (пробел ДС №40) — кольцо собрано обвязкой страницы по макету Figma
+   (24 у M), цвета — токенами ДС. */
+.ex-spin { position: relative; display: inline-flex; }
+.ex-spin__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ds-size-6x, 24px);
+  height: var(--ds-size-6x, 24px);
+  margin: calc(var(--ds-size-6x, 24px) / -2) 0 0 calc(var(--ds-size-6x, 24px) / -2);
+  animation: ex-spin .9s linear infinite;
+}
+.ex-spin__ring-track { fill: var(--ds-color-stroke-default, #e0e0e0); }
+.ex-spin__ring-arc { fill: var(--ds-color-stroke-accent, #448aff); }
+@keyframes ex-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ex-spin__ring { animation-duration: 2s; } }
+
+/* ── Антипример под строкой «Так не делаем» ──────────────────── */
+.ex-anti { margin-top: var(--ds-space-2x, 8px); }
+.ex-anti__cap { margin: var(--ds-space-3x, 12px) 0 0; color: var(--ds-color-text-secondary, #616161); }
+
+@media (max-width: 640px) {
+  .subsect-title { margin-top: 32px; font-size: 20px; line-height: 28px; }
+}
+
+/* ── Адаптивная версия примеров — попап «Планшет 768 / Телефон 360» ───────
+   У заголовка каждого примера — кнопка-иконка с подсказкой; клик открывает
+   тот же живой пример в окне 768 (планшет) или 360 (телефон). Разметку
+   попапа и триггеров строит examples-360.js. Показ на десктопных
+   компонентах: мобильный слой ДС (data-mode) не подключается — меняется
+   только раскладка. */
+  /* иконка «Адаптивная версия» у заголовка примера — на тон светлее, чтобы не
+     бросалась в глаза: в ДС для этого есть Icon / Primary light
+     (`--ds-color-icon-primary-light`) вместо Icon / Primary у нейтральной
+     текстовой кнопки-иконки */
+  #main .ex-h-tip { --ds-color-button-icon-neutral-text-icon-color: var(--ds-color-icon-primary-light, #757575); }
+#main .ex-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 32px 0 12px; }
+#main .ex-h > .g-subtitle { margin: 0; }
+#main .ex-h > .ds-btn-icon { flex: none; }
+
+/* подсказка у иконки — те же вид и поведение, что у иконки ИИ в шапке
+   страницы (guide.css .g-ai__btn::after) */
+.ex-h-tip { position: relative; }
+.ex-h-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #263136;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+  width: max-content;
+  max-width: 230px;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+  z-index: 40;
+}
+.ex-h-tip:hover::after, .ex-h-tip:focus-visible::after { opacity: 1; }
+
+.ex360-scrim { position: fixed; inset: 0; z-index: 200; opacity: .4; }
+.ex360 { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 201; width: 800px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: hidden; }
+.ex360.is-phone { width: 392px; }
+.ex360[hidden], .ex360-scrim[hidden] { display: none !important; }
+.ex360__head { display: flex; align-items: center; gap: 8px; padding: 12px 8px 4px 16px; flex: none; }
+.ex360__title { flex: 1 1 auto; min-width: 0; color: var(--ds-color-text-primary, #333333); }
+/* переключатель ширины примера — вкладки ДС; линии вкладок и полосы — одна */
+.ex360__tabs { flex: none; padding: 0 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+.ex360__tabs .ds-tabs { border-bottom: 0; }
+.ex360__stage { flex: 1 1 auto; min-height: 0; padding: 16px; overflow: auto; box-sizing: border-box; }
+.ex360__stage .example-window { width: 100%; }
+
+/* Телефон 360: раскладка мобильного экрана; планшет 768 — десктопная в окне 768 */
+
+/* шапка раздела: заголовок и действия — в два ряда */
+.ex360.is-phone .ex-bar { height: auto; flex-wrap: wrap; padding: 12px 16px; row-gap: 8px; }
+.ex360.is-phone .ex-bar__title { flex: 1 0 100%; }
+.ex360.is-phone .ex-bar__actions { margin-left: auto; }
+
+/* полосы над таблицей: если действия не влезают — переносятся вторым рядом справа */
+.ex360.is-phone .tha { flex-wrap: wrap; row-gap: 8px; }
+.ex360.is-phone .tha__right { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+
+/* правая панель на телефоне — во всю ширину рамки (как полноэкранный вид) */
+.ex360.is-phone .app-rp { width: 100%; }
+
+/* таблицы-обвязки (.ex-tbl) на телефоне — карточки: метка из data-label */
+.ex360.is-phone .ex-tbl { gap: 8px; }
+.ex360.is-phone .ex-tbl .ds-table-header-row { display: none; }
+.ex360.is-phone .ex-tbl .ds-table-content-row {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  min-height: 0; padding: 12px 16px;
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: var(--ds-radius-2x, 8px);
+}
+.ex360.is-phone .ex-tbl .ds-table-content-row:last-child { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+.ex360.is-phone .ex-tbl .ds-table-content-cell { flex: 1 1 auto; width: auto; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: flex-start; gap: 8px; }
+.ex360.is-phone .ex-tbl .ds-table-content-cell::before {
+  content: attr(data-label);
+  flex: 0 0 88px;
+  color: var(--ds-color-text-secondary, #616161);
+  font-size: var(--ds-typography-caption-font-size-m, 12px);
+  line-height: var(--ds-typography-body-line-height-s, 20px);
+}
+.ex360.is-phone .ex-tbl .ds-table-content-cell[data-label=""]::before { display: none; }
+
+/* таблица с выбором: чекбокс слева на всю высоту карточки */
+.ex360.is-phone .ex-tbl[data-bulk-table] .ds-table-content-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; }
+.ex360.is-phone .ex-tbl[data-bulk-table] .ex-c-check { grid-row: 1 / span 10; width: 44px; justify-content: center; }
+.ex360.is-phone .ex-tbl[data-bulk-table] .ds-table-content-cell:not(.ex-c-check) { grid-column: 2; width: 100%; }
+
+/* строка «подпись + поле + кнопка» — в столбик, кнопка на всю ширину */
+.ex360.is-phone .ex-formrow { grid-template-columns: minmax(0, 1fr); }
+.ex360.is-phone .ex-formrow .ds-btn { width: 100%; justify-content: center; }
+
+/* правая панель: подвал в столбик на всю ширину */
+.ex360.is-phone .app-rp .ds-card__footer__action { flex-direction: column; align-items: stretch; gap: var(--ds-space-2x, 8px); }
+.ex360.is-phone .app-rp .ds-card__footer__action .ds-btn { width: 100%; justify-content: center; }
+
+/* диалоги (и собственные обвязки .ex-dlg) на телефоне — на всю ширину, кнопки в столбик */
+.ex360.is-phone .ds-dialog-view { width: 100%; max-width: 100%; }
+.ex360.is-phone .ex-dlg { width: 100%; max-width: 100%; }
+.ex360.is-phone .ex-dlg-actions { flex-direction: column; align-items: stretch; }
+.ex360.is-phone .ex-dlg-actions .ds-btn-group { flex-direction: column; width: 100%; }
+.ex360.is-phone .ex-dlg-actions .ds-btn { width: 100%; justify-content: center; }
+
+/* полоса вкладок примера шире рамки — прокручивается сама */
+.ex360 .ds-tabs { max-width: 100%; }
+.ex360.is-phone .ds-tabs { overflow-x: auto; }
+
+/* группа чипсов — переносится по строкам */
+.ex360.is-phone .ds-chips-group { flex-wrap: wrap; }
+
+/* таблица шире окна планшета — прокручивается внутри таблицы */
+.ex360 .ex-tbl { max-width: 100%; }
+.ex360:not(.is-phone) .ex-tbl { overflow-x: auto; }
+
+/* подсказки в примерах на телефоне — в поток, на всю ширину рамки */
+.ex360.is-phone .ex-pop { position: static; max-width: 100%; }
+.ex360.is-phone .ex-pop .ds-hint-container,
+.ex360.is-phone .ds-hint-container { position: static; width: auto; max-width: 100%; }
+
+/* ячейки таблиц на телефоне: длинные подписи не растягивают карточку */
+.ex360.is-phone .ds-table-content-cell,
+.ex360.is-phone .ds-table-content-cell > * { min-width: 0; max-width: 100%; }
+.ex360.is-phone .ds-table-content-cell__label { white-space: normal; overflow-wrap: anywhere; }

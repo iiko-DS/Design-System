@@ -1,0 +1,488 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkbox — гайд компонента ДС</title>
+<!-- Гайд компонента: что это, когда использовать, анатомия, варианты и размеры, состояния, примеры, тексты, доступность, мобильное. -->
+
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+
+<link rel="stylesheet" href="checkbox.css">
+<link rel="stylesheet" href="checkbox-icons.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>.g-callout ol { margin: 8px 0 0; padding-left: 20px; }.g-callout li + li { margin-top: 6px; }.g-stage.material-icons { font-size: 20px; }.g-note +.g-spec { margin-top: 24px; }.g-links +.g-callout { margin-top: 24px; }.g-stage.st-hover.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-normal-deselected-hover-background, #ebebeb); }.g-stage.st-hover.ds-checkbox__input: checked ~.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-normal-selected-hover-background, #e8f0ff); }.g-stage.st-hover.ds-checkbox__input: indeterminate ~.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-normal-inderterminate-hover-background, #e8f0ff); }.g-stage.st-hover.ds-checkbox--error.ds-checkbox__box:: after.g-stage.st-hover.ds-checkbox--error.ds-checkbox__input: checked ~.ds-checkbox__box:: after.g-stage.st-hover.ds-checkbox--error.ds-checkbox__input: indeterminate ~.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-error-deselected-hover-background, #ffe5e5); }.g-stage.st-press.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-normal-deselected-press-background, #e0e0e0); }.g-stage.st-press.ds-checkbox__input: checked ~.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-normal-selected-press-background, #ccdfff); }.g-stage.st-press.ds-checkbox__input: indeterminate ~.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-normal-inderterminate-press-background, #ccdfff); }.g-stage.st-press.ds-checkbox--error.ds-checkbox__box:: after.g-stage.st-press.ds-checkbox--error.ds-checkbox__input: checked ~.ds-checkbox__box:: after.g-stage.st-press.ds-checkbox--error.ds-checkbox__input: indeterminate ~.ds-checkbox__box:: after { background-color: var(--ds-color-checkbox-error-deselected-press-background, #ffcccc); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Checkbox — гайд</span>
+  <span class="g-topbar__note">ДС · веб · компонент ДС</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия</a>
+    <a class="g-nav__sub" href="#anatomy-chain">Цепочка компонентов</a>
+    <a class="g-nav__sub" href="#anatomy-parts">Части и слоты</a>
+    <a class="g-nav__h2" href="#variants">Варианты и размеры</a>
+    <a class="g-nav__h2" href="#states">Состояния и поведение</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#example-settings">Три пункта</a>
+    <a class="g-nav__sub" href="#example-select-all">Выбрать все</a>
+    <a class="g-nav__sub" href="#example-group-error">Группа с ошибкой</a>
+    <a class="g-nav__sub" href="#example-disabled">Disable</a>
+    <a class="g-nav__sub" href="#example-horizontal">Горизонтальная группа</a>
+    <a class="g-nav__h2" href="#texts">Тексты и правила</a>
+    <a class="g-nav__h2" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#mobile">Мобильное поведение</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Checkbox
+      <span class="g-title__date">Обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Checkbox — выбор нескольких независимых пунктов или включение отдельной настройки.</p>
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Checkbox отмечает любое число независимых пунктов — от нуля до всех. Его ставят в настройках, формах и фильтрах: отмеченное значение уходит вместе с формой, отдельной кнопки подтверждения у компонента нет.</p>
+      <ul class="g-rules">
+        <li>Несколько независимых пунктов: настройки товара, параметры печати, значения фильтра.</li>
+        <li>Отдельная настройка, которую включают и выключают: «Печатать цены в чеке».</li>
+        <li>Родительский пункт над списком дочерних — в состоянии <code>Indeterminate</code>, когда выбрана только часть.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Выбор строго один — <b>Radio button</b>: варианты взаимоисключающие, снять выбор нельзя.</li>
+        <li>Переключатель режима «вкл/выкл» без списка — <b>Slide toggle</b>.</li>
+        <li>Показать частичный выбор статичной иконкой нельзя: смешанное состояние — свойство <code>input.indeterminate</code>.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседних</h3>
+      <table class="g-spec">
+        <caption>Если сомневаетесь, какой компонент взять</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Выбрать несколько независимых пунктов (0..n)</td><td>Checkbox</td><td>Любое число, в том числе ни одного</td></tr>
+          <tr><td>Выбрать ровно один из списка</td><td>Radio button</td><td>Варианты взаимоисключающие</td></tr>
+          <tr><td>Включить или выключить режим</td><td>Slide toggle</td><td>Это настройка, а не выбор из списка</td></tr>
+          <tr><td>Показать частичный выбор дочерних</td><td>Checkbox + <code>Indeterminate</code></td><td>Родительский пункт отражает состояние детей</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия</h2>
+      <p class="g-cap">Компонент собран снизу вверх: маркер без подписи → строка «маркер + подпись + support» → группа пунктов с общим текстом. Кликабельна вся строка: <code>&lt;label&gt;</code> оборачивает настоящий <code>input</code>, маркер и подпись, а сам <code>input</code> скрыт (<code>opacity: 0</code>, 0×0).</p>
+
+      <h3 class="g-subtitle" id="anatomy-chain">Цепочка компонентов</h3>
+      <ol class="g-chain">
+        <li class="g-step">
+          <span class="g-step__num">1</span>
+          <div>
+            <p class="g-step__title">Checkbox</p>
+            <p class="g-step__text">Сам маркер, без подписи. 21 вариант; внутри квадрата 20×20 лежит глиф 15×15, а подложка состояния 28×28 видна только в Hover и Press.</p>
+            <p class="g-step__states"><b>Состояния:</b> Variant Normal / Error / Disable × Type Deselected / Selected / Indeterminate × State Default / Hover / Press; у Disable — только Default.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">2</span>
+          <div>
+            <p class="g-step__title">Checkbox label</p>
+            <p class="g-step__text">Строка компонента: слот 20 + зазор 8 + текст 98 + зазор 8 + слот 20 = 154, высота 20; support-текст — отдельная строка 154×16. Это статичная витрина: <code>input</code> в ней нет, клики ничего не переключают.</p>
+            <p class="g-step__states"><b>Состояния:</b> осей State нет — только Variant × Type, все девять вариантов и есть Default.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">3</span>
+          <div>
+            <p class="g-step__title">Checkbox group</p>
+            <p class="g-step__text">Пункты и общий текст: Vertical 126×76 (3×20 + 2×8), Horizontal 442×20 (3×126 + 2×32), Group 190×104. <b>Support up</b> и <b>Support down</b> — булевы свойства; отдельного слота заголовка у группы нет.</p>
+            <p class="g-step__states"><b>Состояния:</b> Orientation Vertical (по умолчанию) / Horizontal / Group; последний в CSS не реализован — класса <code>.ds-checkbox-group--group</code> нет.</p>
+          </div>
+        </li>
+      </ol>
+
+      <pre class="g-tree">label.ds-checkbox                          <i>живой пункт, кликабельна вся строка</i>
+├─ input.ds-checkbox__input                <i>настоящий checkbox, скрыт (opacity 0, 0×0)</i>
+├─ span.ds-checkbox__box                   <i>маркер 20×20, иконка — SVG data-URI из checkbox-icons.css</i>
+└─ span.ds-checkbox__label                 <i>подпись 14/20</i> div.ds-checkbox-wrap                       <i>пункт с support-текстом</i>
+├─ label.ds-checkbox
+└─ span.ds-checkbox__support               <i>12/16, отступ 28 слева и 4 сверху</i> div.ds-checkbox-group.ds-checkbox-group--vertical   <i>зазор между пунктами 8</i>
+├─ span.ds-checkbox__support               <i>support up (общий)</i>
+├─ label.ds-checkbox …
+└─ span.ds-checkbox__support               <i>support down (общий текст или ошибка)</i></pre>
+
+      <h3 class="g-subtitle" id="anatomy-parts">Части и слоты</h3>
+      <table class="g-spec">
+        <caption>Что входит в вариант и чем задаётся</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Размер / источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Маркер</td><td>Квадрат с глифом внутри; цвет глифа задаёт состояние</td><td>20×20, глиф 15×15</td></tr>
+          <tr><td>Подложка состояния</td><td>Круг под маркером, только Hover и Press; у Disable её нет</td><td>28×28 — токен <code>--ds-size-7x</code></td></tr>
+          <tr><td>Зазор «маркер ↔ подпись»</td><td>Расстояние в строке пункта</td><td>8 — <code>--ds-checkbox-label-gap</code>,</td></tr>
+          <tr><td>Подпись</td><td>Текст пункта</td><td>14/20, трекинг 0.25, #333333</td></tr>
+          <tr><td>Support / Error</td><td>Текст под пунктом или под группой</td><td>12/16, трекинг 0.5, #616161</td></tr>
+          <tr><td>Отступ support</td><td>От маркера до текста support</td><td>28 слева и 4 сверху</td></tr>
+          <tr><td>Слоты left / right</td><td>По 20 px в строке компонента Checkbox label</td><td>20 + 8 + 98 + 8 + 20 = 154</td></tr>
+          <tr><td>Группа</td><td>Зазор между пунктами</td><td>8 вертикально / 32 горизонтально</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Важно:</b> <code>.ds-checkbox-label</code> — статичная витрина компонента «Checkbox label», а не живой контрол: в её CSS нет <code>input</code>, поэтому клики по ней ничего не переключают. Живой сценарий собирается на <code>.ds-checkbox</code> — настоящем <code>input</code> внутри <code>&lt;label&gt;</code>. В матрицах ниже витрина стоит только для того, чтобы показать варианты без подписи.</p>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и размеры</h2>
+      <p class="g-cap">У <b>Checkbox</b> три оси — Variant, Type и State; у <b>Checkbox label</b> — Variant и Type, состояний нет; у <b>Checkbox group</b> — Orientation. Оси Size нет ни у одного компонента: размер один, 20×20, поэтому таблицы M / S / XS на странице нет.</p>
+      <div class="g-stage">
+        <div class="g-grid" style="grid-template-columns: repeat(4, max-content);">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">Deselected</span>
+          <span class="g-matrix__label">Selected</span>
+          <span class="g-matrix__label">Indeterminate</span>
+
+          <span class="g-matrix__label">Normal</span>
+          <span class="ds-checkbox-label ds-checkbox-label--normal ds-checkbox-label--deselected" role="img" aria-label="Checkbox label: Normal, Deselected">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">check_box_outline_blank</span></span></span></span>
+          </span>
+          <span class="ds-checkbox-label ds-checkbox-label--normal ds-checkbox-label--selected" role="img" aria-label="Checkbox label: Normal, Selected">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">check_box_fill</span></span></span></span>
+          </span>
+          <span class="ds-checkbox-label ds-checkbox-label--normal ds-checkbox-label--inderterminate" role="img" aria-label="Checkbox label: Normal, Indeterminate">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">indeterminate_check_box_fill</span></span></span></span>
+          </span>
+
+          <span class="g-matrix__label">Error</span>
+          <span class="ds-checkbox-label ds-checkbox-label--error ds-checkbox-label--deselected" role="img" aria-label="Checkbox label: Error, Deselected">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">check_box_outline_blank</span></span></span></span>
+          </span>
+          <span class="ds-checkbox-label ds-checkbox-label--error ds-checkbox-label--selected" role="img" aria-label="Checkbox label: Error, Selected">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">check_box_fill</span></span></span></span>
+          </span>
+          <span class="ds-checkbox-label ds-checkbox-label--error ds-checkbox-label--inderterminate" role="img" aria-label="Checkbox label: Error, Indeterminate">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">indeterminate_check_box_fill</span></span></span></span>
+          </span>
+
+          <span class="g-matrix__label">Disable</span>
+          <span class="ds-checkbox-label ds-checkbox-label--disable ds-checkbox-label--deselected" role="img" aria-label="Checkbox label: Disable, Deselected">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">check_box_outline_blank</span></span></span></span>
+          </span>
+          <span class="ds-checkbox-label ds-checkbox-label--disable ds-checkbox-label--selected" role="img" aria-label="Checkbox label: Disable, Selected">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">check_box_fill</span></span></span></span>
+          </span>
+          <span class="ds-checkbox-label ds-checkbox-label--disable ds-checkbox-label--inderterminate" role="img" aria-label="Checkbox label: Disable, Indeterminate">
+            <span class="ds-checkbox-label__form"><span class="ds-checkbox-label__left"><span class="ds-checkbox-label__icon"><span class="material-icons" aria-hidden="true" focusable="false">indeterminate_check_box_fill</span></span></span></span>
+          </span>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> девять сочетаний Type × Variant — это все варианты компонента «Checkbox label», у него нет оси State. В компоненте «Checkbox» те же девять — Default, к ним добавлены 12 Hover / Press (Normal и Error × три Type × два State). Маркер показан без подписи; подпись и support — в анатомии и примерах.</p>
+      <table class="g-spec">
+        <caption>Габариты</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Значение</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Маркер</td><td>20×20</td><td>(все 21 вариант)</td></tr>
+          <tr><td>Глиф внутри</td><td>15×15</td><td>VECTOR icon</td></tr>
+          <tr><td>Подложка состояния</td><td>28×28, круг</td><td><code>--ds-size-7x</code></td></tr>
+          <tr><td>Высота пункта</td><td>минимум 20, растёт по контенту</td><td>—</td></tr>
+          <tr><td>Ширина пункта</td><td>по контенту (<code>fit-content</code>)</td><td>—</td></tr>
+          <tr><td>Группа</td><td>Vertical 126×76 · Horizontal 442×20 · Group 190×104</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Как выбрать:</b> размер не выбирается — его нет. Variant берут по контексту: Normal, Error для обязательной группы, в которой ничего не отмечено, Disable для недоступного пункта. Type — это состояние пункта, а не отдельный вариант для выбора. Vertical — основной случай; Horizontal допустим, пока пунктов мало и подписи короткие.</p>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния и поведение</h2>
+      <p class="g-cap">В компоненте «Checkbox» есть Default, Hover и Press; у Disable — только Default. Hover и Press — это круглая подложка 28×28 под маркером 20×20, у Disable подложки нет. Focus в наборах нет: кольцо 2 px — добавка кода, поэтому в матрице его нет.</p>
+      <div class="g-stage">
+        <div class="g-grid" style="grid-template-columns: repeat(4, max-content);">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">Default</span>
+          <span class="g-matrix__label">Hover</span>
+          <span class="g-matrix__label">Press</span>
+
+          <span class="g-matrix__label">Deselected</span>
+          <label class="ds-checkbox" style="cursor: default">
+            <input class="ds-checkbox__input" type="checkbox" disabled aria-label="Deselected, Default">
+            <span class="ds-checkbox__box"></span>
+          </label>
+          <label class="ds-checkbox st-hover" style="cursor: default">
+            <input class="ds-checkbox__input" type="checkbox" disabled aria-label="Deselected, Hover">
+            <span class="ds-checkbox__box"></span>
+          </label>
+          <label class="ds-checkbox st-press" style="cursor: default">
+            <input class="ds-checkbox__input" type="checkbox" disabled aria-label="Deselected, Press">
+            <span class="ds-checkbox__box"></span>
+          </label>
+
+          <span class="g-matrix__label">Selected</span>
+          <label class="ds-checkbox" style="cursor: default">
+            <input class="ds-checkbox__input" type="checkbox" checked disabled aria-label="Selected, Default">
+            <span class="ds-checkbox__box"></span>
+          </label>
+          <label class="ds-checkbox st-hover" style="cursor: default">
+            <input class="ds-checkbox__input" type="checkbox" checked disabled aria-label="Selected, Hover">
+            <span class="ds-checkbox__box"></span>
+          </label>
+          <label class="ds-checkbox st-press" style="cursor: default">
+            <input class="ds-checkbox__input" type="checkbox" checked disabled aria-label="Selected, Press">
+            <span class="ds-checkbox__box"></span>
+          </label>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> клетки — образцы, а не живые пункты: нативный <code>disabled</code> без класса <code>--disabled</code> гасит клик, но не включает серый Disable. Hover и Press заморожены стендовыми классами <code>st-hover</code> и <code>st-press</code> на компонентных токенах — это <b>не</b> классы ДС и не состояния «по наведению», а статичная витрина. Error и Disable — в таблице ниже и в примерах.</p>
+      <table class="g-spec">
+        <caption>Состояние → что меняется → чем задано</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">В</th><th scope="col">Что меняется и чем задано</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Default (Deselected)</td><td>да</td><td>Маркер #616161, подпись #333333 — <code>--ds-color-checkbox-normal-deselected-icon-color</code></td></tr>
+          <tr><td>Selected</td><td>да</td><td>Маркер #448AFF, заливная иконка — <code>--ds-color-checkbox-normal-selected-icon-color</code>; <code>input: checked</code></td></tr>
+          <tr><td>Indeterminate</td><td>да, ось Type</td><td>Маркер #448AFF, иконка «минус» — <code>--ds-color-checkbox-normal-inderterminate-icon-color</code>; <code>input.indeterminate</code></td></tr>
+          <tr><td>Hover</td><td>да, Normal и Error</td><td>Круг 28×28: #EBEBEB / #E8F0FF / #FFE5E5 — <code>--ds-color-checkbox- -hover-background</code></td></tr>
+          <tr><td>Press</td><td>да, Normal и Error</td><td>Круг 28×28: #E0E0E0 / #CCDFFF / #FFCCCC — <code>--ds-color-checkbox- -press-background</code></td></tr>
+          <tr><td>Focus</td><td><b>нет</b></td><td>Кольцо 2 px #448AFF, offset 2 — <code>--ds-color-stroke-accent</code>;</td></tr>
+          <tr><td>Error</td><td>да</td><td>Маркер #FF5252, подпись остаётся #333333 — <code>--ds-color-checkbox-error-icon-color</code></td></tr>
+          <tr><td>Disable</td><td>да, только Default</td><td>Маркер, подпись и support #9E9E9E — <code>--ds-color-checkbox-disable-*-icon-color</code>, <code>--ds-color-checkbox-label-text-disable-color</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="g-subtitle" id="behavior">Поведение</h3>
+      <ul class="g-rules">
+        <li>Кликабельна вся строка, а не только маркер 20×20: <code>&lt;label&gt;</code> оборачивает <code>input</code>, маркер и подпись. Отдельный текст рядом с чекбоксом, не связанный с <code>input</code>, — ошибка разметки.</li>
+        <li>Переключение срабатывает сразу, кнопки подтверждения у компонента нет; значение уходит вместе с формой.</li>
+        <li>Выбор множественный: 0..n, пункты независимы. Обязательная группа требует хотя бы одного отмеченного — это валидация формы, а не компонента.</li>
+        <li><code>Indeterminate</code> ставит только код свойством <code>input.indeterminate = true</code>; клик снимает свойство и переключает пункт. Значение смешанного состояния формой не отправляется.</li>
+        <li>Клавиатура: Tab — переход, Space — переключение; Enter и стрелки пункт не переключают.</li>
+        <li>Focus виден на маркере — кольцо 2 px, не убирать. Async и loading у компонента нет; анимация — только <code>color</code> и <code>background-color</code> за.15 s, <code>prefers-reduced-motion</code> не описан.</li>
+      </ul>
+      <p class="g-note"><b>Про цвета:</b> hex взяты из компонентных токенов <code>tokens.css</code> и  <code>fixes.md</code> №308.</p>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Пять живых сценариев на настоящем <code>.ds-checkbox</code>; статичная витрина <code>.ds-checkbox-label</code> здесь не используется. Определяющий — «Выбрать все»: он показывает смешанное состояние через свойство <code>input.indeterminate</code>, а не через отдельную иконку.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-settings">Три независимых пункта</h3>
+        <p class="g-cap">Настройки товара: можно отметить любое число пунктов или ни одного. Клик по строке, а не по квадратику, переключает пункт; у «Склад поставки» — подсказка.</p>
+        <div class="g-stage">
+          <div class="ds-checkbox-group ds-checkbox-group--vertical" style="width:577px; max-width:100%">
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Фасовки у товаров</span>
+            </label>
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Добавлять товары, которых не было в заказе</span>
+            </label>
+            <div class="ds-checkbox-wrap">
+              <label class="ds-checkbox">
+                <input class="ds-checkbox__input" type="checkbox">
+                <span class="ds-checkbox__box"></span>
+                <span class="ds-checkbox__label">Склад поставки</span>
+              </label>
+              <span class="ds-checkbox__support">Обычно отмечают «Склад поставки», если товар может прийти на разные склады</span>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Клик по всей строке — свойство <code>&lt;label&gt;</code>, отдельного обработчика у страницы нет.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-select-all">«Выбрать все» с indeterminate</h3>
+        <p class="g-cap">Родительский пункт отмечает все три дочерних. Один пункт уже отмечен — родитель показывает смешанное состояние; отметьте третий, и он станет выбранным, снимите все — пустым. Смешанное состояние ставится свойством <code>input.indeterminate</code>, а не иконкой.</p>
+        <div class="g-stage">
+          <div class="ds-checkbox-group ds-checkbox-group--vertical" data-select-all style="width:577px; max-width:100%">
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox" data-check-all>
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Выбрать все</span>
+            </label>
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox" data-check-item checked>
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Фасовки у товаров</span>
+            </label>
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox" data-check-item>
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Добавлять товары, которых не было в заказе</span>
+            </label>
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox" data-check-item>
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Склад поставки</span>
+            </label>
+          </div>
+        </div>
+        <p class="g-note">Подпись «Выбрать все» — паттерн продукта, в его нет (<code>Table_DS/demo.html:1488</code>, <code>app-header/app-header.js:178,181</code>); в компоненте поддержан только сам тип <code>Indeterminate</code>. Смешанное состояние браузер сам отдаёт как <code>aria-checked="mixed"</code>, подменять его на <code>false</code> нельзя. Скрипт ниже — обвязка страницы, а не часть компонента.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-group-error">Группа с ошибкой</h3>
+        <p class="g-cap">Обязательная группа «Товары и склад»: ни один пункт не отмечен — у пунктов красный маркер, под группой общий текст ошибки. Отметьте пункт — маркеры перестанут быть красными, но текст ошибки останется: в компоненте он не связан с выбором автоматически.</p>
+        <div class="g-stage">
+          <div class="ds-checkbox-group ds-checkbox-group--vertical" role="group" aria-label="Товары и склад" aria-describedby="group-error" style="width:577px; max-width:100%">
+            <label class="ds-checkbox ds-checkbox--error">
+              <input class="ds-checkbox__input" type="checkbox" aria-invalid="true">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Фасовки у товаров</span>
+            </label>
+            <label class="ds-checkbox ds-checkbox--error">
+              <input class="ds-checkbox__input" type="checkbox" aria-invalid="true">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Добавлять товары, которых не было в заказе</span>
+            </label>
+            <label class="ds-checkbox ds-checkbox--error">
+              <input class="ds-checkbox__input" type="checkbox" aria-invalid="true">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Склад поставки</span>
+            </label>
+            <span class="ds-checkbox__support" id="group-error">Ошибка: выберите хотя бы один пункт в группе «Товары и склад»</span>
+          </div>
+        </div>
+        <p class="g-note">Красный общий текст работает потому, что support — следующий сиблинг error-пунктов: селектор <code>.ds-checkbox--error ~.ds-checkbox__support</code>. Заголовка группы в компоненте нет: имя «Товары и склад» звучит только в тексте ошибки.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-disabled">Недоступный пункт</h3>
+        <p class="g-cap">Один пункт отмечен и недоступен, второй пуст и недоступен. Недоступность — класс <code>--disabled</code> вместе с атрибутом <code>disabled</code>: класс без атрибута оставляет пункт переключаемым.</p>
+        <div class="g-stage">
+          <div class="ds-checkbox-group ds-checkbox-group--vertical" style="width:577px; max-width:100%">
+            <label class="ds-checkbox ds-checkbox--disabled">
+              <input class="ds-checkbox__input" type="checkbox" checked disabled>
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Склад поставки</span>
+            </label>
+            <label class="ds-checkbox ds-checkbox--disabled">
+              <input class="ds-checkbox__input" type="checkbox" disabled>
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Фасовки у товаров</span>
+            </label>
+          </div>
+        </div>
+        <p class="g-note">Цвет маркера, подписи и support — #9E9E9E через токены. Класс без атрибута <code>disabled</code> не выключает пункт.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-horizontal">Горизонтальная группа</h3>
+        <p class="g-cap">Три пункта в строку с зазором 32. Основной случай — вертикальный; горизонталь допустима, пока пунктов мало и подписи короткие. На узком экране группа не переносится в вебе — это делает мобильный слой.</p>
+        <div class="g-stage">
+          <div class="ds-checkbox-group ds-checkbox-group--horizontal">
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Склад поставки</span>
+            </label>
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Фасовки у товаров</span>
+            </label>
+            <label class="ds-checkbox">
+              <input class="ds-checkbox__input" type="checkbox">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Печатать цены в чеке</span>
+            </label>
+          </div>
+        </div>
+        <p class="g-note">На 375 группа шире площадки: прокручивается внутри неё, страница не переполняется.</p>
+      </article>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись — утверждение, а не вопрос и не команда: она называет, что включится. Ошибка говорит, что сделать, и называет группу. Support — короткая подсказка до ошибки, он не повторяет подпись.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>«Печатать цены в чеке» — утверждение: понятно, что включится.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>«Печатать цены?» — вопрос. «Включить печать» — команда. Подпись не должна спрашивать и приказывать.</p>
+        </div>
+      </div>
+      <table class="g-spec">
+        <caption>Правила</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Подпись</td><td>Утверждение; с заглавной буквы, без точки в конце; одна-две строки</td><td>«Печатать цены в чеке»</td><td>—</td></tr>
+          <tr><td>Ошибка</td><td>Что сделать и имя группы; не «Ошибка»</td><td>«Ошибка: выберите хотя бы один пункт в группе «Товары и склад»»</td><td>—</td></tr>
+          <tr><td>Подсказка</td><td>12/16, короткая, до ошибки; не дублирует подпись</td><td>«Обычно отмечают «Склад поставки», если товар может прийти на разные склады»</td><td>—</td></tr>
+          <tr><td>Кликабельность</td><td>Вся строка; отдельный текст рядом с чекбоксом — ошибка</td><td>—</td><td>—</td></tr>
+          <tr><td>Группа</td><td>Один вопрос — одна группа; общий текст — ошибка для всей группы</td><td>«Товары и склад»</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Откуда правила:</b></p>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt; input type="checkbox"&gt;</code> внутри <code>&lt;label&gt;</code>: подпись становится доступным именем, клик по ней связан с <code>input</code>.</li>
+        <li>Tab — переход, Space — переключение; Enter и стрелки не переключают. Проверить можно на любом примере выше.</li>
+        <li>Focus виден: кольцо 2 px #448AFF с отступом 2.</li>
+        <li><code>indeterminate</code> браузер сам отдаёт как <code>aria-checked="mixed"</code>; не подменять на <code>aria-checked="false"</code>.</li>
+        <li>Ошибка группы: <code>aria-describedby</code> на группе и <code>aria-invalid="true"</code> у пунктов. Роль <code>group</code> — разметка примера, в компоненте её нет.</li>
+        <li>Тач-зона: на мобильном строка 48 при маркере 20 — клик по всей строке, а не по квадратику.</li>
+      </ul>
+      <p class="g-note">В компоненте нет <code>role="group"</code> и <code>fieldset</code> — в примере 3 они добавлены разметкой страницы.</p>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="mobile">Мобильное поведение</h2>
+      <p class="g-cap">Мобильного компонента и <code>_mob</code> В коде из этих рекомендаций принята одна — строка 48; маркер, подпись, зазор и support остались десктопными. Мобильный слой — это ось темы, а не отдельный компонент.</p>
+      <table class="g-spec">
+        <caption>Рекомендация → решение ДС</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Рекомендация</th><th scope="col">Решение ДС</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Строка / тач-цель</td><td>48</td><td><b>48</b> — принято</td><td>—</td></tr>
+          <tr><td>Маркер</td><td>24</td><td>20 — отклонено: в ДС маркер один, 20×20</td><td>—</td></tr>
+          <tr><td>Подпись</td><td>16/24</td><td>14/20 — отклонено: это кегль полей ввода, у пункта он не меняется</td><td>—</td></tr>
+          <tr><td>Зазор «маркер ↔ подпись»</td><td>12</td><td>8 — отклонено: производное от маркера 24</td><td>—</td></tr>
+          <tr><td>Support слева</td><td>32</td><td>28 — отклонено: производное от маркера 24</td><td>—</td></tr>
+          <tr><td>Группа: зазор</td><td>12</td><td>8 — отклонено: при шаге 56 тач-цели не пересекаются</td><td>—</td></tr>
+          <tr><td>Строка на всю ширину</td><td>да</td><td>Отклонено — правило раскладки родителя, не компонента</td><td>—</td></tr>
+          <tr><td>Подпись в две строки</td><td>да, с ellipsis</td><td>Перенос без обрезки</td><td>—</td></tr>
+          <tr><td>Hover</td><td>убрать</td><td>Погашен при <code>(hover: none)</code>, press остался</td><td>—</td></tr>
+        </tbody>
+      </table>
+
+      <ul class="g-rules">
+        <li>Чекбокс без подписи: горизонтальная тач-цель остаётся 20 — для пальца мало, отдельная цель в ДС не описана.</li>
+        <li>Строка 48 плюс отступ списка 8 даёт шаг 56; если нужен ровно 48 — это правило списка, а не компонента.</li>
+        <li>На iOS чекбокс — паттерн macOS; для «вкл/выкл» Apple предписывает switch.</li>
+      </ul>
+      <p class="g-note">Мобильный пример на странице не показан: страница гайда десктопная. Слой описан числами из <code>checkbox-touch.css</code>; решения и обоснования — на странице <code>components-mobile/prototypes/recommendations/checkbox.html</code>, фрагмент стенда — <code>tools/stands/parts/checkbox/modes.html</code>.</p>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/guide.js"></script>
+<script>
+  /* Обвязка страницы, а не компонент: состояние «выбрать все» считается здесь. Компонент даёт только input.indeterminate; в продукте тот же паттерн — Table_DS/demo.html:1488, organisms/app-header/app-header.js:178,181. */ (function () { var root = document.querySelector('[data-select-all]'); if (!root) return; var all = root.querySelector('[data-check-all]'); var items = Array.prototype.slice.call(root.querySelectorAll('[data-check-item]')); if (!all || !items.length) return; function sync() { var on = items.filter(function (i) { return i.checked; }).length; all.checked = on === items.length && on > 0; all.indeterminate = on > 0 && on < items.length;
+    } all.addEventListener('change', function () { items.forEach(function (i) { i.checked = all.checked; }); sync();
+    }); items.forEach(function (i) { i.addEventListener('change', sync); }); sync();
+  })();
+</script>
+</body>
+</html>

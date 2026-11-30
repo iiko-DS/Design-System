@@ -1,9 +1,129 @@
+/* ============================================================
+   iiko DS Mobile — Input number (размер M)
+   ------------------------------------------------------------
+   Что меняется на мобиле (решение PB-8006)
+   -----------------------------------------
+   На мобиле стрелок ↑↓ нет: вместо блока Control arrow button
+   (20×36, кнопки 20×17, глиф 12) у M — боковые кнопки +/− 40×40
+   с тач-зоной 48. Кнопка 40 = 10 + 20 + 10 (как Button icon M в
+   button-mobile.css), тач-слой — невидимый ::after, тот же приём.
+   Поле между кнопками — Input M (ds-input--m): 56 и паддинги
+   8/16/8/16 приходят из form-field-mobile.css (PB-8002), здесь
+   только ширина — остаток строки (fill). Зазор кнопка ↔ поле — 8
+   (Space/2x).
 
-/* ── Высота поля: 48 -> 56 ─────────────────────────────────────────
-   Десктопный CSS держит высоту числом (`height: 48px`), поэтому режим её
-   не меняет. Библиотеку не трогаем — задаём значение здесь. Паддинги уже
-   приходят из режимных токенов поля (16), кегль ввода те же 16. */
+   Что НЕ меняется
+   ---------------
+   S (36) и XS (28) остаются десктопными: мобильные значения только
+   у самого крупного размера (решение по Button 2026-11-20), на
+   мобиле эти размеры не применяются. Поэтому правила ниже ограничены
+   M-составом — :has(.ds-input--m) (вложенное поле M в слоте __text).
 
-[data-mode="mobile"] .ds-input-number__frame {
-  height: 56px;
+   Состояния
+   ---------
+   В наборе нет Press и Loading — новых не заводим. В режиме mobile
+   hover не действует, цвета Hover показываются по :active (нажатие).
+
+   Guard :not([data-mode="desktop"] *)
+   ------------------------------------
+   На стенде блоки desktop и mobile стоят рядом на одной странице
+   (html[data-mode="mobile"]), поэтому правила режима не должны цеплять
+   [data-mode="desktop"] — иначе в колонке Desktop замеры станут
+   мобильными. Тот же приём, что в form-field-mobile.css и
+   button-mobile.css.
+
+   Подключение: components-mobile/components/index.css
+   ============================================================ */
+
+/* ── 1. Корень M-степпера: ширина по строке ─────────────────── */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) {
+  width: 100%;
+}
+
+/* ── 2. S/XS: кнопки остаются десктопными ───────────────────
+   modes.css переопределяет паддинг Button icon M (8 → 10) на всей
+   мобильной странице, а кнопки S/XS-степпера читают те же токены
+   (пробел ДС, fixes.md №304). Возвращаем десктопные значения токенов:
+   S остаётся 36×36, XS-паддинг 4 задаётся размером, а не режимом. */
+[data-mode="mobile"] .ds-input-number-but-icon:not(:has(.ds-input--m)):not([data-mode="desktop"] *) {
+  --ds-button-icon-m-size-pad-top: var(--ds-space-2x);
+  --ds-button-icon-m-size-pad-bottom: var(--ds-space-2x);
+  --ds-button-icon-m-size-pad-left: var(--ds-space-2x);
+  --ds-button-icon-m-size-pad-right: var(--ds-space-2x);
+}
+
+/* ── 3. Строка [−][поле][+]: кнопки 40, поле — остаток ──────── */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__container {
+  width: 100%;
+  gap: var(--ds-space-2x);                 /* 8 — зазор кнопка ↔ поле */
+  align-items: center;
+}
+
+/* ── 4. Кнопки +/−: 40×40 (10 + 20 + 10), как Button icon M ── */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__button {
+  position: relative;
+  box-sizing: border-box;                  /* 40 — габарит с паддингами 10 */
+  width: var(--ds-size-10x);               /* 40 */
+  height: var(--ds-size-10x);
+  padding: var(--ds-space-2-5x);           /* 10 — иконка 20 */
+  border: 0;
+  border-radius: var(--ds-button-icon-border-radius);
+  cursor: pointer;
+}
+
+/* ── 5. Тач-зона 48: невидимый слой вокруг кнопки ──────────── */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__button::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* 48 — хит-регион Material/Angular; токена такого размера в ДС нет */
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
+  background: none;                        /* слой только расширяет область нажатия */
+  border-radius: inherit;
+}
+
+/* ── 6. Иконка кнопки — 20 (Icon size/5x) ───────────────────── */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__icon {
+  width: var(--ds-size-5x);
+  height: var(--ds-size-5x);
+}
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ── 7. Поле между кнопками — остаток строки ─────────────────
+   height: auto — в десктопном css слот __text держит строку 16 (текст),
+   а на мобиле в нём рамка поля 56. */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__text {
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
+}
+
+/* ── 8. Состояния: hover не липнет, нажатие — цветами Hover ─── */
+/* На устройствах без курсора гасим глобальную hover-подложку поля
+   (css компонента и fixes.css) обратно в Default: при тапе состояние
+   не должно залипать. */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input__frame:not(.ds-input--disabled *):hover {
+    background: var(--ds-color-form-field-input-filled-background);
+    border-color: var(--ds-color-form-field-filled-default-border-color);
+  }
+  [data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input--error .ds-input__frame:not(.ds-input--disabled *):hover {
+    background: var(--ds-color-form-field-input-filled-background);
+    border-color: var(--ds-color-form-field-filled-error-border-color);
+  }
+}
+/* Press (нажатие) — состояния Press в наборе нет, показываем цветами Hover. */
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input__frame:not(.ds-input--disabled *):active {
+  background: var(--ds-color-form-field-filled-hover-input-background-hover);
+  border-color: var(--ds-color-form-field-filled-hover-border-color);
+}
+[data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__button:not(:disabled):active {
+  background: var(--ds-color-button-icon-neutral-filled-hover-background);
 }

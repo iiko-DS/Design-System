@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Icon size — мобильная версия</title>
+<!--
+  Мобильный демо стенд семейства Icon size (Icon size / Icon group / State / Arrow).
+  Формат R49, образец — components-mobile/components/Button_DS/demo.html.
+
+  Источник — десктопный файл ДС Figma «Iiko Web DS (New)», страница Icon size_DS (52927:6285):
+    · Icon size 52927:6286 — 12 вариантов: Size 16/20/24/32/36/40 × Content Icon / Img;
+    · Icon group 53467:1060 — gap 8 и gap 16;
+    · State 54063:12395 — Hover / Press, подложка = размер иконки + 8;
+    · Arrow 55939:14119 — 13 стрелок 24×24.
+  Мобильного набора `_mob` у Icon size / Icon group / State / Arrow нет (проверено по
+  component_sets 27.11.2026) — в таблице «Figma — позже», значения кода.
+
+  Что делает мобильный слой (components-mobile/components/Icon-Size_DS/icon-size-touch.css):
+    · глиф не увеличивается (16 / 20 / 24 / 32 / 36 / 40 остаются);
+    · у кликабельных иконок и стрелок появляется невидимый слой ::after 48×48;
+    · hover на тач не используется — остаётся нажатие.
+  Пробел мобильного слоя: у `.ds-arrow` и `.ds-state` нет guard-а :not([data-mode="desktop"] *)
+  (у `--state` есть) — колонка Desktop стенда сбрасывает слой 48 стендовым правилом.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=13">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* каркас демо-стенда — как у стенда Button (R49) */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-icon-accent, #448aff); }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-cap code, .snap-note code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 11px; line-height: 15px; background: #f5f5f5; padding: 0 2px; border-radius: 2px; }
+
+  /* полоса «Макет / Рекомендация / Код» */
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+  /* иконки ДС — глиф из контейнера Icon size */
+  .ds-icon-size > svg { width: 100%; height: 100%; display: block; }
+
+  /* витрины набора (ряды выровнены по нижнему краю, зазор 32 — как в Figma) */
+  .snap-rows { display: flex; flex-direction: column; gap: 24px; }
+  .snap-icons { display: flex; align-items: flex-end; gap: 32px; color: var(--ds-color-icon-primary, #616161); }
+  .snap-groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 64px; color: var(--ds-color-icon-primary, #616161); }
+  .snap-states { display: flex; align-items: flex-start; gap: 24px; color: var(--ds-color-icon-primary, #616161); }
+  .snap-arrows { display: grid; grid-template-columns: repeat(5, var(--ds-size-6x, 24px)); gap: var(--ds-size-4x, 16px); color: var(--ds-color-icon-primary, #616161); }
+
+  /* «замороженные» состояния (в ДС :hover/:active; значения — #ebebeb / #e0e0e0, токенов нет) */
+  .st-hover.ds-icon-size--state::before { background: #ebebeb; }
+  .st-press.ds-icon-size--state::before { background: #e0e0e0; }
+
+  /* живой ряд: пунктир показывает слой 48 из мобильного слоя */
+  .snap-live { display: flex; align-items: center; gap: 48px; padding: 16px 8px; color: var(--ds-color-icon-primary, #616161); }
+  .snap-touch .ds-icon-size::after,
+  .snap-touch .ds-arrow::after,
+  .snap-touch .ds-state::after { outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); }
+
+  /* один и тот же код в двух режимах */
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; overflow-x: auto; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  .snap-mode .snap-live { padding: 16px 8px; }
+  /* колонка Desktop: у .ds-arrow / .ds-state в мобильном слое нет guard — слой 48 снимаем стендовым правилом */
+  .snap-mode[data-mode="desktop"] .ds-arrow::after,
+  .snap-mode[data-mode="desktop"] .ds-state::after { content: none; }
+  @media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
+
+  /* таблица замеров */
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+  #isz-measure { table-layout: fixed; min-width: 420px; }
+  #isz-arrow-measure { table-layout: fixed; min-width: 420px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+  .snap-measure thead th:first-child { text-align: left; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; white-space: nowrap; }
+  .snap-measure td { text-align: center; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+  /* тач-зона парой */
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+
+  .snap-dev { margin: 16px 0 0; }
+
+  </style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #isz-measure, #isz-arrow-measure { min-width: 0 !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="demo-bar__title">Icon size — мобильная версия</span>
+
+  
+<span>Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52927-6286" target="_blank" rel="noopener">Icon size</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../../../components-web/components/Icon-Size_DS/preview.html"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Icon-Size_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</div>
+
+
+<div class="g-page">
+<nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html" aria-current="page">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Icon Size</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Icon size">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="size">Icon size</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="group">Icon group</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="state">State</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="arrow">Arrow</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: иконки в интерфейсе — пунктир показывает зону нажатия -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <p class="snap-cap snap-sect__title">Basic example — глиф не растёт, растёт зона нажатия</p>
+    <p class="snap-mob"><span>Макет: <b>позже</b> — набора Icon size_mob нет</span><span>Рекомендация: <b>тач-зона ≥ 48</b> (M3 48 dp, HIG 44 pt)</span><span>Код: глиф <b>20</b>, слой <code>::after</code> <b>48×48</b></span></p>
+    <div class="snap-live snap-touch">
+      <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+      <span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+      <span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-arrow_forward" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+      <span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    </div>
+    <p class="snap-note">Пунктир — невидимый слой ::after 48×48 из мобильного слоя: сам глиф остаётся 20 (иконка со State) или 24 (стрелка). Нажатие подсвечивает подложку только у иконки со State; hover на тач-экране не используется.</p>
+  </div>
+
+  <!-- 2. Icon size — Content=Icon / Content=Img × 16/20/24/32/36/40 -->
+  <div class="panel" data-vpanel="size" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Icon size — 6 размеров × Content=Icon / Content=Img</div>
+      <div class="snap-rows">
+        <div class="snap-icons">
+          <span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--6x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--8x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--9x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--10x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        </div>
+        <div class="snap-icons" style="color: var(--ds-palette-neutral-500, #9e9e9e)">
+          <span class="ds-icon-size ds-icon-size--4x"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--5x"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--6x"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--8x"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--9x"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-icon-size ds-icon-size--10x"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Content=Icon — глиф 16 / 20 / 24 / 32 / 36 / 40 (токены <code>--ds-icon-size-size-4x…10x</code>), Content=Img — кружок-заглушка того же размера. На мобиле размеры не меняются: иконка меньше 16 не встречается ни у одной платформы.</p>
+  </div>
+
+  <!-- 3. Icon group -->
+  <div class="panel" data-vpanel="group" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Icon group — Size gap 8 / gap 16, по три иконки 20</div>
+      <div class="snap-groups">
+        <div>
+          <div class="ds-icon-group">
+            <span class="ds-icon-group__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            <span class="ds-icon-group__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            <span class="ds-icon-group__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </div>
+          <p class="snap-cap" style="margin-top:8px">gap 8 — <code>ds-icon-group</code></p>
+        </div>
+        <div>
+          <div class="ds-icon-group ds-icon-group--4x">
+            <span class="ds-icon-group__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            <span class="ds-icon-group__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            <span class="ds-icon-group__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </div>
+          <p class="snap-cap" style="margin-top:8px">gap 16 — <code>ds-icon-group--4x</code></p>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Группа — это раскладка иконок, отдельной тач-зоны у неё нет: кликабельные иконки внутри получают слой 48 по отдельности. Если иконки рядом стоят вплотную, слои 48 могут перекрываться — между кликабельными иконками нужен зазор.</p>
+  </div>
+
+  <!-- 4. State — Hover / Press -->
+  <div class="panel" data-vpanel="state" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">State — подложка = размер иконки + 8</div>
+      <div class="snap-states">
+        <div>
+          <span class="ds-icon-size ds-icon-size--4x ds-icon-size--state st-hover"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <p class="snap-cap" style="margin-top:8px">State=Hover — иконка 16, подложка 24</p>
+        </div>
+        <div>
+          <span class="ds-icon-size ds-icon-size--4x ds-icon-size--state st-press"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <p class="snap-cap" style="margin-top:8px">State=Press — иконка 16, подложка 24</p>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Живой пример — нажатие (на тач-экране hover не используется)</div>
+      <div class="snap-live" style="gap:24px">
+        <span class="ds-icon-size ds-icon-size--4x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        <span class="ds-icon-size ds-icon-size--8x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        <span class="ds-icon-size ds-icon-size--9x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+        <span class="ds-icon-size ds-icon-size--10x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+      </div>
+    </div>
+    <p class="snap-note">Подложка — <code>::before</code>: размер иконки + 8 (16 → 24, 20 → 28, 24 → 32, 32 → 40, 36 → 44, 40 → 48), круглая. Цвета ховера и нажатия (#ebebeb / #e0e0e0) — из переменных Figma, токенов в tokens.css нет (журнал №89).</p>
+  </div>
+
+  <!-- 5. Arrow — 13 стрелок -->
+  <div class="panel" data-vpanel="arrow" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Arrow — 13 стрелок 24×24</div>
+      <div class="snap-arrows">
+        <div class="ds-arrow" title="arrow_left"><span class="ds-arrow__icon"><svg class="i-arrow_left" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="arrow_drop_up"><span class="ds-arrow__icon"><svg class="i-arrow_drop_up" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="arrow_right"><span class="ds-arrow__icon"><svg class="i-arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="arrow_drop_down"><span class="ds-arrow__icon"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <span></span>
+        <div class="ds-arrow" title="keyboard_arrow_left"><span class="ds-arrow__icon"><svg class="i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="keyboard_arrow_up"><span class="ds-arrow__icon"><svg class="i-keyboard_arrow_up" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="keyboard_arrow_right"><span class="ds-arrow__icon"><svg class="i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="keyboard_arrow_down"><span class="ds-arrow__icon"><svg class="i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <span></span>
+        <div class="ds-arrow" title="arrow_back"><span class="ds-arrow__icon"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="arrow_forward"><span class="ds-arrow__icon"><svg class="i-arrow_forward" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="arrow_downward_alt"><span class="ds-arrow__icon"><svg class="i-arrow_downward_alt" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="arrow_upward_alt"><span class="ds-arrow__icon"><svg class="i-arrow_upward_alt" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="ds-arrow" title="unfold_less"><span class="ds-arrow__icon"><svg class="i-unfold_less" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+      </div>
+    </div>
+    <p class="snap-note">Все стрелки — 24×24, глифы из спрайта ДС. На мобиле стрелка остаётся 24, невидимый слой ::after расширяет область нажатия до 48×48 (селектор мобильного слоя — <code>.ds-arrow::after</code>).</p>
+  </div>
+
+  <!-- 6. Desktop / Mobile -->
+
+  <!-- 6. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Icon size 20 (со State) — замеры Desktop / Mobile</div>
+      <p class="snap-mob"><span>Макет: <b>позже</b> — набора Icon size_mob нет, значения кода</span><span>Рекомендация: <b>тач-зона ≥ 48</b> (M3 48 dp, HIG 44 pt)</span><span>Код: глиф <b>20</b>, подложка <b>28</b>, слой <code>::after</code> <b>48×48</b></span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="isz-measure"></table></div>
+      <p class="snap-note" id="isz-verify"></p>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Arrow 24 — замеры Desktop / Mobile</div>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="isz-arrow-measure"></table></div>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Icon size 20 со State · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="isz-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <p class="snap-mode__diff">H 56</p>
+          <div class="snap-live snap-touch" data-msize="icon">
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">слоя 48 нет — только глиф 20 и стрелка 24</p>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="isz-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 56 — размеры не меняются</p>
+          <div class="snap-live snap-touch" data-msize="icon">
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">слой 48×48 (пунктир) вокруг тех же 20 и 24</p>
+        </div>
+      </div>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Тач-зона — иконка 20 и стрелка 24 в слое 48</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: иконка 20</p><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона: 48, слой ::after (пунктир)</p><span class="tap-zone" style="--tap: 48px"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: стрелка 24</p><span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона: 48, слой ::after (пунктир)</p><span class="tap-zone" style="--tap: 48px"><span class="ds-arrow"><span class="ds-arrow__icon"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></div>
+      </div>
+      <p class="snap-note">Слой невидимый (background: none) и центрируется по глифу: −12 px сверху и снизу для иконки 24, −14 px для иконки 20. Паддингом не делаем — изменился бы вид иконки.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-cap" style="margin:0 0 8px">Источники: Material Design 3, Angular Material, Apple HIG.</p>
+      <p class="snap-cap">— Глифы 16 / 20 / 24 / 32 / 36 / 40 не меняются: MD3 держит базовую иконку 24, Angular — 24, у HIG абсолютных размеров иконок нет.</p>
+      <p class="snap-cap">— Тач-зона кликабельных иконок и стрелок — 48×48 невидимым слоем (M3: 48 dp, Angular touch-target-size 48, HIG минимум 44×44).</p>
+      <p class="snap-cap">— Hover на тач не используется: остаётся нажатие (подложка State — размер иконки + 8).</p>
+      <p class="snap-cap">— Рядом стоящие кликабельные иконки не ставить вплотную: слои 48 соседей могут перекрываться, между целями нужен зазор.</p>
+      <p class="snap-cap">— Без изменений: Icon group (gap 8 / 16), Arrow 24, цвета Icon/Primary.</p>
+      <p class="snap-cap snap-dev">components-mobile/components/Icon-Size_DS/icon-size-touch.css</p>
+    </div>
+  </div>
+</div>
+
+  </main>
+  </div>
+
+<script>
+  /* табы стенда */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'platform' && window.__iszMeasure) setTimeout(window.__iszMeasure, 0);
+    });
+  });
+</script>
+
+<script>
+  /* Замеры Desktop / Mobile — значения из браузера. Набора `_mob` у Icon size нет: колонки Figma нет. */
+  (function () {
+    function n(v) { var f = parseFloat(v); return isNaN(f) ? null : Math.round(f * 10) / 10; }
+    function layerOf(el) {
+      var a = getComputedStyle(el, '::after');
+      var layer = a.content && a.content !== 'none' ? (parseFloat(a.minWidth) || 0) : 0;
+      var r = el.getBoundingClientRect();
+      return layer > r.width ? layer + '×' + layer + ', слой ::after' : '— (слоя нет)';
+    }
+    function readIcon(root) {
+      var el = root.querySelector('[data-msize="icon"] .ds-icon-size--state');
+      if (!el) return null;
+      var cs = getComputedStyle(el);
+      var before = getComputedStyle(el, '::before');
+      var r = el.getBoundingClientRect();
+      return {
+        height: String(n(r.height)),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        icon: n(cs.fontSize) + 'px',
+        radius: cs.borderTopLeftRadius,
+        gap: cs.columnGap && cs.columnGap !== 'normal' ? cs.columnGap : '—',
+        back: (parseFloat(before.width) || 0) + 'px',
+        touch: layerOf(el)
+      };
+    }
+    function readArrow(root) {
+      var el = root.querySelector('[data-msize="icon"] .ds-arrow');
+      if (!el) return null;
+      var cs = getComputedStyle(el);
+      var r = el.getBoundingClientRect();
+      return {
+        height: String(n(r.height)),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        icon: n(el.querySelector('.ds-arrow__icon').getBoundingClientRect().width) + 'px',
+        radius: cs.borderTopLeftRadius,
+        gap: '—',
+        touch: layerOf(el)
+      };
+    }
+    function buildTable(id, title, d, m, rows, extra) {
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">' + title + '</th></tr>' +
+        '<tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
+      var body = rows.map(function (r) {
+        return '<tr><th scope="row">' + r.label + '</th><td>' + d[r.key] + '</td><td class="col-mobile">' + m[r.key] + '</td></tr>';
+      }).join('');
+      var el = document.getElementById(id);
+      if (el) el.innerHTML = head + '<tbody>' + body + '</tbody>';
+    }
+    function build() {
+      var dRoot = document.getElementById('isz-mode-desktop');
+      var mRoot = document.getElementById('isz-mode-mobile');
+      if (!dRoot || !mRoot) return;
+      if (!dRoot.getBoundingClientRect().width) return;
+      var di = readIcon(dRoot), mi = readIcon(mRoot), da = readArrow(dRoot), ma = readArrow(mRoot);
+      if (!di || !mi || !da || !ma) return;
+      var ROWS = [
+        { key: 'height', label: 'height' },
+        { key: 'padTop', label: 'padding-top' },
+        { key: 'padRight', label: 'padding-right' },
+        { key: 'padBottom', label: 'padding-bottom' },
+        { key: 'padLeft', label: 'padding-left' },
+        { key: 'icon', label: 'icon-size' },
+        { key: 'radius', label: 'border-radius' },
+        { key: 'gap', label: 'gap' },
+        { key: 'touch', label: 'touch-target' }
+      ];
+      buildTable('isz-measure', 'Icon size 20', di, mi, ROWS);
+      buildTable('isz-arrow-measure', 'Arrow 24', da, ma, ROWS);
+      var note = document.getElementById('isz-verify');
+      if (note) {
+        note.innerHTML = 'Figma — позже: набора Icon size_mob нет, поэтому в таблицах значения кода. ' +
+          'Подложка State: ' + di.back + ' у иконки 20. ' +
+          'Пробел мобильного слоя: у <code>.ds-arrow</code> и <code>.ds-state</code> в icon-size-touch.css ' +
+          'нет guard-а <code>:not([data-mode="desktop"] *)</code> — в колонке Desktop слой 48 остаётся; ' +
+          'стенд снимает его стендовым правилом, в ДС нужен guard (как у <code>--state</code>).';
+      }
+    }
+    window.__iszMeasure = build;
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(build, 0); });
+    });
+    if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+    window.addEventListener('resize', function () { setTimeout(build, 120); });
+  })();
+</script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=6"></script>
+</body>
+</html>

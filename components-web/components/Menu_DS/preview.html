@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu item — гайд компонента ДС</title>
+<!--
+  Страница компонента Menu item (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры. Места — из реальных экранов iiko:
+  меню строки таблицы «Номенклатура» (копировать/удалить запись), меню «Столбцы»
+  в приходной накладной, фильтр по статусу документа, меню группы списка
+  (выгрузить/загрузить записи).
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="../Button-Icon_DS/button-icon.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Menu_DS/menu-item.css">
+<link rel="stylesheet" href="../Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../UI-Components_DS/text-ui.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  [hidden] { display: none !important; }
+
+  /* читаемость правил */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — живой пример» */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4x, 16px);
+    min-height: 52px; box-sizing: border-box; padding: 16px; border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; }
+  .g-pair__cap { width: 100%; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* ── меню на странице: обвязка ──────────────────────────────────── */
+  .ex-menu { width: 240px; max-width: none; min-height: 0; gap: 0; }
+  .ex-menu .ds-menu-item { width: 100%; box-sizing: border-box; border: 0; cursor: pointer;
+    text-align: left; font-family: inherit; }
+  .ex-menu .ds-menu-item__label { white-space: normal; }
+  .ex-menu .ds-menu-item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .ex-menu .ds-menu-item[aria-disabled="true"] { cursor: default; }
+
+  /* состояния из набора: в css пункта классов Selected / Back selected / Negative нет
+     (пробел ДС), на странице показаны на токенах компонента — как на демостенде */
+  .ex-menu .ds-menu-item.is-hov { background: var(--ds-color-menu-item-hover-background, #f5f5f5); }
+  .ex-menu .ds-menu-item.is-prs { background: var(--ds-color-menu-item-press-background, #e0e0e0); }
+  .ex-menu .ds-menu-item.is-backsel { background: var(--ds-color-menu-item-selected-back-selected, #f5f9ff); }
+  .ex-menu .ds-menu-item.is-selected .ds-menu-item__icon { color: var(--ds-color-menu-item-selected-icon-color, #448aff); }
+  .ex-menu .ds-menu-item.is-negative .ds-menu-item__label,
+  .ex-menu .ds-menu-item.is-negative .ds-menu-item__text,
+  .ex-menu .ds-menu-item.is-negative .ds-menu-item__label-down { color: var(--ds-color-menu-item-negative-text-color, #ff5252); }
+  .ex-menu .ds-menu-item.is-negative .ds-menu-item__icon { color: var(--ds-color-menu-item-negative-icon-color, #ff5252); }
+  .ex-menu .ds-menu-item.is-focus { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+
+  /* всплывающее меню: слой поверх содержимого, вёрстку не сдвигает */
+  .ex-anchor { position: relative; display: inline-flex; }
+  .ex-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; }
+
+  /* ── полоса состояний ───────────────────────────────────────────── */
+  .ex-states { display: flex; flex-wrap: wrap; gap: var(--ds-space-5x, 24px); margin: 20px 0 0; }
+  .ex-state { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .ex-state .snap-cap { margin: 0; }
+  .ex-state__box { width: 240px; }
+
+  /* ── таблицы примеров ───────────────────────────────────────────── */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%;
+    --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch;
+    grid-template-columns: var(--ex-cols, minmax(0, 1fr)); }
+  .ex-tbl__row--rowact { --ex-cols: minmax(0, 1fr) 56px; }
+  .ex-tbl__row--goods { --ex-cols: minmax(0, 1fr) 110px 120px 120px 160px; }
+  .ex-tbl__row--docs { --ex-cols: minmax(0, 1fr) 148px 136px 120px; }
+  .ex-tbl__row--group { --ex-cols: minmax(0, 1fr) 110px; }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; min-width: 0; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+  .ex-tbl__cell-actions .ds-table-content-cell__element { display: flex; justify-content: flex-end; }
+  .ex-tbl__actions-cap { margin-left: auto; }
+  .ex-restore { display: flex; justify-content: flex-end; margin-top: var(--ds-space-3x, 12px); }
+
+  /* шапка списка: полоса с заголовком и действиями */
+  .ex-head { margin: 0 0 var(--ds-space-3x, 12px); }
+
+  /* картинка в слоте Element left */
+  .ex-img-24 { width: 24px; height: 24px; background: var(--ds-palette-neutral-100, #ebebeb); }
+
+  /* активный фильтр: иконка триггера становится акцентной */
+  .ex-filter-trigger.is-active { color: var(--ds-color-icon-accent, #448aff); }
+
+  @media (max-width: 900px) {
+    .ex-tbl__row--goods { --ex-cols: minmax(0, 1fr) 84px 96px 96px 110px; }
+    .ex-tbl__row--docs { --ex-cols: minmax(0, 1fr) 128px 112px 100px; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Menu item — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Menu_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html" aria-current="page">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#icons">Иконки и подписи</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-row">Пункт меню в строке таблицы: действия над записью</a>
+    <a class="g-nav__sub" href="#ex-cols">Пункт меню в меню «Столбцы»: какие столбцы видит пользователь</a>
+    <a class="g-nav__sub" href="#ex-filter">Пункт меню в меню фильтра: документы одного статуса</a>
+    <a class="g-nav__sub" href="#ex-head">Пункт меню в меню группы списка: выгрузить или загрузить записи</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Menu item</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Menu item — пункт выпадающего меню: одна строка с действием или переходом.
+      Меню показывает действия, которые нужны только в момент работы с объектом, и закрывается
+      после выбора. Сверху — правила применения, ниже — живые примеры из интерфейса iiko: меню строки
+      таблицы, меню «Столбцы», фильтр по статусу и меню группы списка.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Пункт меню — это одно действие или переход в выпадающем меню:
+        «Изменить», «Дублировать», «Удалить». Меню берут там, где действия нужны только в момент
+        работы с объектом, а не всё время на экране.</p>
+      <ul class="g-rules">
+        <li>Действия над объектом — строка таблицы, карточка, группа списка: клик по «⋮» открывает
+          меню, выбор пункта выполняет действие.</li>
+        <li>Один пункт — одно действие: «Изменить», «Дублировать», «Удалить» стоят отдельными
+          строками и не объединяются в одну.</li>
+        <li>Недоступное действие не исчезает: пункт остаётся в меню недоступным, чтобы пользователь
+          видел, что действие есть.</li>
+        <li>Меню открывается от своей кнопки, лежит поверх содержимого и не сдвигает вёрстку;
+          выбор пункта закрывает меню.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Действия над записью собраны в меню за кнопкой «⋮»: пункты идут отдельными строками,
+            опасное действие — последним и красным.</p>
+          <div class="g-pair__demo">
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Действия с записью">
+              <div class="ds-menu-container__title"><span class="ds-menu-container__label">Действия с записью</span></div>
+              <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Изменить</span></button>
+              <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Дублировать</span></button>
+              <div class="ds-divider"></div>
+              <button type="button" class="ds-menu-item is-negative" role="menuitem"><span class="ds-menu-item__label">Удалить</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Пункт меню — действие внутри временного списка. Постоянные действия
+        и переходы по разделам собираются другими компонентами.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Button</td>
+              <td>
+                <p class="g-vs__task">Действие видно всегда, без клика по «⋮»</p>
+                <p class="g-vs__why">Пункт меню спрятан до раскрытия; кнопка стоит в интерфейсе постоянно и подписана</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button icon</td>
+              <td>
+                <p class="g-vs__task">Одно действие-иконка в строке</p>
+                <p class="g-vs__why">Одна иконка не требует меню; меню берут, когда действий несколько</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-more_vert" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Tabs</td>
+              <td>
+                <p class="g-vs__task">Переход между разделами страницы</p>
+                <p class="g-vs__why">Табы показывают разделы постоянно и не закрываются после выбора</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-tabs" role="tablist"><button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true">Общие</button><button type="button" class="ds-tab" role="tab" aria-selected="false">История</button></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Link</td>
+              <td>
+                <p class="g-vs__task">Переход по ссылке внутри текста</p>
+                <p class="g-vs__why">Ссылка стоит в предложении и видна сразу; пункт меню — действие в списке</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__list-item">Открыть заказ</span></span></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Размер пункта задаёт его содержимое: padding 8 px сверху и снизу, 16 px слева
+        и справа, gap 8 px между слотом и текстом. Одна строка — 36 px, две строки — 52 px,
+        три строки — 68 px.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Пункт в одну строку">
+              <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Копировать</span></button>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Одна строка — 36 px: пункт с одним текстом 14 px/20 px.</p>
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Пункт в две строки">
+              <button type="button" class="ds-menu-item" role="menuitem">
+                <span class="ds-menu-item__content"><span class="ds-menu-item__label-up">Тип документа</span><span class="ds-menu-item__text">Приходная накладная</span></span>
+              </button>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Две строки — 52 px: подпись 12 px/16 px над текстом.</p>
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Пункт в три строки">
+              <button type="button" class="ds-menu-item" role="menuitem">
+                <span class="ds-menu-item__content"><span class="ds-menu-item__label-up">Статус</span><span class="ds-menu-item__text">Проведён</span><span class="ds-menu-item__label-down">02.07.2021</span></span>
+              </button>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Три строки — 68 px: к подписи и тексту добавляется пояснение снизу.</p>
+          </div>
+        </div>
+      </div>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Часть меню → padding → высота</caption>
+          <thead>
+            <tr><th scope="col">Часть меню</th><th scope="col">padding</th><th scope="col">высота</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Пункт меню</td><td>8 px сверху и снизу, 16 px слева и справа</td><td>36 px, 52 px, 68 px по числу строк</td></tr>
+            <tr><td>Заголовок меню</td><td>8 px / 16 px</td><td>36 px</td></tr>
+            <tr><td>Поиск в меню</td><td>блок 40 px, поле 36 px</td><td>36 px</td></tr>
+            <tr><td>Подвал с кнопками</td><td>8 px / 16 px</td><td>44 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note">Контейнер меню: ширина 240 px, padding 8 px сверху и снизу, border-radius 8 px,
+        разделитель между группами — 1 px. Пункт растягивается по ширине контейнера, свою ширину
+        ему не задают. Высокий слот — картинка или стрелка 24 px — поднимает пункт до 40 px:
+        высоту задаёт самый высокий элемент строки.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="icons">Иконки и подписи</h2>
+      <p class="g-cap">Слева от подписи стоит элемент из набора Element menu: иконка действия, чекбокс,
+        радиокнопка, картинка, индикатор, тумблер или счётчик. Справа — стрелка перехода, счётчик
+        или горячая клавиша.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Иконка слева помогает узнать действие до чтения: копирование и удаление узнаются
+            по глифу, подпись подтверждает.</p>
+          <div class="g-pair__demo">
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Действия с записью">
+              <button type="button" class="ds-menu-item" role="menuitem">
+                <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">content_copy</span></span></span>
+                <span class="ds-menu-item__label">Копировать</span>
+              </button>
+              <button type="button" class="ds-menu-item is-negative" role="menuitem">
+                <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+                <span class="ds-menu-item__label">Удалить</span>
+              </button>
+            </div>
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Профиль">
+              <button type="button" class="ds-menu-item" role="menuitem">
+                <span class="ds-menu-item__element-left"><span class="ds-element-menu__image-size ex-img-24"></span></span>
+                <span class="ds-menu-item__label">Профиль</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Выбор из списка: чекбокс — несколько значений сразу, радиокнопка — одно значение,
+            после которого меню закрывается.</p>
+          <div class="g-pair__demo">
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Столбцы">
+              <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0">
+                <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                <span class="ds-menu-item__label">Товар у нас</span>
+              </div>
+              <div class="ds-menu-item" role="menuitemradio" aria-checked="true" tabindex="0">
+                <span class="ds-menu-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" tabindex="-1" aria-hidden="true" checked><span class="ds-radio__box"></span></span></span>
+                <span class="ds-menu-item__label">Черновик</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Справа — стрелка вложенного подменю или счётчик: количество не повторяется в подписи,
+            а стрелка показывает продолжение.</p>
+          <div class="g-pair__demo">
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Разделы профиля">
+              <button type="button" class="ds-menu-item" role="menuitem">
+                <span class="ds-menu-item__label">Выбор языка</span>
+                <span class="ds-menu-item__element-right"><span class="ds-arrow-menu__icon"><span class="material-icons">keyboard_arrow_right</span></span></span>
+              </button>
+              <button type="button" class="ds-menu-item" role="menuitem">
+                <span class="ds-menu-item__label">Уведомления</span>
+                <span class="ds-menu-item__element-right"><span class="ds-badge ds-badge--counter ds-badge--negative">17</span></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Слот → что ставится → размер</caption>
+          <thead>
+            <tr><th scope="col">Слот</th><th scope="col">Что ставится</th><th scope="col">Размер</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Element left</td><td>иконка действия</td><td>20 px</td></tr>
+            <tr><td>Element left</td><td>чекбокс или радиокнопка</td><td>20 px</td></tr>
+            <tr><td>Element left</td><td>картинка, индикатор</td><td>24 px; индикатор — 18 px × 2 px</td></tr>
+            <tr><td>Element right</td><td>стрелка перехода, счётчик</td><td>стрелка 24 px, счётчик 18 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note">Горячая клавиша в правом слоте — обычный текст 12 px/16 px, не иконка.
+        Подпись пункта — 14 px/20 px, подпись над и под текстом — 12 px/16 px.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
+      <p class="g-cap">Пункты читаются группами: частые действия сверху, опасное — последним и красным.
+        Разделитель между группами — Divider 1 px #E0E0E0; групп не больше трёх.</p>
+      <ul class="g-rules">
+        <li>Порядок: частые действия сверху, редкие ниже, опасное — последним пунктом вариантом
+          Negative.</li>
+        <li>Недоступные пункты не убираются из меню: они стоят на месте и блокируются.</li>
+        <li>Разделитель 1 px #E0E0E0 отделяет группы; пункты одной группы идут без линий.</li>
+        <li>Меню с одним выбором закрывается после пункта; меню с чекбоксами остаётся открытым
+          и применяет выбор сразу.</li>
+        <li>«Все» в меню с чекбоксами — отдельным пунктом над списком: отмечает весь список
+          и показывает промежуточное состояние, когда часть значений снята.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Группы разделены чертой, опасное действие стоит последним: после «Дублировать» идёт
+            группа с «Удалить», оформленным вариантом Negative.</p>
+          <div class="g-pair__demo">
+            <div class="ds-menu-container ex-menu" role="menu" aria-label="Действия с записью">
+              <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Изменить</span></button>
+              <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Дублировать</span></button>
+              <div class="ds-divider"></div>
+              <button type="button" class="ds-menu-item is-negative" role="menuitem"><span class="ds-menu-item__label">Удалить</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись называет действие глаголом; один пункт — одно действие; продолжение
+        показывает стрелка, а не многоточие в подписи.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Формулировка</td><td>глагол в неопределённой форме — действие, а не термин</td><td>Копировать</td></tr>
+            <tr><td>Одно действие</td><td>в пункте одно действие; кнопки и тумблеры внутрь не вкладываются</td><td>Применить свойства папки</td></tr>
+            <tr><td>Без многоточия</td><td>продолжение показывает стрелка справа, а не «…» в подписи</td><td>Выбор языка</td></tr>
+            <tr><td>Длина</td><td>одна строка; длиннее — короче или пояснение второй строкой</td><td>Применить свойства папки</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="g-rules">
+        <li>Регистр обычный: без капса и без «Нажмите, чтобы…» — подпись сама называет действие.</li>
+        <li>Горячая клавиша — справа обычным текстом 12 px/16 px, не иконкой.</li>
+        <li>Пояснение — вторая строка (label-down) 12 px/16 px; основной текст — 14 px/20 px.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния</h2>
+      <p class="g-cap">У пункта семь состояний из набора компонента: обычное, наведение, нажатие,
+        выбранное, предыдущий раздел, опасное действие и недоступное; отдельно показывается фокус
+        с клавиатуры. Наведение и нажатие подсвечивают всю строку — кликабельна вся площадь пункта,
+        а не только текст.</p>
+      <div class="ex-states">
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Обычный пункт">
+            <div class="ds-menu-item" role="menuitem">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Товар у нас</span>
+            </div>
+          </div>
+          <p class="snap-cap">Обычный</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Наведение">
+            <div class="ds-menu-item is-hov" role="menuitem">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Товар у нас</span>
+            </div>
+          </div>
+          <p class="snap-cap">Наведение</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Нажатие">
+            <div class="ds-menu-item is-prs" role="menuitem">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Товар у нас</span>
+            </div>
+          </div>
+          <p class="snap-cap">Нажатие</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Выбранный пункт">
+            <div class="ds-menu-item is-selected" role="menuitemcheckbox" aria-checked="true">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Товар у нас</span>
+              <span class="ds-menu-item__element-right"><span class="ds-menu-item__icon"><span class="material-icons">info</span></span></span>
+            </div>
+          </div>
+          <p class="snap-cap">Выбранный</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Предыдущий раздел">
+            <div class="ds-menu-item is-backsel" role="menuitem">
+              <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></span>
+              <span class="ds-menu-item__label">Назад</span>
+            </div>
+          </div>
+          <p class="snap-cap">Предыдущий раздел</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Опасное действие">
+            <div class="ds-menu-item is-negative" role="menuitem">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Удалить</span>
+            </div>
+          </div>
+          <p class="snap-cap">Опасное действие</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Недоступный пункт">
+            <div class="ds-menu-item ds-menu-item--disabled" role="menuitem" aria-disabled="true">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" disabled tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Применить свойства папки</span>
+            </div>
+          </div>
+          <p class="snap-cap">Недоступный</p>
+        </div>
+        <div class="ex-state">
+          <div class="ds-menu-container ex-menu ex-state__box" role="menu" aria-label="Фокус с клавиатуры">
+            <div class="ds-menu-item is-focus" role="menuitem" tabindex="0">
+              <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+              <span class="ds-menu-item__label">Товар у нас</span>
+            </div>
+          </div>
+          <p class="snap-cap">Фокус</p>
+        </div>
+      </div>
+      <ul class="g-rules" style="margin-top: 24px;">
+        <li>Наведение — подложка #F5F5F5, нажатие — #E0E0E0; цвет текста и иконки не меняется.</li>
+        <li>Выбранный пункт отмечен чекбоксом, его иконка становится акцентной #448AFF.</li>
+        <li>Предыдущий раздел (Back selected) — подложка #F5F9FF и стрелка назад: так отмечают пункт,
+          из которого пришли.</li>
+        <li>Опасное действие (Negative) — текст, иконка и чекбокс #FF5252; ставится последним.</li>
+        <li>Недоступный пункт — текст #9E9E9E, на курсор не реагирует и не выбирается.</li>
+        <li>Фокус с клавиатуры — рамка 2 px акцентного цвета вокруг пункта, подложка наведения
+          её не заменяет.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Меню открывается по нажатию на триггер и закрывается после выбора: это
+        действие на один шаг, а не панель, которая живёт на экране. Открыто одно меню за раз.</p>
+      <ul class="g-rules">
+        <li>Триггер — кнопка с <code>aria-haspopup="menu"</code>: нажатие открывает меню,
+          повторное нажатие закрывает его.</li>
+        <li>При открытии фокус переходит на первый пункт списка, а не остаётся на триггере.</li>
+        <li>Открыто одно меню за раз: нажатие на другой триггер закрывает предыдущее.</li>
+        <li>Выбор пункта закрывает меню и возвращает фокус на триггер. Исключение — меню
+          с множественным выбором («Столбцы»): оно остаётся открытым, пока его не закроют вручную.</li>
+        <li>Нажатие вне меню закрывает его, но фокус остаётся там, куда нажали.</li>
+        <li>Недоступный пункт (Disable) виден в списке, но не выбирается и пропускается
+          стрелками.</li>
+        <li>Выбранный пункт не закрывает меню сразу, если в нём несколько таких пунктов:
+          пользователь отмечает несколько значений подряд.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Кнопка-триггер: <code>aria-haspopup="menu"</code> и <code>aria-expanded</code>; после
+          закрытия фокус возвращается на неё.</li>
+        <li>Контейнер — <code>role="menu"</code>, пункт — <code>role="menuitem"</code>; пункт
+          с выбором — <code>menuitemcheckbox</code> или <code>menuitemradio</code> с <code>aria-checked</code>.</li>
+        <li>Стрелки вверх и вниз водят фокус по пунктам, Home и End — к первому и последнему,
+          Enter и пробел выполняют действие.</li>
+        <li>Esc закрывает меню и возвращает фокус на триггер; Tab закрывает меню и уводит фокус
+          дальше; клик вне меню закрывает его.</li>
+        <li>Недоступный пункт — <code>aria-disabled="true"</code>: он виден, но фокус и выбор
+          на него не ставятся.</li>
+        <li>Фокус виден рамкой 2 px акцентного цвета.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Проверьте клавиатурой: Tab до кнопки, Enter — меню открывается, стрелки водят фокус,
+            Esc закрывает и возвращает фокус на кнопку.</p>
+          <div class="g-pair__demo">
+            <span class="ex-anchor" data-menu>
+              <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-menu-trigger
+                aria-haspopup="menu" aria-expanded="false">
+                <span class="ds-btn__label">Действия</span>
+              </button>
+              <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Действия" data-menu-popup hidden>
+                <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Изменить</span></button>
+                <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Дублировать</span></button>
+                <div class="ds-divider"></div>
+                <button type="button" class="ds-menu-item is-negative" role="menuitem"><span class="ds-menu-item__label">Удалить</span></button>
+              </div>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где пункт меню работает в интерфейсе iiko: меню строки таблицы,
+        меню «Столбцы», фильтр по статусу и меню группы списка. Все элементы — компоненты
+        дизайн-системы; поведение живое — открывайте меню и выбирайте пункты.</p>
+
+      <!-- A. Меню строки таблицы -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-row">Пункт меню в строке таблицы: действия над записью</h3>
+        <p class="snap-cap">Список «Номенклатура»: справа в каждой строке кнопка «⋮» открывает меню
+          действий. «Копировать» добавляет копию строки, «Удалить» убирает её и показывает
+          «Вернуть строку»; после выбора меню закрывается.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Номенклатура" data-rowtable>
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--rowact" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Наименование</span></div>
+                <div class="ds-table-header-cell" role="columnheader" aria-label="Действия"><span class="ds-table-header-cell__label ex-tbl__actions-cap"></span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--rowact" role="row" data-row>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-row-name>Томат обычный</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__cell-actions" role="cell">
+                  <div class="ds-table-content-cell__element">
+                    <span class="ex-anchor" data-menu>
+                      <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-menu-trigger
+                        aria-haspopup="menu" aria-expanded="false" aria-label="Действия с записью «Томат обычный»">
+                        <span class="ds-btn-icon__icon"><span class="material-icons">more_vert</span></span>
+                      </button>
+                      <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Действия с записью" data-menu-popup hidden>
+                        <button type="button" class="ds-menu-item" role="menuitem" data-act="copy">
+                          <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">content_copy</span></span></span>
+                          <span class="ds-menu-item__label">Копировать</span>
+                        </button>
+                        <button type="button" class="ds-menu-item is-negative" role="menuitem" data-act="delete">
+                          <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+                          <span class="ds-menu-item__label">Удалить</span>
+                        </button>
+                      </div>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--rowact" role="row" data-row>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-row-name>Томат жёлтый</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__cell-actions" role="cell">
+                  <div class="ds-table-content-cell__element">
+                    <span class="ex-anchor" data-menu>
+                      <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-menu-trigger
+                        aria-haspopup="menu" aria-expanded="false" aria-label="Действия с записью «Томат жёлтый»">
+                        <span class="ds-btn-icon__icon"><span class="material-icons">more_vert</span></span>
+                      </button>
+                      <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Действия с записью" data-menu-popup hidden>
+                        <button type="button" class="ds-menu-item" role="menuitem" data-act="copy">
+                          <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">content_copy</span></span></span>
+                          <span class="ds-menu-item__label">Копировать</span>
+                        </button>
+                        <button type="button" class="ds-menu-item is-negative" role="menuitem" data-act="delete">
+                          <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+                          <span class="ds-menu-item__label">Удалить</span>
+                        </button>
+                      </div>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--rowact" role="row" data-row>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-row-name>Томат красный</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__cell-actions" role="cell">
+                  <div class="ds-table-content-cell__element">
+                    <span class="ex-anchor" data-menu>
+                      <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-menu-trigger
+                        aria-haspopup="menu" aria-expanded="false" aria-label="Действия с записью «Томат красный»">
+                        <span class="ds-btn-icon__icon"><span class="material-icons">more_vert</span></span>
+                      </button>
+                      <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Действия с записью" data-menu-popup hidden>
+                        <button type="button" class="ds-menu-item" role="menuitem" data-act="copy">
+                          <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">content_copy</span></span></span>
+                          <span class="ds-menu-item__label">Копировать</span>
+                        </button>
+                        <button type="button" class="ds-menu-item is-negative" role="menuitem" data-act="delete">
+                          <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+                          <span class="ds-menu-item__label">Удалить</span>
+                        </button>
+                      </div>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ex-restore" hidden data-restore-wrap>
+              <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-restore>
+                <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">settings_backup_restore</span></span></span>
+                <span class="ds-btn__label">Вернуть строку</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B. Меню «Столбцы» -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-cols">Пункт меню в меню «Столбцы»: какие столбцы видит пользователь</h3>
+        <p class="snap-cap">Таблица «Приходные накладные»: иконка «Столбцы» открывает меню с чекбоксами.
+          «Все» отмечает весь список и показывает промежуточное состояние, когда часть столбцов скрыта;
+          снятый чекбокс сразу убирает столбец, меню остаётся открытым и применяет выбор без повторного
+          открытия.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha ex-head">
+              <div class="tha__left"><span class="tha__title">Приходные накладные</span></div>
+              <div class="tha__right">
+                <span class="ex-anchor" data-menu>
+                  <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-menu-trigger
+                    aria-haspopup="menu" aria-expanded="false" aria-label="Столбцы">
+                    <span class="ds-btn-icon__icon"><span class="material-icons">view_column</span></span>
+                  </button>
+                  <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Столбцы" data-menu-popup data-keep-open hidden>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0" data-col="all">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Все</span>
+                    </div>
+                    <div class="ds-divider"></div>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0" data-col="name">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Товар у нас</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0" data-col="unit">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Ед. изм.</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0" data-col="qty">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Кол. общее</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0" data-col="price">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Цена</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0" data-col="sum">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Сумма (с НДС)</span>
+                    </div>
+                  </div>
+                </span>
+              </div>
+            </div>
+            <div class="ex-tbl ex-tbl--cols" role="table" aria-label="Приходные накладные: столбцы" data-coltable>
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--goods" role="row">
+                <div class="ds-table-header-cell" role="columnheader" data-col-cell="name"><span class="ds-table-header-cell__label">Товар у нас</span></div>
+                <div class="ds-table-header-cell" role="columnheader" data-col-cell="unit"><span class="ds-table-header-cell__label">Ед. изм.</span></div>
+                <div class="ds-table-header-cell" role="columnheader" data-col-cell="qty"><span class="ds-table-header-cell__label">Кол. общее</span></div>
+                <div class="ds-table-header-cell" role="columnheader" data-col-cell="price"><span class="ds-table-header-cell__label">Цена</span></div>
+                <div class="ds-table-header-cell" role="columnheader" data-col-cell="sum"><span class="ds-table-header-cell__label">Сумма (с НДС)</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--goods" role="row">
+                <div class="ds-table-content-cell" role="cell" data-col-cell="name"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Томаты сладкие 500 г.</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="unit"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">шт.</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="qty"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">2 шт</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="price"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">350 ₽</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="sum"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">700 ₽</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--goods" role="row">
+                <div class="ds-table-content-cell" role="cell" data-col-cell="name"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Томаты сладкие 500 г.</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="unit"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">шт.</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="qty"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">2 шт</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="price"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">350 ₽</span></div></div>
+                <div class="ds-table-content-cell" role="cell" data-col-cell="sum"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">700 ₽</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- C. Меню фильтра по статусу -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-filter">Пункт меню в меню фильтра: документы одного статуса</h3>
+        <p class="snap-cap">Список «Приходные накладные»: иконка «Фильтр» открывает меню «Статус»
+          с радиокнопками. Выбор статуса скрывает документы с другими статусами и закрывает меню;
+          «Все» возвращает полный список.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha ex-head">
+              <div class="tha__left"><span class="tha__title">Приходные накладные</span></div>
+              <div class="tha__right">
+                <span class="ex-anchor" data-menu>
+                  <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text ex-filter-trigger" data-menu-trigger
+                    aria-haspopup="menu" aria-expanded="false" aria-label="Фильтр по статусу">
+                    <span class="ds-btn-icon__icon"><span class="material-icons">filter_list</span></span>
+                  </button>
+                  <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Статус" data-menu-popup data-filter-menu hidden>
+                    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Статус</span></div>
+                    <div class="ds-menu-item" role="menuitemradio" aria-checked="true" tabindex="0" data-status="all">
+                      <span class="ds-menu-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" tabindex="-1" aria-hidden="true" checked><span class="ds-radio__box"></span></span></span>
+                      <span class="ds-menu-item__label">Все</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemradio" aria-checked="false" tabindex="0" data-status="draft">
+                      <span class="ds-menu-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" tabindex="-1" aria-hidden="true"><span class="ds-radio__box"></span></span></span>
+                      <span class="ds-menu-item__label">Черновик</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemradio" aria-checked="false" tabindex="0" data-status="posted">
+                      <span class="ds-menu-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" tabindex="-1" aria-hidden="true"><span class="ds-radio__box"></span></span></span>
+                      <span class="ds-menu-item__label">Проведён</span>
+                    </div>
+                  </div>
+                </span>
+              </div>
+            </div>
+            <div class="ex-tbl" role="table" aria-label="Приходные накладные: фильтр по статусу" data-filtertable>
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--docs" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Тип документа</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Статус</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Дата</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Сумма</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--docs" role="row" data-status="draft">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Приходная накладная</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">02.07.2021</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">100 000 ₽</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--docs" role="row" data-status="posted">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Инвентаризация</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Проведён</span></span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">02.07.2021</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">100 000 ₽</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--docs" role="row" data-status="draft">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Акты списания</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">02.07.2021</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">100 000 ₽</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- D. Меню группы списка -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-head">Пункт меню в меню группы списка: выгрузить или загрузить записи</h3>
+        <p class="snap-cap">Шапка списка «Номенклатура»: кнопка «⋮» открывает меню группы. «Выгрузить»
+          скачивает текущие записи файлом CSV, «Загрузить» открывает выбор файла и добавляет записи
+          из него; меню закрывается после команды.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha ex-head">
+              <div class="tha__left"><span class="tha__title">Номенклатура</span></div>
+              <div class="tha__right">
+                <span class="ex-anchor" data-menu>
+                  <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-menu-trigger
+                    aria-haspopup="menu" aria-expanded="false" aria-label="Действия с группой">
+                    <span class="ds-btn-icon__icon"><span class="material-icons">more_vert</span></span>
+                  </button>
+                  <div class="ds-menu-container ex-menu ex-pop" role="menu" aria-label="Действия с группой" data-menu-popup data-groupmenu hidden>
+                    <button type="button" class="ds-menu-item" role="menuitem" data-group-act="export">
+                      <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">upload</span></span></span>
+                      <span class="ds-menu-item__label">Выгрузить</span>
+                    </button>
+                    <button type="button" class="ds-menu-item" role="menuitem" data-group-act="import">
+                      <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">download</span></span></span>
+                      <span class="ds-menu-item__label">Загрузить</span>
+                    </button>
+                  </div>
+                </span>
+              </div>
+            </div>
+            <div class="ex-tbl" role="table" aria-label="Номенклатура: записи группы" data-grouptable>
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--group" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Наименование</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Дата</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--group" role="row" data-grow>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-gname>Томат обычный</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">18.02.2024</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--group" role="row" data-grow>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-gname>Огурец салатный</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">18.02.2024</span></div></div>
+              </div>
+            </div>
+            <input type="file" accept=".csv,text/csv" data-import hidden>
+          </div>
+        </div>
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: раскрытие меню, клавиатура, действия примеров.
+     Пункт меню сам ничего не делает — поведение задаёт сценарий страницы. */
+  (function () {
+    'use strict';
+
+    function menuItems(popup) {
+      return Array.prototype.slice.call(popup.querySelectorAll('[role^="menuitem"]'))
+        .filter(function (el) { return !el.hasAttribute('aria-disabled') && !el.classList.contains('ds-menu-item--title'); });
+    }
+
+    function closeAll(except) {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-menu-popup]'), function (popup) {
+        if (popup === except || popup.hidden) return;
+        popup.hidden = true;
+        var root = popup.closest('[data-menu]');
+        var trigger = root && root.querySelector('[data-menu-trigger]');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    function initMenu(root) {
+      if (!root || root.getAttribute('data-menu-init') === '1') return;
+      root.setAttribute('data-menu-init', '1');
+      var trigger = root.querySelector('[data-menu-trigger]');
+      var popup = root.querySelector('[data-menu-popup]');
+      if (!trigger || !popup) return;
+
+      function open() {
+        closeAll(popup);
+        popup.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        var list = menuItems(popup);
+        if (list.length) list[0].focus();
+      }
+      function close(refocus) {
+        if (popup.hidden) return;
+        popup.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (refocus && trigger.offsetParent !== null) trigger.focus();
+      }
+      function activate(item) {
+        var keep = popup.hasAttribute('data-keep-open');
+        popup.dispatchEvent(new CustomEvent('menu:select', { bubbles: true, detail: { item: item } }));
+        if (!keep) close(true);
+      }
+
+      trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (popup.hidden) open(); else close(true);
+      });
+
+      root.addEventListener('keydown', function (e) {
+        if (popup.hidden) {
+          if (e.target === trigger && e.key === 'ArrowDown') { e.preventDefault(); open(); }
+          return;
+        }
+        var list = menuItems(popup);
+        if (!list.length) return;
+        var index = list.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); list[(index + 1 + list.length) % list.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); list[(index - 1 + list.length) % list.length].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+        else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+        else if (e.key === 'Tab') { close(false); }
+        else if (e.key === 'Enter' || e.key === ' ') {
+          var item = e.target.closest('[role^="menuitem"]');
+          if (item && popup.contains(item) && !item.hasAttribute('aria-disabled')) {
+            e.preventDefault();
+            activate(item);
+          }
+        }
+      });
+
+      popup.addEventListener('click', function (e) {
+        var item = e.target.closest('[role^="menuitem"]');
+        if (!item || item.hasAttribute('aria-disabled')) return;
+        activate(item);
+      });
+
+      popup.addEventListener('menu:select', function (e) {
+        if (typeof popup.__onSelect === 'function') popup.__onSelect(e.detail.item);
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-menu-popup]'), function (popup) {
+        if (popup.hidden) return;
+        var root = popup.closest('[data-menu]');
+        if (root && !root.contains(e.target)) closeAll(null);
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-menu]'), initMenu);
+    window.DSMenu = { init: initMenu };
+
+    /* ── A. Строка таблицы: копировать и удалить ────────────────────── */
+    var rowTable = document.querySelector('[data-rowtable]');
+    if (rowTable) {
+      var restoreWrap = document.querySelector('[data-restore-wrap]');
+      var removed = [];
+      rowTable.addEventListener('menu:select', function (e) {
+        var action = e.detail.item.getAttribute('data-act');
+        var row = e.detail.item.closest('[data-row]');
+        if (!row) return;
+        if (action === 'copy') {
+          var clone = row.cloneNode(true);
+          var name = clone.querySelector('[data-row-name]');
+          name.textContent = name.textContent + ' (копия)';
+          var popup = clone.querySelector('[data-menu-popup]');
+          popup.hidden = true;
+          clone.querySelector('[data-menu-trigger]').setAttribute('aria-expanded', 'false');
+          popup.removeAttribute('data-menu-init');
+          var menuRoot = clone.querySelector('[data-menu]');
+          menuRoot.removeAttribute('data-menu-init');
+          row.parentNode.insertBefore(clone, row.nextSibling);
+          initMenu(menuRoot);
+          var btn = clone.querySelector('[data-menu-trigger]');
+          if (btn) btn.setAttribute('aria-label', 'Действия с записью «' + name.textContent + '»');
+        } else if (action === 'delete') {
+          row.hidden = true;
+          removed.push(row);
+          restoreWrap.hidden = false;
+          var nextRow = rowTable.querySelector('[data-row]:not([hidden])');
+          var nextBtn = nextRow && nextRow.querySelector('[data-menu-trigger]');
+          if (nextBtn) nextBtn.focus();
+          else restoreWrap.querySelector('[data-restore]').focus();
+        }
+      });
+      restoreWrap.querySelector('[data-restore]').addEventListener('click', function () {
+        var first = removed[0];
+        removed.forEach(function (row) { row.hidden = false; });
+        removed = [];
+        restoreWrap.hidden = true;
+        if (first) btnFocus(first);
+      });
+      function btnFocus(row) {
+        var btn = row.querySelector('[data-menu-trigger]');
+        if (btn) btn.focus();
+      }
+    }
+
+    /* ── B. Меню «Столбцы»: чекбоксы и «Все» ────────────────────────── */
+    var colTable = document.querySelector('[data-coltable]');
+    if (colTable) {
+      var colPopup = document.querySelector('[data-keep-open]');
+      var colTrigger = colPopup.closest('[data-menu]').querySelector('[data-menu-trigger]');
+      var colMenu = colPopup;
+      var colItems = Array.prototype.slice.call(colPopup.querySelectorAll('[data-col]'));
+      var widths = { name: 'minmax(0, 1fr)', unit: '110px', qty: '120px', price: '120px', sum: '160px' };
+
+      function syncCols() {
+        var all = colItems.filter(function (i) { return i.getAttribute('data-col') !== 'all'; });
+        var checked = all.filter(function (i) { return i.getAttribute('aria-checked') === 'true'; });
+        all.forEach(function (item) {
+          var on = item.getAttribute('aria-checked') === 'true';
+          item.querySelector('input').checked = on;
+          var col = item.getAttribute('data-col');
+          Array.prototype.forEach.call(colTable.querySelectorAll('[data-col-cell="' + col + '"]'), function (cell) {
+            cell.hidden = !on;
+          });
+        });
+        var allItem = colItems.filter(function (i) { return i.getAttribute('data-col') === 'all'; })[0];
+        if (allItem) {
+          var mixed = checked.length > 0 && checked.length < all.length;
+          allItem.setAttribute('aria-checked', mixed ? 'mixed' : (checked.length === all.length ? 'true' : 'false'));
+          var input = allItem.querySelector('input');
+          input.checked = checked.length === all.length;
+          input.indeterminate = mixed;
+        }
+        var cols = all.filter(function (i) { return i.getAttribute('aria-checked') === 'true'; })
+          .map(function (i) { return widths[i.getAttribute('data-col')]; });
+        colTable.style.setProperty('--ex-cols', cols.length ? cols.join(' ') : 'minmax(0, 1fr)');
+        colTrigger.setAttribute('aria-label', 'Столбцы: видно ' + checked.length + ' из ' + all.length);
+      }
+
+      colMenu.__onSelect = function (item) {
+        var col = item.getAttribute('data-col');
+        if (col === 'all') {
+          var all = colItems.filter(function (i) { return i.getAttribute('data-col') !== 'all'; });
+          var every = all.every(function (i) { return i.getAttribute('aria-checked') === 'true'; });
+          all.forEach(function (i) { i.setAttribute('aria-checked', every ? 'false' : 'true'); });
+        } else {
+          item.setAttribute('aria-checked', item.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+        }
+        syncCols();
+      };
+      syncCols();
+    }
+
+    /* ── C. Фильтр по статусу ───────────────────────────────────────── */
+    var filterTable = document.querySelector('[data-filtertable]');
+    if (filterTable) {
+      var filterPopup = document.querySelector('[data-filter-menu]');
+      var filterTrigger = filterPopup.closest('[data-menu]').querySelector('[data-menu-trigger]');
+      var filterItems = Array.prototype.slice.call(filterPopup.querySelectorAll('[data-status]'));
+
+      filterPopup.__onSelect = function (item) {
+        var status = item.getAttribute('data-status');
+        filterItems.forEach(function (i) {
+          var on = i === item;
+          i.setAttribute('aria-checked', on ? 'true' : 'false');
+          i.querySelector('input').checked = on;
+        });
+        Array.prototype.forEach.call(filterTable.querySelectorAll('.ds-table-content-row[data-status]'), function (row) {
+          row.hidden = status !== 'all' && row.getAttribute('data-status') !== status;
+        });
+        filterTrigger.classList.toggle('is-active', status !== 'all');
+        var label = item.querySelector('.ds-menu-item__label').textContent;
+        filterTrigger.setAttribute('aria-label', status === 'all' ? 'Фильтр по статусу' : 'Фильтр по статусу: ' + label);
+      };
+    }
+
+    /* ── D. Меню группы: выгрузка и загрузка CSV ────────────────────── */
+    var groupTable = document.querySelector('[data-grouptable]');
+    if (groupTable) {
+      var groupPopup = document.querySelector('[data-groupmenu]');
+      var importInput = document.querySelector('[data-import]');
+
+      function groupRows() {
+        return Array.prototype.slice.call(groupTable.querySelectorAll('[data-grow]'))
+          .filter(function (row) { return !row.hidden; });
+      }
+
+      function exportCsv() {
+        var lines = ['Наименование'];
+        groupRows().forEach(function (row) {
+          lines.push('"' + row.querySelector('[data-gname]').textContent.replace(/"/g, '""') + '"');
+        });
+        var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'Номенклатура.csv';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 2000);
+      }
+
+      function addRow(name) {
+        var template = groupTable.querySelector('[data-grow]');
+        var clone = template.cloneNode(true);
+        clone.hidden = false;
+        clone.querySelector('[data-gname]').textContent = name;
+        template.parentNode.appendChild(clone);
+      }
+
+      groupPopup.__onSelect = function (item) {
+        var act = item.getAttribute('data-group-act');
+        if (act === 'export') exportCsv();
+        if (act === 'import') importInput.click();
+      };
+
+      importInput.addEventListener('change', function () {
+        var file = importInput.files && importInput.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          String(reader.result || '').split(/\r?\n/).forEach(function (line) {
+            var value = line.replace(/^"|"$/g, '').trim();
+            if (!value || value === 'Наименование') return;
+            addRow(value);
+          });
+          importInput.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

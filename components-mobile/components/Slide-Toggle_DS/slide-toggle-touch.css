@@ -1,41 +1,90 @@
 /* ============================================================
-   iiko DS Mobile — Slide toggle: строка 48 px
+   iiko DS Mobile — Slide toggle: нажимаемая строка и тач-фидбек
    ------------------------------------------------------------
-   Трек и ручка приходят из modes.css (52×32 и 24 — совпадающие значения
-   MD3 и Angular Material). Здесь только нажимаемая строка:
-   20 px на десктопе → 48 px на мобиле.
+   Размеров здесь нет: трек 52×32, кружок 24, паддинги 4 и радиус 16
+   задаёт ось режима — components-mobile/modes.css (токены
+   --ds-slide-toggle-*), их читает компонентный CSS.
 
-   Откуда 48
-   ---------
-     · MD3 switch: touch-target 48 dp при треке 52×32;
-     · Angular Material: mat-slide-toggle — тот же трек, тач-таргет 48;
-     · iOS HIG: чисел не даёт (switch только как строка списка).
+   В этом файле только то, чего в токенах нет:
+
+     · Строка 48 — тач-зона. MD3 switch: тач-таргет 48 dp при треке 52×32
+       (Material Web: margin max(0px, (48px − track-height) / 2));
+       Angular Material mat-slide-toggle: touch-target 48;
+       Apple HIG — хит-регион ≥ 44×44 pt. Сам трек не увеличиваем.
+
+     · Hover действует только там, где hover вообще есть: @media (hover: none)
+       (тот же приём, что у Button, Checkbox, Textarea, Input number).
+       На тач-экране тап ставит :hover, и трек залипает в Hover-цвете —
+       поэтому возвращаем Default. На устройстве с мышью (hover: hover),
+       даже в режиме mobile, работает обычный :hover компонента: у курсора
+       подсветка есть, у пальца отклик даёт :active.
+
+     · :active — цвета Hover (отклик на нажатие). Только у включённых:
+       :disabled не получает Hover/Press-цвета (замер 25.11.2026: тумблер
+       с атрибутом disabled, но без класса --disabled, красился в #448AFF
+       на hover и #3969D5 на :active, хотя его цвет — #E0E0E0).
+
+     · Только тап: перетаскивания ручки нет и в CSS быть не может — у
+       компонента нет поведения на JS, обрабатывать pointermove нечем
+       (прецедент компонентного JS в ДС есть: Datepicker_DS/datepicker.js).
+       Замер 25.11.2026 (стенд, headless Chrome 158, touch-эмуляция):
+       touch drag 40 px по треку — checked не меняется, ручка не едет
+       (transform none); мышь — drag внутри строки браузер отдаёт как
+       клик (checked true, если отпустить на строке, и false, если вне).
+       Если drag нужен — отдельная задача на JS-слой (pointerdown/move/up,
+       порог ~8 px, не мешать вертикальному скроллу); в разметке и стилях
+       под него менять нечего.
+
+     · Состояние — нативное: input[type="checkbox"][role="switch"].
+       Замер по AX-дереву 25.11.2026: роль switch, имя из Title,
+       checked false → true после тапа, disabled отдаётся. Атрибут
+       aria-checked не нужен: состояние берётся из нативного чекбокса
+       (Chrome явный aria-checked игнорирует), дублировать нечего.
+       Потребителю (это CSS-слой, разметку пишет он) нужны:
+       type="checkbox", role="switch", подпись — Title внутри <label>
+       или aria-label для тумблера без подписи, disabled — атрибутом.
+       Support text попадает в <label> и тем самым в имя и в тач-зону:
+       если нужен только визуальный хинт, его место — aria-describedby
+       вне <label> (решение по разметке — в отчёте, вопрос 3).
+
+   Guard :not([data-mode="desktop"] *) — чтобы блок data-mode="desktop"
+   внутри мобильной страницы оставался десктопным.
 
    Подключение: components-mobile/components/index.css
    ============================================================ */
 
-[data-mode="mobile"] .ds-slide-toggle,
-[data-mode="mobile"] .ds-slide-toggle__row {
+[data-mode="mobile"] .ds-slide-toggle:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-slide-toggle__row:not([data-mode="desktop"] *) {
   min-height: 48px;
 }
-/* ── Размеры на мобиле: заданы явно ────────────────────────────────
-   Десктопный CSS держит размеры числами (`height: 36px`), поэтому режим
-   не может их сдвинуть. Библиотеку не трогаем — задаём мобильные значения
-   здесь. Числа те же, что на странице: см. «Что меняется на мобиле». */
 
-[data-mode="mobile"] .ds-slide-toggle__track {
-  width: 52px;
-  height: 32px;
-  border-radius: var(--ds-radius-4x);                   /* 16 — полная пилюля */
+/* Support/Error text — без сдвига вправо: отступ от компонента тот же, что в вебе (4 px сверху),
+   горизонтальный паддинг под метку трека (42 px из базы) на мобиле не нужен.
+   Правило заказчика 27.11.2026: support-текст никуда не уезжает. */
+[data-mode="mobile"] .ds-slide-toggle__support:not([data-mode="desktop"] *) {
+  padding-left: 0;
 }
 
-[data-mode="mobile"] .ds-slide-toggle__track::after {
-  top: 4px;
-  left: 4px;
-  width: 24px;
-  height: 24px;
+/* ── Hover — только на устройствах без hover ──────────────────────
+   На тач-экране тап выставляет :hover, и трек остаётся в Hover-цвете до
+   следующего касания; гасим в Default. Press (:active) остаётся — это и
+   есть отклик на нажатие. На hover: hover блок не работает: там обычный
+   :hover компонента. */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-slide-toggle__row:not([data-mode="desktop"] *):hover .ds-slide-toggle__input:not(:disabled) + .ds-slide-toggle__track {
+    background: var(--ds-color-slide-toggle-deselected-default-background); /* #9E9E9E */
+  }
+  [data-mode="mobile"] .ds-slide-toggle__row:not([data-mode="desktop"] *):hover .ds-slide-toggle__input:checked:not(:disabled) + .ds-slide-toggle__track {
+    background: var(--ds-color-slide-toggle-selected-default-background);   /* #448AFF */
+  }
 }
 
-[data-mode="mobile"] .ds-slide-toggle__input:checked + .ds-slide-toggle__track::after {
-  transform: translateX(20px);
+/* ── :active — цвета Hover (только у включённых) ────────────────────
+   :not(:disabled) обязателен: без него Press-цвета перебивают Disable
+   (специфичность этих правил выше, чем у disable-правил компонента). */
+[data-mode="mobile"] .ds-slide-toggle__row:not([data-mode="desktop"] *):active .ds-slide-toggle__input:not(:disabled) + .ds-slide-toggle__track {
+  background: var(--ds-color-slide-toggle-deselected-hover-background);     /* #757575 */
+}
+[data-mode="mobile"] .ds-slide-toggle__row:not([data-mode="desktop"] *):active .ds-slide-toggle__input:checked:not(:disabled) + .ds-slide-toggle__track {
+  background: var(--ds-color-slide-toggle-selected-hover-background);       /* #3969D5 */
 }

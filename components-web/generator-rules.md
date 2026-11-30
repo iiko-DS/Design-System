@@ -140,3 +140,90 @@
   каждая находка — либо правка конвертера, либо осознанная запись в fixes.css.
 - Полный список известных дефектов — журнал `Design-System/fixes.md` (сквозные номера; вырос из
   `Prototype-Guide/review-notes.md`): после обновления перепроверять пункты, закрываемые правкой конвертера.
+
+---
+
+## Button (2026-11-24)
+
+Источник: `Button` 17022:63091, `Button_mob` 61827:103096. Разбор и числа — скилл
+`component-figma-code-audit`, `references/button-example.md`; журнал №305.
+
+- **Filled/Text — `border: 0`.** Обводка только у Outlined: `1px` внутри + `padding: calc(токен − 1px)`.
+  Бордер у всех типов запрещён: он даёт +2 px к HUG-ширине и сдвигает контент на 1 px.
+- **Высота — HUG:** `padding + line-height`, без `height` и `min-height`. 36 / 28 / 24 / 44 получаются сами.
+- **XS — `line-height` 16** (`Caption/Line height/L`), не 20. Общий `line-height` 20 — только M/S.
+- **Фон Outlined/Text/Disable** — per-state `Button/<Color>/<Type>/<State>/Background`
+  (transparent), не `Button/*/Lite default` (#FFFFFF).
+- **Иконки** — per-state `.../Icon color`; правило Neutral не должно перебивать disabled
+  (`:not(:disabled):not(.ds-btn--disabled)`).
+- **Размеры, паддинги, gap, радиус** — из `Button/* size/*` и `Button/Border radius`, не числами.
+- **Тень** — два слоя `Shadows/Sl`, не литералы.
+- **Подпись** — `.ds-btn__label` без комментариев внутри селектора: правило должно применяться ко всем размерам.
+
+До правки конвертера эти правила держит `components-web/fixes.css` п. 17в; после — слой удалить.
+
+## Button icon (2026-11-25)
+
+Источник: `Button icon` 17123:81299 (153 варианта), группа 53828:5738. Разбор — `fixes.md` №306,
+`reports/Button-Icon.md`; скилл `component-figma-code-audit`.
+
+- **Правила состояния Disable — в КОНЦЕ файла компонента**, после всех правил «стиль × тип».
+  Причина: `.ds-btn-icon:disabled` и `.ds-btn-icon--neutral.ds-btn-icon--filled` имеют одинаковую
+  специфичность 0,2,0, поэтому побеждает то, что ниже. Если Disable выше — у кнопки с классом стиля
+  и атрибутом `disabled` фон и иконка берутся из стиля, и она выглядит активной.
+- **Disable содержит `pointer-events: none`** — это и защищает от `:hover`/`:active`, поднимать
+  специфичность не нужно.
+- **Значения Disable** — `Button icon/Disable/*`: фон `#EBEBEB`, иконка `#9E9E9E`, у Outlined рамка
+  `#EBEBEB`, у Text фон прозрачный и обводки нет.
+- То же правило порядка касается любого компонента с осями «стиль × тип» и отдельным состоянием
+  Disable/Disabled (Button toggle, Checkbox, Radio button, Slide toggle).
+
+Миграция 25.11.2026: правила Disable перенесены из `components-web/fixes.css` п. 47 в конец
+`components-web/components/Button-Icon_DS/button-icon.css`; блок в `fixes.css` удалён.
+
+## Button toggle (2026-11-25)
+
+Источник: `Button toggle` 17039:71554 (12 вариантов). Разбор — `fixes.md` №307.
+
+- **Обводка Outlined — INSIDE.** У HUG-контейнера `border: 1px` при `box-sizing: border-box`
+  прибавляется к габариту: получалось M 126×46 вместо 124×44, сегменты в 5,5 вместо 4,4.
+  Правило конвертера: паддинг `calc(pad − border-size)`, ширина рамки из токена
+  `--ds-button-toggle-outlined-border-size`.
+- Признак в Figma: `strokeAlign = INSIDE` у Outlined-вариантов; габарит 124×44 (M Icon).
+
+Миграция 25.11.2026: правило перенесено из `components-web/fixes.css` п. 48 в конец
+`components-web/components/Button-Toggle_DS/button-toggle.css`; блок в `fixes.css` удалён.
+
+## Checkbox / Radio button / Slide toggle / Form field input / Textarea (2026-11-25)
+
+Источники: Checkbox 53806:5694 + 53810:880 + 53810:889; Radio 54095:4263 + 54095:4306 + 54095:4392;
+Slide toggle 52887:2592; Form field input 52670:7573 + 60220:72732; Textarea 57916:9023.
+Разбор — `fixes.md` №308–312.
+
+Общие правила конвертера, найденные аудитом:
+
+- **Обводка не должна прибавляться к HUG-габариту.** Если у кадра стоит `border: 1px` при
+  `box-sizing: border-box`, паддинг генерировать как `calc(pad − border-size)`. Касается
+  Form field input и Textarea (у Button toggle — то же, см. раздел выше).
+- **Фокус не терять.** У нативных контролов с `opacity: 0` и нулевым габаритом UA-кольцо не видно:
+  генерировать `:focus-visible` кольцо на видимом боксе (2 px, offset 2). Касается Checkbox,
+  Radio button, Slide toggle; у Textarea/Input состояние Focus есть в Figma — брать оттуда.
+- **Состояние не должно проигрывать стилю.** Правила Disable — после правил «стиль × тип»
+  (та же специфичность): Checkbox, Slide toggle.
+- **Цвет текста и иконки задавать на листовом элементе**, а не на корне варианта: у
+  `.ds-checkbox-label__label`, `.ds-checkbox-label__icon`, `.ds-radio-label` свои `color`,
+  иначе Disable-цвет с корня не доходит.
+- **Трекинг support/hint 12/16 — 0,5** (Text support), у подписи 14/20 в Radio — 0,25.
+- **Hover/Press для Radio** генерировать: подложка 28×28 (в макете отдельные слои, без них
+  состояния отсутствовали).
+
+Миграция 25.11.2026: блоки 49–53 перенесены из `components-web/fixes.css` в концы
+`Checkbox_DS/checkbox.css`, `Radio-Button_DS/radio.css`, `Slide-Toggle_DS/slide-toggle.css`,
+`Form-Field-Input_DS/input.css`, `Textarea_DS/textarea.css`; в `fixes.css` их больше нет.
+
+
+## Hover-состояния — только под @media (hover: hover) (правило, 25.11.2026)
+
+Конвертер генерирует правила `:hover` внутри `@media (hover: hover)`, а отклик на нажатие — `:active` (цвета Hover переносятся на `:active`, как у Slide toggle, Textarea, Input number, Select). Причина: на тач-экране (`hover: none`) браузер ставит `:hover` тапом, и подсветка залипает до следующего касания — проверено замерами на Button, FAB, Checkbox (журнал №313). Пока правило не внедрено в конвертере, в мобильном слое работает компенсирующий блок `@media (hover: none)` с возвратом Default.
+
+То же касается safe-area: нижние панели генерировать с `env(safe-area-inset-bottom, 0px)` в паддинге (журнал №314).

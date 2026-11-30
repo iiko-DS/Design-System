@@ -1,38 +1,197 @@
 /* ============================================================
    iiko DS Mobile — Textarea (многострочное поле)
    ------------------------------------------------------------
-   Что меняется
-   ------------
-   1. Минимальная высота: на десктопе кадр жёстко 76 px, на мобиле высота не
-      фиксируется — 3 строки ввода плюс паддинги поля: 3 x 24 + 16 + 16 = 104.
-   2. Поле растёт при наборе (height: auto) — как в браузере по умолчанию.
-   3. Паддинги и кегль ввода приходят из режимных токенов поля (16 / 16), то
-      есть совпадают с однострочным полем M.
+   Задача PB-8004 (подзадача PB-8003). Figma не менялась: у Textarea
+   своего мобильного набора нет, платформенные цифры — из рекомендаций
+   к полям ввода (фрейм «📱 Рекомендации по мобильной адаптации: Input»,
+   61791:6413) и из эталона мобильного поля Input_mob (62210:31871).
 
-   Почему именно так
-   -----------------
-   Фиксированной высоты у многострочного поля нет ни на одной платформе:
-     · MD3 — это text field с type=textarea, высота задаётся числом строк
-       (пример в документации: rows="3"), общие с полем значения: space
-       top/bottom 16, кегль ввода body-large (16);
-     · Angular Material — <textarea matInput> с rows и cdkTextareaAutosize
-       (авто-высота), внутри mat-form-field;
-     · Apple — Text view: «высота не ограничена» + прокрутка, минимум
-       области касания 44 pt.
-   Отдельного размерного ряда (small/medium/large) у textarea нет нигде, а
-   фиксированная высота (ровно 56/80/120) прямо не рекомендуется — поэтому на
-   мобиле фиксируем только минимум (3 строки), а не высоту.
+   Что меняется на мобиле
+   ----------------------
+   1. Ширина: 250 fixed → 100% блока (рекомендация поля ввода).
+   2. Высота: не фиксируется (на десктопе кадр 76 px) — минимум три
+      строки ввода плюс паддинги поля: 3 × 24 + 16 + 16 = 104; поле
+      растёт при наборе (field-sizing: content — прогрессивное улучшение;
+      где не поддерживается, работают три строки и внутренний скролл).
+   3. Паддинги поля — режимные токены Form field/M size/Pad input
+      (modes.css: без режима 12, в mobile 16) — отдельных чисел и
+      отдельных токенов не заводим. От внешнего края кадра паддинг
+      отсчитывается вместе с бордером 1 px (компенсация, п. 2).
+   4. Паддинг поддержки по бокам 12 → 16 (--ds-space-4x): подпись
+      выравнивается с рамкой поля.
+   5. Поле ввода: в веб-слое класса нет (журнал №125) — объявлен здесь:
+      ширина 100%, без рамки/фона/паддингов, кегль и строка токенами
+      Body M 16/24 (16 px — минимум, иначе iOS зумит поле при фокусе).
+      Контент кадра тянется на всю ширину рамки (п. 3): без этого поле
+      сжималось до 38,7 px (замер 25.11.2026) и не ловило тап.
+   6. Полоса Scroll внутри рамки скрыта — на телефоне системный индикатор.
+   7. Подпись обрезается многоточием и не выходит за рамку; поддержка
+      переносится на 2–3 строки (высота по контенту, min 16).
+   8. Hover — только на устройствах с настоящим курсором (@media
+      (hover: hover) на тач не срабатывает); нажатие — :active на рамке.
+   9. Потолка роста у поля НЕТ: максимум не ограничен, внутренний скролл
+      (`overflow: auto` на поле) появляется только если потолок задать.
+      Варианты потолка и арифметика — отчёт reports/mobile/Textarea.md,
+      решения по значению пока нет (спорное, код не менялся).
 
-   Источники: рекомендации платформ.
+   Что НЕ меняется
+   ---------------
+   Цвета всех состояний, радиус 12, фон рамки и рамка 1 px, иконка 20,
+   gap 8 внутри рамки и 4 до поддержки, набор состояний, состав слотов.
+   Правила `.ds-textarea--disabled` и цвета Disable — как есть.
+
+   Guard :not([data-mode="desktop"] *)
+   -----------------------------------
+   На стенде блок desktop и блок mobile стоят рядом на одной странице
+   (html[data-mode="mobile"]), поэтому правила режима не должны цеплять
+   [data-mode="desktop"] — тот же приём, что в form-field-mobile.css и
+   button-mobile.css (журнал №298).
+
+   Источники: Figma «Iiko Web DS (New)», файл CJBjyS1OnRXqiOqaXYVCVd —
+   страница Textarea_DS 57759:23094, набор Textarea 57916:9023 (13 вариантов,
+   Size=M), эталон Input_mob 62210:31871, рекомендации 61791:6413.
+   Платформы: MD3 (text field / textarea, space 16, строки по rows),
+   Angular Material (<textarea matInput> + cdkTextareaAutosize), Apple HIG
+   (текстовая область — высота по контенту, тач-минимум 44).
+
    Подключение: components-mobile/components/index.css
    ============================================================ */
 
-[data-mode="mobile"] .ds-textarea__input-frame {
-  height: auto;                                          /* поле растёт при наборе */
-  min-height: calc(3 * var(--ds-typography-body-line-height-m) + var(--ds-form-field-m-size-pad-input-top) * 2);
+/* ── 1. Корень: ширина по блоку ───────────────────────────────── */
+[data-mode="mobile"] .ds-textarea:not([data-mode="desktop"] *) {
+  /* тач-зона иконки: размера 48 в токенах ДС нет — локальный алиас
+     (журнал fixes.md №301), как тач-слой кнопок в button-mobile.css */
+  --ds-textarea-touch-target: 48px;
+
+  width: 100%;
+  max-width: none;
+  gap: var(--ds-form-field-gap-input-support);   /* 4 — без изменений */
 }
 
-[data-mode="mobile"] .ds-textarea__field {
-  min-height: calc(3 * var(--ds-typography-body-line-height-m));   /* 3 строки = 72 */
-  resize: vertical;                                      /* размер меняет пользователь */
+/* ── 2. Рамка поля: высота по контенту, минимум три строки ─────── */
+[data-mode="mobile"] .ds-textarea__input-frame:not([data-mode="desktop"] *) {
+  height: auto;                                  /* поле растёт при наборе */
+  /* 3 строки Body M (3 × 24) + паддинг поля 16 сверху и снизу = 104 */
+  min-height: calc(3 * var(--ds-typography-body-line-height-m) + var(--ds-form-field-m-size-pad-input-top) * 2);
+  /* паддинги — режимные токены поля (в mobile 16) минус бордер 1 px: Figma
+     отсчитывает паддинг от ВНЕШНЕГО габарита кадра, а бордер лежит внутри
+     (border-box) — без компенсации контент стоял на 17 вместо 16 и кадр
+     вырастал до 106 вместо заявленных 104 (замер 25.11.2026). Та же
+     компенсация, что в textarea.css п. 53(а) у десктопа и в Outlined. */
+  padding: calc(var(--ds-form-field-m-size-pad-input-top) - var(--ds-form-field-border-size))
+           calc(var(--ds-form-field-m-size-pad-input-right) - var(--ds-form-field-border-size))
+           calc(var(--ds-form-field-m-size-pad-input-bottom) - var(--ds-form-field-border-size))
+           calc(var(--ds-form-field-m-size-pad-input-left) - var(--ds-form-field-border-size));
+  /* радиус и цвета не переопределяем — приходят из textarea.css */
 }
+
+/* ── 3. Контент поля занимает всю ширину рамки ─────────────────── */
+/* Без этого «Input content» — flex-элемент с `flex: 0 1 auto` и `min-width: auto`:
+   ширину ему задавал max-content подписи/поля, и поле ввода сжималось до 38,7 px
+   при рамке 185 px (замер 25.11.2026). Следствия: тап правее 81 px не ставил
+   фокус (elementFromPoint отдавал кадр), длинный текст растягивал поле до
+   952 px и вылезал за рамку. На десктопе кадр фиксирован 250 px, поэтому
+   правка только мобильного слоя. */
+[data-mode="mobile"] .ds-textarea__input-content:not([data-mode="desktop"] *) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ── 4. Поле ввода ─────────────────────────────────────────────── */
+[data-mode="mobile"] .ds-textarea__field:not([data-mode="desktop"] *) {
+  width: 100%;
+  max-width: 100%;                               /* field-sizing: content не должен тянуть шире рамки */
+  min-width: 0;
+  /* `field-sizing: content` меняет preferred size по ОБЕИМ осям: в контейнере,
+     размер которого считается по контенту, длинная строка растягивала поле и
+     кадр (замер 25.11.2026: 300 символов — кадр 185 → 325, панель стенда 211 → 351).
+     `contain: inline-size` оставляет ширину за раскладкой (100% кадра), рост по
+     высоте не трогает: те же 300 символов дают поле 153,2 px и высоту 432 px. */
+  contain: inline-size;
+  min-height: calc(3 * var(--ds-typography-body-line-height-m));   /* 3 строки = 72 */
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0;
+  resize: none;                                  /* размер задаёт контент, не ручка */
+  font-family: inherit;                          /* иначе браузер даёт monospace */
+  color: inherit;                                /* цвета состояний с корня компонента */
+  font-size: var(--ds-font-body-m-16-normal-regular-size);    /* 16 — не уменьшать (авто-зум Safari) */
+  line-height: var(--ds-font-body-m-16-normal-regular-line);  /* 24 */
+  overflow: auto;                                /* где нет field-sizing — внутренний скролл */
+  field-sizing: content;                         /* прогрессивное улучшение: рост по контенту */
+}
+
+/* ── 5. Поддержка и подсказка: высота по контенту, перенос строк ── */
+[data-mode="mobile"] .ds-textarea__text:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-textarea__hint:not([data-mode="desktop"] *) {
+  height: auto;                                  /* 2–3 строки — по контенту */
+  min-height: var(--ds-size-4x);                 /* 16 — одна строка Caption L */
+  padding: 0 var(--ds-space-4x);                 /* 16 по бокам, как у рамки */
+  white-space: normal;                           /* перенос разрешён */
+  min-width: 0;                                  /* строка вправе сжиматься и переноситься */
+}
+
+/* ── 6. Подпись: обрезка многоточием, без выхода за рамку ──────── */
+[data-mode="mobile"] .ds-textarea__label:not([data-mode="desktop"] *) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;                                  /* не распирает рамку длинным текстом */
+}
+
+/* ── 7. Полоса Scroll: на телефоне системный индикатор ─────────── */
+[data-mode="mobile"] .ds-textarea__scroll:not([data-mode="desktop"] *) {
+  display: none;
+}
+
+/* ── 8. Состояния ──────────────────────────────────────────────── */
+/* Hover — только на устройствах с настоящим курсором: значения те же,
+   что у глобального правила рамки в components-web/fixes.css (п. 34,
+   журнал №136), но объявлены внутри @media (hover: hover). */
+@media (hover: hover) {
+  [data-mode="mobile"] .ds-textarea__input-frame:not([data-mode="desktop"] *):hover {
+    background: var(--ds-color-form-field-filled-hover-input-background-hover);
+    border-color: var(--ds-color-form-field-filled-hover-border-color);
+  }
+}
+/* На устройствах без курсора глобальную hover-подложку гасим обратно
+   в Default — при тапе состояние не должно залипать (ТЗ п. 7). */
+@media (hover: none) {
+  [data-mode="mobile"] .ds-textarea__input-frame:not([data-mode="desktop"] *):hover {
+    background: var(--ds-color-form-field-input-filled-background);
+    border-color: var(--ds-color-form-field-filled-default-border-color);
+  }
+}
+
+/* Press — решение кода, в макете состояния нет (ТЗ п. 7):
+   подложка — существующий токен ховер-фона поля. */
+[data-mode="mobile"] .ds-textarea__input-frame:not([data-mode="desktop"] *):active {
+  background: var(--ds-color-form-field-filled-hover-input-background-hover);
+}
+
+/* ── 9. Тач-зона иконки: 48×48 невидимым слоем ::after ─────────── */
+/* Иконка остаётся 20 px; слой вокруг неё — 48×48 (Material Web /
+   Angular touch-target 48; iOS HIG 44 перекрывается). Паддингом не
+   делаем: изменился бы вид поля. Тот же механизм, что у кнопок. */
+[data-mode="mobile"] .ds-textarea__icon:not([data-mode="desktop"] *) {
+  position: relative;
+}
+[data-mode="mobile"] .ds-textarea__icon:not([data-mode="desktop"] *)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: var(--ds-textarea-touch-target);
+  min-height: var(--ds-textarea-touch-target);
+  transform: translate(-50%, -50%);
+  background: none;                              /* слой только расширяет область нажатия */
+  border-radius: inherit;
+}
+
+/* ── 10. Disable: без изменений ─────────────────────────────────── */
+/* `.ds-textarea--disabled` (pointer-events: none) и цвета Disable
+   (label / input / support / border / background) остаются как в
+   textarea.css — мобильный слой их не переопределяет. */

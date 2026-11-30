@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Text UI — мобильная версия</title>
+<!--
+  Мобильный демо стенд папки UI-Components: Text UI, Table 2 lvl и Status.
+  Формат R49, образец — components-mobile/components/Button_DS/demo.html.
+
+  Источник — мобильный файл ДС Figma «Iiko Web DS (New)» (CJBjyS1OnRXqiOqaXYVCVd):
+    · UI components_DS (57938:18155): Text UI 57938:18290 (7 состояний, 226×52) и Table 2 lvl 60074:44684 —
+      мобильных наборов `_mob` на странице нет → «Figma — позже», значения кода;
+    · Status_DS (52928:6587): Status_mob 61928:103923 — 18 вариантов Style × Type Filled/Text,
+      Filled 141×32 (пад 6/8/6/8, gap 6, r8, текст 14/20 · 500, иконки 20), Text 125×20 (пад 0).
+      Status — отдельный компонент (страница Status_DS); в папке UI-Components мобильного css для него нет,
+      поэтому кода-слоя status-mobile.css не существует: кнопка сравнения — колонка Figma в таблице.
+      В этап 6 набор Status_mob назван явно — сравнение показано здесь.
+
+  Что делает мобильный слой (components-mobile/components/UI-Components_DS/text-ui-mobile.css):
+    · Text UI и Table 2 lvl — на всю ширину (было по содержимому / 162);
+    · базовый текст строки 14/20 → 16/24 (правило «основной текст на телефоне ≥ 16»);
+    · у подписей label-up / label-down селектор мобильного слоя — `.ds-text-ui__label`,
+      таких классов в разметке нет (`__label-up` / `__label-down`) — кегль подписей остаётся 12/16 (пробел слоя).
+  Пробел мобильного слоя: ширина 100 % задана без guard-а :not([data-mode="desktop"] *) — колонка Desktop
+  стенда возвращает десктопные значения стендовыми правилами.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=13">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* каркас демо-стенда — как у стенда Button (R49) */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-icon-accent, #448aff); }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-cap code, .snap-note code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 11px; line-height: 15px; background: #f5f5f5; padding: 0 2px; border-radius: 2px; }
+
+  /* полоса «Макет / Рекомендация / Код» */
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+  /* иконки ДС — размер из контейнера Icon size */
+  .ds-icon-size > svg { width: 100%; height: 100%; display: block; }
+  .ds-status__icon svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+
+  /* витрины Text UI: две колонки на широком, одна на телефоне */
+  .snap-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 343px)); gap: 24px 32px; align-items: start; }
+  .snap-cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .snap-cell > .snap-cap { margin: 0; }
+  @media (max-width: 720px) { .snap-cells { grid-template-columns: 1fr; } }
+
+  /* Selected — заливной чекбокс (как в веб-стенде Text UI) */
+  .ds-icon-size svg.snap-cb-on { display: none; }
+  .st-selected .ds-icon-size svg.snap-cb-off { display: none; }
+  .st-selected .ds-icon-size svg.snap-cb-on { display: block; }
+  .st-selected .ds-icon-size { color: var(--ds-color-text-ui-selected-icon-color, #448aff); }
+  .st-link .ds-text-ui__list-item { color: var(--ds-color-text-ui-link-text-color, #448aff); }
+  .st-negative .ds-text-ui__list-item { color: var(--ds-color-text-ui-negative-text-color, #ff5252); }
+  .st-negative .ds-icon-size { color: var(--ds-color-text-ui-negative-icon-color, #ff5252); }
+  .st-disabled .ds-text-ui__label-up, .st-disabled .ds-text-ui__label-down { color: var(--ds-color-text-ui-disable-label-text-color, #9e9e9e); }
+  .st-disabled .ds-text-ui__list-item { color: var(--ds-color-text-ui-disable-text-color, #9e9e9e); }
+  .st-disabled .ds-icon-size { color: var(--ds-color-text-ui-disable-icon-color, #9e9e9e); }
+
+  /* карточка «Basic example» — список строк Text UI */
+  .snap-list { width: 343px; max-width: 100%; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; overflow: hidden; background: #fff; }
+  .snap-list .ds-text-ui { padding: 0 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .snap-list .ds-text-ui:last-child { border-bottom: 0; }
+
+  /* Table 2 lvl */
+  .snap-lvl { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  /* Status — пары Filled + Text, две колонки */
+  .snap-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 343px)); gap: 24px 32px; align-items: start; }
+  .snap-status-pair { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  @media (max-width: 720px) { .snap-status-grid { grid-template-columns: 1fr; } }
+
+  /* один и тот же код в двух режимах */
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; overflow-x: auto; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  /* колонка Desktop: мобильный слой без guard — возвращаем десктопные значения стендовыми правилами */
+  .snap-mode[data-mode="desktop"] .ds-text-ui { width: fit-content; font-size: var(--ds-font-body-s-14-normal-regular-size); line-height: var(--ds-font-body-s-14-normal-regular-line); }
+  .snap-mode[data-mode="desktop"] .ds-text-ui__list-item { font-size: var(--ds-font-body-s-14-normal-regular-size); line-height: var(--ds-font-body-s-14-normal-regular-line); }
+  .snap-mode[data-mode="desktop"] .ds-table-2-lvl--table-cell-2-lvl { width: 162px; }
+  .snap-mode[data-mode="desktop"] .ds-table-2-lvl--table-row-2-lvl { width: fit-content; }
+  @media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
+
+  /* таблица замеров */
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+  #ui-measure, #ui-status-measure { table-layout: fixed; min-width: 460px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+  .snap-measure thead th:first-child { text-align: left; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; white-space: nowrap; }
+  .snap-measure td { text-align: center; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-measure td.col-figma, .snap-measure th.col-figma { background: #F5F5F5; }
+  .snap-measure .ok { color: var(--ds-color-button-positive-press, #0F852C); font-weight: 500; }
+  .snap-measure .warn { color: var(--ds-color-button-warning-press, #EA7806); font-weight: 500; }
+  .snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+  /* тач-зона парой */
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+  .tap-zone--rect::before { width: var(--tap-w, 280px); height: var(--tap-h, 56px); }
+
+  .snap-dev { margin: 16px 0 0; }
+
+  </style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #ui-measure, #ui-status-measure { min-width: 0 !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="demo-bar__title">Text UI — мобильная версия</span>
+
+  
+<span>Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=57938-18290" target="_blank" rel="noopener">Text UI</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#guides"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/UI-Components_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</div>
+
+
+<div class="g-page">
+<nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html" aria-current="page">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">UI Components</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="UI components">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="textui">Text UI</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="lvl2">Table 2 lvl</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="status">Status</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: Text UI в списке, Table 2 lvl и статусы -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <p class="snap-cap snap-sect__title">Basic example — Text UI в списке, двухуровневая ячейка и статусы</p>
+    <p class="snap-mob"><span>Макет: <b>позже</b> — у Text UI и Table 2 lvl наборов `_mob` нет</span><span>Рекомендация: <b>основной текст ≥ 16</b> (правило 16 px)</span><span>Код: Text UI и Table 2 lvl — <b>ширина 100 %</b>, текст строки <b>16/24</b></span><span>Status_mob — есть (вкладка Status)</span></p>
+    <div class="snap-cells">
+      <div class="snap-cell">
+        <div class="snap-list">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <div class="ds-text-ui st-link">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <div class="ds-text-ui st-negative">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+        </div>
+        <p class="snap-cap">Text UI: строка списка — 16/24 основного текста (Default · Link · Negative)</p>
+      </div>
+      <div class="snap-cell">
+        <div class="snap-lvl">
+          <div class="ds-table-2-lvl ds-table-2-lvl--table-cell-2-lvl">
+            <div class="ds-table-2-lvl__header-row"><div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
+            <div class="ds-table-2-lvl__header-row">
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+            </div>
+          </div>
+          <div class="snap-status-pair" style="flex-direction:row; flex-wrap:wrap; gap:8px">
+            <span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__label">В наличии</span></span>
+            <span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__label">Заканчивается</span></span>
+            <span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__label">Стоп-лист</span></span>
+          </div>
+        </div>
+        <p class="snap-cap">Table 2 lvl: ячейка на всю ширину; статусы — компонент Status</p>
+      </div>
+    </div>
+    <p class="snap-note">Text UI — «подпись · значение · подпись» в строке списка; Table 2 lvl — двухуровневая ячейка (шапка + два подзначения); Status — плашки-статусы, на мобиле у них есть отдельный набор Status_mob (вкладка Status).</p>
+  </div>
+
+  <!-- 2. Text UI — 7 состояний -->
+  <div class="panel" data-vpanel="textui" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Text UI — 7 состояний, ширина 100 % (мобильный слой)</div>
+      <div class="snap-cells">
+        <div class="snap-cell">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Default</p>
+        </div>
+        <div class="snap-cell">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Hover — фон в токенах, у варианта не залит</p>
+        </div>
+        <div class="snap-cell">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Press — фон в токенах, у варианта не залит</p>
+        </div>
+        <div class="snap-cell">
+          <div class="ds-text-ui st-selected">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Selected — заливной чекбокс</p>
+        </div>
+        <div class="snap-cell">
+          <div class="ds-text-ui st-negative">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Negative — красный текст и иконки</p>
+        </div>
+        <div class="snap-cell">
+          <div class="ds-text-ui st-disabled">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Disable — все тексты и иконки серые</p>
+        </div>
+        <div class="snap-cell">
+          <div class="ds-text-ui st-link">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">Link — синий только «List item text»</p>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Состояния — на токенах (классов состояний в css нет, кроме <code>--disabled</code>; Hover/Press визуально = Default). Мобильный слой: строка — 16/24, ширина 100 %. Подписи label-up / label-down остаются 12/16: мобильное правило целится в <code>.ds-text-ui__label</code>, а в разметке <code>__label-up</code> / <code>__label-down</code> — пробел слоя.</p>
+  </div>
+
+  <!-- 3. Table 2 lvl -->
+  <div class="panel" data-vpanel="lvl2" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Table cell 2 lvl — ячейка с двумя подзначениями, ширина 100 %</div>
+      <div class="snap-cell" style="max-width:343px">
+        <div class="ds-table-2-lvl ds-table-2-lvl--table-cell-2-lvl">
+          <div class="ds-table-2-lvl__header-row"><div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
+          <div class="ds-table-2-lvl__header-row">
+            <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+            <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Table row 2 lvl — строка из двухуровневых ячеек, ширина 100 %</div>
+      <div class="snap-lvl" style="max-width:343px">
+        <div class="ds-table-2-lvl ds-table-2-lvl--table-row-2-lvl">
+          <div class="ds-table-2-lvl ds-table-2-lvl--table-cell-2-lvl" style="flex:1 1 0; min-width:0">
+            <div class="ds-table-2-lvl__header-row"><div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
+            <div class="ds-table-2-lvl__header-row">
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+            </div>
+          </div>
+          <div class="ds-table-2-lvl ds-table-2-lvl--table-cell-2-lvl" style="flex:1 1 0; min-width:0">
+            <div class="ds-table-2-lvl__header-row"><div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
+            <div class="ds-table-2-lvl__header-row">
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">В CSS Table 2 lvl — 162 шириной; мобильный слой растягивает на 100 %. Ячейки на стенде делят строку поровну (обвязка раскладки): обе получили <code>flex: 1 1 0</code>. Подписи и текст — компонент Text UI внутри ячеек.</p>
+  </div>
+
+  <!-- 4. Status — 18 вариантов, сравнение с Status_mob -->
+  <div class="panel" data-vpanel="status" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Status — Style × Type (Filled / Text)</div>
+      <div class="snap-status-grid">
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Neutral</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--accent ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Accent</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Positive</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Warning</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--negative ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Negative</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--contrast-1 ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--contrast-1 ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Contrast-1</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--contrast-2 ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--contrast-2 ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Contrast-2</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--contrast-3 ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--contrast-3 ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Contrast-3</p>
+        </div>
+        <div class="snap-status-pair">
+          <span class="ds-status ds-status--contrast-4 ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          <span class="ds-status ds-status--contrast-4 ds-status--text"><span class="ds-status__label">Status text</span></span>
+          <p class="snap-cap">Contrast-4</p>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Status — отдельный компонент (страница Status_DS); его мобильный набор Status_mob (61928:103923) в этапе 6 назван явно, поэтому сравнение живёт здесь: Filled 141×32 (пад 6/8/6/8, gap 6, текст 14/20 · 500, иконки 20) против кода 116×24 (пад 4/6, gap 4, текст 12/16, иконки 16). Мобильного css для Status в components-mobile нет — код остаётся десктопным (пробел ДС).</p>
+  </div>
+
+  <!-- 5. Desktop / Mobile -->
+
+  <!-- 5. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Text UI — замеры Desktop / Mobile</div>
+      <p class="snap-mob"><span>Макет: <b>позже</b> — у Text UI набора `_mob` нет</span><span>Рекомендация: <b>основной текст ≥ 16</b></span><span>Код: <b>ширина 100 %</b>, строка <b>16/24</b>, подписи 12/16</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="ui-measure"></table></div>
+      <p class="snap-note" id="ui-verify"></p>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Status — замеры Desktop / Mobile (колонка Figma — Status_mob)</div>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="ui-status-measure"></table></div>
+      <p class="snap-note" id="ui-status-diff"></p>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Text UI · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="ui-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <p class="snap-mode__diff">H 52</p>
+          <div class="ds-text-ui" data-msize="textui">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">ширина по содержимому, строка 14/20</p>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="ui-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 52 → 56</p>
+          <div class="ds-text-ui" data-msize="textui">
+            <span class="ds-text-ui__element-left"><span class="ds-text-ui__checkbox"><span class="ds-icon-size ds-icon-size--5x"><svg class="snap-cb-off i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg><svg class="snap-cb-on i-check_box_fill" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Label up</span><span class="ds-text-ui__list-item">List item text</span><span class="ds-text-ui__label-down">Label down</span></span>
+            <span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <p class="snap-cap">ширина 100 %, строка 16/24</p>
+        </div>
+      </div>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Table 2 lvl · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="ui-lvl-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <p class="snap-mode__diff">H 118</p>
+          <div class="ds-table-2-lvl ds-table-2-lvl--table-cell-2-lvl" data-msize="lvl">
+            <div class="ds-table-2-lvl__header-row"><div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
+            <div class="ds-table-2-lvl__header-row">
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+            </div>
+          </div>
+          <p class="snap-cap">ширина 162</p>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="ui-lvl-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 118 — размеры не меняются</p>
+          <div class="ds-table-2-lvl ds-table-2-lvl--table-cell-2-lvl" data-msize="lvl">
+            <div class="ds-table-2-lvl__header-row"><div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
+            <div class="ds-table-2-lvl__header-row">
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+              <div class="ds-table-header-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div>
+            </div>
+          </div>
+          <p class="snap-cap">ширина 100 %</p>
+        </div>
+      </div>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Status · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="ui-status-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <p class="snap-mode__diff">H 24</p>
+          <div data-msize="status">
+            <span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          </div>
+          <p class="snap-cap">Filled 116×24 (десктопные значения)</p>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="ui-status-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 24 — размеры не меняются</p>
+          <div data-msize="status">
+            <span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></span>
+          </div>
+          <p class="snap-cap">те же 116×24 — мобильного правила нет (в Status_mob 141×32)</p>
+        </div>
+      </div>
+
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Text UI · тач-зона — вся строка списка</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: строка 56</p>
+          <div class="snap-list" style="width:280px">
+            <div class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__list-item">List item text</span></span><span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div>
+          </div>
+        </div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона: вся строка 280×56 (пунктир)</p>
+          <span class="tap-zone tap-zone--rect" style="--tap-w: 282px; --tap-h: 58px">
+            <div class="snap-list" style="width:280px">
+              <div class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__list-item">List item text</span></span><span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div>
+            </div>
+          </span>
+        </div>
+      </div>
+      <p class="snap-note">Строка Text UI — сам элемент нажатия: отдельного тач-слоя нет, зона совпадает с высотой строки (52 / 56). Иконки внутри (20) меньше 48 — если иконка кликабельна отдельно, ей нужен слой из Icon size.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-cap" style="margin:0 0 8px">Источники: Material Design 3 (type scale, lists), Angular Material, Apple HIG, desktop-to-mobile-plan.md.</p>
+      <p class="snap-cap">— Основной текст строки — 16/24: это правило 16 px для мобильного веба (iOS не зумит при фокусе, body-large у Angular = 16).</p>
+      <p class="snap-cap">— Ширина Text UI и Table 2 lvl — 100 % (было по содержимому и 162); подписи label-up / label-down остаются 12/16 — правило слоя целится в несуществующий <code>__label</code> (пробел слоя).</p>
+      <p class="snap-cap">— Table 2 lvl на телефоне — карточка на всю ширину или раскрывающаяся строка (план: «делать после утверждения паттерна Table»).</p>
+      <p class="snap-cap">— Status: в Status_mob плашка выросла до 32 (пад 6/8, текст 14/20 · 500, иконки 20); мобильного css нет — код остаётся 24, разница в таблице.</p>
+      <p class="snap-cap">— Строка списка — сам элемент нажатия (52 / 56), отдельный слой не нужен; кликабельным иконкам внутри — слой 48 из Icon size.</p>
+      <p class="snap-cap snap-dev">components-mobile/components/UI-Components_DS/text-ui-mobile.css</p>
+    </div>
+  </div>
+</div>
+
+  </main>
+  </div>
+
+<script>
+  /* табы стенда */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'platform' && window.__uiMeasure) setTimeout(window.__uiMeasure, 0);
+    });
+  });
+</script>
+
+<script>
+  /* Замеры Desktop / Mobile — значения из браузера; колонка Figma — только у Status (Status_mob). */
+  (function () {
+    function n(v) { var f = parseFloat(v); return isNaN(f) ? null : Math.round(f * 10) / 10; }
+    function readTextUi(root) {
+      var el = root.querySelector('[data-msize="textui"]');
+      if (!el) return null;
+      var item = el.querySelector('.ds-text-ui__list-item');
+      var icon = el.querySelector('.ds-text-ui__element-right .ds-icon-size');
+      var cs = getComputedStyle(el);
+      var ics = item ? getComputedStyle(item) : null;
+      var r = el.getBoundingClientRect();
+      return {
+        height: String(n(r.height)),
+        width: String(n(r.width)),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        font: ics ? ics.fontSize + ' · ' + ics.fontWeight : '—',
+        line: ics ? ics.lineHeight : '—',
+        icon: icon ? n(getComputedStyle(icon).fontSize) + 'px' : '—',
+        radius: cs.borderTopLeftRadius,
+        gap: cs.columnGap && cs.columnGap !== 'normal' ? cs.columnGap : cs.gap,
+        touch: '— (вся строка)'
+      };
+    }
+    function readLvl(root) {
+      var el = root.querySelector('[data-msize="lvl"]');
+      return el ? { width: String(n(el.getBoundingClientRect().width)), height: String(n(el.getBoundingClientRect().height)) } : null;
+    }
+    function readStatus(root) {
+      var el = root.querySelector('[data-msize="status"] .ds-status');
+      if (!el) return null;
+      var cs = getComputedStyle(el);
+      var label = el.querySelector('.ds-status__label');
+      var lcs = getComputedStyle(label);
+      var icon = el.querySelector('.ds-status__icon .ds-icon-size');
+      var r = el.getBoundingClientRect();
+      return {
+        height: String(n(r.height)),
+        width: String(n(r.width)),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        font: lcs.fontSize + ' · ' + lcs.fontWeight,
+        line: lcs.lineHeight,
+        icon: icon ? n(getComputedStyle(icon).fontSize) + 'px' : '—',
+        radius: cs.borderTopLeftRadius,
+        gap: cs.columnGap && cs.columnGap !== 'normal' ? cs.columnGap : cs.gap,
+        touch: '— (нет слоя)'
+      };
+    }
+
+    var FIGMA = { height: '32', padTop: '6px', padRight: '8px', padBottom: '6px', padLeft: '8px', font: '14px · 500', line: '20px', icon: '20px', radius: '8px', gap: '6px' };
+    var ROWS = [
+      { key: 'height', label: 'height' },
+      { key: 'padTop', label: 'padding-top' },
+      { key: 'padRight', label: 'padding-right' },
+      { key: 'padBottom', label: 'padding-bottom' },
+      { key: 'padLeft', label: 'padding-left' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height' },
+      { key: 'icon', label: 'icon-size' },
+      { key: 'radius', label: 'border-radius' },
+      { key: 'gap', label: 'gap' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+
+    function build() {
+      var dT = document.getElementById('ui-mode-desktop'), mT = document.getElementById('ui-mode-mobile');
+      var dL = document.getElementById('ui-lvl-desktop'), mL = document.getElementById('ui-lvl-mobile');
+      var dS = document.getElementById('ui-status-desktop'), mS = document.getElementById('ui-status-mobile');
+      if (!dT || !mT || !dL || !mL || !dS || !mS) return;
+      if (!dT.getBoundingClientRect().width) return;
+      var dt = readTextUi(dT), mt = readTextUi(mT), dl = readLvl(dL), ml = readLvl(mL), ds = readStatus(dS), ms = readStatus(mS);
+      if (!dt || !mt || !ds || !ms) return;
+
+      var t = document.getElementById('ui-measure');
+      if (t) {
+        t.innerHTML = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">Text UI</th></tr>' +
+          '<tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead><tbody>' +
+          ROWS.map(function (r) {
+            return '<tr><th scope="row">' + r.label + '</th><td>' + dt[r.key] + '</td><td class="col-mobile">' + mt[r.key] + '</td></tr>';
+          }).join('') + '</tbody>';
+      }
+      var note = document.getElementById('ui-verify');
+      if (note) {
+        note.innerHTML = 'Figma — позже: у Text UI набора `_mob` нет. Ширина: ' + dt.width + ' → ' + mt.width + ' (100 % колонки). ' +
+          'Ширина Table 2 lvl: ' + dl.width + ' → ' + ml.width + '. Подписи label-up / label-down в обоих режимах 12/16: ' +
+          'мобильное правило целится в <code>.ds-text-ui__label</code>, которого в разметке нет (пробел мобильного слоя).';
+      }
+
+      var st = document.getElementById('ui-status-measure');
+      var mm = [];
+      if (st) {
+        st.innerHTML = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">Status (Filled)</th><th rowspan="2" class="col-figma">Figma</th></tr>' +
+          '<tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead><tbody>' +
+          ROWS.map(function (r) {
+            var f = FIGMA[r.key];
+            var same = f === undefined ? null : String(ms[r.key]) === String(f);
+            if (same === false) mm.push(r.label + ': в коде ' + ms[r.key] + ', в Status_mob ' + f);
+            var verdict = f === undefined ? '—' : f + ' <span class="' + (same ? 'ok' : 'warn') + '">' + (same ? '✓' : '≠') + '</span>';
+            return '<tr><th scope="row">' + r.label + '</th><td>' + ds[r.key] + '</td><td class="col-mobile">' + ms[r.key] + '</td>' +
+              '<td class="col-figma">' + verdict + '</td></tr>';
+          }).join('') + '</tbody>';
+      }
+      var sdiff = document.getElementById('ui-status-diff');
+      if (sdiff) {
+        sdiff.innerHTML = 'Status_mob (Filled): ' +
+          (mm.length ? 'расхождения — ' + mm.join('; ') + '. ' : 'расхождений нет. ') +
+          'Размеры плашки: код ' + ms.width + ' против 141 в наборе. Мобильного css для Status нет — код остаётся десктопным.';
+      }
+    }
+    window.__uiMeasure = build;
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(build, 0); });
+    });
+    if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+    window.addEventListener('resize', function () { setTimeout(build, 120); });
+  })();
+</script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=6"></script>
+</body>
+</html>

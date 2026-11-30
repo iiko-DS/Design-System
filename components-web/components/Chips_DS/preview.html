@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chips — гайд компонента ДС</title>
+<!--
+  Страница компонента Chips (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры из интерфейса iiko: полоса быстрых фильтров,
+  условия сегмента в карточке, категории в диалоге выбора товаров, история поиска.
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Chips_DS/chips.css">
+<link rel="stylesheet" href="../Status_DS/status.css">
+<link rel="stylesheet" href="../Chips-Input_DS/chips-input.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  [hidden] { display: none !important; }
+
+  /* читаемость правил */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — живой пример»: текст, под ним площадка с компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4x, 16px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__cap { width: 100%; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* крестик чипа: фокус-рамка — обвязка, вид чипа не меняется */
+  .ds-chips__close:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; }
+  .ex-hist .ds-chips__chip-text:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; border-radius: 8px; }
+
+  /* таблицы примеров: родные строки ДС, ширины колонок — обвязка */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: flex; width: 100%; align-items: stretch; }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { align-items: flex-start; padding-top: 8px; padding-bottom: 8px; min-width: 0; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+
+  /* полоса быстрых фильтров: подпись, чипы и «Сбросить» в одну строку */
+  .ex-flt { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex-wrap: wrap; }
+  .ex-flt__label { white-space: nowrap; }
+
+  /* диалог выбора товаров: поиск, чипы категорий, таблица */
+  .ex-cat { display: flex; flex-direction: column; gap: 16px; }
+  .ex-cat .ds-search { width: 100%; }
+  .ex-cat .ds-search__label { flex: 1 0 0; min-width: 1px; }
+  .ex-cat .ds-chips { cursor: pointer; font-family: inherit; }
+  .ex-cat .ds-chips--filled { border: 1px solid transparent; } /* кнопка-чип: прозрачная рамка держит высоту как у Outlined */
+  .ex-search-input { border: 0; outline: 0; background: transparent; padding: 0; width: 100%; }
+  .ex-search-input::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
+  .ex-cat__cols .c-name { flex: 0 0 260px; }
+  .ex-cat__cols .c-cat { flex: 0 0 200px; }
+  .ex-cat__cols .c-type { flex: 0 0 120px; }
+
+  /* история поиска: поле и ряд чипсов под ним */
+  .ex-hist { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .ex-hist .ds-search { width: 600px; max-width: 100%; }
+  .ex-hist .ds-search__label { flex: 1 0 0; min-width: 1px; }
+  .ex-hist__chips { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); }
+
+  /* карточка сегмента: заголовок, описание и ряд чипсов */
+  .ex-seg { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); width: 100%; }
+  .ex-seg__title { margin: 0; }
+  .ex-seg__desc { margin: 0; }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Chips — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=59337-10462" target="_blank" rel="noopener">Chips</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Chips_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html" aria-current="page">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#type">Выбор типа</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-filters">Чипсы в полосе быстрых фильтров: какие фильтры применены</a>
+    <a class="g-nav__sub" href="#ex-segment">Чипсы в карточке сегмента: из каких условий собран сегмент</a>
+    <a class="g-nav__sub" href="#ex-history">Чипсы в истории поиска: повторный запрос одним нажатием</a>
+    <a class="g-nav__sub" href="#ex-dialog">Чипсы в диалоге выбора товаров: категория списка</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Chips</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Chips — компактная метка того, что выбрал пользователь: применённые фильтры, условия
+      сегмента, история поиска и категории в диалоге. Чип всегда что-то означает и снимается
+      крестиком или сбрасывается
+      целой группой. Сверху — правила, ниже — живые примеры из интерфейса iiko: снимайте чипсы
+      крестиком и нажимайте «Сбросить».</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Чип показывает выбор пользователя в свёрнутом виде: значение видно в строке, а снимается
+        одним движением — без открытия меню фильтра и без поиска строки в списке.</p>
+      <ul class="g-rules">
+        <li>Применённые фильтры над таблицей или списком: чип называет значение, крестик снимает фильтр.</li>
+        <li>Выбранные значения в форме или диалоге: категории товаров, склады, блюда — весь набор виден сразу.</li>
+        <li>Из чего собран объект: условия сегмента, правила записи, состав группы — чипсы перечисляют состав в строку.</li>
+        <li>Меру держать: чипы добавляют визуального шума, поэтому на экране их немного, а лишние
+          сворачиваются в «ещё N».</li>
+        <li>Чип относится только к выбору пользователя. Статус объекта показывает Status, количество — Badge:
+          их не снимают и они не означают выбор.</li>
+        <li>Внутри чипа одно действие — снять значение. Ссылкой на другую страницу и переходом чип не работает:
+          для перехода есть ссылка в тексте.</li>
+        <li>Чипы не ставят внутрь абзаца текста и не заменяют счётчик: в тексте — слова, количество — Badge.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Чип — про выбор, который пользователь сделал сам и может отменить. Всё, что назначает
+        система или что нельзя снять, показывают другие компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Status</td>
+              <td>
+                <p class="g-vs__task">Показать статус объекта</p>
+                <p class="g-vs__why">Статус назначает система, пользователь его не снимает</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Оплачен</span></span></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Chips input</td>
+              <td>
+                <p class="g-vs__task">Ввести значения с клавиатуры</p>
+                <p class="g-vs__why">В поле значения набирают и добавляют, а не выбирают из готовых</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-chips-input"><div class="ds-chips-input__frame"><div class="ds-chips-input__content"><span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">#хэштег</span></span><span class="ds-chips__close" role="button" tabindex="0" aria-label="Удалить «#хэштег»"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><input class="g-vs__field ds-text-body-m-16-normal-regular" type="text" placeholder="Добавить" aria-label="Добавить значение"></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="type">Выбор типа</h2>
+      <p class="g-cap">Тип говорит, выбран чип или только доступен к выбору. Filled — светлый фон
+        без рамки: чип выбран, значение применено. Outlined — белый фон с рамкой: чип доступен к выбору,
+        но пока не выбран.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Filled — выбранный чип: светлый фон Accent/5,
+            без рамки. Так выглядят применённые фильтры и условия сегмента; если значение можно снять,
+            справа стоит крестик.</p>
+          <div class="g-pair__demo">
+            <span class="ds-chips ds-chips--filled">
+              <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Склад кухня</span></span>
+              <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Склад кухня»">
+                <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </span>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Type=Filled, Size=M · 32 px</p>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Outlined — доступный к выбору чип:
+            белый фон, рамка 1 px, текст Primary. Так выглядят варианты в группе, из которых пользователь
+            выбирает значение.</p>
+          <div class="g-pair__demo">
+            <span class="ds-chips ds-chips--outlined">
+              <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Молочные товары</span></span>
+            </span>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Type=Outlined, Size=M · 32 px</p>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">В группе переключателей выбранный чип становится Filled, остальные остаются Outlined.
+        Применённое значение, которое снимают крестиком, тоже Filled: крестик показывает,
+        что выбор можно отменить.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">M — основной размер: строки фильтров, карточки, диалоги. S — для плотных панелей
+        и строк таблиц, где рядом стоит мелкий текст 12 px.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">M — высота 32 px, padding 6 px по вертикали
+            и 8 px по горизонтали, gap 8 px, текст 14/20 px, иконка 20 px.</p>
+          <div class="g-pair__demo">
+            <span class="ds-chips ds-chips--filled">
+              <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Граница правила</span></span>
+              <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять значение «Граница правила»">
+                <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </span>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Size=M · 32 px</p>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">S — высота 24 px, padding 4 px и 6 px, gap 4 px,
+            текст 12/16 px, иконка 16 px. Ставится в строку таблицы и в плотную панель.</p>
+          <div class="g-pair__demo">
+            <span class="ds-chips ds-chips--filled ds-chips--s">
+              <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Граница правила</span></span>
+              <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять значение «Граница правила»">
+                <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </span>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Size=S · 24 px</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
+      <p class="g-cap">Чипы одного набора живут в группе: одинаковый gap 8 px и один размер у всех чипов.
+        Группа держит нужный размер — M или S.</p>
+      <ul class="g-rules">
+        <li>Один чип — не набор: несколько чипов ставятся группой, чтобы gap был одинаковым.</li>
+        <li>Порядок — в порядке применения фильтров или добавления значений: новый чип встаёт в конец.</li>
+        <li>Когда чипов много, лишние сворачиваются в «ещё N»: строка не растягивается на весь экран.</li>
+        <li>Рядом с группой — одно действие сброса на весь набор: «Сбросить», а не крестик на каждом чипе по одному.</li>
+        <li>Фильтр из одного варианта не показывают: один чип — ещё не выбор.</li>
+      </ul>
+      <div class="g-pair__demo">
+        <span class="ds-chips-group">
+          <span class="ds-chips ds-chips--filled">
+            <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Склад кухня</span></span>
+            <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Склад кухня»">
+              <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            </span>
+          </span>
+          <span class="ds-chips ds-chips--filled">
+            <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Продуктовая категория: 4</span></span>
+            <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Продуктовая категория»">
+              <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            </span>
+          </span>
+          <span class="ds-chips ds-chips--filled">
+            <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Модификатор</span></span>
+            <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Модификатор»">
+              <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            </span>
+          </span>
+        </span>
+        <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Chips group · gap 8 px</p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Текст чипа — само значение, а не описание действия: короткое, из словаря продукта,
+        в одну строку. Чип читают в строке фильтров и в ячейке таблицы, поэтому длина важна.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Значение из предметной области: склад, категория, правило.</p>
+          <div class="g-pair__demo">
+            <span class="ds-chips ds-chips--filled">
+              <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Молочные товары</span></span>
+              <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Молочные товары»">
+                <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </span>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Действие с подробностями: чип читается как кнопка и не помещается в строку.</p>
+          <div class="g-pair__demo">
+            <span class="ds-chips ds-chips--filled">
+              <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Показать все товары из категории Молочные товары</span></span>
+              <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр">
+                <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Содержание</td><td>Значение фильтра или тега, не действие и не вопрос</td><td>«Склад кухня»</td></tr>
+            <tr><td>Длина</td><td>Короткая метка в одну строку без точки в конце; ориентир — до 20 символов: длиннее не помещается в строку фильтров</td><td>«Граница правила»</td></tr>
+            <tr><td>Несколько значений</td><td>Один чип на категорию; после двоеточия — сколько значений внутри</td><td>«Продуктовая категория: 4»</td></tr>
+            <tr><td>Снятие</td><td>Крестик справа; слово в чипе не меняется при снятии</td><td>«Модификатор»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Чип отвечает на наведение и нажатие, снимается крестиком и не меняет раскладку:
+        освободившееся место занимает следующий чип. Снимите чипсы в примере ниже.</p>
+      <ul class="g-rules">
+        <li>Наведение — фон темнее, нажатие — ещё темнее; у Outlined темнеет и рамка.</li>
+        <li>Крестик снимает чип: значение исчезает из выборки, соседние чипы сдвигаются на его место.</li>
+        <li>«Сбросить» у группы возвращает исходный набор значений.</li>
+        <li>Disable — чип виден, но не снимается и не выбирается: значение оставили только для чтения.</li>
+        <li>Чип-переключатель включается нажатием на всё тело чипа, а не только на крестик.</li>
+      </ul>
+      <div class="g-pair__demo" data-beh>
+        <span class="ds-chips-group" data-beh-group>
+          <span class="ds-chips ds-chips--filled">
+            <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Склад кухня</span></span>
+            <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Склад кухня»">
+              <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            </span>
+          </span>
+          <span class="ds-chips ds-chips--filled">
+            <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Модификатор</span></span>
+            <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Модификатор»">
+              <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            </span>
+          </span>
+          <span class="ds-chips ds-chips--filled ds-chips--disabled">
+            <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Склад бар</span></span>
+            <span class="ds-chips__close">
+              <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+            </span>
+          </span>
+        </span>
+        <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Живые чипсы и Disable</p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <p class="g-cap">Чип доступен и мышью, и с клавиатуры: крестик — отдельная кнопка с понятным именем,
+        переключающий чип сообщает выбранность, снятие не теряет фокус.</p>
+      <ul class="g-rules">
+        <li>Крестик — кнопка с именем: <code>aria-label</code> называет действие и значение, например
+          «Снять фильтр „Склад кухня“».</li>
+        <li>Чип-переключатель — кнопка с <code>aria-pressed</code>: Filled — нажата, Outlined — нет.</li>
+        <li>Tab доводит до чипа и до крестика; Enter и Space нажимают.</li>
+        <li>После снятия фокус переходит на следующий чип, а не пропадает.</li>
+        <li>Disable не попадает в обход Tab: недоступный чип не получает фокус.</li>
+        <li>Фокус видно: у чипа-переключателя — рамка Accent, у крестика — отдельная рамка вокруг иконки.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где чипсы работают в интерфейсе iiko: быстрые фильтры над списком, условия
+        сегмента в карточке, история поиска и категории в диалоге выбора товаров. Все элементы —
+        компоненты дизайн-системы; поведение живое.</p>
+
+      <!-- 1. Полоса быстрых фильтров -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-filters">Чипсы в полосе быстрых фильтров: какие фильтры применены</h3>
+        <p class="snap-cap">«Меню и цены»: над списком стоит полоса быстрых фильтров. Выбранные значения
+          показаны чипсами: крестик снимает один фильтр, «Сбросить» возвращает весь исходный набор.
+          Список при этом остаётся на месте.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-flt" data-flt>
+              <span class="ex-flt__label ds-text-body-s-14-normal-regular">Быстрые фильтры:</span>
+              <span class="ds-chips-group" data-flt-group>
+                <span class="ds-chips ds-chips--filled">
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Склад кухня</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Склад кухня»">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled">
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Продуктовая категория: 4</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Продуктовая категория»">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled">
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Модификатор</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Снять фильтр «Модификатор»">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+              </span>
+              <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--text" data-flt-reset><span class="ds-btn__label">Сбросить</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Карточка сегмента -->
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-segment">Чипсы в карточке сегмента: из каких условий собран сегмент</h3>
+        <p class="snap-cap">«База гостей», список сегментов: под описанием сегмента стоят чипсы его условий.
+          Чипы здесь информационные: при наведении чип подсвечивается, крестика нет — условия меняют
+          в настройке сегмента. Хвост «ещё N» говорит, сколько условий осталось за строкой.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-card ds-card--outlined">
+              <div class="ds-card__content">
+                <div class="ex-seg">
+                  <p class="ds-card__title ex-seg__title">Потеряшки</p>
+                  <p class="ds-text-body-s-14-normal-regular ex-seg__desc">Посетили ресторан один раз и больше не возвращались</p>
+                  <span class="ds-chips-group">
+                    <span class="ds-chips ds-chips--filled"><span class="ds-chips__add"><span class="ds-chips__icon"><svg class="i-group" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">35 гостей</span></span></span>
+                    <span class="ds-chips ds-chips--filled"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Средний чек &gt; 1500</span></span></span>
+                    <span class="ds-chips ds-chips--filled"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Были один раз</span></span></span>
+                    <span class="ds-chips ds-chips--filled"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">ещё 5</span></span></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Диалог выбора товаров -->
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-history">Чипсы в истории поиска: повторный запрос одним нажатием</h3>
+        <p class="snap-cap">«Поиск по iiko»: под полем стоят чипсы запросов, которые пользователь уже искал.
+          Нажатие на чип подставляет запрос в поле и повторяет поиск, крестик убирает запрос из истории.
+          В истории только то, что искал сам пользователь.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-hist" data-hist>
+              <div class="ds-search">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+                <input class="ds-search__label ex-search-input" type="text" placeholder="Поиск по iiko" aria-label="Поиск по iiko" data-hist-input>
+              </div>
+              <div class="ex-hist__chips" data-hist-chips>
+                <span class="ds-chips ds-chips--filled" data-hist-chip>
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text" role="button" tabindex="0" aria-label="Найти «ABC/XYZ»" data-hist-text>ABC/XYZ</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Убрать запрос «ABC/XYZ» из истории">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled" data-hist-chip>
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text" role="button" tabindex="0" aria-label="Найти «инвентаризация»" data-hist-text>инвентаризация</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Убрать запрос «инвентаризация» из истории">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled" data-hist-chip>
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text" role="button" tabindex="0" aria-label="Найти «меню»" data-hist-text>меню</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Убрать запрос «меню» из истории">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled" data-hist-chip>
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text" role="button" tabindex="0" aria-label="Найти «приказы»" data-hist-text>приказы</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Убрать запрос «приказы» из истории">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled" data-hist-chip>
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text" role="button" tabindex="0" aria-label="Найти «лояльность»" data-hist-text>лояльность</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Убрать запрос «лояльность» из истории">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+                <span class="ds-chips ds-chips--filled" data-hist-chip>
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text" role="button" tabindex="0" aria-label="Найти «сотрудники»" data-hist-text>сотрудники</span></span>
+                  <span class="ds-chips__close" role="button" tabindex="0" aria-label="Убрать запрос «сотрудники» из истории">
+                    <span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-dialog">Чипсы в диалоге выбора товаров: категория списка</h3>
+        <p class="snap-cap">«Заказ товаров», диалог «Выбрать продукты»: категории над списком — чипсы.
+          Нажатие на чип выбирает категорию: Filled — выбран, Outlined — нет; список показывает товары
+          выбранной категории. «Все» возвращает полный список.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-cat" data-cat>
+              <div class="ds-search">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+                <input class="ds-search__label ex-search-input" type="text" placeholder="Поиск" aria-label="Поиск товаров" data-cat-search>
+              </div>
+              <div class="ds-chips-group" data-cat-chips>
+                <button type="button" class="ds-chips ds-chips--filled" data-cat-kind="all" aria-pressed="true">
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Все</span></span>
+                </button>
+                <button type="button" class="ds-chips ds-chips--outlined" data-cat-kind="category" data-cat-value="Молочные товары" aria-pressed="false">
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Молочные товары</span></span>
+                </button>
+                <button type="button" class="ds-chips ds-chips--outlined" data-cat-kind="category" data-cat-value="Рыба" aria-pressed="false">
+                  <span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Рыба</span></span>
+                </button>
+              </div>
+              <div class="ex-tbl ex-cat__cols" role="table" aria-label="Товары">
+                <div class="ds-table-header-row ex-tbl__row" role="row">
+                  <div class="ds-table-header-cell c-name" role="columnheader"><span class="ds-table-header-cell__label">Номенклатура товара</span></div>
+                  <div class="ds-table-header-cell c-cat" role="columnheader"><span class="ds-table-header-cell__label">Категория</span></div>
+                  <div class="ds-table-header-cell c-type" role="columnheader"><span class="ds-table-header-cell__label">Тип</span></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row" role="row" data-cat-row data-cat="Молочные товары" data-search="соевое молоко молочные товары">
+                  <div class="ds-table-content-cell c-name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Соевое молоко</span></div></div>
+                  <div class="ds-table-content-cell c-cat" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Молочные товары</span></div></div>
+                  <div class="ds-table-content-cell c-type" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Товар</span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row" role="row" data-cat-row data-cat="Рыба" data-search="камбала рыба">
+                  <div class="ds-table-content-cell c-name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Камбала</span></div></div>
+                  <div class="ds-table-content-cell c-cat" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Рыба</span></div></div>
+                  <div class="ds-table-content-cell c-type" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Товар</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. История поиска -->
+      <section class="panel">
+
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: снятие чипсов, сброс, выбор категории и история поиска живут здесь.
+     Компонент даёт только вид и состояния; поведение группы собирает страница. */
+  (function () {
+    'use strict';
+
+    function closeOf(target) {
+      return target.closest ? target.closest('.ds-chips__close') : null;
+    }
+
+    function chipOf(node) {
+      return node.closest ? node.closest('.ds-chips') : null;
+    }
+
+    /* 1. Полоса быстрых фильтров: крестик снимает чип, «Сбросить» возвращает набор */
+    var flt = document.querySelector('[data-flt]');
+    if (flt) {
+      var fltGroup = flt.querySelector('[data-flt-group]');
+      var fltInitial = fltGroup.innerHTML;
+
+      fltGroup.addEventListener('click', function (e) {
+        var close = closeOf(e.target);
+        if (close) {
+          var chip = chipOf(close);
+          if (chip) chip.remove();
+        }
+      });
+      fltGroup.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var close = closeOf(e.target);
+        if (!close) return;
+        e.preventDefault();
+        var chip = chipOf(close);
+        if (chip) chip.remove();
+      });
+
+      flt.querySelector('[data-flt-reset]').addEventListener('click', function () {
+        fltGroup.innerHTML = fltInitial;
+      });
+    }
+
+    /* 2. Поведение: снятие чипсов, фокус уходит на следующий чип */
+    var beh = document.querySelector('[data-beh]');
+    if (beh) {
+      var behGroup = beh.querySelector('[data-beh-group]');
+      function removeChip(chip) {
+        var next = chip.nextElementSibling || chip.previousElementSibling;
+        chip.remove();
+        var close = next ? next.querySelector('.ds-chips__close') : null;
+        if (close) close.focus();
+      }
+      behGroup.addEventListener('click', function (e) {
+        var close = closeOf(e.target);
+        if (close) {
+          var chip = chipOf(close);
+          if (chip && !chip.classList.contains('ds-chips--disabled')) removeChip(chip);
+        }
+      });
+      behGroup.addEventListener('keydown', function (e) {
+        var close = closeOf(e.target);
+        if (!close) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          var chip = chipOf(close);
+          if (chip && !chip.classList.contains('ds-chips--disabled')) removeChip(chip);
+        }
+      });
+    }
+
+    /* 3. Диалог выбора: чип-категория переключает Filled/Outlined и сужает список */
+    var cat = document.querySelector('[data-cat]');
+    if (cat) {
+      var catChips = Array.prototype.slice.call(cat.querySelectorAll('[data-cat-kind]'));
+      var catRows = Array.prototype.slice.call(cat.querySelectorAll('[data-cat-row]'));
+      var catSearch = cat.querySelector('[data-cat-search]');
+      var current = { kind: 'all', value: '' };
+
+      function syncList() {
+        var q = (catSearch.value || '').trim().toLowerCase();
+        catRows.forEach(function (row) {
+          var byCat = current.kind === 'all' || row.getAttribute('data-cat') === current.value;
+          var bySearch = !q || row.getAttribute('data-search').indexOf(q) !== -1;
+          row.hidden = !(byCat && bySearch);
+        });
+      }
+
+      catChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          current = { kind: chip.getAttribute('data-cat-kind'), value: chip.getAttribute('data-cat-value') || '' };
+          catChips.forEach(function (other) {
+            var on = other === chip;
+            other.classList.toggle('ds-chips--filled', on);
+            other.classList.toggle('ds-chips--outlined', !on);
+            other.setAttribute('aria-pressed', on ? 'true' : 'false');
+          });
+          syncList();
+        });
+      });
+      catSearch.addEventListener('input', syncList);
+    }
+
+    /* 4. История поиска: чип подставляет запрос, крестик убирает его */
+    var hist = document.querySelector('[data-hist]');
+    if (hist) {
+      var histInput = hist.querySelector('[data-hist-input]');
+      var histChips = hist.querySelector('[data-hist-chips]');
+      histChips.addEventListener('click', function (e) {
+        var close = closeOf(e.target);
+        var chip = chipOf(e.target);
+        if (!chip) return;
+        if (close) { chip.remove(); return; }
+        var text = chip.querySelector('[data-hist-text]');
+        if (text) {
+          histInput.value = text.textContent;
+          histInput.focus();
+        }
+      });
+      histChips.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var chip = chipOf(e.target);
+        if (!chip) return;
+        var close = closeOf(e.target);
+        e.preventDefault();
+        if (close) { chip.remove(); return; }
+        var text = chip.querySelector('[data-hist-text]');
+        if (text) {
+          histInput.value = text.textContent;
+          histInput.focus();
+        }
+      });
+    }
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+
+

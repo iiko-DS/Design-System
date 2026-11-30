@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Form field input — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Input (Form field + Input): 5 разделов — анатомия и слоты →
+  размеры → варианты и состояния → паттерны поведения → примеры. «Когда использовать» скрыт.
+  Эталон оформления — components-mobile/components/Button_DS/preview.html,
+  правила — mobile-pages-chain/00-model.md.
+
+  Состав определяет сам компонент: части — из разметки .ds-input и его CSS
+  (рамка, паддинги, подпись, строка ввода, слоты иконок, gap, подсказка, счётчик, тач-цель);
+  размеры — из components-mobile/components/Form-Field-Input_DS/form-field-mobile.css
+  (M 56 = 8 + 40 + 8, паддинги 8 / 16, подсказка с паддингами 16) и components-web/components/
+  Form-Field-Input_DS/input.css (радиус 12, контур 1, кегли 12 / 16 и 16 / 24, иконки 20,
+  S 36 и XS 28); паттерны — дословно из components-mobile/prototypes/recommendations-lab/form-field.html;
+  примеры — мобильные поверхности, собраны страницей.
+
+  Стенд demo.html не тронут: он остаётся спекой компонента.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=13">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+
+  /* части и размеры: образец под подписью */
+  .pg-parts { display: flex; flex-direction: column; gap: 12px; margin: 0 0 20px; max-width: 860px; }
+  .pg-part { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .pg-part__demo { flex: 0 0 200px; display: flex; align-items: center; justify-content: flex-start; min-height: 48px; }
+  .pg-part__text { flex: 1 1 240px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-part__text b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-part__val { display: block; margin-top: 2px; color: var(--ds-color-text-primary, #333333); }
+
+  /* визуальная анатомия: схема слотов без размеров (обвязка страницы) */
+  .pg-anatomy {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 860px;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 64px 16px 40px;
+    border: 1px dashed var(--ds-palette-accent-200, #ccdfff);
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-anatomy__center { position: relative; display: inline-flex; }
+  .pg-anatomy__num {
+    position: absolute;
+    top: -44px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ds-color-icon-accent, #448aff);
+    color: #fff;
+    font-size: 12px;
+    line-height: 24px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .pg-anatomy__num::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    width: 1px;
+    height: 20px;
+    /* штрихи строятся от элемента вверх — последний штрих всегда касается детали */
+    background: repeating-linear-gradient(to top, var(--ds-color-icon-accent, #448aff) 0 3px, transparent 3px 6px);
+  }
+  .g-main .g-tree { max-width: 860px; box-sizing: border-box; }
+  .pg-part--stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pg-part--stack .pg-part__text { flex: 1 1 auto; }
+  .pg-part--stack .pg-part__demo { flex: 1 1 auto; width: 100%; min-height: 0; justify-content: flex-start; }
+  .pg-part--stack .pg-part__demo > .ds-input { width: 100%; }
+
+  /* матрица размеров: колонки — значения, по центру над образцами */
+  .pg-mx { display: grid; align-items: center; gap: 12px 16px; justify-items: start; }
+  .pg-mx--field { grid-template-columns: 116px 220px; }
+  .pg-mx__head { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); justify-self: center; text-align: center; }
+  .pg-mx__label { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-mx__cell { display: flex; flex-direction: column; gap: 6px; }
+  .pg-mx__size { display: none; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-mx .ds-input { width: 220px; }
+  .pg-stage--fit { width: fit-content; max-width: 100%; }
+  @media (max-width: 600px) {
+    .pg-mx { display: flex; flex-wrap: wrap; gap: 12px; }
+    .pg-mx__label { flex: 1 1 100%; }
+    .pg-mx__head { display: none; }
+    .pg-mx__cell { flex: 1 1 100%; }
+    .pg-mx__size { display: block; }
+    .pg-mx .ds-input { width: 100%; }
+  }
+
+  /* состояния: наведение и нажатие заморожены на токенах, фокус — кольцом */
+  .pg-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .pg-row > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pg-row .ds-input { width: 220px; }
+  .pg-states .pg-hover .ds-input__frame { background: var(--ds-color-shapes-hover, #f5f5f5); border-color: var(--ds-color-stroke-hover, #9e9e9e); }
+  .pg-states .pg-press .ds-input__frame { background: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5); border-color: var(--ds-color-stroke-accent, #448aff); }
+  .pg-states .pg-focus .ds-input__frame { outline: 2px solid var(--ds-palette-accent-300, #a8c9ff); outline-offset: 2px; }
+
+  /* паттерны: карточка = живой пример + тексты лаборатории + источник */
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; background: #fff; }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  .pg-pat__stage { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .pg-pat__body { width: 100%; }
+  .pg-pat__col { display: flex; flex-direction: column; gap: 10px; }
+  .pg-pat__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+  .pg-pat__group { display: flex; flex-direction: column; gap: 6px; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  /* клавиатура в карточке — схема, не компонент ДС */
+  .pg-pat__kb { display: flex; align-items: flex-start; justify-content: flex-end; height: 96px; margin-top: 8px; padding: 8px; box-sizing: border-box; border-radius: 8px; background: var(--ds-palette-neutral-100, #ebebeb); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  /* сводка ошибок в карточке — схема лаборатории */
+  .pg-pat__summary { padding: 12px; border: 1px solid #ff5252; border-radius: 8px; }
+
+  /* дерево на телефоне: кегль меньше, чтобы строки не уходили в прокрутку */
+  @media (max-width: 600px) {
+    .g-main .g-tree { font-size: 12px; line-height: 20px; padding: 12px 14px; }
+  }
+
+  /* таблица на телефоне — карточки */
+  @media (max-width: 600px) {
+    .g-spec.pg-cards { display: block; overflow: visible; }
+    .pg-cards caption { display: block; width: 100%; max-width: none; text-align: left; }
+    .pg-cards thead { display: none; }
+    .pg-cards tbody { display: block; }
+    .pg-cards tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb); }
+    .pg-cards td { display: block; position: relative; min-height: 20px; padding: 2px 0 2px 96px; border: 0; text-align: left; vertical-align: top; }
+    .pg-cards td::before { content: attr(data-label); position: absolute; left: 0; top: 2px; width: 84px; font-size: 12px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+    .pg-cards td:first-child { display: block; margin: 0 0 6px; padding: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+    .pg-cards td:first-child::before { content: none; }
+    .pg-cards td code { overflow-wrap: anywhere; }
+    .pg-pats { max-width: none; }
+  }
+
+  /* мобильные поверхности примеров (обвязка страницы) */
+  .mob-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-bar__title { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .mob-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-row__label { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 20px; }
+  .mob-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-card__head { font-size: 16px; line-height: 22px; font-weight: 500; }
+  .mob-card__actions, .mob-actions { display: flex; gap: 8px; }
+  .mob-card__actions .ds-btn, .mob-actions .ds-btn { flex: 1 1 0; }
+  .mob-sheet { display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 12px; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); box-sizing: border-box; max-width: 100%; }
+  .mob-sheet__handle { width: 32px; height: 4px; margin: 0 auto 6px; border-radius: 999px; background: var(--ds-palette-neutral-100, #ebebeb); }
+  .mob-form { display: flex; flex-direction: column; gap: 16px; }
+  .mob-screen { display: flex; flex-direction: column; gap: 8px; }
+  .mob-screen__body { display: flex; flex-direction: column; gap: 16px; padding: 12px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+
+  /* примеры как экран телефона: рамка 375, по левому краю */
+  .g-stage--phone {
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 0; padding: 12px;
+    border-radius: 24px; background: var(--ds-color-surface-default-variant, #f8f9fc);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #e0e0e0);
+    overflow: hidden;
+  }
+  .g-stage--phone > * { min-width: 0; width: 100%; box-sizing: border-box; }
+  .g-stage--phone .ds-bottom-action-bar { width: 100% !important; min-width: 0 !important; border-radius: 8px; }
+  /* Чуть меньше воздуха перед заголовками разделов (мобильные гайды) */
+  .g-main .g-sect-title { margin-top: 40px; }
+
+  /* Таблица токенов размеров (как в гайде Button) */
+  .pg-tokens-wrap { max-width: 860px; margin: 0 0 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); background: #fff; overflow-x: auto; }
+  .pg-tokens-wrap + .g-note { margin-top: 12px; }
+  .pg-tokens { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+  .pg-tokens caption { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-tokens th { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); background: var(--ds-palette-neutral-50, #f5f5f5); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); white-space: nowrap; }
+  .pg-tokens td { padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); vertical-align: top; }
+  .pg-tokens tbody tr:last-child td { border-bottom: 0; }
+  .pg-tokens code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; }
+  .pg-tokens td:nth-child(3) { white-space: nowrap; }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
+<link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Form field input — мобильный гайд</span>
+
+  
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62210-31871" target="_blank" rel="noopener">Form field input</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Form-Field-Input_DS/preview.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды и содержание страницы">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Form-Field-Input_DS/preview.html" aria-current="page">Input</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__sub" href="#size-tokens">Токены размеров</a>
+    <a class="g-nav__h2" href="#variants">Варианты и состояния</a>
+    <a class="g-nav__sub" href="#variants-field">Поле</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-1">Высота 56 px и кегль ввода 16 px</a>
+    <a class="g-nav__sub" href="#pat-2">Видимый label вместо placeholder</a>
+    <a class="g-nav__sub" href="#pat-3">Клавиатура закрывает поле и кнопки формы</a>
+    <a class="g-nav__sub" href="#pat-4">Ширина поля по содержимому</a>
+    <a class="g-nav__sub" href="#pat-5">Ошибка и подсказка не двигают вёрстку</a>
+    <a class="g-nav__sub" href="#pat-6">Критичное не прятать в подсказку</a>
+    <a class="g-nav__sub" href="#pat-7">Подпись над полем, не внутри</a>
+    <a class="g-nav__sub" href="#pat-8">Подпись коротко и без двоеточий</a>
+    <a class="g-nav__sub" href="#pat-9">Клавиатура по типу содержимого</a>
+    <a class="g-nav__sub" href="#pat-10">Цифровая клавиатура вместо буквенной</a>
+    <a class="g-nav__sub" href="#pat-11">Автокоррекцию выключить для имён</a>
+    <a class="g-nav__sub" href="#pat-12">Автокапитализацию выключить в почте</a>
+    <a class="g-nav__sub" href="#pat-13">Одна клавиатура на всю форму</a>
+    <a class="g-nav__sub" href="#pat-14">Ошибка красным после подсказки</a>
+    <a class="g-nav__sub" href="#pat-15">Ошибка не очищает заполненное</a>
+    <a class="g-nav__sub" href="#pat-16">Сводка ошибок наверху формы</a>
+    <a class="g-nav__sub" href="#pat-17">Валидация в подходящий момент</a>
+    <a class="g-nav__sub" href="#pat-18">Поля формы — столбиком</a>
+    <a class="g-nav__sub" href="#pat-19">Ошибка бьёт во время набора, а не после ухода из поля</a>
+    <a class="g-nav__sub" href="#pat-20">Обязательность поля понятна только после отправки</a>
+    <a class="g-nav__sub" href="#pat-21">Вставка из буфера не работает: поле с маской портит номер</a>
+    <a class="g-nav__sub" href="#pat-22">Подписи и поля идут одной простыней: не понять, чья подпись</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#ex-header">Шапка экрана</a>
+    <a class="g-nav__sub" href="#ex-row">Строка списка</a>
+    <a class="g-nav__sub" href="#ex-card">Карточка</a>
+    <a class="g-nav__sub" href="#ex-form">Форма в шторке</a>
+    <a class="g-nav__sub" href="#ex-bar">Нижний бар</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Input
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Поле ввода — одна строка одного значения: название, телефон, сумма, почта. Внутри рамки живут подпись и строка ввода, под рамкой — подсказка и счётчик. Ниже — из чего состоит поле, сколько занимает, какие бывают размеры и состояния, правила поведения и примеры в интерфейсе.</p>
+
+    <!-- ────────────────────────── 1. Когда использовать (скрыт) ────────────────────────── -->
+    <section hidden aria-hidden="true">
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Поле ввода берут, когда человеку нужно ввести одно значение текстом: название, телефон, сумму, почту. На телефоне у поля три обязанности: разбудить нужную клавиатуру, остаться видимым при открытой клавиатуре и не потерять введённое при ошибке.</p>
+      <ul class="g-rules">
+        <li><b>Одно поле — одно значение.</b> Два значения — два поля, а не одно через запятую.</li>
+        <li><b>Подпись видна всегда:</b> она называет поле, пример заполнения живёт в placeholder.</li>
+        <li><b>Подсказка под полем</b> объясняет формат и последствие, ошибка приходит туда же.</li>
+        <li><b>Поле занимает всю ширину формы;</b> для значений известной длины ширину задаёт обвязка.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Выбрать из списка — Select form или Autocomplete.</li>
+        <li>Несколько строк — Textarea; число со стрелками — Input number; поле в таблице — Input cell.</li>
+        <li>Дата и время — Datepicker и Timepicker.</li>
+      </ul>
+    </section>
+
+    <!-- ────────────────────────── 2. Анатомия и слоты ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Поле собрано из рамки, подписи и строки ввода; подсказка и счётчик живут под рамкой, иконки — в слотах рамки. Нажимается вся рамка целиком.</p>
+
+      <pre class="g-tree">div.ds-input
+├─ div.ds-input__frame
+│  ├─ span.ds-input__icon  <i>слева</i>
+│  ├─ div.ds-input__content
+│  │  ├─ label.ds-input__label
+│  │  └─ input.ds-input__field
+│  └─ span.ds-input__icon  <i>справа</i>
+└─ div.ds-input__support
+   ├─ span.ds-input__support
+   └─ span.ds-input__hint  <i>счётчик</i>
+</pre>
+
+      <div class="pg-anatomy">
+        <div class="pg-anatomy__center" style="width:280px">
+          <span class="ds-input ds-input--m ds-input--populated" style="width:100%">
+            <span class="ds-input__frame">
+              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">search</span></span></span>
+              <span class="ds-input__content">
+                <span class="ds-input__label">Название</span>
+                <span class="ds-input__field">Кухня</span>
+              </span>
+            </span>
+          </span>
+          <span class="pg-anatomy__num" style="left:27px">1</span>
+          <span class="pg-anatomy__num" style="left:154px">2</span>
+        </div>
+      </div>
+      <p class="g-note"><b>1</b> — слот иконки · <b>2</b> — подпись поля и строка ввода.</p>
+
+      <p class="g-note"><b>Важно:</b> подпись связана со строкой ввода через <code>for</code>, поэтому тап по ней ставит фокус. Подсказка лежит вне рамки: она не входит ни в область нажатия, ни в имя поля.</p>
+    </section>
+
+    <!-- ────────────────────────── 3. Размеры ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Те же части, но с числами: сколько занимает поле и из чего складывается его высота.</p>
+
+      <div class="pg-parts">
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Рамка</b> — фон, контур и радиус: по ней видно, что поле активно и в каком оно состоянии.<span class="pg-part__val">Размер: 56 px высота · радиус 12 px · контур 1 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-33" type="text" placeholder="Название процесса" aria-label="Название процесса"></div></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Паддинги</b> — внутренние отступы рамки: от контура до подписи и строки ввода.<span class="pg-part__val">Размер: 8 px сверху и снизу · 16 px по бокам</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-34">Название процесса</label><input class="ds-input__field" id="pf-34" type="text" placeholder="Например, Кухня"></div></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Подпись поля</b> — название поля над строкой ввода; остаётся видимым и после ввода.<span class="pg-part__val">Размер: 12 / 16 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-35">Название процесса</label><input class="ds-input__field" id="pf-35" type="text" placeholder="Например, Кухня"></div></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Строка ввода</b> — сам ввод: текст, значение или пример заполнения.<span class="pg-part__val">Размер: 16 / 24 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-36">Название процесса</label><input class="ds-input__field" id="pf-36" type="text" value="Кухня"></div></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Слоты иконок</b> — иконка слева и/или справа: поиск, очистка, показать пароль.<span class="pg-part__val">Размер: 20×20 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><span class="ds-input__icon"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><div class="ds-input__content"><label class="ds-input__label" for="pf-37">Поиск</label><input class="ds-input__field" id="pf-37" type="text" value="паста"></div><span class="ds-input__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Отступ иконки до ввода</b> — <code>gap</code> внутри рамки между слотом и строкой ввода.<span class="pg-part__val">Размер: 8 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><span class="ds-input__icon"><svg class="i-call" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><div class="ds-input__content"><label class="ds-input__label" for="pf-38">Телефон</label><input class="ds-input__field" id="pf-38" type="text" value="+7 900 123-45-67"></div></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Подсказка</b> — текст под рамкой: формат, пояснение или ошибка.<span class="pg-part__val">Размер: 12 / 16 px · паддинги 16 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-39">Телефон</label><input class="ds-input__field" id="pf-39" type="text" placeholder="+7 900 000-00-00"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-39-sup">Формат +7 900 000-00-00</span></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Счётчик</b> — правый текст в строке подсказки: сколько символов введено и сколько можно.<span class="pg-part__val">Размер: 12 / 16 px</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-40">Код</label><input class="ds-input__field" id="pf-40" type="text" value="12345"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-40-sup">5 цифр из SMS</span><span class="ds-input__hint">5/5</span></div></div></div>
+        </div>
+        <div class="pg-part pg-part--stack">
+          <div class="pg-part__text"><b>Тач-цель</b> — вся рамка — область нажатия: тап в любую её точку ставит фокус и открывает клавиатуру.<span class="pg-part__val">Размер: 56 px · высота поля</span></div>
+          <div class="pg-part__demo"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-41">Название процесса</label><input class="ds-input__field" id="pf-41" type="text" placeholder="Например, Кухня"></div></div></div></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="size-tokens">Токены размеров</h3>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Поле ввода, размер M в мобильном режиме — токены и значения из компонента</caption>
+          <thead>
+            <tr><th scope="col">Описание</th><th scope="col">Токен</th><th scope="col">Значение</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Высота рамки</td><td><code>height: 56</code> в <code>form-field-mobile.css</code>: 8 + 40 + 8</td><td>56 px</td></tr>
+            <tr><td>Паддинг рамки вверх/вниз</td><td><code>--ds-space-2x</code></td><td>8 px</td></tr>
+            <tr><td>Паддинг рамки влево/вправо</td><td><code>--ds-form-field-m-size-pad-input-left</code><br><code>--ds-form-field-m-size-pad-input-right</code></td><td>16 px</td></tr>
+            <tr><td>Скругление рамки</td><td><code>--ds-form-field-border-radius</code></td><td>12 px</td></tr>
+            <tr><td>Обводка</td><td><code>--ds-form-field-border-size</code></td><td>1 px</td></tr>
+            <tr><td>Отступ внутри рамки</td><td><code>--ds-form-field-gap-input-frame</code></td><td>8 px</td></tr>
+            <tr><td>Отступ до поддержки</td><td><code>--ds-form-field-gap-input-support</code></td><td>4 px</td></tr>
+            <tr><td>Кегль текста</td><td><code>--ds-font-body-m-16-normal-regular-size</code></td><td>16 px</td></tr>
+            <tr><td>Высота строки текста</td><td><code>--ds-font-body-m-16-normal-regular-line</code></td><td>24 px</td></tr>
+            <tr><td>Лейбл и подсказка</td><td><code>12 / 16</code> в <code>input.css</code> (Caption L) — токена нет</td><td>12 / 16 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Полная спецификация поля ввода</b> — размеры, отступы, типографика и токены — в спеке компонента: <a href="demo.html">demo.html</a>. Здесь — только то, что нужно, чтобы иметь общее представление о компоненте.</p>
+
+      <table class="g-spec" hidden>
+        <caption>Размеры поля ввода на мобиле</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Рекомендация</th><th scope="col">Код (mobile)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Поле M — высота</td><td>56 (M3, Angular), не меньше 44 (HIG)</td><td><b>56</b> = 8 + 40 + 8</td></tr>
+          <tr><td>Поле M — паддинги</td><td>16 по бокам (M3)</td><td><b>8</b> сверху и снизу, <b>16</b> по бокам</td></tr>
+          <tr><td>Строка ввода</td><td>16 — иначе iOS увеличивает страницу при фокусе</td><td><b>16 / 24</b></td></tr>
+          <tr><td>Подпись поля</td><td>12 (body small)</td><td><b>12 / 16</b></td></tr>
+          <tr><td>Подсказка и счётчик</td><td>12</td><td><b>12 / 16</b>, паддинги <b>16</b></td></tr>
+          <tr><td>Слоты иконок</td><td>24 (M3 icon button)</td><td><b>20×20</b></td></tr>
+          <tr><td><code>gap</code> внутри рамки</td><td>8</td><td><b>8</b> (<code>--ds-space-2x</code>)</td></tr>
+          <tr><td>Отступ рамки до подсказки</td><td>4</td><td><b>4</b> (<code>--ds-space-1x</code>)</td></tr>
+          <tr><td>Тач-цель</td><td>48 (M3, Angular), не меньше 44 (HIG)</td><td><b>56</b> — высота поля, отдельного слоя нет</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ────────────────────────── 4. Варианты и состояния ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и состояния</h2>
+      <p class="g-cap">У поля два наполнения — пустое и заполненное. Ниже каждое состояние: наведение и нажатие показаны замороженно, фокус — кольцом.</p>
+
+      <h3 class="g-subtitle" id="variants-field">Поле</h3>
+      <div class="g-stage pg-stage--fit">
+        <div class="pg-mx pg-mx--field">
+            <span class="pg-mx__label"></span><span class="pg-mx__head">M</span>
+            <span class="pg-mx__label">Пустое</span><div class="pg-mx__cell"><span class="pg-mx__size">M</span><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-42" type="text" placeholder="Количество гостей" aria-label="Количество гостей"></div></div></div></div>
+            <span class="pg-mx__label">Заполненное</span><div class="pg-mx__cell"><span class="pg-mx__size">M</span><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-45">Количество гостей</label><input class="ds-input__field" id="pf-45" type="text" value="4"></div></div></div></div>
+          </div>
+      </div>
+
+      <h3 class="g-subtitle" id="states">Состояния</h3>
+      <div class="g-stage">
+        <div class="pg-row pg-states">
+          <div><span class="g-matrix__label">Обычное · Default</span><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-48">Название</label><input class="ds-input__field" id="pf-48" type="text" value="Кухня"></div></div></div></div>
+          <div><span class="g-matrix__label">Наведение · Hover</span><div class="pg-hover"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-49">Название</label><input class="ds-input__field" id="pf-49" type="text" value="Кухня"></div></div></div></div></div>
+          <div><span class="g-matrix__label">Нажатие · Press</span><div class="pg-press"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-50">Название</label><input class="ds-input__field" id="pf-50" type="text" value="Кухня"></div></div></div></div></div>
+          <div><span class="g-matrix__label">Фокус · Focus</span><div class="pg-focus"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-51">Название</label><input class="ds-input__field" id="pf-51" type="text" value="Кухня"></div></div></div></div></div>
+          <div><span class="g-matrix__label">Недоступное · Disabled</span><div class="ds-input ds-input--m ds-input--disabled ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-52">Название</label><input class="ds-input__field" id="pf-52" type="text" value="Кухня" disabled></div></div></div></div>
+        </div>
+      </div>
+      <p class="g-note"><b>Наведение · Hover</b> — фон темнее, контур темнее на шаг. <b>Нажатие · Press</b> — фон темнее, контур остаётся акцентным. <b>Фокус · Focus</b> — кольцо 2 px #A8C9FF с отступом 2. <b>Недоступное · Disabled</b> — поле не нажимается, текст и подпись серые.</p>
+    </section>
+
+    <!-- ────────────────────────── 5. Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения поля на телефоне из прототипа рекомендаций: пример, что происходит и что делать. Тексты — из лаборатории рекомендаций.</p>
+
+      <div class="pg-pats">
+        <article class="pg-pat" id="pat-1">
+          <h4 class="pg-pat__title">Высота 56 px и кегль ввода 16 px</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-1" type="text" placeholder="Название процесса" aria-label="Название процесса"></div></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Высота поля 56 px и кегль ввода 16 px — как $height: 56px у MDC и body-large 1 rem у MD3; плотные 32 px остаются десктопным формам.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле высотой 56 px удобно пальцу, но в плотных формах его ужимают до 32–40 px, и вместе с высотой падает кегль ввода — на 375 px такое поле читается хуже и промахивается чаще.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном слое ДС держать высоту 56 px и кегль ввода 16 px; 32 px оставить плотным десктопным формам, на телефоне его не применять.</p>
+          <p class="pg-pat__src">Material Components Web · _variables.scss · Material Web · _md-sys-typescale.scss · Apple HIG · Typography · IBM Carbon · Text input</p>
+        </article>
+        <article class="pg-pat" id="pat-2">
+          <h4 class="pg-pat__title">Видимый label вместо placeholder</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-2">Название процесса</label><input class="ds-input__field" id="pf-2" type="text" placeholder="Например, Кухня"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-2-sup">Подпись остаётся на месте и после ввода</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись «Название процесса» — отдельным label над полем, placeholder только как пример заполнения; helper-текст под полем кеглем 12 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> placeholder исчезает при вводе, и на 375 px пользователь теряет понимание, что именно заполняет; у дефолтного плейсхолдера к тому же часто не хватает контраста.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ставить видимый label над полем, helper-текст кеглем 12 px под полем (body-small 0.75rem), а placeholder использовать только как пример заполнения.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Text input · IBM Carbon · Text input · Material Web · _md-comp-filled-text-field.scss</p>
+        </article>
+        <article class="pg-pat" id="pat-3">
+          <h4 class="pg-pat__title">Клавиатура закрывает поле и кнопки формы</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-3">Количество гостей</label><input class="ds-input__field" id="pf-3" type="text" inputmode="numeric" placeholder="4"></div></div></div><div style="margin-top:10px"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div><div class="pg-pat__kb"><span>Готово</span></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле с numeric-клавиатурой поднято над клавиатурой, кнопка «Сохранить» осталась на месте: место под клавиатуру — 216 px из 667 px, поле и футер не перекрыты.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при открытой клавиатуре на 375 px остаётся около трети высоты экрана, и поле, по которому тапнули, вместе с футером формы часто оказывается под клавиатурой.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выбирать тип клавиатуры по содержимому (numeric/tel), поднимать поле над клавиатурой и не перекрывать его футером формы; поля только для чтения делать read-only, чтобы клавиатура не открывалась.</p>
+          <p class="pg-pat__src">Apple HIG · Text fields · GOV.UK Design System · Date input · Ant Design · DatePicker</p>
+        </article>
+        <article class="pg-pat" id="pat-4">
+          <h4 class="pg-pat__title">Ширина поля по содержимому</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__row"><div class="ds-input ds-input--m ds-input--empty" style="width:88px"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-4" type="text" placeholder="12" aria-label="12"></div></div></div><div class="ds-input ds-input--m ds-input--empty" style="width:88px"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-5" type="text" placeholder="05" aria-label="05"></div></div></div><div class="ds-input ds-input--m ds-input--empty" style="width:112px"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-6" type="text" placeholder="2026" aria-label="2026"></div></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> День, месяц и год — поля 88, 88 и 112 px по содержимому: 343 px полной ширины отданы свободному тексту, а не трём цифрам.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле во всю ширину 343 px для номера стола или количества гостей читается как приглашение вводить что угодно и делает форму визуально однообразной.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> задавать фиксированные узкие ширины для значений известной длины (день, месяц, год, стол, гости), полную ширину оставлять свободному тексту.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Text input · GOV.UK Design System · Date input</p>
+        </article>
+        <article class="pg-pat" id="pat-5">
+          <h4 class="pg-pat__title">Ошибка и подсказка не двигают вёрстку</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__col"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-7" type="text" placeholder="Кухня" aria-label="Кухня"></div></div><div class="ds-input__support"><span class="ds-input__hint" aria-hidden="true">&nbsp;</span></div></div><div class="ds-input ds-input--m ds-input--error ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="pf-8" type="text" value="Бар" placeholder="Бар" aria-invalid="true" aria-label="Бар"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-8-sup">Название занято</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Строка hint/ошибки зарезервирована под 16 px в обоих состояниях: при ошибке появляются рамка, иконка и текст, а высота поля не меняется и кнопки не уезжают.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> сообщение об ошибке под полем увеличивает высоту формы, и кнопки уезжают из-под пальца ровно в момент, когда пользователь собирался нажать «Сохранить».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> резервировать место под строку hint/ошибки (16 px), не сдвигать кнопки при появлении ошибки и показывать три индикатора: рамку, иконку и текст.</p>
+          <p class="pg-pat__src">IBM Carbon · Number input · Angular Material · _form-field-subscript.scss · Material Web · _md-sys-typescale.scss</p>
+        </article>
+        <article class="pg-pat" id="pat-6">
+          <h4 class="pg-pat__title">Критичное не прятать в подсказку</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-9">Дата брони</label><input class="ds-input__field" id="pf-9" type="text" placeholder="12.05.2026"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-9-sup">Обязательное поле · формат ДД.ММ.ГГГГ</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Обязательность и формат — постоянным helper-текстом под полем (12 px), а не тултипом по наведению: требование остаётся видимым и на тач-экране.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> формат и обязательность поля пытаются уместить в placeholder или в тултип-иконку, а на тач-экране тултип по наведению вообще не открывается, и требование поля исчезает из интерфейса.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> формат и обязательность передавать постоянным helper-текстом под полем, а иконку-подсказку использовать только для пояснений, без критичных требований.</p>
+          <p class="pg-pat__src">IBM Carbon · Tooltip · Apple HIG · Text fields</p>
+        </article>
+        <article class="pg-pat" id="pat-7">
+          <h4 class="pg-pat__title">Подпись над полем, не внутри</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-10">Название процесса</label><input class="ds-input__field" id="pf-10" type="text" placeholder="Например, Кухня"></div></div><div class="ds-input__support"><span class="ds-input__hint" aria-hidden="true">&nbsp;</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись «Название процесса» — отдельной строкой над рамкой поля: ни внутри рамки, ни под полем (NN/g: label above it, not inside, not below).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подпись ставят внутрь рамки поля или мелким текстом под ним; при вводе подпись уезжает или теряется, и на 375 px пользователь уже не видит, какое поле заполняет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном слое ДС подпись всегда отдельной строкой над рамкой поля — не float-label внутри рамки и не подпись под полем.</p>
+          <p class="pg-pat__src">Nielsen Norman Group · A Checklist for Designing Mobile Input Fields</p>
+        </article>
+        <article class="pg-pat" id="pat-8">
+          <h4 class="pg-pat__title">Подпись коротко и без двоеточий</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-11">Название</label><input class="ds-input__field" id="pf-11" type="text" placeholder="Кухня"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-11-sup">Так поле назовут в отчётах</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись «Название» — короткая, в sentence case и без двоеточия; пояснение ушло строкой helper-текста под поле (GOV.UK).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в подпись пишут длинную фразу с двоеточием на конце, строка не влезает в 375 px и переносится на вторую строку — ровная сетка формы ломается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подпись — одна короткая фраза в sentence case, без двоеточия в конце и без переноса; всё, что не влезло, уходит в helper-текст под полем.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Text input</p>
+        </article>
+        <article class="pg-pat" id="pat-9">
+          <h4 class="pg-pat__title">Клавиатура по типу содержимого</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-12">Количество гостей</label><input class="ds-input__field" id="pf-12" type="text" inputmode="numeric" value="4"></div></div><div class="ds-input__support"><span class="ds-input__hint" aria-hidden="true">&nbsp;</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле «Количество гостей» с inputmode=&quot;numeric&quot;: открывается цифровая клавиатура, а не буквенная (GOV.UK; Baymard — про опечатки и ошибки валидации).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле открывает алфавитную клавиатуру там, где нужны только цифры или телефон: пользователь переключает раскладку вручную, теряет время и путает символы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> задавать inputmode и type под содержимое поля (numeric, tel, email) прямо в разметке ДС, чтобы поле само открывало нужную клавиатуру.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Text input, inputmode · Baymard Institute · Appropriate Mobile Keyboard Layouts</p>
+        </article>
+        <article class="pg-pat" id="pat-10">
+          <h4 class="pg-pat__title">Цифровая клавиатура вместо буквенной</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-13">Стол</label><input class="ds-input__field" id="pf-13" type="text" inputmode="numeric" value="7"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-13-sup">Цифровая клавиатура: цели клавиш на 521% больше</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Числовое поле зовёт цифровую клавиатуру: цели клавиш на 521% больше, чем на обычной, — опечаток меньше (Baymard).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> числовое поле открывает обычную буквенную клавиатуру, где цифры стоят в третьем ряду: палец промахивается, и значение вводится с опечатками.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у всех числовых полей на мобиле цифровая клавиатура (inputmode numeric); буквенную не оставлять даже там, где значение вводят редко.</p>
+          <p class="pg-pat__src">Baymard Institute · &#x27;Touch Keyboard&#x27; Implementations</p>
+        </article>
+        <article class="pg-pat" id="pat-11">
+          <h4 class="pg-pat__title">Автокоррекцию выключить для имён</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-14">Гость</label><input class="ds-input__field" id="pf-14" type="text" autocorrect="off" spellcheck="false" value="Иванов"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-14-sup">Автокоррекция выключена: имя не подменяется</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле имени с выключенной автокоррекцией: телефон не подменяет фамилию и адрес словами из словаря (Baymard).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> автокоррекция подменяет введённое — фамилию гостя, улицу, почту; пользователь не замечает правки, и заказ уезжает на чужое имя.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у полей имени, адреса и почты ставить autocorrect=&quot;off&quot; и spellcheck=&quot;false&quot; в разметке ДС по умолчанию.</p>
+          <p class="pg-pat__src">Baymard Institute · &#x27;Touch Keyboard&#x27; Implementations</p>
+        </article>
+        <article class="pg-pat" id="pat-12">
+          <h4 class="pg-pat__title">Автокапитализацию выключить в почте</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-15">Почта</label><input class="ds-input__field" id="pf-15" type="text" inputmode="email" autocapitalize="none" autocorrect="off" value="ivanov@iiko.ru"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-15-sup">Первая буква не поднимается автоматически</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле почты с autocapitalize=&quot;none&quot;: адрес остаётся в том регистре, в котором его набрали (Baymard).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> телефон сам поднимает первую букву в адресе почты, и значение вида Ivanov@… не проходит проверку — пользователь правит то, чего не вводил.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у полей почты и URL ставить autocapitalize=&quot;none&quot; вместе с autocorrect=&quot;off&quot;, чтобы регистр остался таким, каким его набрал пользователь.</p>
+          <p class="pg-pat__src">Baymard Institute · &#x27;Touch Keyboard&#x27; Implementations</p>
+        </article>
+        <article class="pg-pat" id="pat-13">
+          <h4 class="pg-pat__title">Одна клавиатура на всю форму</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__col" style="gap:8px"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-16">Гости</label><input class="ds-input__field" id="pf-16" type="text" inputmode="numeric" value="4"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-17">Стол</label><input class="ds-input__field" id="pf-17" type="text" inputmode="numeric" value="7"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-18">Порций</label><input class="ds-input__field" id="pf-18" type="text" inputmode="numeric" value="12"></div></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Три числовых поля формы зовут одну и ту же цифровую клавиатуру: раскладка не меняется от поля к полю (Baymard).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на одной странице часть числовых полей зовёт цифровую клавиатуру, часть — буквенную, и пользователь не может предугадать, какая раскладка появится в следующем поле.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> проверять тип клавиатуры по всей форме сразу: одинаковые по смыслу поля открывают одну и ту же раскладку, а не зависят от того, кто верстал конкретное поле.</p>
+          <p class="pg-pat__src">Baymard Institute · &#x27;Touch Keyboard&#x27; Implementations</p>
+        </article>
+        <article class="pg-pat" id="pat-14">
+          <h4 class="pg-pat__title">Ошибка красным после подсказки</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--error ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-19">Количество гостей</label><input class="ds-input__field" id="pf-19" type="text" inputmode="numeric" value="0" aria-invalid="true"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-19-sup">Введите число от 1 до 50</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Ошибка красным под подсказкой поля и красная рамка: текст и проблемное поле связаны между собой (GOV.UK).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> сообщение об ошибке уезжает в шапку формы или печатается серым, а поле остаётся визуально обычным — пользователь не связывает текст с конкретным полем.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> текст ошибки — красным сразу под подсказкой поля, рамка поля тоже красная; сообщение всегда рядом с полем, а не в шапке формы.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Error message</p>
+        </article>
+        <article class="pg-pat" id="pat-15">
+          <h4 class="pg-pat__title">Ошибка не очищает заполненное</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__col" style="gap:8px"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-20">Название</label><input class="ds-input__field" id="pf-20" type="text" value="Кухня"></div></div></div><div class="ds-input ds-input--m ds-input--error ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-21">Количество гостей</label><input class="ds-input__field" id="pf-21" type="text" inputmode="numeric" value="0" aria-invalid="true"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-21-sup">Введите число от 1 до 50</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> После ошибки оба поля сохранили введённое («Кухня» и ошибочный 0): править нужно только проблемное значение (GOV.UK).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> после неудачной отправки форма обнуляется, и пользователь заново вбивает двадцать полей вместо того, чтобы поправить одно, где ошибся.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> при ошибке сохранять все введённые значения, включая ошибочные, и подсвечивать только проблемное поле; форма не должна обнуляться.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Error message</p>
+        </article>
+        <article class="pg-pat" id="pat-16">
+          <h4 class="pg-pat__title">Сводка ошибок наверху формы</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__col" style="gap:8px"><div class="pg-pat__summary"><div class="ds-text-ui__list-item" style="font:500 16px Roboto;color:#FF5252">Есть проблема</div><div class="ds-text-ui__label-down">Количество гостей: введите число от 1 до 50</div></div><div class="ds-input ds-input--m ds-input--error ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-22">Количество гостей</label><input class="ds-input__field" id="pf-22" type="text" inputmode="numeric" value="0" aria-invalid="true"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-22-sup">Введите число от 1 до 50</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Сводка «Есть проблема» стоит над формой и получает фокус; под ней — то же проблемное поле с текстом ошибки (GOV.UK).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> ошибка появляется у поля, которое ниже экрана, а фокус остаётся на кнопке «Сохранить»: пользователь жмёт ещё раз и решает, что форма не работает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> при валидации показывать сводку ошибок над формой с заголовком «Есть проблема» и переводить фокус на неё, а не оставлять пользователя у кнопки сохранения.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Error summary</p>
+        </article>
+        <article class="pg-pat" id="pat-17">
+          <h4 class="pg-pat__title">Валидация в подходящий момент</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-23">Почта</label><input class="ds-input__field" id="pf-23" type="text" inputmode="email" value="ivanov@"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-23-sup">Проверим, когда перейдёте к следующему полю</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Незаконченная почта «ivanov@» ошибкой не помечается: проверка сработает при уходе с поля (Apple HIG).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> почту проверяют на каждом символе, и поле ругается, пока адрес ещё не дописан; пользователь бросает форму, не дойдя до кнопки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> почту и адрес проверять при уходе с поля, а логин и пароль — сразу, до перехода к следующему полю; по незавершённому вводу ошибку не показывать.</p>
+          <p class="pg-pat__src">Apple Human Interface Guidelines · Text fields</p>
+        </article>
+        <article class="pg-pat" id="pat-18">
+          <h4 class="pg-pat__title">Поля формы — столбиком</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__col" style="gap:8px"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-24">Гость</label><input class="ds-input__field" id="pf-24" type="text" value="Иванов"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-25">Телефон</label><input class="ds-input__field" id="pf-25" type="text" inputmode="tel" value="+7 900 000-00-00"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-26">Почта</label><input class="ds-input__field" id="pf-26" type="text" inputmode="email" autocapitalize="none" value="ivanov@iiko.ru"></div></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Три поля — в один столбик, одинаковой ширины и с одинаковым отступом: сетка формы читается сверху вниз (Apple HIG).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поля ставят в два столбца или делают разной ширины, и на 375 px получается лестница: подписи не выравниваются, а поля прыгают по горизонтали.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> поля мобильной формы — в один столбик, одинаковой ширины и с одинаковым шагом, кроме полей известной длины (день, месяц, год).</p>
+          <p class="pg-pat__src">Apple Human Interface Guidelines · Text fields</p>
+        </article>
+        <article class="pg-pat" id="pat-19">
+          <h4 class="pg-pat__title">Ошибка бьёт во время набора, а не после ухода из поля</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-27">Телефон</label><input class="ds-input__field" id="pf-27" type="text" inputmode="tel" value="+7 900 00"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-27-sup">Проверим, когда уйдёте из поля</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Пока телефон набран наполовину, поле остаётся обычным: проверка срабатывает при уходе из поля, а не на третьей цифре.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Пользователь набирает телефон, после третьей цифры поле уже красное и с ошибкой «неверный номер»: печатать неудобно, экран прыгает, а часть людей бросает поле, не дойдя до конца.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Проверять на выходе из поля (blur) и показывать ошибку под полем; мгновенно валидировать только те поля, где ошибку нельзя исправить потом (пароль, код).</p>
+          <p class="pg-pat__src">NN/g, Errors in Forms: 12 Design Guidelines — nngroup.com/articles/errors-forms-design-guidelines; Apple HIG, Text fields</p>
+        </article>
+        <article class="pg-pat" id="pat-20">
+          <h4 class="pg-pat__title">Обязательность поля понятна только после отправки</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-28">Телефон · Обязательно</label><input class="ds-input__field" id="pf-28" type="text" inputmode="tel" placeholder="+7 900 000-00-00"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-28-sup">Так помечены все обязательные поля формы</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Пометка «Обязательно» стоит прямо в подписи и видна до отправки: пользователь не узнаёт об обязательности из ошибки.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Обязательные поля не помечены; первая подпись «(необязательно)» находится ниже сгиба на 375 px, поэтому пользователь доходит до «Отправить», получает ошибку и возвращается к форме заново.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Помечать обязательные поля в подписи (словом «Обязательно» или звёздочкой), а не инструкцией сверху; если помечаем только необязательные — следить, чтобы первая такая подпись была видна на первом экране.</p>
+          <p class="pg-pat__src">NN/g, Marking Required Fields in Forms — nngroup.com/articles/required-fields</p>
+        </article>
+        <article class="pg-pat" id="pat-21">
+          <h4 class="pg-pat__title">Вставка из буфера не работает: поле с маской портит номер</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__body"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-29">Телефон</label><input class="ds-input__field" id="pf-29" type="text" inputmode="tel" value="+7 900 000-00-00"></div></div><div class="ds-input__support"><span class="ds-input__support" id="pf-29-sup">Вставленный номер разобран и отформатирован целиком</span></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Номер, вставленный из SMS, разбирается целиком и форматируется после вставки: маска не режет значение и не блокирует вставку.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Номер заказа копируют из SMS и вставляют, а поле с маской вставляет «+7 (9» или теряет первую цифру — и 11 цифр приходится набирать вручную, с ошибками.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Вставка должна разбираться: вычищать нецифровые символы, форматировать содержимое после вставки; запретить маску, которая блокирует вставку или режет значение.</p>
+          <p class="pg-pat__src">NN/g, Mobile Input Field Checklist — nngroup.com/articles/mobile-input-checklist</p>
+        </article>
+        <article class="pg-pat" id="pat-22">
+          <h4 class="pg-pat__title">Подписи и поля идут одной простыней: не понять, чья подпись</h4>
+          <div class="pg-pat__stage"><div class="pg-pat__col" style="gap:24px"><div class="pg-pat__group"><span class="ds-text-ui__label-up" style="font:500 12px Roboto">Контакт</span><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-30">Телефон</label><input class="ds-input__field" id="pf-30" type="text" inputmode="tel" value="+7 900 000-00-00"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-31">Почта</label><input class="ds-input__field" id="pf-31" type="text" inputmode="email" value="ivanov@iiko.ru"></div></div></div></div><div class="pg-pat__group"><span class="ds-text-ui__label-up" style="font:500 12px Roboto">Заказ</span><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="pf-32">Стол</label><input class="ds-input__field" id="pf-32" type="text" inputmode="numeric" value="7"></div></div></div></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись стоит вплотную к своему полю, а между группами «Контакт» и «Заказ» — 24 px и подзаголовок: пары «подпись + поле» не сливаются.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Форма из 15 полей на 375 px: подпись «Телефон» отстоит от своего поля дальше, чем до чужого, пары сливаются; группы «Контакт», «Оплата» не разделены, и пользователь не знает, где заканчивается один смысловой блок.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Подпись — сверху вплотную к полю (4–8 px), вертикальный отступ между парами больше, чем внутри пары; между группами 24–32 px и подзаголовок группы.</p>
+          <p class="pg-pat__src">NN/g, статья form-design-white-space (Form Design Quick Fix: Group Form Elements Strategically); Apple HIG, Text fields</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ────────────────────────── 6. Примеры ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Где поле ввода живёт в мобильном интерфейсе: шапка экрана, строка списка, карточка, форма в шторке и форма с нижним баром.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-header">Шапка экрана</h3>
+        <p class="g-cap">Поиск по списку — поле с иконкой и очисткой в шапке экрана: тап по рамке открывает клавиатуру, значение остаётся видимым.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-bar">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_back</span></span></button>
+            <span class="mob-bar__title">Гости</span>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Фильтр"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+          </div>
+          <div style="margin-top:8px"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><span class="ds-input__icon"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><div class="ds-input__content"><label class="ds-input__label" for="ex-search">Поиск</label><input class="ds-input__field" id="ex-search" type="text" value="Иванов"></div><span class="ds-input__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div></div></div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-row">Строка списка</h3>
+        <p class="g-cap">Значение в строке списка: поле занимает правую часть строки, слева — название. Правка подтверждается кнопкой в той же строке.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-row">
+            <span class="mob-row__label">Стол</span>
+            <div class="ds-input ds-input--m ds-input--populated" style="width:96px"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="ex-row-field" type="text" inputmode="numeric" maxlength="3" value="12" aria-label="Стол"></div></div></div>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-label="Сохранить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">check</span></span></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-card">Карточка</h3>
+        <p class="g-cap">Карточка гостя: контактные поля с подсказками, ниже — действия. Поля растягиваются по карточке.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-card">
+            <div class="mob-card__head">Гость · Иванов</div>
+            <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-card-tel">Телефон</label><input class="ds-input__field" id="ex-card-tel" type="text" inputmode="tel" autocomplete="tel" value="+7 900 123-45-67"></div></div><div class="ds-input__support"><span class="ds-input__support" id="ex-card-tel-sup">Формат +7 900 000-00-00</span></div></div>
+            <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-card-mail">Почта</label><input class="ds-input__field" id="ex-card-mail" type="text" inputmode="email" autocapitalize="none" value="ivanov@iiko.ru"></div></div><div class="ds-input__support"><span class="ds-input__support" id="ex-card-mail-sup">На неё придёт подтверждение</span></div></div>
+            <div class="mob-card__actions d pg-form__actions"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-form">Форма в шторке</h3>
+        <p class="g-cap">Шторка новой брони: поля столбиком, шаг между ними одинаковый, главное действие — внизу шторки.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-sheet">
+            <div class="mob-sheet__handle"></div>
+            <div class="mob-card__head">Новая бронь</div>
+            <div class="mob-form">
+              <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-form-name">Название</label><input class="ds-input__field" id="ex-form-name" type="text" value="Кухня" placeholder="Например, Кухня"></div></div></div>
+              <div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-form-tel">Телефон · Обязательно</label><input class="ds-input__field" id="ex-form-tel" type="text" inputmode="tel" placeholder="+7 900 000-00-00"></div></div><div class="ds-input__support"><span class="ds-input__support" id="ex-form-tel-sup">Так помечены обязательные поля</span></div></div>
+              <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-form-guests">Гостей</label><input class="ds-input__field" id="ex-form-guests" type="text" inputmode="numeric" value="2"></div></div><div class="ds-input__support"><span class="ds-input__support" id="ex-form-guests-sup">От 1 до 50 человек</span></div></div>
+            </div>
+            <div class="mob-actions"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Забронировать</span></button></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-bar">Нижний бар</h3>
+        <p class="g-cap">Форма на весь экран: поля в прокрутке, главное действие — в нижнем баре, оно остаётся на виду при открытой клавиатуре.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-screen">
+            <div class="mob-bar"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_back</span></span></button><span class="mob-bar__title">Новый гость</span></div>
+            <div class="mob-screen__body">
+              <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-bar-name">Имя гостя</label><input class="ds-input__field" id="ex-bar-name" type="text" autocomplete="name" value="Иванов"></div></div></div>
+              <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-bar-tel">Телефон</label><input class="ds-input__field" id="ex-bar-tel" type="text" inputmode="tel" autocomplete="tel" value="+7 900 123-45-67"></div></div></div>
+              <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label" for="ex-bar-mail">Почта</label><input class="ds-input__field" id="ex-bar-mail" type="text" inputmode="email" value="ivanov@iiko.ru"></div></div></div>
+            </div>
+            <div class="ds-bottom-action-bar ds-bottom-action-bar--primary-only"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить гостя</span></button></div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=6"></script>
+<script>
+/* Обвязка страницы, не компонент: таблица на телефоне раскладывается в карточки. */
+(function () {
+  'use strict';
+  Array.prototype.forEach.call(document.querySelectorAll('main table.g-spec'), function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) {
+      return (th.textContent || '').replace(/\s+/g, ' ').trim();
+    });
+    if (!heads.length) return;
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        if (heads[i]) cell.setAttribute('data-label', heads[i]);
+      });
+    });
+    table.classList.add('pg-cards');
+  });
+})();
+</script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

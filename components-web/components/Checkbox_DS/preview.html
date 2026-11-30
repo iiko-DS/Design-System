@@ -1,0 +1,1127 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkbox — гайд компонента ДС</title>
+<!--
+  Страница компонента Checkbox (веб). Процесс: .ai/process-component-page.md,
+  свод процесса и ТЗ — там же. Сверху четыре раздела правил, снизу пять живых примеров.
+  Источники (только в комментариях, на странице их нет):
+    ДС — наборы Checkbox 53806:5694, Checkbox label 53810:880, Checkbox group 53810:889;
+    продукты — «Номенклатура V2» D1eaJOyfQcFLia61g1vK8l (13107:53591),
+    «Документы» y5ogJym7oVoJYm0rdbJouH (13123:74108, 2452:98244),
+    «Заказ товаров» f8sLLb404Caj45VM8p9Roh (5581:31719),
+    «Персонал» X6Xe0rVuWrUbTFCi9quqWl (5540:11056).
+  demo.html, CSS ДС и organisms не менялись.
+-->
+
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="checkbox.css">
+<link rel="stylesheet" href="checkbox-icons.css">
+<link rel="stylesheet" href="../Menu_DS/menu-container.css">
+<link rel="stylesheet" href="../Menu_DS/menu-item.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Slide-Toggle_DS/slide-toggle.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../organisms/app-right-panel/app-right-panel.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины колонок,
+     позиции меню и панели. Типографику и цвета не задаём: внутри — компоненты ДС. */
+  .example-window [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* ── таблицы примеров ───────────────────────────────────────────── */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-row { background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+  .ex-tbl .ds-text-ui__list-item { white-space: nowrap; }
+
+  /* пример 1 — колонки «Номенклатуры» */
+  .ex-nom .ex-c-name { flex: 0 0 240px; }
+  .ex-nom .ex-c-sku { flex: 0 0 80px; }
+  .ex-nom .ex-c-type { flex: 0 0 84px; }
+  .ex-nom .ex-c-unit { flex: 0 0 120px; }
+  .ex-nom .ex-c-cat { flex: 0 0 108px; }
+  .ex-nom .ex-c-acc { flex: 0 0 120px; }
+  .ex-nom .ex-c-tax { flex: 0 0 120px; }
+  .ex-nom .ex-c-place { flex: 0 0 140px; }
+  .ex-nom .ds-table-header-cell .ds-text-ui__list-item { white-space: normal; }
+
+  /* иерархия в первой колонке: чекбокс, шеврон, папка, название */
+  .ex-tree { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ex-tree--l1 { padding-left: 20px; }
+  .ex-tree--l2 { padding-left: 40px; }
+  .ex-tree__chev, .ex-tree__folder { flex: none; display: inline-flex; width: 20px; height: 20px; }
+  .ex-tree__empty { visibility: hidden; }
+
+  /* пример 1 — карточки «Хорошо / Плохо» с живыми чекбоксами */
+  .ex-do__check { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+    /* группы в «Хорошо / Плохо / Нельзя» стоят в столбик и по левому краю, как в форме:
+       сбрасываем строковое правило guide.css (живые компоненты в строку — с зазором 24 px) */
+    .g-do .ex-do__check, .g-dont .ex-do__check {
+      flex-direction: column; align-items: flex-start; gap: 8px;
+    }
+  .ex-bulk { margin: 0 0 8px; }
+  .ex-bulk__sel { display: flex; align-items: center; gap: 8px; }
+  .ex-bulk .tha__text-action { padding: 0; border: 0; background: none; cursor: pointer; }
+
+  /* пример 1 — панель с данными строки внутри окна */
+  .ex-panelwin { position: relative; }
+  .ex-form { display: flex; flex-direction: column; gap: 16px; }
+
+  /* пример 2 — меню столбцов над таблицей */
+  .ex-cols-body { position: relative; }
+  .ex-menu { width: 250px; min-height: 0; gap: 0; } /* пробел ДС: у Menu Container гэп между слотами — в компоненте слоты стыкуются */
+  .ex-menu--pop { position: absolute; top: 44px; right: 0; left: auto; z-index: 30; }
+  .ex-menu .ds-menu-container__title { min-height: 48px; box-sizing: border-box; align-items: center; cursor: pointer; }
+  .ex-menu .ds-menu-item { width: 100%; min-height: 48px; cursor: pointer; }
+  .ex-menu .ds-menu-item__label { white-space: normal; }
+  .ex-menu .ds-menu-container__label { color: var(--ds-color-text-primary, #333333); } /* пробел ДС: __label меню — токен Search/Text (серый), в макете — Primary */
+  .ex-menu .ds-menu-container__button-group { justify-content: flex-end; }
+  .ex-menu__list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+  .ex-cols-table .ds-table-header-cell .ds-text-ui__list-item { white-space: normal; }
+
+  /* пример 3 — диалог выбора товаров */
+  .ex-dlgwin { position: relative; min-height: 540px; }
+  .ex-dlg-layer { position: absolute; inset: 0; z-index: 1; }
+  .ex-dlg-scrim { position: absolute; inset: 0; opacity: .2; cursor: pointer; }
+  .ex-dlg-stage { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .ex-dlg { max-width: 100%; }
+  .ex-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px); padding: var(--ds-dialog-header-pad-top, 24px) var(--ds-dialog-header-pad-right, 24px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 24px); }
+  .ex-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; }
+  .ex-dlg-close { border: 0; background: none; padding: 0; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .ex-dlg-slot { flex: 1 0 0; min-width: 1px; display: flex; flex-direction: column; gap: 16px; padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 24px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 24px); }
+  .ex-dlg-search { width: 100%; }
+  .ex-dlg-search .ds-search__label { flex: 1 0 0; min-width: 1px; }
+  .ex-dlg-search .ds-icon-size { color: var(--ds-color-icon-primary, #616161); } /* пробел ДС: цвет иконки Search в css не задан */
+  .ex-search-input { border: 0; outline: 0; background: transparent; padding: 0; width: 100%; color: var(--ds-color-search-focusvalue-text-color, #333333); } /* пробел ДС №9: рабочего поля ввода у Search нет — input в слоте страницы */
+  .ex-search-input::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
+  .ex-dlg-search:focus-within { border: 1px solid var(--ds-color-search-focus-border-color, #448aff); }
+  .ex-dlg .ds-chips { font-family: inherit; cursor: pointer; }
+  .ex-dlg .ds-chips--filled { border: 1px solid transparent; } /* чипсы-фильтры — кнопки: прозрачная рамка держит высоту как у Outlined */
+  .ex-dlg-tbl .ex-c-name { flex: 0 0 160px; }
+  .ex-dlg-tbl .ex-c-sku { flex: 0 0 80px; }
+  .ex-dlg-tbl .ex-c-cat { flex: 0 0 96px; }
+  .ex-dlg-tbl .ex-c-type { flex: 0 0 64px; }
+  .ex-dlg-tbl .ex-c-unit { flex: 0 0 60px; }
+  .ex-dlg-tbl .ds-text-ui__list-item { white-space: normal; }
+  .ex-dlg-actions { flex-direction: row; justify-content: flex-end; gap: 8px; }
+  .ex-doc-status { margin: 12px 0 0; }
+
+  /* пример 4 — форма согласий */
+  .ex-consent { display: flex; flex-direction: column; gap: 8px; max-width: 827px; }   /* шаг пунктов 28 = 20 + 8, как в макете */
+  .ex-consent__item { display: flex; align-items: flex-start; }
+  .ex-consent__foot { margin-top: 16px; }
+  .ex-err { margin: 4px 0 0 28px; color: var(--ds-color-text-negative, #ff5252); } /* пробел ДС: групповой ошибки у Checkbox group нет — текст под группой, цвет токеном */
+
+  @media (max-width: 1200px) {
+    .ex-bulk { flex-wrap: wrap; row-gap: 8px; }
+    .ex-bulk .tha__right { flex-wrap: wrap; row-gap: 8px; margin-left: auto; }
+  }
+  /* живой блок раздела «Поведение» */
+  .g-stage--check { padding: 16px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; margin: 16px 0 0; }
+  .bvh { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .bvh__cap { margin: 0 0 12px; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .bvh__note { margin: 8px 0 0; }
+  .bvh__group { display: flex; flex-direction: column; gap: 8px; }
+  .bvh__kids { display: flex; flex-direction: column; gap: 8px; padding-left: 28px; }
+  @media (max-width: 900px) { .bvh { grid-template-columns: minmax(0, 1fr); } }
+  /* адаптив примера: на узких экранах лишние колонки скрываются, горизонтального скролла нет */
+  @media (max-width: 1280px) {
+    .ex-nom .ex-c-acc, .ex-nom .ex-c-tax { display: none; }
+  }
+  @media (max-width: 1024px) {
+    .ex-nom .ex-c-place { display: none; }
+    .ex-tbl { min-width: 0; }
+  }
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; min-height: 52px; box-sizing: border-box;
+    padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+  /* ширина текста и блока «Отличие от похожих» — общая из guide.css:
+     правые края всех блоков должны совпадать (юзер, 30.11.2026) */
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Checkbox — гайд</span>
+
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58195-5346" target="_blank" rel="noopener">Checkbox</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Checkbox_DS/preview.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html" aria-current="page">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-table">Чекбоксы в таблице: выбор строк</a>
+    <a class="g-nav__sub" href="#ex-consent">Чекбоксы в форме: обязательные согласия</a>
+    <a class="g-nav__sub" href="#ex-columns">Чекбоксы в меню «Столбцы»</a>
+    <a class="g-nav__sub" href="#ex-dialog">Чекбоксы в диалоге выбора товаров</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Checkbox</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="g-lead">Checkbox отмечает любое число независимых пунктов — от нуля до всех — или включает
+      отдельную настройку. Сверху — правила применения, ниже — живые примеры из интерфейса iiko:
+      они показывают, где компонент стоит и что происходит по нажатию.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Чекбокс ставят там, где пользователь собирает набор из независимых пунктов или включает
+        отдельную настройку. Отмеченное значение уходит вместе с формой — отдельной кнопки подтверждения
+        у компонента нет.</p>
+      <ul class="g-rules">
+        <li>Несколько независимых пунктов: настройки товара, параметры печати.</li>
+        <li>Фильтрация данных — на странице, в меню «Столбцы» и внутри компонента: выбрали значения —
+          список сузился.</li>
+        <li>Отдельная настройка, которую включают и выключают: «Печатать цены в чеке».
+          Отметка применяется сразу, отдельного подтверждения у компонента нет.</li>
+        <li>Родительский пункт над списком дочерних — когда выбрана только часть, он показывает смешанное
+          состояние.</li>
+        <li>Согласие с условиями и массовый выбор строк в таблице.</li>
+        <li>В настройках и формах: «Фасовки у товаров», «Добавлять товары, которых не было в заказе» —
+          отмеченное уходит вместе с формой.</li>
+        <li>Пункты группы относятся к одному вопросу: «Товары и склад» с подсказкой «Выберите один
+          вариант (обязательно)». Разные вопросы — разные группы, а не один список.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Чекбокс отмечает любое число независимых пунктов — от нуля до всех. Выбор
+        одного варианта и включение настройки делают другие компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Radio button</td>
+              <td>
+                <p class="g-vs__task">Выбрать ровно один из списка</p>
+                <p class="g-vs__why">Варианты взаимоисключающие</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><label class="ds-radio"><input class="ds-radio__input" type="radio" name="cmp-rb" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Один вариант</span></label></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Slide toggle</td>
+              <td>
+                <p class="g-vs__task">Включить или выключить режим</p>
+                <p class="g-vs__why">Настройка с мгновенным действием, а не выбор из списка</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Включено</span></span></label></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
+      <p class="g-cap">Пункты одного вопроса собираются в группу: у неё один заголовок, один порядок
+        и один общий текст под пунктами. Раскладку задаёт группа, а не отступы у каждого пункта.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Vertical — основной случай: пункты в столбец, gap 8 px: взгляд идёт сверху вниз,
+            подписи могут быть длинными.</p>
+          <div class="g-pair__demo">
+            <div class="ds-checkbox-group ds-checkbox-group--vertical">
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Основной склад</span></label>
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Бар</span></label>
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Производство</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Horizontal — в строку, gap 32 px: пунктов мало и подписи короткие, место позволяет
+            поставить их рядом.</p>
+          <div class="g-pair__demo">
+            <div class="ds-checkbox-group ds-checkbox-group--horizontal">
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Завтрак</span></label>
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Обед</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Вопрос один на группу: заголовок ставится над пунктами, выровнен по базовой линии первого
+          пункта и не повторяется у каждого.</li>
+        <li>Подчинённые пункты отделяются отступом: выравнивание по маркеру показывает, какой пункт
+          управляет какими.</li>
+        <li>Порядок — по бизнес-логике, а не по алфавиту.</li>
+        <li>Общий support или текст ошибки — один под группой, а не у каждого пункта.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись — утверждение, а не вопрос и не команда: она называет, что включится. Ошибка
+        говорит, что сделать, и называет группу. Поддержка не повторяет подпись и стоит до ошибки.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <div class="ex-do__check">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Печатать цены в чеке</span></label>
+          </div>
+          <p>Утверждение: понятно, что включится, и нет вопроса.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <div class="ex-do__check">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Печатать цены?</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Включить печать</span></label>
+          </div>
+          <p>Вопрос и команда: подпись должна называть настройку, а не спрашивать и не приказывать.</p>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody><tr><td>Подпись</td><td>Утверждение; с заглавной буквы, без точки в конце; одна-две строки</td><td>«Печатать цены в чеке»</td></tr><tr><td>Ошибка · Поддержка</td><td>Что сделать и имя группы; не слово «Ошибка» · Размер 12 px, line-height 16 px; короткая, до ошибки; не повторяет подпись</td><td>«Выберите хотя бы один пункт в группе «Товары и склад»» · «Обычно отмечают «Склад поставки», если товар может прийти на разные склады»</td></tr><tr><td>Кликабельность</td><td>Вся строка; отдельный текст рядом с чекбоксом — ошибка</td><td>—</td></tr><tr><td>Порядок · Группа</td><td>Пункты — по бизнес-логике, а не по алфавиту; заранее флажки не ставим · Один вопрос — одна группа; общий текст под пунктами — ошибка для всей группы</td><td>— · «Товары и склад»</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Компонент отвечает мгновенно и хранит только своё состояние — отметку. Всё, что вокруг:
+        счётчики, полосы, ошибки и доступность кнопок — собирает форма или таблица.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Кликабельна вся строка, а не только маркер 20 px: <code>&lt;label&gt;</code>
+            оборачивает <code>input</code>, маркер и подпись. Отдельный текст рядом, не связанный
+            с <code>input</code>, — ошибка разметки.</p>
+          <div class="g-pair__demo">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Печатать цены в чеке</span></label>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Переключение срабатывает сразу, кнопки подтверждения у компонента нет;
+            значение уходит вместе с формой.</p>
+          <div class="g-pair__demo">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Склад поставки</span></label>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Выбор множественный: от нуля до всех пунктов, они независимы друг от друга.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Основной склад</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Бар</span></label>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Родитель связан с детьми: отметили всех — родитель выбран, часть — смешанное
+            состояние. Смешанное состояние ставит только код свойством
+            <code>input.indeterminate = true</code>, а клик по родителю его снимает и переключает пункт.</p>
+          <div class="g-pair__demo">
+            <div class="bvh__group" data-bh-group>
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-bh-parent><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Все склады</span></label>
+              <div class="bvh__kids">
+                <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-bh-child><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Основной склад</span></label>
+                <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-bh-child><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Бар</span></label>
+                <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-bh-child><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Производство</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Обязательная группа требует хотя бы одной отметки — это валидация формы,
+            а не компонента: сам чекбокс не бывает «обязательным» состоянием.</p>
+          <div class="g-pair__demo">
+            <div class="ds-checkbox-wrap">
+              <label class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Согласен с условиями</span></label>
+              <span class="ds-checkbox__support">Отметьте обязательный пункт</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt;input type="checkbox"&gt;</code> внутри <code>&lt;label&gt;</code>:
+          подпись становится доступным именем, клик по ней связан с <code>input</code>.</li>
+        <li>Tab — переход, Space — переключение; Enter и стрелки пункт не переключают.</li>
+        <li>Фокус виден: кольцо 2 px акцентным цветом с отступом 2 px от маркера.</li>
+        <li>Смешанное состояние браузер отдаёт как <code>aria-checked="mixed"</code>; подменять его на
+          <code>aria-checked="false"</code> нельзя.</li>
+        <li>Ошибка группы: <code>aria-describedby</code> на группе и <code>aria-invalid="true"</code> у пунктов.
+          Роль <code>group</code> — разметка страницы, в компоненте её нет.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <p class="g-cap">Два случая, где чекбокс ломает смысл выбора: он всегда про «несколько» и всегда
+        про честный выбор пользователя. Ниже — как это выглядит на экране.</p>
+
+      <div class="g-cols">
+        <div class="g-dont">
+          <p class="g-dont__title">Нельзя</p>
+          <div class="ex-do__check">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Наличные</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Карта</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Перевод</span></label>
+          </div>
+          <p>Способ оплаты один, а чекбоксы разрешают отметить все три сразу.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно</p>
+          <div class="ex-do__check">
+            <label class="ds-radio"><input class="ds-radio__input" type="radio" name="cant-pay"><span class="ds-radio__box"></span><span class="ds-radio__label">Наличные</span></label>
+            <label class="ds-radio"><input class="ds-radio__input" type="radio" name="cant-pay"><span class="ds-radio__box"></span><span class="ds-radio__label">Карта</span></label>
+            <label class="ds-radio"><input class="ds-radio__input" type="radio" name="cant-pay"><span class="ds-radio__box"></span><span class="ds-radio__label">Перевод</span></label>
+          </div>
+          <p>Тот же вопрос радиокнопками: выбраться может только один вариант.</p>
+        </div>
+      </div>
+
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Заранее отмеченный флажок: человек
+            не читает вопрос и отправляет неверный ответ. Отметку ставит только он сам — флажок
+            по умолчанию снимаем.</p>
+          <div class="g-pair__demo">
+            <div class="ds-checkbox-wrap">
+              <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Согласен на обработку данных</span></label>
+              <span class="ds-checkbox__support">Флажок уже стоит — согласие получено без решения человека</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где чекбокс работает в интерфейсе iiko: выбор строк в таблице, обязательные
+        согласия в форме, меню столбцов и диалог выбора товаров. Все элементы — компоненты
+        дизайн-системы, поведение живое: наведите и нажмите, чтобы увидеть результат.</p>
+
+      <!-- Источник: Номенклатура V2 D1eaJOyfQcFLia61g1vK8l, узел 13107:53591 -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-table">Чекбоксы в таблице: выбор строк</h3>
+        <p class="snap-cap">«Номенклатура»: чекбоксы в первой колонке выбирают строки, чекбокс в шапке отмечает
+          все. С первой отметкой над таблицей появляется полоса «Выбрано: N»: крестик снимает выбор, «Удалить»
+          убирает выбранные строки, «Редактировать» открывает панель с данными строки, тумблер «Показать
+          удалённые» переключается. Когда отмечена часть строк, чекбокс шапки показывает смешанное состояние.</p>
+        <div class="example-window ex-panelwin">
+          <div class="ex-pad">
+            <div class="tha ex-bulk" data-nom-bar>
+              <div class="tha__left">
+                <span class="ex-bulk__sel">
+                  <span class="tha__title">Выбрано: <span data-nom-count>0</span></span>
+                  <button type="button" class="tha__text-action" aria-label="Снять выбор" data-nom-clear><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">close</span></span></button>
+                </span>
+                <div class="tha__after">
+                  <span class="ds-divider tha__divider"></span>
+                  <label class="ds-slide-toggle tha__toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Показать удалённые</span></span></label>
+                </div>
+              </div>
+              <div class="tha__right">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-nom-edit data-rp-open="nom-edit"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">edit</span></span></span><span class="ds-btn__label">Редактировать</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-nom-del><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span><span class="ds-btn__label">Удалить</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="ex-tbl ex-nom" data-nom-table>
+              <div class="ds-table-header-row">
+                <div class="ds-table-header-cell ex-c-name">
+                  <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-nom-all aria-label="Выбрать все строки"><span class="ds-checkbox__box"></span></label>
+                  <div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Название</span></div></div></div>
+                </div>
+                <div class="ds-table-header-cell ex-c-sku"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Артикул</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-type"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Тип</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-unit"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Единица измерения</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-cat"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Категория</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-acc"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Бухгалтерская категория</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-tax"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Налоговая категория</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-place"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Место приготовления</span></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-nom-row>
+                <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link">
+                  <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-nom-check aria-label="Выбрать Томаты"><span class="ds-checkbox__box"></span></label>
+                  <span class="ex-tree"><span class="ex-tree__chev"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">keyboard_arrow_down</span></span></span><span class="ex-tree__folder"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">folder</span></span></span><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="name">Томаты</span></div></div></div></span>
+                </div>
+                <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="sku">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="type">Группа</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-unit"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">-</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="cat">Офигенная</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-acc"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Продукт</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-tax"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">НДС 20%</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">-</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row ds-table-content-row--selected" data-nom-row>
+                <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link">
+                  <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-nom-check aria-label="Выбрать Томат обычный"><span class="ds-checkbox__box"></span></label>
+                  <span class="ex-tree ex-tree--l1"><span class="ex-tree__chev"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">keyboard_arrow_down</span></span></span><span class="ex-tree__folder"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">folder</span></span></span><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="name">Томат обычный</span></div></div></div></span>
+                </div>
+                <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="sku">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="type">Группа</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-unit"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">-</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="cat">Офигенная</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-acc"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Продукт</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-tax"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">НДС 20%</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">-</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row ds-table-content-row--selected" data-nom-row>
+                <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link">
+                  <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-nom-check aria-label="Выбрать Томат 1"><span class="ds-checkbox__box"></span></label>
+                  <span class="ex-tree ex-tree--l2"><span class="ex-tree__chev ex-tree__empty"></span><span class="ex-tree__folder ex-tree__empty"></span><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="name">Томат 1</span></div></div></div></span>
+                </div>
+                <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="sku">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="type">Товар</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-unit"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">порц.</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="cat">Офигенная</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-acc"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Продукт</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-tax"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">НДС 20%</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Кухня</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-nom-row>
+                <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link">
+                  <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-nom-check aria-label="Выбрать Томат 2"><span class="ds-checkbox__box"></span></label>
+                  <span class="ex-tree ex-tree--l2"><span class="ex-tree__chev ex-tree__empty"></span><span class="ex-tree__folder ex-tree__empty"></span><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="name">Томат 2</span></div></div></div></span>
+                </div>
+                <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="sku">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="type">Заготовка</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-unit"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">порц.</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-nom-cell="cat">Офигенная</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-acc"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Продукт</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-tax"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">НДС 20%</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-place"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Кухня</span></div></div></div></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="app-rp-scrim ds-backdrop" data-rp-scrim="nom-edit" hidden></div>
+          <aside class="app-rp" data-rp="nom-edit" hidden aria-label="Данные строки" style="--app-rp-width: 360px;">
+            <div class="ds-card ds-card--shadow app-rp__frame">
+              <div class="ds-card__header">
+                <p class="ds-card__title app-rp__title" data-nom-panel-title>Строка</p>
+                <span class="app-rp__close" role="button" tabindex="0" aria-label="Закрыть"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">close</span></span></span>
+              </div>
+              <div class="ds-card__content">
+                <div class="ex-form">
+                  <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Название</span><input class="ds-input__field" type="text" data-nom-field="name" value=""></div></div></div>
+                  <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Артикул</span><input class="ds-input__field" type="text" data-nom-field="sku" value=""></div></div></div>
+                  <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Тип</span><input class="ds-input__field" type="text" data-nom-field="type" value=""></div></div></div>
+                  <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Категория</span><input class="ds-input__field" type="text" data-nom-field="cat" value=""></div></div></div>
+                </div>
+              </div>
+              <div class="ds-card__footer ds-card__footer--right">
+                <div class="ds-card__footer__action">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-nom-cancel><span class="ds-btn__label">Отменить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-nom-save><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Источник: Документы y5ogJym7oVoJYm0rdbJouH, узел 13123:74108 -->
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-consent">Чекбоксы в форме: обязательные согласия</h3>
+        <p class="snap-cap">«Настройки профиля пользователя»: два обязательных согласия и одна необязательная
+          подписка. Пока обязательные пункты не отмечены, «Сохранить» показывает под группой красное сообщение
+          «Отметьте обязательные пункты»; после отметки сообщение снимается. Ошибка стоит текстом под группой,
+          а не на чекбоксах.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-consent" data-consent>
+              <div class="ex-consent__item">
+                <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-consent-req><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Даю согласие на обработку персональных данных*</span></label>
+              </div>
+              <div class="ex-consent__item">
+                <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-consent-req><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Ознакомлен(а) с Политикой обработки персональных данных*</span></label>
+              </div>
+              <div class="ex-consent__item">
+                <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Хочу получать еженедельную подборку с важными новостями, изменениями в законодательстве, полезными материалами и рекомендациями по работе с iiko.</span></label>
+              </div>
+              <p class="ds-text-body-s-14-normal-regular ex-err" data-consent-err hidden>Отметьте обязательные пункты</p>
+              <div class="ex-consent__foot">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-consent-cancel><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-consent-save><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-columns">Чекбоксы в меню «Столбцы»: какие столбцы видны в таблице</h3>
+        <p class="snap-cap">В шапке таблицы «Документы» стоит иконка «Столбцы». Она открывает меню шириной 250 px, где чекбоксами отмечают, какие столбцы показывать: «Все» отмечает и снимает весь список, «Сбросить» возвращает исходный набор (не «все»), «Применить» закрывает меню и оставляет в таблице только отмеченные столбцы. Пока отмечена часть, «Все» стоит в смешанном состоянии.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-cols-body">
+              <div class="tha" style="margin-bottom: 8px;">
+                <div class="tha__left"><span class="tha__title">Товары</span></div>
+                <div class="tha__right">
+                  <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-cols-open aria-label="Столбцы" aria-expanded="false"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">view_column</span></span></span></button>
+                </div>
+              </div>
+              <div class="ds-menu-container ex-menu ex-menu--pop" data-cols-menu hidden>
+                <label class="ds-menu-container__title">
+                  <span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-cols-all aria-label="Все столбцы"><span class="ds-checkbox__box"></span></span>
+                  <span class="ds-menu-container__label">Все</span>
+                </label>
+                <div class="ds-divider"></div>
+                <div class="ex-menu__list ds-menu-container__content" data-cols-list></div>
+                <div class="ds-divider"></div>
+                <div class="ds-menu-container__button-group">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-cols-reset><span class="ds-btn__label">Сбросить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-cols-apply><span class="ds-btn__label">Применить</span></button>
+                </div>
+              </div>
+              <div class="ex-tbl ex-cols-table" data-cols-table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Источник: Заказ товаров f8sLLb404Caj45VM8p9Roh, узел 5581:31719 -->
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-dialog">Чекбоксы в диалоге выбора товаров</h3>
+        <p class="snap-cap">«Заказ товаров»: диалог «Выбрать продукты» с поиском, чипсами категорий и чекбоксом
+          в каждой строке. Отметка увеличивает счётчик в шапке, поиск и чипсы сужают список, «Добавить»
+          закрывает диалог и пишет, сколько позиций добавлено, «Отменить», крестик, Esc и клик по затемнению
+          закрывают без изменений.</p>
+        <div class="example-window ex-dlgwin">
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">Заказ 2026-1205235-1280</span></div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-dlg-open><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span><span class="ds-btn__label">Добавить товар</span></button>
+              </div>
+            </div>
+            <p class="ds-text-body-m-16-normal-regular ex-doc-status">Добавлено позиций: <span data-dlg-added>0</span></p>
+          </div>
+          <div class="ex-dlg-layer" data-dlg-layer hidden>
+            <div class="ds-backdrop ex-dlg-scrim"></div>
+            <div class="ex-dlg-stage">
+              <div class="ds-dialog-view ex-dlg" data-dlg role="dialog" aria-modal="true" aria-label="Выбрать продукты">
+                <div class="ds-dialog-header">
+                  <div class="ex-dlg-head">
+                    <div class="ds-dialog-header__title-container">
+                      <span class="ds-dialog-header__label">Выбрать продукты</span>
+                      <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-dlg-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons">close</span></span></button>
+                    </div>
+                    <span class="ds-dialog-header__description">Выбрано: <span data-dlg-count>0</span></span>
+                  </div>
+                </div>
+                <div class="ds-dialog-content">
+                  <div class="ex-dlg-slot">
+                    <div class="ds-search ex-dlg-search">
+                      <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+                      <input class="ds-search__label ex-search-input" type="text" placeholder="Поиск" aria-label="Поиск продуктов" data-dlg-search>
+                    </div>
+                    <div class="ds-chips-group" data-dlg-chips>
+                      <button type="button" class="ds-chips ds-chips--filled" data-chip-kind="all" aria-pressed="true"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Все</span></span></button>
+                      <button type="button" class="ds-chips ds-chips--outlined" data-chip-kind="category" data-chip-value="Молочные товары" aria-pressed="false"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Молочные товары</span></span></button>
+                      <button type="button" class="ds-chips ds-chips--outlined" data-chip-kind="name" data-chip-value="Камбала" aria-pressed="false"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Камбала</span></span></button>
+                    </div>
+                    <div class="ex-tbl ex-dlg-tbl">
+                      <div class="ds-table-header-row">
+                        <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Номенклатура товара</span></div></div></div></div>
+                        <div class="ds-table-header-cell ex-c-sku"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Артикул</span></div></div></div></div>
+                        <div class="ds-table-header-cell ex-c-cat"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Категория</span></div></div></div></div>
+                        <div class="ds-table-header-cell ex-c-type"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Тип</span></div></div></div></div>
+                        <div class="ds-table-header-cell ex-c-unit"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Ед. изм.</span></div></div></div></div>
+                      </div>
+                      <div class="ds-table-content-row" data-dlg-row data-search="соевое молоко 00017 молочные товары" data-name="Соевое молоко" data-category="Молочные товары">
+                        <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link">
+                          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-dlg-check aria-label="Выбрать Соевое молоко"><span class="ds-checkbox__box"></span></label>
+                          <div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Соевое молоко</span></div></div></div>
+                        </div>
+                        <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">00017</span></div></div></div></div></div>
+                        <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Молочные товары</span></div></div></div></div></div>
+                        <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Товар</span></div></div></div></div></div>
+                        <div class="ds-table-content-cell ex-c-unit"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">шт.</span></div></div></div></div></div>
+                      </div>
+                      <div class="ds-table-content-row" data-dlg-row data-search="камбала 00038 рыба" data-name="Камбала" data-category="Рыба">
+                        <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link">
+                          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-dlg-check aria-label="Выбрать Камбалу"><span class="ds-checkbox__box"></span></label>
+                          <div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Камбала</span></div></div></div>
+                        </div>
+                        <div class="ds-table-content-cell ex-c-sku"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">00038</span></div></div></div></div></div>
+                        <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Рыба</span></div></div></div></div></div>
+                        <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Товар</span></div></div></div></div></div>
+                        <div class="ds-table-content-cell ex-c-unit"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">кг</span></div></div></div></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-view__footer">
+                  <div class="ds-dialog-view__action ex-dlg-actions">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-dlg-cancel><span class="ds-btn__label">Отменить</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-dlg-add disabled><span class="ds-btn__label">Добавить</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Источник: Персонал X6Xe0rVuWrUbTFCi9quqWl, узел 5540:11056 -->
+      <section class="panel">
+
+      </section>
+
+          </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script src="../../../organisms/app-right-panel/app-right-panel.js?v=1" defer></script>
+<script>
+  /* Обвязка страницы, а не компонент: счётчики, смешанное состояние, фильтры и меню — здесь.
+     Компонент даёт только input.indeterminate, состояния — :checked / :indeterminate. */
+  (function () {
+    'use strict';
+
+    function syncParent(all, items) {
+      if (!all) return;
+      var on = items.filter(function (i) { return i.checked; }).length;
+      all.checked = on === items.length && on > 0;
+      all.indeterminate = on > 0 && on < items.length;
+    }
+
+    /* ── 1. Таблица: выбор строк, полоса, удаление и панель данных ───── */
+    var nom = document.querySelector('[data-nom-table]');
+    if (nom) {
+      var nAll = nom.querySelector('[data-nom-all]');
+      var nRows = Array.prototype.slice.call(nom.querySelectorAll('[data-nom-row]'));
+      var nChecks = nRows.map(function (r) { return r.querySelector('[data-nom-check]'); });
+      var nBar = document.querySelector('[data-nom-bar]');
+      var nCount = document.querySelector('[data-nom-count]');
+      var nClear = document.querySelector('[data-nom-clear]');
+      var nDel = document.querySelector('[data-nom-del]');
+      var nEdit = document.querySelector('[data-nom-edit]');
+      var nFields = Array.prototype.slice.call(document.querySelectorAll('[data-nom-field]'));
+      var nTitle = document.querySelector('[data-nom-panel-title]');
+      var nSave = document.querySelector('[data-nom-save]');
+      var nCancel = document.querySelector('[data-nom-cancel]');
+      var nEditRow = null;
+
+      function liveRows() { return nRows.filter(function (r) { return r.parentNode === nom; }); }
+      function selectedRows() {
+        return liveRows().filter(function (r) { return r.querySelector('[data-nom-check]').checked; });
+      }
+      function syncNom() {
+        var rows = liveRows();
+        var checks = rows.map(function (r) { return r.querySelector('[data-nom-check]'); });
+        rows.forEach(function (row, i) { row.classList.toggle('ds-table-content-row--selected', checks[i].checked); });
+        var on = checks.filter(function (c) { return c.checked; }).length;
+        nCount.textContent = on;
+        nBar.hidden = on === 0;
+        syncParent(nAll, checks);
+      }
+
+      if (nAll) nAll.addEventListener('change', function () {
+        liveRows().forEach(function (row) { row.querySelector('[data-nom-check]').checked = nAll.checked; });
+        syncNom();
+      });
+      nom.addEventListener('change', function (e) {
+        if (e.target.matches('[data-nom-check]')) syncNom();
+      });
+      if (nClear) nClear.addEventListener('click', function () {
+        liveRows().forEach(function (row) { row.querySelector('[data-nom-check]').checked = false; });
+        syncNom();
+      });
+      if (nDel) nDel.addEventListener('click', function () {
+        selectedRows().forEach(function (row) { nom.removeChild(row); });
+        if (window.AppRightPanel) window.AppRightPanel.close('nom-edit');
+        syncNom();
+      });
+      if (nEdit) nEdit.addEventListener('click', function () {
+        var sel = selectedRows();
+        if (!sel.length) return;
+        nEditRow = sel[0];
+        if (nTitle) nTitle.textContent = nEditRow.querySelector('[data-nom-cell="name"]').textContent;
+        nFields.forEach(function (f) {
+          var cell = nEditRow.querySelector('[data-nom-cell="' + f.getAttribute('data-nom-field') + '"]');
+          f.value = cell ? cell.textContent : '';
+        });
+      });
+      if (nSave) nSave.addEventListener('click', function () {
+        if (!nEditRow) return;
+        nFields.forEach(function (f) {
+          var cell = nEditRow.querySelector('[data-nom-cell="' + f.getAttribute('data-nom-field') + '"]');
+          if (cell) cell.textContent = f.value;
+        });
+        if (window.AppRightPanel) window.AppRightPanel.close('nom-edit');
+      });
+      if (nCancel) nCancel.addEventListener('click', function () {
+        if (window.AppRightPanel) window.AppRightPanel.close('nom-edit');
+      });
+
+      syncNom();
+    }
+
+    /* ── 2. Меню столбцов: «Все», «Сбросить» к исходному набору, «Применить» ── */
+    var colsMenu = document.querySelector('[data-cols-menu]');
+    if (colsMenu) {
+      var COLS = [
+        { key: 'goodOwn', title: 'Товар у нас', w: 220, on: true },
+        { key: 'unit', title: 'Ед. изм.', w: 90, on: true },
+        { key: 'qty', title: 'Кол. общее', w: 110, on: true },
+        { key: 'price', title: 'Цена', w: 100, on: false },
+        { key: 'sum', title: 'Сумма (с НДС)', w: 140, on: true },
+        { key: 'codeOwn', title: 'Код у нас', w: 110, on: false },
+        { key: 'goodSup', title: 'Товар у поставщика', w: 180, on: false },
+        { key: 'codeSup', title: 'Код у поставщика', w: 150, on: false },
+        { key: 'qtyBase', title: 'Кол. в базовых ед. измерения', w: 210, on: false },
+        { key: 'sumTax', title: 'Сумма НДС', w: 120, on: false },
+        { key: 'taxRate', title: 'Ставка НДС %', w: 120, on: false },
+        { key: 'sumNoTax', title: 'Сумма без НДС', w: 150, on: false },
+        { key: 'stock', title: 'Оприходовать на склад', w: 180, on: false }
+      ];
+      var ROWS = [
+        { goodOwn: 'Соевое молоко', unit: 'шт.', qty: '10', price: '-', sum: '-', codeOwn: '00017', goodSup: '-', codeSup: '-', qtyBase: '-', sumTax: '-', taxRate: '20%', sumNoTax: '-', stock: '-' },
+        { goodOwn: 'Камбала', unit: 'кг', qty: '3', price: '-', sum: '-', codeOwn: '00038', goodSup: '-', codeSup: '-', qtyBase: '-', sumTax: '-', taxRate: '20%', sumNoTax: '-', stock: '-' }
+      ];
+      var cAll = colsMenu.querySelector('[data-cols-all]');
+      var cList = colsMenu.querySelector('[data-cols-list]');
+      var cTable = document.querySelector('[data-cols-table]');
+      var cOpen = document.querySelector('[data-cols-open]');
+      var cReset = colsMenu.querySelector('[data-cols-reset]');
+      var cApply = colsMenu.querySelector('[data-cols-apply]');
+      var visible = {};
+      COLS.forEach(function (c) { visible[c.key] = c.on; });
+
+      function textUI(s) {
+        return '<div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">' + s + '</span></div></div></div>';
+      }
+      function renderTable() {
+        var vis = COLS.filter(function (c) { return visible[c.key]; });
+        var head = vis.map(function (c) {
+          return '<div class="ds-table-header-cell" style="flex: 1 0 ' + c.w + 'px">' + textUI(c.title) + '</div>';
+        }).join('');
+        var body = ROWS.map(function (r) {
+          var cells = vis.map(function (c) {
+            return '<div class="ds-table-content-cell" style="flex: 1 0 ' + c.w + 'px"><div class="ds-table-content-cell__element">' + textUI(r[c.key]) + '</div></div>';
+          }).join('');
+          return '<div class="ds-table-content-row">' + cells + '</div>';
+        }).join('');
+        cTable.innerHTML = '<div class="ds-table-header-row">' + head + '</div>' + body;
+      }
+      cList.innerHTML = COLS.map(function (c) {
+        return '<label class="ds-menu-item"><span class="ds-menu-item__checkbox"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-cols-item="' + c.key + '"' + (c.on ? ' checked' : '') + '><span class="ds-checkbox__box"></span></span></span><span class="ds-menu-item__label">' + c.title + '</span></label>';
+      }).join('');
+      var cItems = Array.prototype.slice.call(cList.querySelectorAll('[data-cols-item]'));
+
+      function syncColsAll() {
+        var on = cItems.filter(function (i) { return i.checked; }).length;
+        cAll.checked = on === cItems.length && on > 0;
+        cAll.indeterminate = on > 0 && on < cItems.length;
+      }
+      function setColsOpen(open) {
+        colsMenu.hidden = !open;
+        cOpen.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      cAll.addEventListener('change', function () {
+        cItems.forEach(function (i) { i.checked = cAll.checked; });
+        syncColsAll();
+      });
+      cItems.forEach(function (i) { i.addEventListener('change', syncColsAll); });
+      if (cReset) cReset.addEventListener('click', function () {
+        cItems.forEach(function (i) {
+          var c = COLS.filter(function (x) { return x.key === i.getAttribute('data-cols-item'); })[0];
+          i.checked = c ? c.on : false;
+        });
+        syncColsAll();
+      });
+      if (cApply) cApply.addEventListener('click', function () {
+        cItems.forEach(function (i) { visible[i.getAttribute('data-cols-item')] = i.checked; });
+        renderTable();
+        setColsOpen(false);
+      });
+      if (cOpen) cOpen.addEventListener('click', function () {
+        setColsOpen(colsMenu.hidden);
+      });
+      document.addEventListener('click', function (e) {
+        if (colsMenu.hidden) return;
+        if (e.target.closest('[data-cols-menu]') || e.target.closest('[data-cols-open]')) return;
+        setColsOpen(false);
+      });
+
+      renderTable();
+      syncColsAll();
+    }
+
+    /* ── 3. Диалог выбора товаров ─────────────────────────────────── */
+    var dlg = document.querySelector('[data-dlg]');
+    if (dlg) {
+      var dLayer = document.querySelector('[data-dlg-layer]');
+      var dOpen = document.querySelector('[data-dlg-open]');
+      var dClose = dlg.querySelector('[data-dlg-close]');
+      var dCancel = dlg.querySelector('[data-dlg-cancel]');
+      var dAdd = dlg.querySelector('[data-dlg-add]');
+      var dCount = dlg.querySelector('[data-dlg-count]');
+      var dAdded = document.querySelector('[data-dlg-added]');
+      var dSearch = dlg.querySelector('[data-dlg-search]');
+      var dRows = Array.prototype.slice.call(dlg.querySelectorAll('[data-dlg-row]'));
+      var dChips = Array.prototype.slice.call(dlg.querySelectorAll('[data-chip-kind]'));
+      var chipKind = 'all';
+      var chipValue = '';
+
+      function dlgMatch(row) {
+        if (chipKind === 'category' && row.getAttribute('data-category') !== chipValue) return false;
+        if (chipKind === 'name' && row.getAttribute('data-name') !== chipValue) return false;
+        var q = (dSearch.value || '').trim().toLowerCase();
+        if (q && (row.getAttribute('data-search') || '').toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      }
+      function syncDlg() {
+        var on = 0;
+        dRows.forEach(function (row) {
+          var box = row.querySelector('[data-dlg-check]');
+          if (box.checked) on++;
+          row.hidden = !dlgMatch(row);
+        });
+        dCount.textContent = on;
+        dAdd.disabled = on === 0;
+      }
+      function setDlgOpen(open) {
+        dLayer.hidden = !open;
+        if (open) {
+          dSearch.focus();
+        }
+      }
+      dRows.forEach(function (row) {
+        row.querySelector('[data-dlg-check]').addEventListener('change', syncDlg);
+      });
+      dSearch.addEventListener('input', syncDlg);
+      dChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chipKind = chip.getAttribute('data-chip-kind');
+          chipValue = chip.getAttribute('data-chip-value') || '';
+          dChips.forEach(function (c) {
+            var active = c === chip;
+            c.classList.toggle('ds-chips--filled', active);
+            c.classList.toggle('ds-chips--outlined', !active);
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          syncDlg();
+        });
+      });
+      if (dOpen) dOpen.addEventListener('click', function () { setDlgOpen(true); });
+      if (dClose) dClose.addEventListener('click', function () { setDlgOpen(false); });
+      if (dCancel) dCancel.addEventListener('click', function () { setDlgOpen(false); });
+      if (dAdd) dAdd.addEventListener('click', function () {
+        dAdded.textContent = dCount.textContent;
+        setDlgOpen(false);
+      });
+      dLayer.addEventListener('click', function (e) {
+        if (e.target.closest('.ds-dialog-view')) return;
+        setDlgOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !dLayer.hidden) setDlgOpen(false);
+      });
+      syncDlg();
+    }
+
+    /* ── 4. Обязательные согласия ────────────────────────────────── */
+    var consent = document.querySelector('[data-consent]');
+    if (consent) {
+      var cReq = Array.prototype.slice.call(consent.querySelectorAll('[data-consent-req]'));
+      var cErr = consent.querySelector('[data-consent-err]');
+      var cSave = consent.querySelector('[data-consent-save]');
+      var cCancelBtn = consent.querySelector('[data-consent-cancel]');
+      function allReq() { return cReq.every(function (i) { return i.checked; }); }
+      cReq.forEach(function (i) {
+        i.addEventListener('change', function () {
+          if (allReq()) cErr.hidden = true;
+        });
+      });
+      if (cSave) cSave.addEventListener('click', function () {
+        cErr.hidden = allReq();
+      });
+      if (cCancelBtn) cCancelBtn.addEventListener('click', function () {
+        cReq.forEach(function (i) { i.checked = false; });
+        cErr.hidden = true;
+      });
+    }
+
+  })();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var groups = document.querySelectorAll('[data-bh-group]');
+  Array.prototype.forEach.call(groups, function (g) {
+    var parent = g.querySelector('[data-bh-parent]');
+    var kids = Array.prototype.slice.call(g.querySelectorAll('[data-bh-child]'));
+    if (!parent || !kids.length) return;
+    function sync() {
+      var on = kids.filter(function (k) { return k.checked; }).length;
+      parent.checked = on === kids.length;
+      parent.indeterminate = on > 0 && on < kids.length;
+    }
+    parent.addEventListener('change', function () {
+      parent.indeterminate = false;
+      kids.forEach(function (k) { k.checked = parent.checked; });
+    });
+    kids.forEach(function (k) { k.addEventListener('change', sync); });
+    sync();
+  });
+})();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "Машиночитаемые инварианты прототипов. Источник — Prototype-Guide/AGENTS.md, Design-System/AGENTS.md, память по правкам. expr — JS, выполняется в странице; возвращает массив найденных нарушений (пусто = ок).",
+  "rules": [
+    {
+      "id": "no-edit-icon-in-rows",
+      "title": "В строках таблиц нет иконки «изменить» — название строки является ссылкой",
+      "severity": "error",
+      "expr": "(() => [...document.querySelectorAll('tbody tr .g-edit-btn,tbody tr .t-edit-btn,tbody tr [data-action=\"edit\"],tbody tr [title=\"Редактировать\" i],tbody tr [title=\"Изменить\" i],tbody tr [aria-label=\"Редактировать\" i],tbody tr [aria-label=\"Изменить\" i]')].map(e => (e.outerHTML || '').slice(0, 90)))()"
+    },
+    {
+      "id": "cell-content-top",
+      "title": "Контент в ячейках таблицы прижат к верху, не по центру",
+      "severity": "error",
+      "expr": "(() => { const skip = /(^|\\s)(t-c-check|t-c-photo|t-c-actions|t-c-menu|t-c-select|t-c-toggle)(\\s|$)/; const out = []; for (const el of document.querySelectorAll('.ds-table-content-cell,.ds-table-cell,.t-cell')) { if (skip.test(el.className || '')) continue; if (!(el.textContent || '').trim()) continue; const a = getComputedStyle(el).alignItems; if (a === 'center') out.push((el.className || '') + ' → align-items: center'); } return out.slice(0, 12); })()"
+    },
+    {
+      "id": "header-above-tabs",
+      "title": "Шапка раздела с заголовком и действиями — выше табов",
+      "severity": "error",
+      "expr": "(() => { const h = document.querySelector('.app-header-content,.page-header,.page-head'); const t = document.querySelector('.ds-tabs'); if (!h || !t) return []; return (h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) ? [] : ['табы стоят выше шапки раздела']; })()"
+    },
+    {
+      "id": "row-title-is-link",
+      "title": "Название строки — ссылка цвета Text/UI Link #448AFF",
+      "severity": "error",
+      "expr": "(() => { const out = []; for (const el of document.querySelectorAll('.g-name-btn')) { const c = getComputedStyle(el).color.replace(/\\s/g, ''); if (c !== 'rgb(68,138,255)') out.push('.g-name-btn → ' + c); } return out.slice(0, 8); })()"
+    },
+    {
+      "id": "no-underline-on-hover",
+      "title": "Подчёркивания у названий строк и «ещё» нет",
+      "severity": "error",
+      "expr": "(() => { const out = []; for (const el of document.querySelectorAll('.g-name-btn,a.g-name-btn,.g-more,a.g-more')) { const d = getComputedStyle(el).textDecorationLine; if (d && d !== 'none') out.push((el.className || '') + ' → ' + d); } return out.slice(0, 8); })()"
+    },
+    {
+      "id": "no-svg-sprites",
+      "title": "Иконки — инлайн-SVG или Material Icons, спрайты через <use> запрещены",
+      "severity": "error",
+      "expr": "(() => [...document.querySelectorAll('use[href*=\"sprite\"],use[*|href*=\"sprite\"],img[src*=\"sprite\"]')].map(e => (e.outerHTML || '').slice(0, 90)))()"
+    },
+    {
+      "id": "no-inline-hardcoded-colors",
+      "title": "Хардкод цветов в inline style — только через var(--token)",
+      "severity": "warn",
+      "expr": "(() => { const out = []; for (const el of document.querySelectorAll('[style]')) { const s = el.getAttribute('style') || ''; if (/#[0-9a-fA-F]{3,8}/.test(s) && !/var\\(--/.test(s)) out.push((el.className || el.tagName) + ' → ' + s.slice(0, 70)); } return out.slice(0, 12); })()"
+    },
+    {
+      "id": "no-broken-images",
+      "title": "Битые картинки (не загрузились)",
+      "severity": "error",
+      "expr": "(() => [...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => (i.getAttribute('src') || '').slice(0, 90)))()"
+    },
+    {
+      "id": "no-demo-content",
+      "title": "Демо-контент шаблона не остаётся в готовом прототипе",
+      "severity": "warn",
+      "expr": "(() => { const re = /(Демо-|демо данные|Lorem ipsum|Пример названия|Название баннера 1)/i; const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const tag = (n.parentElement && n.parentElement.tagName) || ''; if (tag === 'SCRIPT' || tag === 'STYLE') continue; const t = (n.nodeValue || '').trim(); if (t && re.test(t)) out.push(t.slice(0, 60)); } return [...new Set(out)].slice(0, 8); })()"
+    }
+  ]
+}

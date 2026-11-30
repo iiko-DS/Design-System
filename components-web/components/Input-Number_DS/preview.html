@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input number — гайд компонента ДС</title>
+<!--
+  Страница компонента Input number (веб). Процесс: .ai/process-component-page.md.
+  Сверху правила применения, снизу живые примеры. Все элементы — компоненты ДС;
+  свои классы — только обвязка окна примера (ширины, отступы, раскладка).
+  Состав компонента сверен со стендом Input-Number_DS/demo.html и его CSS.
+  demo.html, CSS ДС, токены и organisms не менялись.
+-->
+
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../Input-Number_DS/input-number-but-icon.css">
+<link rel="stylesheet" href="../Input-Number_DS/input-number.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Select_DS/select-form.css">
+<link rel="stylesheet" href="../Select_DS/arrow-select.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС. */
+  .example-window [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; min-height: 52px; box-sizing: border-box;
+    padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  /* строки с полями в правилах: подпись над компонентом через общий text-класс ДС */
+  .in-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px; }
+  .in-col { display: flex; flex-direction: column; gap: 8px; }
+
+  /* ширина поля в степпере — из набора: S 82 px, XS 67 px; с единицей в значении — 101 px */
+  .in-f-s { width: 82px; }
+  .in-f-s.in-f-unit { width: 101px; }
+  .in-f-xs { width: 67px; }
+
+  /* степпер: у корня в css min-height 56 — артефакт выгрузки (стенд снимает так же) */
+  .in-step { min-height: 0; }
+  /* пробел ДС №124: у кнопки шага не сброшена рамка браузера (2 px) — она добавляет
+     4 px к размеру; кнопка из набора 36 px, с рамкой выходит 40 px */
+  .in-step .ds-input-number-but-icon__button { cursor: pointer; border: 0; }
+  /* пробел ДС №124: слот иконки кнопки 20×20, а глиф Material по умолчанию 24 —
+     кнопка раздувается с 36 до 40 px; ограничиваем глиф размером слота */
+  .in-step .ds-input-number-but-icon__icon .material-icons { font-size: 20px; width: 20px; height: 20px; line-height: 20px; }
+  .in-step--xs .ds-input-number-but-icon__button { padding: 4px; }   /* XS: кнопка 24, иконка 16 */
+  .in-step--xs .ds-input-number-but-icon__icon { width: 16px; height: 16px; }
+  .in-step--xs .ds-input-number-but-icon__icon .material-icons { font-size: 16px; width: 16px; height: 16px; line-height: 16px; }
+  .in-step .ds-input-number-but-icon__button:disabled { cursor: default; }
+  .in-step .ds-input__field { width: 100%; }
+
+  /* пробел ДС №124: у Input number нет модификатора Error — рамка и текст ошибки
+     взяты токенами из набора (красная рамка, красный текст под полем) */
+  .in-step--error .ds-input__frame { border-color: var(--ds-color-stroke-negative, #ff5252); }
+  .in-step--error .ds-input-number-but-icon__support-text { color: var(--ds-color-text-negative, #ff5252); }
+
+  /* таблицы примеров */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-row { background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+  .ex-tbl .ds-text-ui__list-item { white-space: nowrap; }
+
+  /* пример 1 — строка заказа: колонки с запасом под поле M 250 */
+  .ex-ord .ex-c-name { flex: 1 1 auto; min-width: 0; }
+  .ex-ord .ex-c-qty { flex: 0 0 274px; }
+  .ex-ord .ex-c-price { flex: 0 0 120px; }
+  .ex-ord .ex-c-sum { flex: 0 0 150px; }
+
+  /* ── Input number M (250 и 138): обвязка страницы ─────────────────────
+     Пробелы ДС №21, №47, №124: в css выгрузки нет подписи 12/16 над
+     значением, фона кнопок стрелок, цветов Focus/Error и структуры значения.
+     Собрано как на стенде demo.html; значения — только токенами ДС. */
+  .ex-in { flex-direction: column; align-items: stretch; gap: 4px; width: auto; }
+  .ex-in--250 { width: 250px; }
+  .ex-in--138 { width: 138px; }
+  .ex-in .ds-input-number__frame { width: 100%; }
+  .ex-in__content { display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; }
+  .ex-in__field { padding: 0; }
+  .ex-in .ds-input__label { white-space: nowrap; }
+  .ds-input-number--empty .ds-input__label { display: none; }          /* Empty: подпись-плейсхолдер 16/24 */
+  .ds-input-number--empty .ex-in__field::placeholder { color: var(--ds-color-form-field-input-label-text-color, #616161); }
+  .ex-in:focus-within .ds-input-number__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .ex-in:focus-within .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+  .ex-in--error .ds-input-number__frame,
+  .ex-in--error:focus-within .ds-input-number__frame { border-color: var(--ds-color-form-field-filled-error-border-color, #ff5252); }
+  .ex-in--error .ds-input__label,
+  .ex-in--error:focus-within .ds-input__label { color: var(--ds-color-text-negative, #ff5252); }
+  .ex-in--error .ex-in__support { color: var(--ds-color-text-negative, #ff5252); }
+  .ex-in__count, .ex-in__support { color: var(--ds-color-text-secondary, #616161); }
+  .ex-in__count { flex-shrink: 0; }
+
+  /* стрелки — стопка кнопок 20×17 #EBEBEB с глифом 12 #616161 (пробел ДС №124) */
+  .ex-cab { width: 20px; height: 17px; background: var(--ds-palette-neutral-100, #ebebeb); border: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .ex-cab .material-icons { font-size: 12px; width: 12px; height: 12px; line-height: 12px; }
+  .ex-cab:disabled { color: var(--ds-color-icon-disable, #9e9e9e); cursor: default; }
+  .ex-cab:focus-visible, .ex-in__clear:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 1px; }
+
+  /* крестик очистки — слот Element right, 20 px (пробел ДС №21) */
+  .ex-in__clear { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+
+  /* «Плохо»: поле во всю форму — ширина от карточки, а не числом */
+  .in-bad { width: 100%; }
+  .in-bad .ds-input { flex: 1 1 auto; width: auto; min-width: 0; }
+
+  /* пример 4 — форма: подпись, степпер S, подвал с кнопками */
+  .ex-form { display: flex; flex-direction: column; gap: 24px; max-width: 360px; }
+  .ex-form__field { display: flex; flex-direction: column; gap: 8px; }
+  .ex-form__foot { display: flex; justify-content: flex-end; }
+
+  /* адаптив: колонки скрываются, горизонтального скролла нет */
+  @media (max-width: 1280px) {
+    .ex-ord .ex-c-price { display: none; }
+  }
+  @media (max-width: 1024px) {
+    .ex-ord .ex-c-sum { display: none; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Input number — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Input-Number_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html" aria-current="page">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#step">Шаг и единицы</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-order">Поле числа в строке заказа: количество</a>
+    <a class="g-nav__sub" href="#ex-stock">Поле числа на складе: ограничение по остатку</a>
+    <a class="g-nav__sub" href="#ex-weight">Поле числа в техкарте: вес порции</a>
+    <a class="g-nav__sub" href="#ex-form">Поле числа в форме: количество мест</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Input number</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Поле числа меняет значение шагом: кнопками + / −, стрелками или клавиатурой.
+      Сверху — правила применения, ниже — живые примеры из интерфейса iiko: где поле стоит,
+      что происходит по нажатию и как оно ведёт себя на пределах.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Поле числа ставят там, где значение известно и меняется на один шаг: количество,
+        порции, вес. Пользователю не нужно попадать в точное число с первого раза — он подгоняет его
+        кнопками и видит результат сразу.</p>
+      <ul class="g-rules">
+        <li>Количество в строке документа: заказ, накладная, инвентаризация.</li>
+        <li>Порции и вес в техкарте, меню и карточке блюда.</li>
+        <li>Количество мест, гостей и столов в настройках зала и расписания.</li>
+        <li>Лимиты и кратность в настройках: шаг 1, 5 или 10 единиц.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Произвольный текст и формат: артикул, код, телефон — это Form field input.</li>
+        <li>Многострочный текст — Textarea: поле числа всегда одна строка.</li>
+        <li>Грубая оценка в широком диапазоне — Slider или Range slider.</li>
+        <li>Выбор из готовых значений — Select: список задан, ввод не нужен.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Поле числа — для значения, которое меняют шагом. Свободный ввод, грубую оценку
+        и выбор из списка делают другие компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Form field input</td>
+              <td>
+                <p class="g-vs__task">Ввести число без шага</p>
+                <p class="g-vs__why">Свободный ввод: код, артикул, телефон; кнопок шага нет</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label">Название</label><input class="ds-input__field" type="text" value="Смена" aria-label="Название"></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Slider, Range slider</td>
+              <td>
+                <p class="g-vs__task">Оценить значение в широком диапазоне</p>
+                <p class="g-vs__why">Грубое значение движком, точное число не важно</p>
+              </td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>Select</td>
+              <td>
+                <p class="g-vs__task">Выбрать из готового списка</p>
+                <p class="g-vs__why">Значения заданы списком, пользователь не вводит число</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-select-form ds-select-form--m ds-select-form--populated" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Склад"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Склад</span><span class="ds-input__field">Основной</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Три размера отличаются высотой поля, паддингами и размерами кнопок шага.
+        Компоновка одна: кнопка «−», поле, кнопка «+»; у размера M стрелки стоят внутри поля справа.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Размер → размеры поля → где брать</caption>
+          <thead>
+            <tr><th scope="col">Размер</th><th scope="col">Поле и кнопки</th><th scope="col">Где брать</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>M</td><td>Поле 48 px, <code>padding</code> 12 px, <code>border-radius</code> 12 px; стрелки 20×17 px в стопке справа</td><td>Форма, панель, отдельное поле на странице</td></tr>
+            <tr><td>S</td><td>Поле 36 px, <code>padding</code> 6 px 12 px; кнопки шага 36 px с иконкой 20 px</td><td>Строка заказа, накладная, компактная форма</td></tr>
+            <tr><td>XS</td><td>Поле 28 px, <code>padding</code> 4 px 8 px, <code>border-radius</code> 0; кнопки 24 px с иконкой 16 px</td><td>Плотная таблица, ячейка, тулбар</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Тач-цель:</b> у S кнопка 36 px, у XS — 24 px; для тач-экранов берите S или M,
+        для мыши и плотных таблиц — XS.</p>
+      <div class="g-pair__demo">
+        <div class="in-row">
+          <div class="in-col">
+            <span class="ds-text-caption-l-12-normal-regular">S — поле 36 px, кнопки 36 px</span>
+            <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="12" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="12" aria-label="Количество, размер S"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+          <div class="in-col">
+            <span class="ds-text-caption-l-12-normal-regular">XS — поле 28 px, кнопки 24 px</span>
+            <div class="ds-input-number-but-icon in-step in-step--xs" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--xs in-f-xs"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="12" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="12" aria-label="Количество, размер XS"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="step">Шаг и единицы</h2>
+      <p class="g-cap">Шаг — на сколько значение меняется за одно нажатие. Единица стоит рядом со значением
+        и не повторяется в подписи.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Шаг 1 — количество штук и порций. Свой шаг — там, где так удобнее считать:
+            0,5 кг для веса, 10 г для граммовки, 5 минут для времени.</p>
+          <div class="g-pair__demo">
+            <div class="in-row">
+              <div class="in-col">
+                <span class="ds-text-caption-l-12-normal-regular">Количество, шт · шаг 1</span>
+                <div class="ds-input-number-but-icon in-step" data-step data-min="1" data-max="99" data-step-val="1" data-unit="">
+                  <div class="ds-input-number-but-icon__container">
+                    <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                    <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="1" role="spinbutton" aria-valuemin="1" aria-valuemax="99" aria-valuenow="1" aria-label="Количество, штук"></div></div></div>
+                    <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="in-col">
+                <span class="ds-text-caption-l-12-normal-regular">Вес, кг · шаг 0,5</span>
+                <div class="ds-input-number-but-icon in-step" data-step data-min="0.5" data-max="99.5" data-step-val="0.5" data-unit=" кг">
+                  <div class="ds-input-number-but-icon__container">
+                    <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                    <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="decimal" value="0,5 кг" role="spinbutton" aria-valuemin="0.5" aria-valuemax="99.5" aria-valuenow="0.5" aria-label="Вес, килограммы"></div></div></div>
+                    <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Единица — в значении или сразу за ним: «0,5 кг», «12 шт». Если единица уже стоит
+            в поле или в соседней колонке, в подписи её не повторяют: «Количество», а не «Количество, шт» рядом с «12 шт».</p>
+          <div class="g-pair__demo">
+            <div class="in-row">
+              <div class="in-col">
+                <span class="ds-text-caption-l-12-normal-regular">Единица в значении</span>
+                <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="10" data-step-val="0.5" data-unit=" кг">
+                  <div class="ds-input-number-but-icon__container">
+                    <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                    <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="decimal" value="1,5 кг" role="spinbutton" aria-valuemin="0" aria-valuemax="10" aria-valuenow="1.5" aria-label="Вес, килограммы"></div></div></div>
+                    <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="in-col">
+                <span class="ds-text-caption-l-12-normal-regular">Единица в соседней колонке</span>
+                <div class="in-row" style="gap: 8px;">
+                  <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+                    <div class="ds-input-number-but-icon__container">
+                      <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                      <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="12" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="12" aria-label="Количество"></div></div></div>
+                      <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                    </div>
+                  </div>
+                  <span class="ds-text-body-s-14-normal-regular">шт.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Дробное значение — с запятой и тем числом знаков, которое даёт шаг: 0,5 кг,
+            0,25 кг. Округление до целого — только если шаг целый.</p>
+          <div class="g-pair__demo">
+            <div class="in-col">
+              <span class="ds-text-caption-l-12-normal-regular">Шаг 0,25 кг</span>
+              <div class="ds-input-number-but-icon in-step" data-step data-min="0.25" data-max="10" data-step-val="0.25" data-unit=" кг">
+                <div class="ds-input-number-but-icon__container">
+                  <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                  <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="decimal" value="0,25 кг" role="spinbutton" aria-valuemin="0.25" aria-valuemax="10" aria-valuenow="0.25" aria-label="Вес, килограммы"></div></div></div>
+                  <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Стартовое значение — не пустое: 1 для количества, 0 для остатка. Пустое поле
+            показывает ошибку сразу, поэтому дефолт ставят всегда.</p>
+          <div class="g-pair__demo">
+            <div class="in-row">
+              <div class="in-col">
+                <span class="ds-text-caption-l-12-normal-regular">Количество</span>
+                <div class="ds-input-number-but-icon in-step" data-step data-min="1" data-max="99" data-step-val="1" data-unit="">
+                  <div class="ds-input-number-but-icon__container">
+                    <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                    <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="1" role="spinbutton" aria-valuemin="1" aria-valuemax="99" aria-valuenow="1" aria-label="Количество"></div></div></div>
+                    <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="in-col">
+                <span class="ds-text-caption-l-12-normal-regular">Остаток</span>
+                <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+                  <div class="ds-input-number-but-icon__container">
+                    <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                    <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="0" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="0" aria-label="Остаток"></div></div></div>
+                    <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись называет, что считают. Единица стоит один раз — в значении или в соседней колонке.
+        Ошибка говорит, что сделать и какой предел.</p>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Подпись</td><td>Что считают, коротко; одна-две строки; с единицей, если её нет в поле</td><td>«Количество», «Вес порции», «Количество мест»</td></tr>
+            <tr><td>Единица</td><td>В значении или в соседней колонке; один раз на поле</td><td>«0,5 кг», колонка «Ед. изм.» со значением «12»</td></tr>
+            <tr><td>Support</td><td>Постоянная подсказка: шаг, лимит, остаток; подпись не повторяет</td><td>«Шаг 0,5 кг», «Остаток на складе: 3 кг»</td></tr>
+            <tr><td>Ошибка</td><td>Что сделать и предел; заменяет support, а не добавляется к нему</td><td>«Минимум — 1 шт», «Не больше остатка: 3 кг»</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <div class="g-stage">
+            <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="12" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="12" aria-label="Количество"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+          <p>Поле по числу разрядов: два знака — узкое поле, значение читается целиком.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <div class="g-stage">
+            <div class="ds-input-number-but-icon in-step in-bad" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="12" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="12" aria-label="Количество"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+          <p>Поле во всю форму: вокруг числа пустое место, кнопки шага далеко от значения.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния</h2>
+      <p class="g-cap">У поля пять состояний, у кнопок шага — четыре: нажатие на кнопке считается
+        отдельным состоянием, потому что шаг может быть недоступен.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → какие состояния → чем отличаются</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Состояния</th><th scope="col">Чем отличаются</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Поле числа</td><td>Default, Hover, Focus, Error, Disable</td><td>рамка и подпись: обычная, темнее, акцентная 2 px, красная, серая</td></tr>
+            <tr><td>Кнопки шага</td><td>Default, Hover, Press, Disable</td><td>подложка: нет, <code>#F5F5F5</code>, <code>#E0E0E0</code>, серая без реакции</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="g-rules">
+        <li>Достигнут минимум или максимум — кнопка шага становится Disable, а не исчезает:
+          иначе кнопки «прыгают» и поле меняет ширину.</li>
+        <li>Ошибку показывает подпись под полем; рамка красная только там, где ошибка уже показана.</li>
+        <li>Недоступное поле остаётся в разметке и читается скринридером, но не принимает ввод.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Поле меняет значение шагом и не выходит за пределы. Пределы задаёт место:
+        количество не меньше одной штуки, остаток — не меньше нуля и не больше того, что лежит на складе.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">На минимуме кнопка «−» недоступна: количество не уходит ниже 1 шт, остаток —
+            ниже 0. Кнопка не «молчит», а гаснет — видно, что дальше нельзя.</p>
+          <div class="g-pair__demo">
+            <div class="ds-input-number-but-icon in-step" data-step data-min="1" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="1" role="spinbutton" aria-valuemin="1" aria-valuemax="99" aria-valuenow="1" aria-label="Количество"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">На максимуме гаснет «+»: больше остатка списать нельзя, больше лимита —
+            ввести. Предел виден в подсказке под полем.</p>
+          <div class="g-pair__demo">
+            <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="3" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="3" role="spinbutton" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3" aria-label="Количество" aria-describedby="beh-max"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+                    <span class="ds-input-number-but-icon__support-text" id="beh-max">Остаток на складе: 3 кг</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Удержание кнопки повторяет шаг: значение растёт или уменьшается, пока кнопку держат.
+            Одиночное нажатие меняет ровно на один шаг.</p>
+          <div class="g-pair__demo">
+            <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="2" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="2" aria-label="Количество"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Число можно ввести с клавиатуры. После потери фокуса оно приводится к шагу
+            и диапазону: 500 в поле с максимумом 99 станет 99.</p>
+          <div class="g-pair__demo">
+            <div class="ds-input-number-but-icon in-step" data-step data-min="0" data-max="99" data-step-val="1" data-unit="">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="5" role="spinbutton" aria-valuemin="0" aria-valuemax="99" aria-valuenow="5" aria-label="Количество"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Ошибка — красная рамка и текст под полем: значение ниже минимума или поле пустое.
+            Текст ошибки заменяет подсказку, а не добавляется к ней.</p>
+          <div class="g-pair__demo">
+            <div class="ds-input-number-but-icon in-step in-step--error" data-step data-min="1" data-max="99" data-step-val="1" data-unit="" data-error="Минимум — 1 шт">
+              <div class="ds-input-number-but-icon__container">
+                <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" inputmode="numeric" value="0" role="spinbutton" aria-valuemin="1" aria-valuemax="99" aria-valuenow="0" aria-label="Количество" aria-invalid="true" aria-describedby="beh-err"></div></div></div>
+                <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+              </div>
+              <span class="ds-input-number-but-icon__support-text" id="beh-err">Минимум — 1 шт</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Поле — <code>role="spinbutton"</code> с <code>aria-valuemin</code>, <code>aria-valuemax</code>
+          и <code>aria-valuenow</code>; подпись связана с полем.</li>
+        <li>Tab — переход в поле, ↑ и ↓ — шаг вверх и вниз, Home и End — минимум и максимум;
+          цифры вводятся с клавиатуры.</li>
+        <li>Кнопки + и − — с доступными именами «Увеличить» и «Уменьшить»; на пределе кнопка получает
+          <code>disabled</code>, а не просто не отвечает.</li>
+        <li>Ошибка связана с полем через <code>aria-describedby</code>; фокус виден акцентным кольцом.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Поле числа в интерфейсе iiko: строка заказа, сумма с лимитом, вес порции в техкарте
+        и форма настроек. Все элементы — компоненты дизайн-системы, поведение живое: стрелки меняют
+        значение на шаг, крестик очищает поле, превышение лимита показывает ошибку.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-order">Поле числа в строке заказа: количество</h3>
+        <p class="snap-cap">Заказ №4821, позиция «Круассан с миндалём»: количество меняют стрелками —
+          шаг одна штука, справа от значения стоит крестик очистки. Сумма строки пересчитывается сама:
+          12 шт по 190 ₽ — 2 280 ₽. Пока поле очищено, в сумме 0 ₽.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl ex-ord">
+              <div class="ds-table-header-row">
+                <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Блюдо</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-qty"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Количество</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-price"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Цена</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-sum"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Сумма</span></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Круассан с миндалём</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-qty">
+                  <div class="ds-input-number ds-input-number--populated ex-in ex-in--250" data-num data-min="1" data-max="99" data-step-val="1" data-unit=" шт" data-price="190">
+                    <div class="ds-input-number__frame">
+                      <div class="ex-in__content">
+                        <span class="ds-input__label ex-in__caption">Количество</span>
+                        <input class="ds-input__field ex-in__field" type="text" inputmode="numeric" value="12 шт" placeholder="Количество" role="spinbutton" aria-valuemin="1" aria-valuemax="99" aria-valuenow="12" aria-label="Количество">
+                      </div>
+                      <span class="ds-input-number__icon ex-in__clear" role="button" tabindex="0" aria-label="Очистить количество" data-clear><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+                      <div class="ds-control-arrow-button">
+                        <button type="button" class="ex-cab" data-inc aria-label="Увеличить количество"><span class="ds-control-arrow-button__icon"><span class="material-icons">arrow_drop_up</span></span></button>
+                        <button type="button" class="ex-cab" data-dec aria-label="Уменьшить количество"><span class="ds-control-arrow-button__icon"><span class="material-icons">arrow_drop_down</span></span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-table-content-cell ex-c-price"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">190 ₽</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-sum"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" data-order-sum>2 280 ₽</span></div></div></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-stock">Поле числа на складе: ограничение по остатку</h3>
+        <p class="snap-cap">Заказ товаров, склад «Центральный»: поле «Стоимость заказа» принимает сумму
+          до 100 000 ₽. Счётчик «4/6» показывает, сколько цифр введено из допустимых, под полем —
+          постоянная подсказка с пределом. Если ввести больше, рамка и подсказка становятся красными.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-input-number ds-input-number--populated ex-in ex-in--250" data-num data-min="0" data-max="100000" data-step-val="1000" data-unit=" ₽" data-money data-counter="6">
+              <div class="ds-input-number__frame">
+                <div class="ex-in__content">
+                  <span class="ds-input__label ex-in__caption">Стоимость заказа</span>
+                  <input class="ds-input__field ex-in__field" type="text" inputmode="numeric" value="1 000 ₽" role="spinbutton" aria-valuemin="0" aria-valuemax="100000" aria-valuenow="1000" aria-label="Стоимость заказа" aria-describedby="stk-limit">
+                </div>
+                <span class="ex-in__count ds-text-caption-l-12-normal-regular" data-count>4/6</span>
+                <div class="ds-control-arrow-button">
+                  <button type="button" class="ex-cab" data-inc aria-label="Увеличить сумму"><span class="ds-control-arrow-button__icon"><span class="material-icons">arrow_drop_up</span></span></button>
+                  <button type="button" class="ex-cab" data-dec aria-label="Уменьшить сумму"><span class="ds-control-arrow-button__icon"><span class="material-icons">arrow_drop_down</span></span></button>
+                </div>
+              </div>
+              <div class="ds-input-number__support"><span class="ds-text-caption-l-12-normal-regular ex-in__support" id="stk-limit">Максимум — 100 000 ₽</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-weight">Поле числа в техкарте: вес порции</h3>
+        <p class="snap-cap">Техкарта «Салат „Цезарь“»: вес порции — 1,5 кг, стрелки меняют его шагом
+          0,25 кг. Под полем — подсказка с шагом; поле узкое, по ширине значения с единицей.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-input-number ds-input-number--populated ex-in ex-in--138" data-num data-min="0.25" data-max="10" data-step-val="0.25" data-unit=" кг" data-decimals="2" data-trim>
+              <div class="ds-input-number__frame">
+                <div class="ex-in__content">
+                  <span class="ds-input__label ex-in__caption">Вес порции</span>
+                  <input class="ds-input__field ex-in__field" type="text" inputmode="decimal" value="1,5 кг" role="spinbutton" aria-valuemin="0.25" aria-valuemax="10" aria-valuenow="1.5" aria-label="Вес порции, килограммы" aria-describedby="wgt-step">
+                </div>
+                <div class="ds-control-arrow-button">
+                  <button type="button" class="ex-cab" data-inc aria-label="Увеличить вес"><span class="ds-control-arrow-button__icon"><span class="material-icons">arrow_drop_up</span></span></button>
+                  <button type="button" class="ex-cab" data-dec aria-label="Уменьшить вес"><span class="ds-control-arrow-button__icon"><span class="material-icons">arrow_drop_down</span></span></button>
+                </div>
+              </div>
+              <div class="ds-input-number__support"><span class="ds-text-caption-l-12-normal-regular ex-in__support" id="wgt-step">Шаг 0,25 кг</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-form">Поле числа в форме: количество мест</h3>
+        <p class="snap-cap">Настройки зала, стол 12: количество мест меняют степпером — «−» и «+»
+          по одному. Меньше одного места не бывает: на единице «−» гаснет. Внизу — «Отмена»
+          и «Сохранить».</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-form">
+              <div class="ex-form__field">
+                <label class="ds-field-label" for="seat-count">Количество мест</label>
+                <div class="ds-input-number-but-icon in-step" data-step data-min="1" data-max="99" data-step-val="1" data-unit="">
+                  <div class="ds-input-number-but-icon__container">
+                    <button type="button" class="ds-input-number-but-icon__button" data-dec aria-label="Уменьшить количество мест"><span class="ds-input-number-but-icon__icon"><span class="material-icons">remove</span></span></button>
+                    <div class="ds-input ds-input--s in-f-s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" id="seat-count" type="text" inputmode="numeric" value="4" role="spinbutton" aria-valuemin="1" aria-valuemax="99" aria-valuenow="4" aria-label="Количество мест"></div></div></div>
+                    <button type="button" class="ds-input-number-but-icon__button" data-inc aria-label="Увеличить количество мест"><span class="ds-input-number-but-icon__icon"><span class="material-icons">add</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="ex-form__foot">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: шаг, пределы, форматирование и пересчёт суммы — здесь.
+     Компонент даёт поле, кнопки и состояния; поведение площади собирает страница. */
+  (function () {
+    'use strict';
+
+    function num(v) {
+      var m = String(v == null ? '' : v).replace(/\s/g, '').replace(/,/g, '.').match(/-?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : NaN;
+    }
+    function fmt(v, dec) {
+      var s = Number(v).toFixed(dec);
+      return s.replace('.', ',');
+    }
+
+    /* поле M «Input number»: стрелки, крестик очистки, счётчик цифр и лимит.
+       Значение — настоящее поле ввода (пробел ДС №47: внутренняя структура
+       значения в css компонента не описана). */
+    function initNumber(root) {
+      var input = root.querySelector('.ex-in__field');
+      var inc = root.querySelector('[data-inc]');
+      var dec = root.querySelector('[data-dec]');
+      var clear = root.querySelector('[data-clear]');
+      var count = root.querySelector('[data-count]');
+      var min = parseFloat(root.getAttribute('data-min'));
+      var max = parseFloat(root.getAttribute('data-max'));
+      var step = parseFloat(root.getAttribute('data-step-val'));
+      var unit = root.getAttribute('data-unit') || '';
+      var decs = root.hasAttribute('data-decimals')
+        ? parseInt(root.getAttribute('data-decimals'), 10)
+        : (String(step).split('.')[1] || '').length;
+      var trim = root.hasAttribute('data-trim');
+      var money = root.hasAttribute('data-money');
+      var maxDigits = parseInt(root.getAttribute('data-counter') || '0', 10);
+      var price = root.hasAttribute('data-price') ? parseFloat(root.getAttribute('data-price')) : null;
+      var value = num(input.value);
+
+      function render(v) {
+        if (money) return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + unit;
+        var s = Number(v).toFixed(decs);
+        if (trim) s = String(parseFloat(s));
+        return s.replace('.', ',') + unit;
+      }
+      function setError(on) {
+        root.classList.toggle('ex-in--error', on);
+        if (on) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+      }
+      function setCount(v) {
+        if (!count) return;
+        var d = isNaN(v) ? 0 : String(Math.abs(Math.round(v))).length;
+        count.textContent = d + '/' + maxDigits;
+      }
+      function setSum(v) {
+        var cell = document.querySelector('[data-order-sum]');
+        if (!cell || price === null) return;
+        cell.textContent = String(Math.round((isNaN(v) ? 0 : v) * price)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+      }
+      function show(v) {
+        value = v;
+        var empty = isNaN(v);
+        root.classList.toggle('ds-input-number--empty', empty);
+        root.classList.toggle('ds-input-number--populated', !empty);
+        input.value = empty ? '' : render(v);
+        if (empty) input.removeAttribute('aria-valuenow');
+        else input.setAttribute('aria-valuenow', String(v));
+        if (inc) inc.disabled = !empty && v >= max;
+        if (dec) dec.disabled = !empty && v <= min;
+        setCount(empty ? NaN : v);
+        setSum(empty ? NaN : v);
+        setError(false);
+      }
+      function clamp(v) {
+        v = Math.round(v / step) * step;
+        v = Math.min(max, Math.max(min, v));
+        return parseFloat(v.toFixed(6));
+      }
+      function shift(d) {
+        if (isNaN(value)) {
+          if (d > 0) show(min);
+          return;
+        }
+        show(clamp(value + d * step));
+      }
+
+      if (inc) inc.addEventListener('click', function () { shift(1); });
+      if (dec) dec.addEventListener('click', function () { shift(-1); });
+      if (clear) {
+        clear.addEventListener('click', function () { show(NaN); input.focus(); });
+        clear.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(NaN); input.focus(); }
+        });
+      }
+      input.addEventListener('input', function () {
+        if (!maxDigits) return;
+        var v = num(input.value);
+        setCount(v);
+        setError(!isNaN(v) && v > max);
+      });
+      input.addEventListener('blur', function () {
+        var v = num(input.value);
+        if (isNaN(v)) { show(NaN); return; }
+        show(clamp(v));
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowUp') { e.preventDefault(); shift(1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); shift(-1); }
+        else if (e.key === 'Home') { e.preventDefault(); show(min); }
+        else if (e.key === 'End') { e.preventDefault(); show(max); }
+      });
+
+      show(value);
+    }
+
+    function initStep(root) {
+      var input = root.querySelector('.ds-input__field');
+      var dec = root.querySelector('[data-dec]');
+      var inc = root.querySelector('[data-inc]');
+      var support = root.querySelector('.ds-input-number-but-icon__support-text');
+      var min = parseFloat(root.getAttribute('data-min'));
+      var max = parseFloat(root.getAttribute('data-max'));
+      var step = parseFloat(root.getAttribute('data-step-val'));
+      var stepStr = root.getAttribute('data-step-val') || '1';
+      var decimals = root.hasAttribute('data-decimals')
+        ? parseInt(root.getAttribute('data-decimals'), 10)
+        : (stepStr.split('.')[1] || '').length;
+      var unit = root.getAttribute('data-unit') || '';
+      var errText = root.getAttribute('data-error') || '';
+      var supportDefault = support ? (errText ? '' : support.textContent) : '';
+      var value = num(input.value);
+      var fieldBox = root.querySelector('.in-f-s');
+      if (unit && fieldBox) fieldBox.classList.add('in-f-unit');
+      var hold = null;
+      var holdDelay = null;
+
+      function show(v, keepError) {
+        value = v;
+        input.value = fmt(v, decimals) + unit;
+        input.setAttribute('aria-valuenow', String(v));
+        if (dec) dec.disabled = !(v > min);
+        if (inc) inc.disabled = !(v < max);
+        if (!keepError && support && errText) {
+          support.textContent = supportDefault;
+          root.classList.remove('in-step--error');
+        }
+      }
+      function error() {
+        root.classList.add('in-step--error');
+        if (support && errText) support.textContent = errText;
+      }
+      function clamp(v) {
+        if (isNaN(v)) return NaN;
+        v = Math.round(v / step) * step;
+        v = Math.min(max, Math.max(min, v));
+        return parseFloat(v.toFixed(6));
+      }
+
+      if (dec) dec.addEventListener('click', function () { show(clamp(value - step)); });
+      if (inc) inc.addEventListener('click', function () { show(clamp(value + step)); });
+
+      [dec, inc].forEach(function (btn) {
+        if (!btn) return;
+        btn.addEventListener('pointerdown', function () {
+          if (btn.disabled) return;
+          holdDelay = window.setTimeout(function () {
+            hold = window.setInterval(function () {
+              var v = clamp(value + (btn === inc ? step : -step));
+              if (v === value) { window.clearInterval(hold); return; }
+              show(v);
+            }, 90);
+          }, 400);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
+          btn.addEventListener(ev, function () {
+            window.clearTimeout(holdDelay);
+            window.clearInterval(hold);
+          });
+        });
+      });
+
+      input.addEventListener('blur', function () {
+        var v = num(input.value);
+        if (isNaN(v)) {
+          if (errText) error(); else show(min);
+          return;
+        }
+        if (v < min) {
+          if (errText) { value = v; input.setAttribute('aria-valuenow', String(v)); error(); return; }
+        }
+        show(clamp(v));
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowUp') { e.preventDefault(); show(clamp(value + step)); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); show(clamp(value - step)); }
+        else if (e.key === 'Home') { e.preventDefault(); show(min); }
+        else if (e.key === 'End') { e.preventDefault(); show(max); }
+      });
+
+      show(value, !!errText);
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), initStep);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-num]'), initNumber);
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

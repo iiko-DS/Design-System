@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Form field input — гайд компонента ДС</title>
+<!--
+  Гайд компонента Form field input (страница «Form-Field-Input_DS»; в Figma компонент называется Input).
+  Пара к стенду: demo.html — витрина вариантов, эта страница — гайд по применению.
+
+  Источники чисел: Figma — набор «Input» 52670:7573 (29 вариантов), кадр примеров
+  «Input (Examples)» 57781:45298, кадр рекомендаций «📱 Рекомендации…: Input» 61791:6413;
+  components-web/tokens.css; Form-Field-Input_DS/input.css (248 строк) и field-label.css;
+  components-web/fixes.css п. 15 (XS-underline, текст M Empty, Error-иконка, глиф 20),
+  п. 16 (плейсхолдер Empty), п. 52 (бордер кадра, плейсхолдер Disable);
+  components-mobile/components/Form-Field-Input_DS/form-field-mobile.css и modes.css:171-185, 231-241;
+  журнал ДС №91, №92, №149, №264, №311, №313, №315.
+  Полный разбор — .dsh/guides/form-field-input/facts.md (26.11.2026) и plan.md.
+
+  Подключение: components/index.css:15-16 уже отдаёт field-label.css + input.css — отдельно тянуть
+  не нужно (в отличие от Checkbox). fixes.css обязателен: без п. 15 XS не станет подчёркиванием,
+  без п. 16 плейсхолдер M Empty будет #D6D6D6. Мобильный пример — блок [data-mode="mobile"]
+  (modes.css:38-39, form-field-mobile.css), как в гайде Button.
+
+  demo.html, CSS компонентов, tokens.css и fixes.css не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<!-- ось размера мобильного слоя: действует только внутри [data-mode="mobile"] (modes.css:38-39) -->
+<link rel="stylesheet" href="../../../components-mobile/modes.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<!-- мобильные размеры поля M: 56 = 8 + 40 + 8 (form-field-mobile.css:49-52) -->
+<link rel="stylesheet" href="../../../components-mobile/components/Form-Field-Input_DS/form-field-mobile.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ──────────────────────────── */
+  /* ширина поля в примерах и матрицах: .ds-input растягивается на 100% (input.css:13) */
+  .g-inp { width: 250px; max-width: 100%; }
+  /* обёртка мобильного примера: узкая колонка, поле внутри тянется на 100% */
+  .g-mob { display: block; width: 320px; max-width: 100%; }
+  /* клетка матрицы: заморозка стоит на обёртке, а не на .ds-input — иначе не сработает
+     (на стенде стоит именно на .ds-input, поэтому 8 ячеек Hover показывают Default, журнал №311) */
+  .g-fr { display: inline-block; }
+  /* образец не живой: нативный :hover не должен перебивать замороженное состояние */
+  .g-fr .ds-input { pointer-events: none; }
+  /* стендовая заморозка Hover / Focus — НЕ классы ДС: в input.css только :hover и :focus-within.
+     Значения — те же компонентные токены, что в demo.html:65-69. */
+  .g-fr.st-hover .ds-input:not(.ds-input--error) .ds-input__frame {
+    background: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5);
+    border-color: var(--ds-color-form-field-filled-hover-border-color, #9e9e9e);
+  }
+  .g-fr.st-hover .ds-input--error .ds-input__frame {
+    background: var(--ds-color-form-field-filled-error-input-background-hover, #f5f5f5);
+    border-color: var(--ds-color-stroke-negative, #ff5252);
+  }
+  .g-fr.st-focus .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .g-fr.st-focus .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+  /* подложка иконки-кнопки 28×28 под глифом 20×20 (demo.html:71-85; Figma State/Hover #EBEBEB) */
+  .g-fr.st-icon-hover .ds-input__icon { position: relative; }
+  .g-fr.st-icon-hover .ds-input__icon::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: var(--ds-size-7x, 28px); height: var(--ds-size-7x, 28px);
+    margin: calc(var(--ds-size-7x, 28px) / -2) 0 0 calc(var(--ds-size-7x, 28px) / -2);
+    border-radius: 50%;
+    background: var(--ds-palette-neutral-100, #ebebeb);
+  }
+  .g-fr.st-icon-hover .ds-input__icon > * { position: relative; }
+  /* ряд состояний и групп вариантов: на 375 клетки переносятся сами, без горизонтальной прокрутки
+     (поле в ширину 250 — две клетки в 375 не влезают, поэтому только перенос, не сетка) */
+  .g-states { display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: flex-start; }
+  .g-state { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .g-state__cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .g-mx { display: grid; gap: 28px; }
+  .g-mx__title { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  /* первая колонка таблиц набора не переносится, иначе «M · Populated» рвётся на две строки;
+     на узком экране nowrap снимается — иначе он съедает ширину последней колонки */
+  .g-nowrap td:first-child { white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-nowrap td:first-child { white-space: normal; }
+  }
+  /* клетка «варианта нет»: у M Empty в наборе нет фокусных состояний */
+  .g-none {
+    display: flex; align-items: center; justify-content: center;
+    width: 250px; height: 48px; box-sizing: border-box;
+    border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px;
+    color: var(--ds-color-text-secondary, #616161); font-size: 13px;
+  }
+  /* отбивки, чтобы примечание не прилипало к таблице или врезке */
+  .g-note + .g-spec, .g-note + .g-stage, .g-spec + .g-stage { margin-top: 24px; }
+  .g-links + .g-callout { margin-top: 24px; }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Form field input — гайд</span>
+  <span class="g-topbar__note">ДС · веб · компонент ДС</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия</a>
+    <a class="g-nav__sub" href="#anatomy-chain">Цепочка компонентов</a>
+    <a class="g-nav__sub" href="#anatomy-parts">Части и слоты</a>
+    <a class="g-nav__h2" href="#variants">Варианты и размеры</a>
+    <a class="g-nav__h2" href="#states">Состояния и поведение</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#example-filled">Заполненное поле</a>
+    <a class="g-nav__sub" href="#example-empty">Пустое поле</a>
+    <a class="g-nav__sub" href="#example-error">Ошибка</a>
+    <a class="g-nav__sub" href="#example-icons">Иконки в поле</a>
+    <a class="g-nav__sub" href="#example-clear">Очистка</a>
+    <a class="g-nav__sub" href="#example-sizes">Три размера</a>
+    <a class="g-nav__sub" href="#example-disabled">Disable</a>
+    <a class="g-nav__h2" href="#texts">Тексты и правила</a>
+    <a class="g-nav__h2" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#mobile">Мобильное поведение</a>
+    <a class="g-nav__h2" href="#links">Ссылки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Form field input
+      <span class="g-title__date">Обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Form field input — однострочное поле ввода: название, телефон, сумма, адрес. На странице: устройство варианта по слоям Figma, оси набора и все 29 вариантов, семь живых сценариев (ввод, фокус, ошибка, иконки, три размера, Disable), правила формулировок, доступность и мобильный слой. Числа — из Figma и токенов ДС, расхождения кода и макета — в «Открытых вопросах».</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Поле ввода — самый частый контрол формы: в него пишут текст в одну строку. Компонент базовый: внутри него собраны поля <b>Select form</b>, <b>Datepicker</b>, <b>Autocomplete</b> и других составных полей, поэтому правка кадра и подписи поедет во все формы сразу.</p>
+      <ul class="g-rules">
+        <li>Текст в одну строку в форме или модалке: название ресторана, контактное лицо, адрес, e-mail — размер <b>M</b> с подписью над значением.</li>
+        <li>Компактные панели, тулбары, фильтры — размер <b>S</b> (36): у него подписи сверху нет, поэтому в поле обязателен плейсхолдер.</li>
+        <li>Строки таблиц и ячейки — размер <b>XS</b> (28): подчёркивание вместо рамки, подписи нет. Для правки значения в строке таблицы берите отдельный <b>Input cell</b>.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Многострочный текст, комментарий, описание — <b>Textarea</b>: поле ввода не переносит строки.</li>
+        <li>Выбор из готового списка — <b>Select</b>: у поля ввода нет собственного набора значений.</li>
+        <li>Число со стрелками шага — <b>Input number</b>; поле ввода оставляет ввод цифр, но стрелок не даёт.</li>
+        <li>Правка значения внутри ячейки таблицы — <b>Input cell</b>: у него свой фон, отступ 8 и состояния ячейки.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседних</h3>
+      <!-- Соседние компоненты — бриф §1 и iiko-ds-spec.md (карточки Input cell 1618, Input number 1669, Textarea, Select) -->
+      <table class="g-spec">
+        <caption>Если сомневаетесь, какой компонент взять</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ввести текст в одну строку</td><td>Form field input</td><td>Стандартное поле формы, размер M / S / XS</td></tr>
+          <tr><td>Ввести несколько строк</td><td>Textarea</td><td>Многострочный ввод и перенос строк</td></tr>
+          <tr><td>Выбрать значение из списка</td><td>Select</td><td>Список значений — часть компонента Select</td></tr>
+          <tr><td>Ввести число стрелками шага</td><td>Input number</td><td>Стрелки вверх/вниз — отдельный компонент</td></tr>
+          <tr><td>Править значение в строке таблицы</td><td>Input cell</td><td>Поле живёт внутри ячейки и наследует её состояния</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── 2. Анатомия ──────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия</h2>
+      <p class="g-cap">Один вариант — это кадр, внутри которого слева иконка, в центре содержимое (подпись и значение), справа вторая иконка; под кадром — строка поддержки. Слоты иконок в Figma — инстансы <b>Icon size</b> 20×20, они необязательны и по умолчанию выключены.</p>
+
+      <h3 class="g-subtitle" id="anatomy-chain">Цепочка компонентов</h3>
+      <ol class="g-chain">
+        <li class="g-step">
+          <span class="g-step__num">1</span>
+          <div>
+            <p class="g-step__title">Input · Figma 52670:7573</p>
+            <p class="g-step__text">Набор из 29 вариантов: четыре колонки — <b>M · Empty</b> (5 состояний), <b>M · Populated</b> (8), <b>S · No label up</b> (8), <b>XS · No label up</b> (8). Габарит кадра по размеру: 250×48 / 250×36 / 250×28.</p>
+            <p class="g-step__states"><b>Состояния:</b> Default, Hover, Focus, Focus+Placeholder, Focus+Value, Error, Error+Hover, Disable — у M Empty только 5 (фокусных нет), у S и XS нет варианта Populated.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">2</span>
+          <div>
+            <p class="g-step__title">Input Frame · кадр 250×48 / 36 / 28</p>
+            <p class="g-step__text">Рамка поля: бордер 1 px, радиус 12 (у XS — 0, остаётся только нижняя линия), фон #F8F9FC (у XS прозрачный). Паддинг 12 у M, 6/12 у S, 4/8 у XS; зазор 8 между слотом и содержимым.</p>
+            <p class="g-step__states"><b>Что меняет состояние:</b> только фон и цвет бордера — геометрия кадра не двигается.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">3</span>
+          <div>
+            <p class="g-step__title">Element left · Input content · Element right · Support</p>
+            <p class="g-step__text">Слоты 20×20, содержимое 170×40 у Populated (подпись 16 + значение 24) и 170×24 у Empty, у XS — 178×20. Строка поддержки 250×16 через 4 px от кадра: текст 176×16 слева, hint 74×16 справа.</p>
+            <p class="g-step__states"><b>В фокусе:</b> у M правая иконка становится крестиком очистки, у S/XS остаётся прежней; в Error правая иконка красная.</p>
+          </div>
+        </li>
+      </ol>
+
+      <pre class="g-tree">div.ds-input                            <i>корень: width 100%, зазор 4 до поддержки</i>
+├─ div.ds-input__frame                  <i>рамка 250×48: бордер 1, радиус 12, фон #F8F9FC</i>
+│  ├─ span.ds-input__icon               <i>слот 20×20 — Element left</i>
+│  ├─ div.ds-input__content             <i>flex: 1, min-width: 0</i>
+│  │  ├─ span.ds-input__label           <i>подпись 12/16 — только у M, у S/XS display: none</i>
+│  │  └─ input.ds-input__field          <i>значение 16/24 (XS — 14/20)</i>
+│  └─ span.ds-input__icon               <i>слот 20×20 — Element right</i>
+└─ div.ds-input__support                <i>строка 250×16 через 4 px — необязательна</i>
+   ├─ span.ds-input__support            <i>12/16 слева, паддинг 12</i>
+   └─ span.ds-input__hint               <i>12/16 справа, паддинг 12</i></pre>
+
+      <h3 class="g-subtitle" id="anatomy-parts">Части и слоты</h3>
+      <!-- Размеры и цвета: input.css:20-38 (кадр), 61-67 (подпись), 69-86 (значение),
+           42-49 (слот), 97-127 (поддержка), fixes.css:248-257; Figma 52670:7573 -->
+      <table class="g-spec">
+        <caption>Что входит в вариант и чем задаётся</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Размер / источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Рамка</td><td>Фон, бордер, радиус; состояние меняет фон и цвет бордера</td><td>250×48 / 36 / 28, бордер 1, радиус 12 (XS — 0) — Figma; <code>input.css:20-38</code></td></tr>
+          <tr><td>Подпись</td><td>Название поля над значением; у S и XS скрыта</td><td>12/16, трекинг 0.5, #616161 — <code>input.css:61-67, 87-88</code></td></tr>
+          <tr><td>Значение</td><td>Текст в поле: настоящий <code>input</code> или сэмпл</td><td>16/24 у M и S, 14/20 у XS — <code>input.css:69-86</code></td></tr>
+          <tr><td>Слот иконки</td><td>Element left / Element right, по 20×20; в Figma — инстанс <code>Icon size</code></td><td>20×20 — Figma; <code>input.css:42-49, 176-178</code></td></tr>
+          <tr><td>Зазоры в кадре</td><td>Слот ↔ содержимое</td><td>8 — <code>--ds-space-2x</code> (<code>input.css:23</code>)</td></tr>
+          <tr><td>Поддержка</td><td>Постоянная подсказка под полем (support)</td><td>12/16, трекинг 0.5, #616161, паддинг 12 — <code>input.css:106-127</code></td></tr>
+          <tr><td>Hint</td><td>Уточнение справа в той же строке (например, лимит или счётчик формата)</td><td>12/16 справа в строке 250×16 — Figma <code>Support → Hint</code></td></tr>
+          <tr><td>Строка поддержки</td><td>Отступ от кадра до support и hint</td><td>4 — <code>--ds-space-1x</code> (<code>input.css:13</code>)</td></tr>
+          <tr><td>Подпись группы</td><td><code>.ds-field-label</code> 14/20 500 — подпись над полем, если подпись не нужна внутри кадра</td><td><code>field-label.css:3-13</code>; в стендах не используется (журнал №311)</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Важно:</b> подпись у S и XS скрыта CSS (<code>input.css:87-88</code>) — это режим <code>No label up</code>, а не забытая подпись: у компактных размеров подписи нет вовсе, её роль играет плейсхолдер. Support и Hint — два разных слота: support объясняет, зачем поле и какой формат, hint ставится справа в той же строке.</p>
+    </section>
+
+    <!-- ── 3. Варианты и размеры ────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и размеры</h2>
+      <p class="g-cap">У набора три оси: <b>Size</b> (M / S / XS), <b>Variant</b> (Empty / Populated / No label up) и <b>State</b> (8 значений). Полный перебор дал бы 32 варианта, в наборе их <b>29</b>: у M Empty нет трёх фокусных состояний, а у S и XS нет варианта Populated.</p>
+
+      <!-- 29 = 5 (M Empty) + 8 (M Populated) + 8 (S) + 8 (XS); figma-tree.txt, 29 строк COMPONENT Size= -->
+      <table class="g-spec g-nowrap">
+        <caption>Наборы и оси</caption>
+        <thead>
+          <tr><th scope="col">Набор</th><th scope="col">Узел</th><th scope="col">Вариантов</th><th scope="col">Оси и значения</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Input</b></td><td>52670:7573</td><td>29</td><td>Size M / S / XS × Variant Empty / Populated / No label up × State Default / Hover / Focus / Focus+Placeholder / Focus+Value / Error / Error+Hover / Disable</td></tr>
+          <tr><td>M · Empty</td><td>57783:46924</td><td>5</td><td>Default, Hover, Error, Error+Hover, Disable — фокусных состояний в наборе <b>нет</b></td></tr>
+          <tr><td>M · Populated</td><td>52779:19097</td><td>8</td><td>все восемь состояний</td></tr>
+          <tr><td>S · No label up</td><td>56860:4309</td><td>8</td><td>все восемь; варианта Populated нет — подписи сверху не бывает</td></tr>
+          <tr><td>XS · No label up</td><td>56860:5056</td><td>8</td><td>все восемь; подчёркивание вместо рамки, фона нет</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Матрица набора: четыре колонки набора × три состояния (Default / Focus / Error).
+           Тексты клеток — как в Figma: «Label» (Empty — текст внутри 16/24) и «Input text».
+           M Empty × Focus — «нет в наборе»: у M Empty 5 состояний из 8.
+           Клетки статичны (pointer-events: none), состояния заморожены .g-fr. -->
+      <div class="g-stage">
+        <div class="g-mx">
+          <div>
+            <p class="g-mx__title">M · Empty · 5 состояний — фокусных нет</p>
+            <div class="g-states">
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="M, Empty, Default">
+                  <div class="ds-input ds-input--m ds-input--empty g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Default</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="M, Empty, Focus — такого варианта в наборе нет">
+                  <span class="g-none">— нет в наборе</span>
+                </div>
+                <span class="g-state__cap">Focus</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="M, Empty, Error">
+                  <div class="ds-input ds-input--m ds-input--empty ds-input--error g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Error</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="g-mx__title">M · Populated · 8 состояний</p>
+            <div class="g-states">
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="M, Populated, Default">
+                  <div class="ds-input ds-input--m ds-input--populated g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Default</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr st-focus" role="img" aria-label="M, Populated, Focus">
+                  <div class="ds-input ds-input--m ds-input--populated g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Focus</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="M, Populated, Error">
+                  <div class="ds-input ds-input--m ds-input--populated ds-input--error g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Error</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="g-mx__title">S · No label up · 8 состояний</p>
+            <div class="g-states">
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="S, No label up, Default">
+                  <div class="ds-input ds-input--s g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Default</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr st-focus" role="img" aria-label="S, No label up, Focus">
+                  <div class="ds-input ds-input--s g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Focus</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="S, No label up, Error">
+                  <div class="ds-input ds-input--s ds-input--error g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Error</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="g-mx__title">XS · No label up · 8 состояний</p>
+            <div class="g-states">
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="XS, No label up, Default">
+                  <div class="ds-input ds-input--xs g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Default</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr st-focus" role="img" aria-label="XS, No label up, Focus">
+                  <div class="ds-input ds-input--xs g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Focus</span>
+              </div>
+              <div class="g-state">
+                <div class="g-fr" role="img" aria-label="XS, No label up, Error">
+                  <div class="ds-input ds-input--xs ds-input--error g-inp">
+                    <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Input text</span></div></div>
+                  </div>
+                </div>
+                <span class="g-state__cap">Error</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> четыре колонки набора, в каждой по три состояния — Default, Focus и Error; остальные состояния разобраны в следующем разделе. Тексты клеток — из Figma дословно («Label», «Input text»): у Empty текст стоит внутри поля 16/24, у Populated подпись 12/16 над значением. Клетка <b>M Empty × Focus</b> — «нет в наборе»: у M Empty пять состояний из восьми, это состав Figma, а не пробел страницы. Focus заморожен стендовым классом, Error — реальным классом <code>ds-input--error</code>; клетки статичны, ввод в них не работает, состояния не переключаются.</p>
+
+      <!-- Габариты: Figma (кадры 250×48/36/28); паддинги Figma и факт кода — input.css:222-242 (токен − бордер, п. 52а/№311);
+           замеры после правки — журнал №311 -->
+      <table class="g-spec">
+        <caption>Размеры</caption>
+        <thead>
+          <tr><th scope="col">Размер</th><th scope="col">Высота</th><th scope="col">Паддинг: Figma / код</th><th scope="col">Радиус</th><th scope="col">Фон</th><th scope="col">Подпись</th><th scope="col">Кегль значения</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>M</b></td><td>48</td><td>12 / 11</td><td>12</td><td>#F8F9FC</td><td>есть, 12/16</td><td>16/24</td></tr>
+          <tr><td><b>S</b></td><td>36</td><td>6 / 12 → 5 / 11</td><td>12</td><td>#F8F9FC</td><td>скрыт</td><td>16/24</td></tr>
+          <tr><td><b>XS</b></td><td>28</td><td>4 / 8 → 4 / 8 / 3 / 8</td><td>0, только нижняя линия</td><td>прозрачный</td><td>скрыт</td><td>14/20</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Почему код на 1 меньше:</b> кадр — <code>border-box</code> с обводкой 1 px, а Figma отсчитывает паддинг от внешнего габарита. Код компенсирует бордер (<code>input.css:222-242</code>), поэтому паддинг 11 вместо 12, а внешний габарит остаётся 250×48 / 36 / 28 — замеры в журнале №311.<br><b>Как выбрать:</b> M — основной размер формы и модалки; S — компактные панели, где мало места по высоте; XS — строки таблиц (там же, где уместен <code>Input cell</code>). Variant выбирается сам: есть значение — Populated (подпись сверху), нет — Empty (текст внутри поля).</p>
+    </section>
+
+    <!-- ── 4. Состояния и поведение ─────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния и поведение</h2>
+      <p class="g-cap">В наборе восемь состояний — от Default до Disable. В коде у них нет отдельных классов состояний: Hover — это <code>:hover</code> кадра, Focus — <code>:focus-within</code>, ошибка и недоступность — классы <code>--error</code> и <code>--disabled</code>. Заморозки <code>st-hover</code> / <code>st-focus</code> — обвязка страницы, в компоненте их нет.</p>
+
+      <div class="g-states">
+        <div class="g-state">
+          <div class="g-fr" role="img" aria-label="M, Populated, Default">
+            <div class="ds-input ds-input--m ds-input--populated g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+              <div class="ds-input__support"><span class="ds-input__support">Support text</span></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Default</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr st-hover" role="img" aria-label="M, Populated, Hover">
+            <div class="ds-input ds-input--m ds-input--populated g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+              <div class="ds-input__support"><span class="ds-input__support">Support text</span></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Hover</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr st-focus" role="img" aria-label="M, Populated, Focus">
+            <div class="ds-input ds-input--m ds-input--populated g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+              <div class="ds-input__support"><span class="ds-input__support">Support text</span></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Focus</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr" role="img" aria-label="M, Populated, Error">
+            <div class="ds-input ds-input--m ds-input--populated ds-input--error g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+              <div class="ds-input__support"><span class="ds-input__support">Error text</span></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Error</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr st-hover" role="img" aria-label="M, Populated, Error + Hover">
+            <div class="ds-input ds-input--m ds-input--populated ds-input--error g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+              <div class="ds-input__support"><span class="ds-input__support">Error text</span></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Error + Hover</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr" role="img" aria-label="M, Populated, Disable">
+            <div class="ds-input ds-input--m ds-input--populated ds-input--disabled g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Label</span><span class="ds-input__field">Input text</span></div></div>
+              <div class="ds-input__support"><span class="ds-input__support">Support text</span></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Disable</span>
+        </div>
+      </div>
+
+      <div class="g-states" style="margin-top:32px">
+        <div class="g-state">
+          <div class="g-fr" role="img" aria-label="M, Empty, Default">
+            <div class="ds-input ds-input--m ds-input--empty g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Empty · Default</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr st-hover" role="img" aria-label="M, Empty, Hover">
+            <div class="ds-input ds-input--m ds-input--empty g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Empty · Hover</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr" role="img" aria-label="M, Empty, Error">
+            <div class="ds-input ds-input--m ds-input--empty ds-input--error g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Empty · Error</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr st-hover" role="img" aria-label="M, Empty, Error + Hover">
+            <div class="ds-input ds-input--m ds-input--empty ds-input--error g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Empty · Error + Hover</span>
+        </div>
+        <div class="g-state">
+          <div class="g-fr" role="img" aria-label="M, Empty, Disable">
+            <div class="ds-input ds-input--m ds-input--empty ds-input--disabled g-inp">
+              <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+            </div>
+          </div>
+          <span class="g-state__cap">Empty · Disable</span>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрицах:</b> верхний ряд — восемь состояний на M Populated (показаны шесть: Focus+Placeholder и Focus+Value отличаются от Focus только содержимым поля). Нижний ряд — M Empty: у него в наборе пять состояний, фокусных нет. Клетки статичны и недоступны для наведения — это образцы, а не живые поля: живые состояния можно потрогать в примерах ниже.</p>
+
+      <!-- Цвета: input.css:129-171; fixes.css:248-257; токены Form field/* в tokens.css -->
+      <table class="g-spec">
+        <caption>Состояние → что меняется → чем задано</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">В Figma</th><th scope="col">Что меняется и чем задано</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Default</td><td>да</td><td>Фон #F8F9FC, бордер #E0E0E0, подпись #616161, значение #333333 — <code>--ds-color-shapes-default-variant</code>, <code>--ds-color-stroke-default</code></td></tr>
+          <tr><td>Hover</td><td>да</td><td>Фон #F5F5F5, бордер #9E9E9E — <code>input.css:132-135</code>; у XS фон не меняется, только линия (<code>fixes.css:249</code>)</td></tr>
+          <tr><td>Focus</td><td>да, кроме M Empty</td><td>Бордер #448AFF, фон остаётся #F8F9FC, подпись становится акцентной — <code>input.css:138-142</code></td></tr>
+          <tr><td>Focus + Placeholder</td><td>да, кроме M Empty</td><td>То же плюс плейсхолдер #D6D6D6: у M Empty — <code>fixes.css:344</code></td></tr>
+          <tr><td>Focus + Value</td><td>да, кроме M Empty</td><td>Отдельного класса нет: то же состояние, отличается только содержимое</td></tr>
+          <tr><td>Error</td><td>да</td><td>Бордер #FF5252, подпись, support и hint красные — <code>input.css:145-157</code></td></tr>
+          <tr><td>Error + Hover</td><td>да</td><td>Фон #F5F5F5, бордер остаётся #FF5252 — <code>input.css:149-151</code></td></tr>
+          <tr><td>Disable</td><td>да</td><td>Фон #F5F5F5, бордер #EBEBEB, все тексты и иконки #9E9E9E — <code>input.css:160-172</code></td></tr>
+          <tr><td>Focus у M Empty</td><td><b>нет</b></td><td>В наборе пять состояний; компенсируется паттерном подписи, см. «Поведение»</td></tr>
+          <tr><td>Press (нажатие)</td><td><b>нет</b></td><td>Только мобильный слой: <code>:active</code> → фон #F5F5F5 — <code>form-field-mobile.css:73-75</code></td></tr>
+          <tr><td>Кольцо фокуса</td><td><b>нет</b></td><td>Фокус виден только бордером 1 px; у поля <code>outline: none</code> — <code>input.css:73</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="g-subtitle" id="behavior">Поведение</h3>
+      <ul class="g-rules">
+        <li>Фокус ставится на само поле, а не на рамку: рамка реагирует через <code>:focus-within</code>. Поэтому обёртка кадра не должна быть отдельным таб-стопом.</li>
+        <li>Подпись вверх по фокусу — <b>паттерн страницы</b>, а не свойство компонента: в CSS состояния Empty+Focus нет (журнал №264). На этой странице он включён через <code>DSPatterns.initFloatLabel</code> (<code>ds-patterns.js:126-156</code>) и работает так: в пустом поле стоит плейсхолдер, по фокусу появляется подпись 12/16, плейсхолдер скрывается; ушли из пустого поля — вернулся плейсхолдер.</li>
+        <li>Ошибка рамку в фокусе не перекрашивает: правила ошибки стоят после <code>:focus-within</code> (<code>input.css:138-157</code>), поэтому и в фокусе бордер остаётся красным — как в наборе, где состояния Error+Focus нет.</li>
+        <li>Ошибка не появляется и не исчезает сама: класс <code>--error</code> и текст ошибки ставит продукт по результату валидации. <code>aria-invalid="true"</code> и <code>aria-describedby</code> — на поле, а не на рамке.</li>
+        <li>Очистка крестиком — <b>только слот</b> <code>Element right</code> с иконкой <code>close</code>: обработчика в ДС нет, поведение пишет продукт (открытый вопрос).</li>
+        <li>Счётчика символов и префиксов в коде нет: в Figma это статичные слоты <code>Hint text</code> кадра примеров, а не механика. Не выдавать за рабочее.</li>
+        <li>Клавиатура поля — обычная для <code>&lt;input&gt;</code>: Tab, набор, стрелки в пределах строки, Backspace. Специальных горячих клавиш у компонента нет.</li>
+        <li>Анимация — только <code>background-color</code>, <code>border-color</code> и <code>color</code> за 0.15 s (<code>input.css:28, 66, 126</code>); правило <code>prefers-reduced-motion</code> не описано — открытый вопрос.</li>
+      </ul>
+      <p class="g-note"><b>Про цвета:</b> hex взяты из компонентных токенов <code>tokens.css</code> и аудита №311 (замеры браузером), не «на глаз» с канвы. Контраст трёх пар ниже AA — в «Открытых вопросах»: это цвета макета, страница их не меняет.</p>
+    </section>
+
+    <!-- ── 5. Примеры ───────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Семь живых сценариев на настоящем <code>.ds-input</code>. Подпись связана с полем через <code>&lt;label for&gt;</code>, поэтому клик по подписи ставит фокус; поддержка связана через <code>aria-describedby</code>.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-filled">Заполненное поле с подписью и поддержкой</h3>
+        <p class="g-cap">Основной случай размера M: значение уже есть, подпись стоит над ним, под полем — постоянная подсказка. Поставьте фокус — рамка станет акцентной, подпись тоже; наведите — фон потемнеет.</p>
+        <div class="g-stage">
+          <div class="ds-input ds-input--m ds-input--populated g-inp">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="ff-name">Название ресторана</label>
+                <input class="ds-input__field" id="ff-name" name="name" type="text" value="Ромашка" autocomplete="organization" aria-label="Название ресторана" aria-describedby="ff-name-support">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="ff-name-support">Как в документах</span></div>
+          </div>
+        </div>
+        <p class="g-note">Тексты — из брифа §4.1. Подпись 12/16 стоит на 12 от верхнего края кадра и уезжает вверх не по фокусу, а потому что значение уже есть. Значение 16/24 в одну строку: длинный текст прокручивается внутри поля, а не переносится.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-empty">Пустое поле с плейсхолдером</h3>
+        <p class="g-cap">Пустое поле: подписи не видно, её роль играет плейсхолдер. Поставьте фокус — подпись появится над полем, плейсхолдер уйдёт; начните печатать — подпись останется. Справа — образец того, как пустое поле нарисовано в Figma.</p>
+        <div class="g-stage">
+          <div class="g-row g-row--start">
+            <div>
+              <div class="ds-input ds-input--m ds-input--empty g-inp">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <label class="ds-input__label" for="ff-note" hidden>Название</label>
+                    <input class="ds-input__field" id="ff-note" name="note" type="text" placeholder="Введите название" aria-label="Название">
+                  </div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Живое поле (Empty)</p>
+            </div>
+            <div>
+              <div class="g-fr" role="img" aria-label="M, Empty, как в Figma: подпись внутри поля">
+                <div class="ds-input ds-input--m ds-input--empty g-inp">
+                  <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Empty как в Figma (текст 16/24 #616161)</p>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Плейсхолдер «Введите название» — из брифа §4.2 дословно. При этом правило брифа §5 требует, чтобы плейсхолдер был примером значения («ООО «Ромашка»»), а не командой: это расхождение самого брифа, вынесено в «Открытые вопросы». В Figma пустое поле M нарисовано текстом «Label» 16/24 цветом #616161 — в коде это состояние получается классом <code>--empty</code> (<code>fixes.css:252, 343</code>). Подпись вверх по фокусу — паттерн <code>DSPatterns.initFloatLabel</code> (журнал №264), в компоненте состояния Empty+Focus нет.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-error">Ошибка</h3>
+        <p class="g-cap">Поле с недопустимым значением: рамка красная, красные подпись и текст ошибки. Наведите — фон потемнеет (Error+Hover); поставьте фокус — рамка останется красной, потому что Error+Focus в наборе нет.</p>
+        <div class="g-stage">
+          <div class="ds-input ds-input--m ds-input--populated ds-input--error g-inp">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="ff-amount">Сумма</label>
+                <input class="ds-input__field" id="ff-amount" name="amount" type="text" inputmode="decimal" value="-100" aria-label="Сумма" aria-invalid="true" aria-describedby="ff-amount-error">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="ff-amount-error">Сумма должна быть больше нуля</span></div>
+          </div>
+        </div>
+        <p class="g-note">Значение «-100» и текст ошибки — из брифа §4.3. Ошибка не снимается сама после правки значения: класс <code>--error</code> ставит валидация продукта, у компонента такой логики нет. При наведении правило ошибки перебивает hover — бордер остаётся #FF5252, меняется только фон (<code>input.css:145-151</code>).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-icons">Иконки в поле</h3>
+        <p class="g-cap">Слоты слева и справа: поиск, телефон, подсказка. Иконка не наезжает на текст — она занимает свои 20 px и зазор 8, текст переносится не начинает. Справа — образец с крестиком очистки, как в Figma.</p>
+        <div class="g-stage">
+          <div class="g-row g-row--start">
+            <div>
+              <div class="ds-input ds-input--m ds-input--populated g-inp">
+                <div class="ds-input__frame">
+                  <span class="ds-input__icon"><span class="material-icons">search</span></span>
+                  <div class="ds-input__content">
+                    <label class="ds-input__label" for="ff-search">Поиск по меню</label>
+                    <input class="ds-input__field" id="ff-search" name="search" type="search" value="Борщ и солянка" aria-label="Поиск по меню">
+                  </div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Иконка слева, длинное значение</p>
+            </div>
+            <div>
+              <div class="ds-input ds-input--m ds-input--populated g-inp">
+                <div class="ds-input__frame">
+                  <span class="ds-input__icon"><span class="material-icons">call</span></span>
+                  <div class="ds-input__content">
+                    <label class="ds-input__label" for="ff-guest">Телефон</label>
+                    <input class="ds-input__field" id="ff-guest" name="guest" type="tel" inputmode="tel" autocomplete="tel" value="+7 900 000-00-00" aria-label="Телефон" aria-describedby="ff-guest-support">
+                  </div>
+                  <span class="ds-input__icon"><span class="material-icons">info</span></span>
+                </div>
+                <div class="ds-input__support"><span class="ds-input__support" id="ff-guest-support">Только цифры, без пробелов</span></div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Иконки с обеих сторон + поддержка</p>
+            </div>
+            <div>
+              <div class="g-fr" role="img" aria-label="M, Empty, поиск слева и очистка справа">
+                <div class="ds-input ds-input--m ds-input--empty g-inp">
+                  <div class="ds-input__frame">
+                    <span class="ds-input__icon"><span class="material-icons">search</span></span>
+                    <div class="ds-input__content"><span class="ds-input__field">Label</span></div>
+                    <span class="ds-input__icon"><span class="material-icons">close</span></span>
+                  </div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Очистка справа (образец, Empty)</p>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Иконки — из библиотеки ДС (<code>search</code>, <code>call</code>, <code>info</code>, <code>close</code>). Геометрия кадра M с двумя слотами: 12 + 20 + 8 + 170 + 8 + 20 + 12 = 250 — поэтому текст получает 170, а не 250. Поддержка «Только цифры, без пробелов» — из брифа §5; префикса «+7» в ДС как механики нет: это часть значения, а не отдельный слот (в Figma «Inputs with prefixes» — иконка слева и плейсхолдер в значении).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-clear">Очистка значения</h3>
+        <p class="g-cap">Поле в фокусе с крестиком справа: так выглядит состояние <code>Focus</code> у M Populated в наборе Figma. Крестик — слот иконки, наведение на него даёт круглую подложку 28×28.</p>
+        <div class="g-stage">
+          <div class="g-fr st-focus st-icon-hover" role="img" aria-label="M, Populated, Focus, иконка очистки в состоянии наведения">
+            <div class="ds-input ds-input--m ds-input--populated g-inp">
+              <div class="ds-input__frame">
+                <div class="ds-input__content"><span class="ds-input__label">Телефон</span><span class="ds-input__field">+7 900 000-00-00</span></div>
+                <span class="ds-input__icon"><span class="material-icons">close</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note"><b>Это образец, а не рабочая кнопка:</b> в ДС у слота <code>Element right</code> есть только иконка <code>close</code> и подложка состояния, обработчика очистки нет — ни класса, ни скрипта. В Figma крестик появляется в фокусе у M, у S и XS в фокусе остаётся прежняя иконка. Нужен ли в ДС общий обработчик очистки — в «Открытых вопросах»; до этого поведение пишет продукт, а кнопке нужен <code>aria-label</code> («Очистить поле»).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-sizes">Три размера</h3>
+        <p class="g-cap">M, S и XS в столбик: у M подпись сверху, у S и XS подписи нет — только плейсхолдер, у XS вместо рамки подчёркивание и прозрачный фон. Кликните в любое поле: высота кадра не меняется, меняются только бордер и фон.</p>
+        <div class="g-stage">
+          <div class="g-row g-row--start">
+            <div>
+              <div class="ds-input ds-input--m ds-input--populated g-inp">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <label class="ds-input__label" for="ff-m">M · 48</label>
+                    <input class="ds-input__field" id="ff-m" type="text" value="Ромашка" aria-label="Поле M">
+                  </div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">M — 48, подпись 12/16, значение 16/24</p>
+            </div>
+            <div>
+              <div class="ds-input ds-input--s g-inp">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content"><input class="ds-input__field" id="ff-s" type="text" placeholder="ООО «Ромашка»" aria-label="Поле S"></div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">S — 36, паддинг 6/12, подписи нет</p>
+            </div>
+            <div>
+              <div class="ds-input ds-input--xs g-inp">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content"><input class="ds-input__field" id="ff-xs" type="text" placeholder="Ромашка" aria-label="Поле XS"></div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">XS — 28, подчёркивание, кегль 14/20</p>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Габариты — Figma (250×48 / 36 / 28) и <code>input.css:31-38</code>. У S и XS подписи нет (<code>input.css:87-88</code>), поэтому плейсхолдер обязателен — иначе поле не понять. XS в вебе остаётся 28: до тач-минимума 44 он не поднимается, на мобиле его не применяют.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-disabled">Недоступное поле</h3>
+        <p class="g-cap">Заполненное и пустое поле в состоянии Disable: серый фон, серый бордер, серый текст и плейсхолдер. Фокус в них не ставится, значение не редактируется.</p>
+        <div class="g-stage">
+          <div class="g-row g-row--start">
+            <div>
+              <div class="ds-input ds-input--m ds-input--populated ds-input--disabled g-inp">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <label class="ds-input__label" for="ff-dis">Название ресторана</label>
+                    <input class="ds-input__field" id="ff-dis" type="text" value="Ромашка" disabled aria-label="Название ресторана, недоступно">
+                  </div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Disable · Populated</p>
+            </div>
+            <div>
+              <div class="ds-input ds-input--m ds-input--empty ds-input--disabled g-inp">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content"><input class="ds-input__field" id="ff-dis2" type="text" placeholder="Введите название" disabled aria-label="Пустое поле, недоступно"></div>
+                </div>
+              </div>
+              <p class="g-matrix__label" style="margin:12px 0 0">Disable · Empty</p>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Недоступность — класс <code>--disabled</code> <b>вместе</b> с атрибутом <code>disabled</code>: класс без атрибута оставляет поле редактируемым. Плейсхолдер в Disable гаснет до #9E9E9E отдельным правилом (<code>input.css:246-248</code>, правка п. 52б по журналу №311) — раньше он оставался #616161 у M.</p>
+      </article>
+    </section>
+
+    <!-- ── 6. Тексты и правила ──────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись называет, что за значение, — существительным с заглавной буквы. Плейсхолдер показывает пример значения и не повторяет подпись. Поддержка объясняет, зачем поле и какой формат, ошибка говорит, что сделать.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Подпись «Название ресторана», плейсхолдер «ООО «Ромашка»» — подпись говорит, что это, плейсхолдер показывает пример.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Подпись «Введите название», плейсхолдер «Введите название» — команда вместо названия, и текст дублируется дважды.</p>
+        </div>
+      </div>
+
+      <!-- Правила — бриф §5; в Figma их нет (там сэмплы «Label» / «Support text» / «Error text») -->
+      <table class="g-spec">
+        <caption>Правила</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Подпись</td><td>Существительное с заглавной: «Название», «Телефон», «Сумма». Не команда и не вопрос</td><td>«Название ресторана»</td><td>бриф §5</td></tr>
+          <tr><td>Плейсхолдер</td><td>Пример значения, не повторяет подпись; у S и XS обязателен</td><td>«ООО «Ромашка»», «+7 900 000-00-00»</td><td>бриф §5, §8</td></tr>
+          <tr><td>Поддержка</td><td>Зачем поле и какой формат, до ошибки</td><td>«Только цифры, без пробелов»</td><td>бриф §5</td></tr>
+          <tr><td>Ошибка</td><td>Что сделать, а не «Ошибка»</td><td>«Введите телефон в формате +7 900 000-00-00»</td><td>бриф §5; Figma 57781:45298 «Error text»</td></tr>
+          <tr><td>Дубли</td><td>Не дублировать подпись и плейсхолдер одним текстом</td><td>—</td><td>бриф §5</td></tr>
+          <tr><td>Длина подписи</td><td>Не сокращать до одной буквы и не переносить в две строки без нужды</td><td>«Сумма»</td><td>бриф §5</td></tr>
+          <tr><td>Hint</td><td>Правое уточнение в строке поддержки: лимит, формат счётчика. Механики счётчика в ДС нет — только текст</td><td>«Максимум 256 символов»</td><td>Figma 57781:45298 (группа «Symbol limit»); бриф §8</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Откуда правила:</b> формулировки — из брифа §5 и карточки спеки (<code>iiko-ds-spec.md:1597-1611</code>). В Figma правил нет: там сэмплы «Label», «Input text», «Support text», «Error text» и английские примеры кадра (Clear button, Symbol limit, Prefixes). Не выдавать бриф за Figma.<br><b>Про счётчик:</b> строка «10/256» в Figma — статичный текст слота <code>Hint text</code>; класса счётчика, лимита и логики в CSS/JS ДС нет, поэтому в примерах счётчик не имитируется.</p>
+    </section>
+
+    <!-- ── 7. Доступность ───────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <p class="g-cap">Поле — настоящий <code>&lt;input&gt;</code> с подписью через <code>&lt;label for&gt;</code>, поддержкой через <code>aria-describedby</code> и ошибкой через <code>aria-invalid</code>. Ниже — живой пример с телефоном: все атрибуты стоят на поле, их видно в инспекторе.</p>
+      <ul class="g-rules">
+        <li>Подпись — <code>&lt;label for="id"&gt;</code> с тем же классом <code>.ds-input__label</code>: она связана с <code>input id</code>, клик по ней ставит фокус. Плейсхолдер подпись не заменяет.</li>
+        <li><code>type</code> по смыслу: <code>text</code>, <code>tel</code>, <code>email</code>, <code>search</code>; при необходимости <code>inputmode</code> (числа — <code>decimal</code> / <code>numeric</code>) и <code>autocomplete</code>.</li>
+        <li>Поддержка и ошибка связаны через <code>aria-describedby</code> на поле; у ошибки — ещё <code>aria-invalid="true"</code>. Текст ошибки должен существовать в DOM, а не подставляться псевдоэлементом.</li>
+        <li>Фокус — <code>:focus-within</code> на рамке: видно бордер 1 px #448AFF. У самого поля <code>outline: none</code> (<code>input.css:73</code>) — это замена, но 1 px мало для WCAG: вопрос в открытых.</li>
+        <li>Disable — атрибут <code>disabled</code>: поле вне табуляции и не читается как поле. Один класс <code>--disabled</code> без атрибута этого не даёт.</li>
+        <li>Иконка-кнопка внутри поля (очистка, показать пароль) — <code>aria-label</code> по действию («Очистить поле») и тач-зона не меньше 44; слот иконки 20 px тач-зоной не является.</li>
+        <li>Контраст: текст #333333 на #F8F9FC — норма; подпись #616161 — норма; а вот #448AFF, #FF5252, плейсхолдер #D6D6D6 и бордер #E0E0E0 ниже AA — это цвета макета, они в открытых вопросах.</li>
+      </ul>
+
+      <div class="g-stage">
+        <div class="ds-input ds-input--m ds-input--populated g-inp">
+          <div class="ds-input__frame">
+            <div class="ds-input__content">
+              <label class="ds-input__label" for="ff-phone">Телефон</label>
+              <input class="ds-input__field" id="ff-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="+7 900 000-00-00" aria-label="Телефон" aria-describedby="ff-phone-support">
+            </div>
+          </div>
+          <div class="ds-input__support"><span class="ds-input__support" id="ff-phone-support">Только цифры, без пробелов</span></div>
+        </div>
+      </div>
+      <p class="g-note">Разметка примера — <code>&lt;label for="ff-phone"&gt;</code> + <code>input#ff-phone[type=tel][inputmode=tel][autocomplete=tel]</code> + <code>aria-describedby</code> на строку поддержки. Атрибуты поля (<code>inputmode</code>, <code>enterkeyhint</code>, <code>aria-describedby</code>, <code>aria-invalid</code>) в ДС описаны только на мобильном стенде (журнал №315); компонент их не навязывает, их ставит разметка.</p>
+    </section>
+
+    <!-- ── 8. Мобильное поведение ───────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="mobile">Мобильное поведение</h2>
+      <p class="g-cap">Мобильного набора и <code>_mob</code>-компонента в Figma нет — есть кадр рекомендаций <code>61791:6413</code> и мобильный слой в коде. Меняется только размер M: высота 56 и паддинги 16 по бокам; S и XS остаются десктопными, до тач-минимума их не поднимают.</p>
+
+      <!-- Рекомендации 61791:6413 против решений form-field-mobile.css / modes.css; решение 56 — PB-8002, карточка k141 -->
+      <table class="g-spec">
+        <caption>Рекомендация → решение ДС</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Рекомендация Figma</th><th scope="col">Решение ДС</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Высота M</td><td>48 → 48 (без изменений)</td><td><b>56</b> = 8 + 40 + 8 — принято решением PB-8002</td><td><code>form-field-mobile.css:49-52</code>; карточка k141</td></tr>
+          <tr><td>Высота S</td><td>36 → 44</td><td>36 — отклонено: S на мобиле не применяется</td><td><code>form-field-mobile.css:24-29</code></td></tr>
+          <tr><td>XS</td><td>не использовать</td><td>не применяется на мобиле</td><td>там же</td></tr>
+          <tr><td>Паддинги M</td><td>12 → 16 по всем сторонам</td><td>16 по бокам, 8 сверху и снизу (высота 56)</td><td><code>modes.css:181-184</code>; <code>form-field-mobile.css:51</code></td></tr>
+          <tr><td>Паддинги S</td><td>6/12 → 12/16</td><td>6/12 — не меняются</td><td><code>form-field-mobile.css:24-29</code></td></tr>
+          <tr><td>Паддинг поддержки</td><td>12 → 16</td><td>16 — принято, подпись выравнивается по рамке</td><td><code>form-field-mobile.css:55-59</code></td></tr>
+          <tr><td>Ширина</td><td>250 фикс → 100% контейнера</td><td>Правило раскладки: <code>.ds-input</code> и так <code>width: 100%</code></td><td><code>input.css:13</code></td></tr>
+          <tr><td>Иконки слотов</td><td>20 → 24</td><td>20 — не меняются</td><td><code>form-field-mobile.css:26-27</code></td></tr>
+          <tr><td>Кегль ввода</td><td>16 → 16 (XS 14 → 16)</td><td>16 у M и S; XS на мобиле не применяется</td><td><code>form-field-mobile.css:27</code></td></tr>
+          <tr><td>Press</td><td>добавить — в наборе нет</td><td>Добавлен: <code>:active</code> → фон #F5F5F5, рамка остаётся цветом Focus</td><td><code>form-field-mobile.css:61-75</code></td></tr>
+          <tr><td>Loading</td><td>добавить</td><td><b>не заведён</b>: нет ни в макете, ни в коде</td><td><code>form-field-mobile.css:17-19</code></td></tr>
+          <tr><td>Hover на тач</td><td>убрать / оставить гибридным</td><td>Погашен при <code>(hover: none)</code>, press остался</td><td><code>form-field-mobile.css:88-97</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage">
+        <div class="g-mob" data-mode="mobile">
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <label class="ds-input__label" for="ff-mobile">Название ресторана</label>
+                <input class="ds-input__field" id="ff-mobile" type="text" value="Ромашка" enterkeyhint="next" autocomplete="organization" aria-label="Название ресторана" aria-describedby="ff-mobile-support">
+              </div>
+            </div>
+            <div class="ds-input__support"><span class="ds-input__support" id="ff-mobile-support">Как в документах</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Живой мобильный пример:</b> блок <code>[data-mode="mobile"]</code> — та же разметка, что на десктопе, размеры приходят из мобильного слоя (<code>modes.css</code> + <code>form-field-mobile.css</code>). Высота кадра 56 = 8 + 40 + 8, паддинг 16 по бокам, поддержка с паддингом 16. Ширина 320 — обвязка страницы: на устройстве поле тянется на всю ширину контейнера.</p>
+      <p class="g-note"><b>Расхождение с рекомендацией:</b> рекомендации Figma оставляют M на 48, ДС поднял до 56 — это решение PB-8002 (карточка k141), а не ошибка страницы. Press в наборе Figma не заведён: значение взято у токена Hover (#F5F5F5), альтернатива — <code>--ds-color-shapes-press</code> (#E0E0E0), ждёт решения дизайна.</p>
+    </section>
+
+    <!-- ── 9. Ссылки ────────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="links">Ссылки</h2>
+      <ul class="g-links">
+        <li><b>Figma, набор:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=52670-7573">Input 52670:7573</a> — 29 вариантов</li>
+        <li><b>Figma, примеры:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=57781-45298">Input (Examples) 57781:45298</a> — 7 групп по 250</li>
+        <li><b>Figma, мобильные рекомендации:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=61791-6413">Рекомендации по мобильной адаптации: Input 61791:6413</a></li>
+        <li><b>Стенд вариантов:</b> <a href="./demo.html">demo.html</a> — витрина набора, не изменяется</li>
+        <li><b>Спека:</b> <a href="../../iiko-ds-spec.md">iiko-ds-spec.md</a> — карточка Input (1597); соседние: Input cell (1618), Input number (1669)</li>
+        <li><b>Журнал пробелов:</b> <a href="../../../fixes.md">fixes.md</a> — №91, №92, №149, №264, №311, №313, №315</li>
+        <li><b>Правки поверх генерации:</b> <a href="../../fixes.css">fixes.css</a> — п. 15 (XS-подчёркивание, текст Empty, Error-иконка, глиф 20), п. 16 (плейсхолдер Empty), п. 52 (бордер кадра, плейсхолдер Disable)</li>
+        <li><b>Мобильный слой:</b> <a href="../../../components-mobile/components/Form-Field-Input_DS/form-field-mobile.css">form-field-mobile.css</a> · ось режима <a href="../../../components-mobile/modes.css">modes.css</a> · стенд <a href="../../../components-mobile/components/Form-Field-Input_DS/demo.html">мобильный demo.html</a></li>
+      </ul>
+
+      <!-- Расхождения кода и Figma и нерешённые места — по фактам 26.11.2026 (facts.md §8–§9). -->
+      <aside class="g-callout g-callout--warning" aria-label="Открытые вопросы">
+        <b>Открытые вопросы.</b> Расхождения кода и Figma и нерешённые места — по фактам 26.11.2026.
+        <ol>
+          <li><b>M Empty без фокусных состояний.</b> В наборе 5 состояний из 8; в CSS состояния Empty+Focus нет — подпись вверх поднимает паттерн <code>DSPatterns.initFloatLabel</code> (журнал №264). Заводить ли состояние в набор и в компонент?</li>
+          <li><b>Плейсхолдер: бриф против брифа.</b> §4.2 просит плейсхолдер «Введите название» (команда), §5 требует пример значения и запрещает команду. На странице стоят оба примера; какое правило верное?</li>
+          <li><b>Бордер кадра.</b> В Figma <code>strokeAlign=CENTER</code> — рендер 251×49 при bbox 250×48, паддинг 12 перекрывается наполовину; код компенсирует бордер (11 вместо 12, п. 52а). Привязывать ли обводку к INSIDE в Figma?</li>
+          <li><b>Граница Disable у S и XS.</b> В Figma привязана к <code>Stroke/Default</code> #E0E0E0, у M — к <code>Stroke/Disable</code> #EBEBEB; код берёт компонентный токен и даёт #EBEBEB у всех размеров (XS возвращает #E0E0E0 только в подчёркивании). Что эталон?</li>
+          <li><b>Токены против узлов.</b> <code>--ds-form-field-{m,s}-size-icon</code> = 24 против узлов 20×20, <code>xs-size-icon</code> = 16 против 20; <code>--ds-form-field-filled-{focus,error}-border-size-focus</code> = 2 px против обводки 1 px. Править токены или узлы?</li>
+          <li><b>Контраст.</b> Текст фокуса #448AFF на #F8F9FC — 3.15:1, текст ошибки #FF5252 — 3.03:1, плейсхолдер #D6D6D6 — 1.38:1, граница Default #E0E0E0 — 1.25:1. Ниже AA (4.5:1 для текста, 3:1 для границы). Цвета макета не правились.</li>
+          <li><b>Фокус-индикатор.</b> Кольца в Figma нет, у поля снят <code>outline</code>: виден только бордер 1 px. Добавлять ли кольцо 2 px, как у Button и Checkbox?</li>
+          <li><b>Press в вебе.</b> Состояния нажатия нет ни в наборе, ни в веб-CSS; в мобильном слое оно сделано значением токена Hover. Нужен ли Press и в вебе?</li>
+          <li><b>Счётчик, префиксы, очистка, Loading.</b> В ДС нет ни класса счётчика, ни механики префиксов, ни обработчика очистки, ни состояния Loading — в Figma это статичные слоты кадра примеров. Нужны ли они в компоненте или остаются на продукте?</li>
+          <li><b>Мобильный размер M.</b> Рекомендации Figma оставляют 48, ДС принял 56 (PB-8002, k141). Зафиксировать ли 56 в рекомендациях Figma?</li>
+          <li><b>Мёртвый код и токены.</b> Классы <code>__support-row</code>, <code>__stepper</code>, <code>.ds-field-label</code> нигде не используются; из 96 токенов семейства <code>--ds-form-field-*</code> в <code>input.css</code> применяются только паддинги кадра и <code>--ds-form-field-border-size</code>, 51 токен семейства не используется нигде (журнал №311). Чистить или дозаполнять?</li>
+          <li><b>Анимация.</b> <code>transition 0.15s</code> без <code>prefers-reduced-motion</code>; тёмная тема не проверялась — токенов тёмной темы у семейства нет.</li>
+        </ol>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../ds-patterns.js"></script>
+<script src="../../guide/guide.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+name: DS checks
+
+on:
+  push:
+    branches: [andrey, main]
+  pull_request:
+
+jobs:
+  tokens:
+    name: Токены не устарели
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/tokens-build.mjs --check
+
+  contract:
+    name: Контракты компонентов
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/contract-check.mjs
+
+  raw-values:
+    name: Хардкод в CSS (пока отчёт)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/tokens-lint.mjs components-web/components/Button_DS/button.css --warn
+      - run: node tools/tokens-lint.mjs components-mobile/components/Button_DS/button-mobile.css --warn

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide toggle — гайд компонента ДС</title>
+<!--
+  Гайд компонента Slide toggle (страница «Slide toggle_DS», 52887:2591).
+  Пара к стенду: demo.html — витрина 6 вариантов, эта страница — гайд по применению.
+
+  Источники чисел: Figma (набор 52887:2592 — 6 вариантов, примеры 58203:3452,
+  контент-блок 58247:1474, рекомендации 61795:3338); components-web/tokens.css;
+  Slide-Toggle_DS/slide-toggle.css; components-web/fixes.css (п. 51 перенесён в css
+  компонента 25.11.2026); components-mobile/modes.css и slide-toggle-touch.css.
+  Полный разбор — .dsh/guides/slide-toggle/facts.md и plan.md (26.11.2026).
+
+  demo.html, CSS компонента, tokens.css и fixes.css не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../fixes.css">
+<!-- мобильные размеры и тач-фидбек — только для живого примера в разделе 8 -->
+<link rel="stylesheet" href="../../../components-mobile/modes.css">
+<link rel="stylesheet" href="../../../components-mobile/components/Slide-Toggle_DS/slide-toggle-touch.css">
+<link rel="stylesheet" href="../../guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ──────────────────────────── */
+  /* матрица вариантов — статика: клетки не кликаются и не фокусируются */
+  .g-matrix__cell { pointer-events: none; }
+  .g-matrix__cell .ds-slide-toggle__row { cursor: default; }
+  /* длинная подпись/support переносится на узком экране; ширина не задаётся */
+  .g-stage .ds-slide-toggle { max-width: 100%; }
+  /* заморозка Hover (не класс ДС: в demo.html — snap-st-hover, цвета из токенов) */
+  .g-stage .snap-st-hover .ds-slide-toggle__track { background: var(--ds-color-slide-toggle-deselected-hover-background, #757575); }
+  .g-stage .snap-st-hover .ds-slide-toggle__input:checked + .ds-slide-toggle__track { background: var(--ds-color-slide-toggle-selected-hover-background, #3969d5); }
+  /* мобильный пример: ширина экрана 375 минус поля страницы */
+  .g-mobile { max-width: 343px; }
+  /* строка настройки для примера «только трек» (раскладка, не компонент) */
+  .g-setting-row { display: inline-flex; align-items: center; gap: 24px; cursor: pointer; }
+  .g-setting-row__label { font-size: 14px; line-height: 20px; color: var(--ds-color-text-primary, #333333); }
+  /* отбивки: примечание перед таблицей и ссылки перед врезкой */
+  .g-note + .g-spec { margin-top: 24px; }
+  .g-note + .g-rules { margin-top: 20px; }
+  .g-links + .g-callout { margin-top: 24px; }
+  .g-callout ol { margin: 8px 0 0; padding-left: 20px; }
+  .g-callout li + li { margin-top: 6px; }
+  /* на 375 длинные слова в узких колонках таблиц не должны вылезать за край;
+     break-word (не anywhere) не сжимает min-content широких таблиц — они остаются прокручиваемыми */
+  @media (max-width: 600px) {
+    .g-spec td, .g-spec th { overflow-wrap: break-word; }
+  }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Slide toggle — гайд</span>
+  <span class="g-topbar__note">ДС · веб · компонент ДС</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия</a>
+    <a class="g-nav__sub" href="#anatomy-chain">Цепочка компонентов</a>
+    <a class="g-nav__sub" href="#anatomy-parts">Части и слоты</a>
+    <a class="g-nav__h2" href="#variants">Варианты и размеры</a>
+    <a class="g-nav__h2" href="#states">Состояния и поведение</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#example-basic">Базовый</a>
+    <a class="g-nav__sub" href="#example-support">С пояснением</a>
+    <a class="g-nav__sub" href="#example-icon">С иконкой</a>
+    <a class="g-nav__sub" href="#example-error">Ошибка</a>
+    <a class="g-nav__sub" href="#example-disabled">Disable</a>
+    <a class="g-nav__sub" href="#example-only">Только трек</a>
+    <a class="g-nav__h2" href="#texts">Тексты и правила</a>
+    <a class="g-nav__h2" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#mobile">Мобильное поведение</a>
+    <a class="g-nav__h2" href="#links">Ссылки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Slide toggle
+      <span class="g-title__date">Обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Slide toggle — переключатель настройки: включение и выключение, действие применяется сразу, без кнопки «Сохранить». На странице: устройство компонента, шесть вариантов набора, состояния и поведение, шесть живых сценариев (включая «только трек») и мобильная строка, правила формулировок, доступность и мобильный слой. Числа — из Figma и токенов ДС, расхождения макета и кода — в «Открытых вопросах».</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Slide toggle включает и выключает одну настройку — режим или правило. Действие применяется сразу: отдельной кнопки подтверждения у компонента нет. Его место — настройки заказа и правила ресторана, где решение принимается одним нажатием.</p>
+      <ul class="g-rules">
+        <li>Режим или правило включают и выключают: «Требуется подтверждение», «Стоимость товаров в заказе видна сотруднику ресторана».</li>
+        <li>Настройка применяется сразу, без «Сохранить» и без перезагрузки страницы.</li>
+        <li>В строке списка настроек: подпись и переключатель — одна кликабельная строка, support объясняет последствие.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Выбрать один вариант из нескольких — <b>Radio button</b>: варианты взаимоисключающие, снять выбор нельзя.</li>
+        <li>Отметить несколько независимых пунктов — <b>Checkbox</b>: пунктов может быть любое число, в том числе ни одного.</li>
+        <li>Действие, которое нужно подтвердить кнопкой, — <b>Button</b> и форма: тумблер не заменяет «Отправить» или «Удалить».</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседних</h3>
+      <!-- Соседние компоненты и их семантика — бриф §1; iiko-ds-spec.md:644-654, 2364-2370 -->
+      <table class="g-spec">
+        <caption>Если сомневаетесь, какой компонент взять</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Включить или выключить режим, правило, параметр</td><td>Slide toggle</td><td>Одна настройка, действие применяется сразу</td></tr>
+          <tr><td>Выбрать ровно один вариант из списка</td><td>Radio button</td><td>Варианты взаимоисключающие, выбор нельзя снять</td></tr>
+          <tr><td>Отметить несколько независимых пунктов (0..n)</td><td>Checkbox</td><td>Любое число, в том числе ни одного</td></tr>
+          <tr><td>Подтвердить действие кнопкой</td><td>Button + форма</td><td>Нужен явный шаг «Сохранить» / «Отправить»</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── 2. Анатомия ──────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия</h2>
+      <p class="g-cap">Slide toggle — один компонент, а не составной: внутри варианта трек, подпись и необязательные support и иконка. Отдельных компонентов «Slide toggle label» или «Slide toggle group» в ДС нет. Кликабельна вся строка: <code>&lt;label&gt;</code> оборачивает настоящий <code>input</code>, трек и подпись, а <code>input</code> скрыт (<code>opacity: 0</code>, 0×0, <code>pointer-events: none</code>).</p>
+
+      <h3 class="g-subtitle" id="anatomy-chain">Цепочка компонентов</h3>
+      <ol class="g-chain">
+        <li class="g-step">
+          <span class="g-step__num">1</span>
+          <div>
+            <p class="g-step__title">Slide toggle · Figma 52887:2592</p>
+            <p class="g-step__text">Набор, 6 вариантов, каждый 72×20: трек 34 + зазор 8 + подпись 30. Support down и Element right по умолчанию скрыты; при включении вариант вырастает до 40 по высоте (support) или до 100 по ширине (иконка).</p>
+            <p class="g-step__states"><b>Состояния:</b> Active Off / On × State Default / Hover / Disable — 6; у Disable только Default, Hover у него нет.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">2</span>
+          <div>
+            <p class="g-step__title">Title · Support down · Element right — свойства варианта</p>
+            <p class="g-step__text">Не отдельные компоненты, а булевы свойства в Figma: <code>Title#53326:0</code> = true, <code>Support down#58203:7</code> = false, <code>Element right#58364:0</code> = false. Title — подпись 30×20 (14/20), Support down — слой 105×16 под строкой, Element right — слот 20×20 справа.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">3</span>
+          <div>
+            <p class="g-step__title">Icon size · Figma 58359:10483</p>
+            <p class="g-step__text">Инстанс 20×20 в слоте Element right: иконка <code>info</code> 20×20 и скрытая подложка State 28×28. Размер слота задаёт токен <code>--ds-icon-size-size-5x</code> (20).</p>
+          </div>
+        </li>
+      </ol>
+
+      <pre class="g-tree">div.ds-slide-toggle                       <i>корень (в demo.html — сам &lt;label&gt;)</i>
+├─ label.ds-slide-toggle__row             <i>кликабельная строка: трек + подпись + иконка</i>
+│  ├─ input.ds-slide-toggle__input         <i>настоящий checkbox, скрыт (opacity 0, 0×0)</i>
+│  ├─ span.ds-slide-toggle__track          <i>трек 34×20 r12; кружок — ::after 16×16</i>
+│  ├─ span.ds-slide-toggle__title          <i>подпись 14/20</i>
+│  └─ span.ds-slide-toggle__icon           <i>слот 20×20 (svg .i-info)</i>
+└─ span.ds-slide-toggle__support           <i>12/16, отступ 42 (aria-describedby)</i></pre>
+
+      <h3 class="g-subtitle" id="anatomy-parts">Части и слоты</h3>
+      <!-- Размеры: трек 34×20 — Figma 53326:17047 и slide-toggle.css:46-48;
+           кружок 16×16 — Figma 53326:17048, css:54-64; зазор 8 — Figma Title x = трек + 8, css:29;
+           подпись 14/20 — css:94-100; support 12/16 и отступ 42 — css:21, 102-108;
+           иконка 20×20 — Figma 58359:10483, css:114-124 -->
+      <table class="g-spec">
+        <caption>Что входит в вариант и чем задаётся</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Размер / источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Трек</td><td>Скруглённая полоса; цвет показывает состояние</td><td>34×20, радиус 12 — Figma 53326:17047; <code>slide-toggle.css:46-48</code></td></tr>
+          <tr><td>Кружок</td><td>Белая ручка внутри трека; положение — второй признак состояния</td><td>16×16, left 2, ход 14 — Figma 53326:17048; <code>slide-toggle.css:54-64, 74-76</code></td></tr>
+          <tr><td>Зазор «трек ↔ подпись»</td><td>Расстояние в строке</td><td>8 — Figma: Title x = трек + 8; <code>slide-toggle.css:29</code></td></tr>
+          <tr><td>Подпись</td><td>Название настройки</td><td>14/20, #333333 — <code>slide-toggle.css:94-100</code></td></tr>
+          <tr><td>Support</td><td>Пояснение или текст ошибки под строкой</td><td>12/16, #616161, отступ 42, зазор 4 — Figma 58338:21084; <code>slide-toggle.css:21, 102-108</code></td></tr>
+          <tr><td>Слот Element right</td><td>Иконка-подсказка справа, не отдельный компонент</td><td>20×20 + зазор 8 — Figma 58359:10483; <code>slide-toggle.css:114-124</code></td></tr>
+          <tr><td>Строка с support</td><td>Высота варианта с включённым support</td><td>40 = 20 + 4 + 16 — Figma 58338:21084</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Важно:</b> в наборе <code>52887:2592</code> support стоит <b>без отступа</b> (x = левый край трека, рамка 105 = ширина текста), а в примерах <code>58203:3452</code> и контент-блоке <code>58247:1474</code> текст начинается на <b>42</b> (34 трека + 8) и рамка шире текста на те же 42 (200 / 604 / 113 / 96). Код реализует 42 — как в примерах; расхождение Figma записано в «Открытые вопросы». Иконка в наборе скрыта и стоит за правым краем 72-варианта, поэтому в ширину 72 не входит: при <code>Element right=true</code> вариант — 100×20.</p>
+    </section>
+
+    <!-- ── 3. Варианты и размеры ────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и размеры</h2>
+      <p class="g-cap">В наборе две оси: <b>Active</b> (Off / On) и <b>State</b> (Default / Hover / Disable) — шесть вариантов. Оси Size нет: размер один, трек 34×20, подпись 14/20. <b>Title</b>, <b>Support down</b> и <b>Element right</b> — булевы свойства, новых вариантов они не создают.</p>
+
+      <table class="g-spec">
+        <caption>Наборы и оси</caption>
+        <thead>
+          <tr><th scope="col">Набор</th><th scope="col">Узел</th><th scope="col">Вариантов</th><th scope="col">Оси и значения</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Slide toggle</b></td><td>52887:2592</td><td>6</td><td>Active Off / On × State Default / Hover / Disable; Title = true, Support down = false, Element right = false</td></tr>
+        </tbody>
+      </table>
+
+      <!-- 6 клеток набора 52887:2592: Off/On × Default/Hover/Disable. Клетки — образцы,
+           а не живые настройки: pointer-events: none, tabindex -1. Hover заморожен
+           стендовым классом snap-st-hover (как demo.html:44-45), цвета — из токенов. -->
+      <div class="g-stage">
+        <div class="g-grid" style="grid-template-columns: repeat(3, max-content);">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">Off</span>
+          <span class="g-matrix__label">On</span>
+
+          <span class="g-matrix__label">Default</span>
+          <div class="g-matrix__cell">
+            <label class="ds-slide-toggle">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" tabindex="-1" aria-label="Выключен, Default">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+          <div class="g-matrix__cell">
+            <label class="ds-slide-toggle">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked tabindex="-1" aria-label="Включён, Default">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+
+          <span class="g-matrix__label">Hover</span>
+          <div class="g-matrix__cell">
+            <label class="ds-slide-toggle snap-st-hover">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" tabindex="-1" aria-label="Выключен, Hover">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+          <div class="g-matrix__cell">
+            <label class="ds-slide-toggle snap-st-hover">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked tabindex="-1" aria-label="Включён, Hover">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+
+          <span class="g-matrix__label">Disable</span>
+          <div class="g-matrix__cell">
+            <label class="ds-slide-toggle ds-slide-toggle--disabled">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" disabled aria-label="Выключен, Disable">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+          <div class="g-matrix__cell">
+            <label class="ds-slide-toggle ds-slide-toggle--disabled">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked disabled aria-label="Включён, Disable">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> все шесть вариантов набора. State — ось набора, поэтому матрица вариантов одновременно показывает состояния; Error в неё не входит — в наборе его нет. Hover заморожен стендовым классом <code>snap-st-hover</code> (это <b>не</b> класс ДС), клетки не кликаются и не фокусируются — это образцы, а не живые настройки. Живые переключатели — в разделе состояний и в примерах.</p>
+
+      <!-- Габариты: вариант 72×20 — Figma 52887:2592; с иконкой 100×20 — 58365:11248;
+           с support 40 — 58338:21084; трек/кружок/тексты — css Slide toggle -->
+      <table class="g-spec">
+        <caption>Габариты</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Значение</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Вариант</td><td>72×20 = 34 + 8 + 30</td><td>Figma 52887:2592 (все 6)</td></tr>
+          <tr><td>Вариант с иконкой</td><td>100×20 = 34 + 8 + 30 + 8 + 20</td><td>Figma 58365:11248</td></tr>
+          <tr><td>Вариант с support</td><td>40 = 20 + 4 + 16</td><td>Figma 58338:21084</td></tr>
+          <tr><td>Трек</td><td>34×20, радиус 12</td><td>Figma 53326:17047; <code>slide-toggle.css:46-48</code>; токены <code>--ds-slide-toggle-*</code></td></tr>
+          <tr><td>Кружок</td><td>16×16, ход 14</td><td>Figma 53326:17048; <code>slide-toggle.css:54-64, 74-76</code></td></tr>
+          <tr><td>Подпись</td><td>14/20, трекинг 0.5</td><td><code>slide-toggle.css:94-100</code></td></tr>
+          <tr><td>Support</td><td>12/16, отступ 42</td><td><code>slide-toggle.css:102-108</code>; Figma 58338:21084</td></tr>
+          <tr><td>Иконка слота</td><td>20×20, зазор 8</td><td>Figma 58359:10483; <code>slide-toggle.css:114-124</code></td></tr>
+          <tr><td>Высота варианта</td><td>20 в одну строку (десктоп) / 48 (мобильный слой)</td><td><code>slide-toggle.css:26-31</code>; <code>slide-toggle-touch.css:56-59</code></td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Как выбрать:</b> Active — включена настройка или нет; State — обычное состояние, наведение, недоступность. Support down включают, когда нужно объяснить последствие; Element right — когда рядом нужна иконка-подсказка. Title выключают, только если подпись уже стоит рядом в строке интерфейса (пример 6): без подписи и без <code>aria-label</code> у переключателя не будет доступного имени. Размера нет — выбирать нечего.</p>
+    </section>
+
+    <!-- ── 4. Состояния и поведение ─────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния и поведение</h2>
+      <p class="g-cap">В наборе три состояния: Default, Hover и Disable; у Disable — только Default, Hover-варианта у него нет. Error в наборе отсутствует: красный support есть только в примерах. Focus в Figma тоже нет — кольцо 2 px добавлено кодом 25.11.2026, чтобы Tab давал видимый индикатор. Press на десктопе не описан; на мобиле его роль играет <code>:active</code>.</p>
+
+      <!-- живые переключатели: настоящий hover и фокус, без заморозки -->
+      <div class="g-stage">
+        <div class="g-row" style="gap:48px;">
+          <div class="g-col" style="gap:8px;">
+            <span class="g-matrix__label">Off — наведите</span>
+            <label class="ds-slide-toggle">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" aria-label="Живой образец: выключен">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+          <div class="g-col" style="gap:8px;">
+            <span class="g-matrix__label">On — наведите</span>
+            <label class="ds-slide-toggle">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked aria-label="Живой образец: включён">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Title</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что на площадке:</b> две живые настройки, а не образцы: наведите мышь на строку — трек возьмёт Hover-цвет, Tab с клавиатуры покажет кольцо фокуса. Клик переключает. Замороженные клетки — только в матрице выше.</p>
+
+      <!-- Состояния набора: ровно 6, без Error и Focus (бриф §3) -->
+      <table class="g-spec">
+        <caption>Состояния набора: что меняется и чем задано</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">Что меняется</th><th scope="col">Токен / источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Off / Default</td><td>Трек #9E9E9E, кружок слева (2), подпись #333333</td><td><code>--ds-color-slide-toggle-deselected-default-background</code>; <code>slide-toggle.css:43-64</code></td></tr>
+          <tr><td>On / Default</td><td>Трек #448AFF, кружок сдвинут на 14</td><td><code>--ds-color-slide-toggle-selected-default-background</code>; <code>slide-toggle.css:71-76</code></td></tr>
+          <tr><td>Off / Hover</td><td>Трек #757575</td><td><code>--ds-color-slide-toggle-deselected-hover-background</code>; <code>slide-toggle.css:66-68</code></td></tr>
+          <tr><td>On / Hover</td><td>Трек #3969D5</td><td><code>--ds-color-slide-toggle-selected-hover-background</code>; <code>slide-toggle.css:77-79</code></td></tr>
+          <tr><td>Off / Disable</td><td>Трек #E0E0E0, подпись и support #9E9E9E</td><td><code>--ds-color-slide-toggle-deselected-disable-background</code>, <code>...-deselected-disable-text-color</code>; <code>slide-toggle.css:82-91, 156-158</code></td></tr>
+          <tr><td>On / Disable</td><td>Трек #E0E0E0 — тот же цвет, что у Off</td><td><code>--ds-color-slide-toggle-selected-disable-background</code>; <code>slide-toggle.css:85-87, 143-145</code></td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Сверх набора.</b> <b>Focus</b> — кольцо 2 px #448AFF с отступом 2 на треке (<code>slide-toggle.css:146-153</code>); в наборе его нет, контраст к белому 3,32:1. <b>Error</b> — класс <code>--error</code> красит только support в #FF5252 (<code>slide-toggle.css:109-111</code>); в наборе состояния нет, пример — ниже. <b>Press</b> на десктопе не описан; на мобиле <code>:active</code> даёт hover-цвета (<code>slide-toggle-touch.css:75-83</code>). В таблицу состояний набора эти три не входят — в Figma их нет.</p>
+
+      <h3 class="g-subtitle" id="behavior">Поведение</h3>
+      <ul class="g-rules">
+        <li>Кликабельна вся строка: <code>&lt;label&gt;</code> оборачивает <code>input</code>, трек и подпись. Отдельный текст рядом с тумблером, не связанный с <code>input</code>, — ошибка разметки.</li>
+        <li>Действие применяется сразу, кнопки подтверждения нет; значение уходит вместе с формой.</li>
+        <li>Состояние — нативное <code>input:checked</code>; отдельных классов <code>--on</code> / <code>--off</code> нет.</li>
+        <li>Клавиатура: Tab — переход, Space — переключение, Enter не переключает. Focus виден на треке (2 px, offset 2); в Figma Focus нет — это добавка кода.</li>
+        <li>Disable — только класс и атрибут вместе: класс гасит подпись и support, атрибут красит трек и убирает из табуляции. Только атрибут оставляет подпись #333333; только класс — переключается пробелом (замер 25.11.2026, <code>fixes.md</code> №310).</li>
+        <li>Support связан с input через <code>aria-describedby</code>; <code>role="switch"</code> компонент не ставит — его добавляет потребитель (мобильный слой это предписывает, десктопный <code>demo.html</code> — без роли).</li>
+        <li>Иконка в слоте лежит внутри кликабельной строки: клик по ней тоже переключает, отдельного обработчика у неё нет.</li>
+        <li>Анимация — <code>background-color .15s</code> и <code>transform .15s</code>; <code>prefers-reduced-motion</code> не описан. JS, async и loading у компонента нет.</li>
+        <li>Support не кликается: он вынесен из <code>&lt;label&gt;</code> и связан только через <code>aria-describedby</code>. Если нужен клик по support — это другая разметка.</li>
+      </ul>
+      <p class="g-note"><b>Про цвета:</b> hex — из компонентных токенов <code>tokens.css</code> (группа Slide toggle); выгрузка Figma стили не отдаёт (глубина 4), поэтому цвета подтверждены кодом и аудитом <code>fixes.md</code> №310. Контраст Off-трека #9E9E9E к белому — 2,68:1, Disable — 1,32:1; это ниже 3:1 и вынесено в «Открытые вопросы» вместе с №300.</p>
+    </section>
+
+    <!-- ── 5. Примеры ───────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Шесть живых сценариев на настоящем <code>.ds-slide-toggle</code>. Тексты — из Figma дословно; где есть support, он связан с input через <code>aria-describedby</code>. Клик по строке и треку работает без JS.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-basic">Базовый переключатель</h3>
+        <p class="g-cap">Одна настройка: клик по подписи или по треку включает и выключает. Состояние применяется сразу — кнопки «Сохранить» рядом нет.</p>
+        <div class="g-stage">
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox">
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Стоимость товаров в заказе видна сотруднику ресторана</span>
+            </label>
+          </div>
+        </div>
+        <p class="g-note">Текст — Figma 58366:14994 дословно. В Figma у этой строки support скрыт; здесь его нет. Клик по всей строке — свойство <code>&lt;label&gt;</code>, отдельного обработчика у страницы нет.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-support">С пояснением</h3>
+        <p class="g-cap">Настройка с support: подпись объясняет, что изменится. Support стоит под строкой с отступом 42 — как в Figma — и связан с input через <code>aria-describedby</code>.</p>
+        <div class="g-stage">
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" aria-describedby="st-support-1">
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Добавлять товары из выбранного списка товаров</span>
+            </label>
+            <span class="ds-slide-toggle__support" id="st-support-1">Заказ автоматически уходит в ПРК, как только получены все необходимые подтверждения</span>
+          </div>
+        </div>
+        <p class="g-note">Оба текста — Figma 58366:14976 дословно: подпись 356×20, support 562×16, рамка инстанса 604 = 42 + 562. Это единственная в контент-блоке пара «подпись + поясняющий support»: у «Требуется подтверждение» support — текст ошибки. Support начинается на 42 (34 трека + 8), зазор до строки 4. Support вынесен из <code>&lt;label&gt;</code>: он описание, а не часть имени.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-icon">С иконкой справа</h3>
+        <p class="g-cap">Слот <code>Element right</code>: иконка <code>info</code> 20×20 встаёт после подписи через 8. Клик по иконке тоже переключает — она лежит внутри кликабельной строки, отдельного поведения у слота нет.</p>
+        <div class="g-stage">
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox">
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+              <span class="ds-slide-toggle__icon" aria-hidden="true">
+                <svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>
+              </span>
+            </label>
+          </div>
+        </div>
+        <p class="g-note">Подпись — Figma 58338:21084; слот — Figma 58365:11248 (100×20 = 34 + 8 + 30 + 8 + 20) и <code>Icon size</code> 58359:10483; в примере подпись длиннее «Title», поэтому строка шире 100. Иконка — из библиотеки ДС (<code>i-info</code>), <code>aria-hidden</code>: это декор, а не кнопка. Если иконка должна открывать подсказку, её нельзя держать внутри <code>&lt;label&gt;</code> — нужна отдельная кнопка вне строки (в наборе такого варианта нет).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-error">Ошибка</h3>
+        <p class="g-cap">Настройка «Требуется подтверждение» с красным support: «Включите переключатель». Класс <code>--error</code> меняет только цвет support; трек остаётся обычным.</p>
+        <div class="g-stage">
+          <div class="ds-slide-toggle ds-slide-toggle--error">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" aria-invalid="true" aria-describedby="st-error-1">
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+            </label>
+            <span class="ds-slide-toggle__support" id="st-error-1">Включите переключатель</span>
+          </div>
+        </div>
+        <p class="g-note"><b>Это пример из Figma, а не состояние набора:</b> в наборе <code>52887:2592</code> состояния Error нет, support в цвете ошибки есть только в контент-блоке <code>58247:1474</code> и в группе «Slide toggle error text» кадра примеров. Текст «Включите переключатель» — Figma 58338:21084 дословно; класс <code>--error</code> — <code>slide-toggle.css:109-111</code>. <code>aria-invalid</code> и <code>aria-describedby</code> — разметка страницы, компонент их не ставит.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-disabled">Недоступный переключатель</h3>
+        <p class="g-cap">Оба недоступны: выключенный и включённый. Трек серый #E0E0E0, подпись и support #9E9E9E; не нажимаются.</p>
+        <div class="g-stage g-stage--column">
+          <div class="ds-slide-toggle ds-slide-toggle--disabled">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" disabled>
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Добавлять товары из выбранного списка товаров</span>
+            </label>
+          </div>
+          <div class="ds-slide-toggle ds-slide-toggle--disabled">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" checked disabled>
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Стоимость товаров в заказе видна сотруднику ресторана</span>
+            </label>
+          </div>
+        </div>
+        <p class="g-note">Тексты — Figma 58366:14976 и 58366:14994. В Figma у Disable только Default-цвета, Hover-варианта нет. Класс <code>--disabled</code> и атрибут <code>disabled</code> нужны вместе: только атрибут оставляет подпись #333333, только класс — переключается пробелом (<code>fixes.md</code> №310).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-only">Только трек</h3>
+        <p class="g-cap"><code>Title</code> выключен: на экране один трек 34×20. Так можно, когда подпись уже стоит рядом в строке интерфейса; здесь она вынесена влево и связана с input через <code>aria-labelledby</code>.</p>
+        <div class="g-stage">
+          <label class="g-setting-row">
+            <span class="g-setting-row__label" id="st-only-label">Требуется подтверждение</span>
+            <span class="ds-slide-toggle">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" aria-labelledby="st-only-label">
+                <span class="ds-slide-toggle__track"></span>
+              </span>
+            </span>
+          </label>
+        </div>
+        <p class="g-note">Один трек — Figma 58364:11239 (34×20, <code>Title</code> hidden). Внешняя подпись — не часть компонента, поэтому клик по ней работает только потому, что вся строка обёрнута в <code>&lt;label&gt;</code>; в продукте связь обязательна через <code>aria-labelledby</code> или <code>aria-label</code>. Без подписи имя пустое (замер 25.11.2026); мобильный стенд для «Only slide toggle» ставит <code>aria-label</code>. Цель 34×20 на десктопе мала для пальца — на мобиле строка 48.</p>
+      </article>
+    </section>
+
+    <!-- ── 6. Тексты и правила ──────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись — утверждение: она называет настройку, а не спрашивает и не командует. Состояние показывает сам переключатель, поэтому слов «включить/выключить» в подписи не нужно. Support — одна короткая строка о том, что изменится; ошибка говорит, что сделать.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>«Стоимость товаров в заказе видна сотруднику ресторана» — утверждение: понятно, что включится.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>«Стоимость товаров видна?» — вопрос. «Включить отображение стоимости» — команда и дублирование действия. «Требуется подтверждение?» — тоже вопрос.</p>
+        </div>
+      </div>
+
+      <!-- Правила — бриф §5 и iiko-ds-spec.md:2364-2370; тексты — Figma 58247:1474 -->
+      <table class="g-spec">
+        <caption>Правила</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Подпись</td><td>Утверждение, с заглавной, без точки; не вопрос и не команда</td><td>«Стоимость товаров в заказе видна сотруднику ресторана»</td><td>бриф §5; Figma 58366:14994</td></tr>
+          <tr><td>Не дублировать действие</td><td>Без «включить/выключить»: состояние видно по треку</td><td>«Требуется подтверждение»</td><td>бриф §5; Figma 58338:21084</td></tr>
+          <tr><td>Support</td><td>12/16, одна строка: что изменится</td><td>«Заказ автоматически уходит в ПРК, как только получены все необходимые подтверждения»</td><td>Figma 58366:14976; <code>slide-toggle.css:102-108</code></td></tr>
+          <tr><td>Ошибка</td><td>Что сделать, а не «Ошибка»</td><td>«Включите переключатель»</td><td>Figma 58338:21084</td></tr>
+          <tr><td>Важная настройка</td><td>Предупреждение — текстом рядом, не цветом трека</td><td>—</td><td>бриф §5</td></tr>
+          <tr><td>Название настройки</td><td>С заглавной, без точки, одна-две строки</td><td>«Требуется подтверждение»</td><td>бриф §5</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Откуда правила:</b> формулировки — из брифа §5 и спеки (<code>iiko-ds-spec.md:2364-2370</code>); в Figma только «Title» и «Support/Error text», реальные тексты — в контент-блоке <code>58247:1474</code>. Не выдавать бриф за Figma.</p>
+    </section>
+
+    <!-- ── 7. Доступность ───────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt;input type="checkbox"&gt;</code> внутри <code>&lt;label&gt;</code>: подпись становится доступным именем, клик по ней связан с <code>input</code>.</li>
+        <li>Tab — переход, Space — переключение; Enter и стрелки не переключают. Проверить можно на любом примере выше.</li>
+        <li>Focus виден на треке: кольцо 2 px #448AFF с отступом 2 (<code>slide-toggle.css:146-153</code>). В Figma состояния Focus нет — это добавка кода 25.11.2026; браузерный фокус не убирать.</li>
+        <li>Support связан с input через <code>aria-describedby</code> и вынесен из <code>&lt;label&gt;</code> — иначе он попадает в доступное имя (в <code>demo.html</code> корень — <code>&lt;label&gt;</code>, так что support внутри него вошёл бы в имя).</li>
+        <li>Ошибка: <code>aria-invalid="true"</code> + <code>aria-describedby</code>; класс <code>--error</code> только красит support.</li>
+        <li><code>role="switch"</code> компонент не ставит. Для роли переключателя потребитель может добавить его (мобильный слой предписывает <code>role="switch"</code>); <code>aria-checked</code> вручную не дублировать — состояние берётся из нативного input. В десктопном <code>demo.html</code> роли нет — расхождение в «Открытых вопросах».</li>
+        <li>Disabled — вне табуляции (<code>disabled</code>), читается как недоступный; класс <code>--disabled</code> без атрибута НЕ убирает из табуляции.</li>
+        <li>Состояние передаётся цветом трека и положением кружка — положение остаётся вторым признаком для дальтоников.</li>
+        <li>Контраст: Off-трек #9E9E9E к белому 2,68:1, Disable 1,32:1 — ниже 3:1 (WCAG 1.4.11); это известный пробел, а не норма (<code>fixes.md</code> №300, №310). Подпись #333333 — 12,6:1.</li>
+        <li>Иконка слота — <code>aria-hidden</code>: это декор; если она должна быть интерактивной, нужна отдельная кнопка с именем.</li>
+        <li>Клетки матрицы — с <code>aria-label</code> («Выключен, Default» и т. п.) и вне табуляции: это образцы, а не настройки.</li>
+        <li>Тач-зона: на десктопе строка 20 px (трек 20), на мобиле — 48; «только трек» 34×20 на десктопе для пальца мала.</li>
+      </ul>
+      <p class="g-note">В компоненте нет <code>role="switch"</code>, <code>aria-describedby</code> и валидации — это делает потребитель. Компонент даёт только скрытый нативный input и цвета.</p>
+    </section>
+
+    <!-- ── 8. Мобильное поведение ───────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="mobile">Мобильное поведение</h2>
+      <p class="g-cap">Мобильного набора и <code>_mob</code>-компонента в Figma нет — есть кадр рекомендаций <code>61795:3338</code>. В коде мобильный слой — ось режима <code>data-mode="mobile"</code>: <code>modes.css</code> переопределяет размерные токены, <code>slide-toggle-touch.css</code> добавляет строку 48 и тач-фидбек. Трек 52×32, кружок 24, радиус 16, support 60; кегли и зазоры 8/4 не меняются.</p>
+
+      <div class="g-stage">
+        <p class="g-note" style="margin: 0 0 12px;">375 px: трек 52×32, нажимаемая строка 48 — наведите и нажмите</p>
+        <div class="g-mobile" data-mode="mobile">
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox">
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Это тот же компонент и та же разметка, а не отдельная <code>_mob</code>-версия: размеры приходят из <code>modes.css</code> через <code>data-mode="mobile"</code>. Строка 48 — <code>min-height</code> на <code>.ds-slide-toggle</code> и <code>__row</code> (<code>slide-toggle-touch.css:56-59</code>); сам трек остаётся 52×32.</p>
+
+      <!-- Рекомендации Figma 61795:3338 против решений modes.css / slide-toggle-touch.css -->
+      <table class="g-spec">
+        <caption>Рекомендация → решение ДС</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Рекомендация Figma</th><th scope="col">Решение ДС</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Трек: высота</td><td>20 → 32</td><td><b>32</b> — принято</td><td><code>modes.css:159-167</code></td></tr>
+          <tr><td>Трек: ширина</td><td>34 → 52</td><td><b>52</b> — принято</td><td><code>modes.css:159-167</code></td></tr>
+          <tr><td>Кружок</td><td>16 → 28</td><td><b>24</b> — расхождение: платформы 16/24/28</td><td><code>modes.css:149-151, 159-160</code></td></tr>
+          <tr><td>Радиус трека</td><td>12 → 16</td><td><b>16</b> — принято (32/2)</td><td><code>modes.css:167</code></td></tr>
+          <tr><td>Touch area</td><td>≥ 44 через 6+6</td><td><b>строка 48</b> (MD3), трек не растягивается</td><td><code>slide-toggle-touch.css:56-59</code></td></tr>
+          <tr><td>Зазор трек ↔ подпись</td><td>8 → 12</td><td><b>8</b> — не меняется</td><td><code>modes.css:169-170</code></td></tr>
+          <tr><td>Иконка слота</td><td>20 → 24</td><td><b>20</b> — не меняется</td><td><code>modes.css:169-170</code></td></tr>
+          <tr><td>Подпись</td><td>14/20 → 16/24</td><td><b>14/20</b> — не меняется</td><td><code>modes.css:169-170</code></td></tr>
+          <tr><td>Support</td><td>12/16 и зазор 4 — без изменений; отступ не оговорён</td><td><b>12/16, 4</b> — принято; отступ <b>60</b> (52 + 8) — код</td><td><code>modes.css:168, 169-170</code></td></tr>
+          <tr><td>Press / Active</td><td>добавить</td><td><code>:active</code> = hover-цвета, только <code>:not(:disabled)</code></td><td><code>slide-toggle-touch.css:75-83</code></td></tr>
+          <tr><td>Hover → Press</td><td>заменить</td><td>hover погашен при <code>(hover: none)</code></td><td><code>slide-toggle-touch.css:66-73</code></td></tr>
+          <tr><td>Focus</td><td>добавить</td><td>кольцо 2 px добавлено в десктопный CSS</td><td><code>slide-toggle.css:146-153</code></td></tr>
+          <tr><td>Disabled: контраст</td><td>≥ 3:1</td><td><b>не сделано</b>: 1,32:1 / 2,68:1</td><td><code>fixes.md</code> №300</td></tr>
+          <tr><td>Full-width, лейбл слева, группа</td><td>рекомендовано</td><td>вариантов нет</td><td>—</td></tr>
+          <tr><td>Свайп / перетаскивание</td><td>поддержать</td><td>нет: только тап (touch-drag 40 px не меняет)</td><td><code>slide-toggle-touch.css:27-36</code></td></tr>
+          <tr><td>Обрезка подписи</td><td>одна строка + ellipsis</td><td>нет: подпись переносится</td><td>—</td></tr>
+          <tr><td>Haptics, safe areas</td><td>рекомендовано</td><td>вне CSS</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>На узком экране</b> таблица прокручивается по горизонтали — так видны все четыре колонки; страница при этом не переполняется.</p>
+
+      <ul class="g-rules">
+        <li>Только тап: touch-drag 40 px по треку не меняет состояние, ручка не едет (замер 25.11.2026). Перетаскивание — задача JS-слоя, в CSS его нет.</li>
+        <li>Hover на тач-экране погашен: тап не оставляет трек в hover-цвете; press (<code>:active</code>) остаётся и даёт hover-цвета только у включённых.</li>
+        <li>Кегли, зазор 8, зазор support 4, цвета — не меняются: это ось темы, а не режима.</li>
+        <li>Рекомендации Figma не подставляем как факт ДС: расхождения (кружок 24 vs 28, зазор 8 vs 12, иконка 20 vs 24, подпись 14/20 vs 16/24, нет ellipsis, нет drag, нет full-width) — в «Открытых вопросах».</li>
+      </ul>
+      <p class="g-note">Мобильного набора в Figma нет, поэтому «мобильного Slide toggle» как отдельного компонента не существует. Ссылки на мобильный CSS и стенд — в разделе «Ссылки».</p>
+    </section>
+
+    <!-- ── 9. Ссылки ────────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="links">Ссылки</h2>
+      <ul class="g-links">
+        <li><b>Figma, страница:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=52887-2591">Slide toggle_DS (52887:2591)</a></li>
+        <li><b>Figma, набор:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=52887-2592">Slide toggle (52887:2592)</a> — 6 вариантов</li>
+        <li><b>Figma, примеры:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=58203-3452">Slide toggle (Examples) 58203:3452</a> · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=58247-1474">Content block 58247:1474</a></li>
+        <li><b>Figma, рекомендации:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=61795-3338">Mobile Recommendations 61795:3338</a></li>
+        <li><b>Стенд вариантов:</b> <a href="./demo.html">demo.html</a> — 2 вкладки, не изменяется</li>
+        <li><b>Спека:</b> <a href="../../iiko-ds-spec.md">iiko-ds-spec.md</a> — карточка Slide toggle (2364)</li>
+        <li><b>Журнал пробелов:</b> <a href="../../../fixes.md">fixes.md</a> — №122, №157, №158, №300, №301, №310</li>
+        <li><b>Правки поверх генерации:</b> <a href="../../fixes.css">fixes.css</a> — п. 51 перенесён в <code>slide-toggle.css</code> 25.11.2026</li>
+        <li><b>Мобильный слой:</b> <a href="../../../components-mobile/modes.css">modes.css</a> · <a href="../../../components-mobile/components/Slide-Toggle_DS/slide-toggle-touch.css">slide-toggle-touch.css</a> · стенд <a href="../../../components-mobile/components/Slide-Toggle_DS/demo.html">demo.html</a></li>
+      </ul>
+
+      <!-- Подтверждённые расхождения и нерешённые места; это содержание страницы, не статус ревью.
+           Источники: facts.md §10, fixes.md №300, №310, tokens.css, mode.css. -->
+      <aside class="g-callout g-callout--warning" aria-label="Открытые вопросы">
+        <b>Открытые вопросы.</b> Расхождения кода и Figma и нерешённые места — по фактам 26.11.2026.
+        <ol>
+          <li><b>Focus.</b> В наборе состояния нет; кольцо 2 px #448AFF offset 2 — добавка кода 25.11.2026 (<code>slide-toggle.css:146-153</code>), контраст 3,32:1. Добавлять ли Focus в набор?</li>
+          <li><b>Error.</b> В наборе нет; красный support есть только в примерах. Класс <code>--error</code> красит только текст (<code>slide-toggle.css:109-111</code>). Нужен ли вариант Error?</li>
+          <li><b>Отступ support.</b> В наборе 0 (x = трек, рамка 105 = текст), в примерах и коде 42; рамка примеров = 42 + текст (200 / 604 / 113 / 96). Похоже, набор не обновлён после введения отступа — где эталон?</li>
+          <li><b>Два способа Disable.</b> Только атрибут оставляет подпись #333333; только класс — переключается пробелом. Документация требует оба, компонент их не связывает.</li>
+          <li><b>Имя без Title.</b> У «только трек» доступное имя пустое (замер 25.11.2026); мобильный стенд ставит <code>aria-label</code>. Сделать ли правило обязательным?</li>
+          <li><b>Support в имени.</b> В <code>demo.html</code> корень — <code>&lt;label&gt;</code>: support внутри него вошёл бы в доступное имя. В гайде support вынесен и связан <code>aria-describedby</code>. Какой разметочный контракт у компонента?</li>
+          <li><b>Контраст.</b> Off-трек 2,68:1, кружок к треку 2,68:1, Disable 1,32:1, текст Disable 2,68:1 — ниже 3:1 (<code>fixes.md</code> №300, №310). Нужно решение по палитре.</li>
+          <li><b>Токены.</b> 4 из 30 не используются: <code>selected-disable-text-color</code>, <code>deselected-pad-right</code>, <code>pad-left-support-0</code>, <code>text-support-weight</code>; у support нет своего <code>font-weight</code>.</li>
+          <li><b>Motion.</b> Для <code>.15s</code> переходов нет <code>prefers-reduced-motion</code>.</li>
+          <li><b>Мобильные расхождения.</b> Кружок 24 vs 28, зазор 8 vs 12, иконка 20 vs 24, подпись 14/20 vs 16/24, нет ellipsis, нет drag, нет full-width / left-label / group-вариантов. Что из рекомендаций входит в ДС?</li>
+          <li><b><code>role="switch"</code>.</b> Мобильный слой предписывает его потребителю (<code>slide-toggle-touch.css:38-45</code>), десктопный <code>demo.html</code> и набор — без роли; в CSS роли нет. Единый контракт?</li>
+          <li><b>Иконка слота.</b> Поведения нет: внутри <code>&lt;label&gt;</code> клик по иконке переключает. Если иконка должна открывать подсказку — нужна отдельная кнопка вне <code>&lt;label&gt;</code>, такого варианта нет.</li>
+          <li><b>Длинная подпись.</b> В Figma одна строка 20 px; в коде <code>white-space</code> не задан (переносится), в мобильных рекомендациях — ellipsis в одну строку. Правило не зафиксировано.</li>
+        </ol>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/guide.js"></script>
+</body>
+</html>

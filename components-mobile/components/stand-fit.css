@@ -1,0 +1,97 @@
+/* ============================================================
+   Мобильные стенды — читаемая раскладка на узком экране (≤640)
+   ============================================================
+   Что выравнивает:
+   1) Вкладки стенда (.view > .ds-tabs) переносятся на вторую строку,
+      а не обрезаются по правому краю (как уже сделано в Input/Textarea).
+   2) Панель получает меньше двойных отступов: контент шире.
+   3) Таблица замеров (.snap-measure / .modes-measure) не выталкивает
+      значения за край: без принудительной min-width, компактные ячейки,
+      заголовки переносятся.
+      Таблицы с 5+ колонками получают per-stand min-width (520px) —
+      такая таблица читаемо прокручивается внутри .snap-measure-wrap.
+   4) Таблицы рекомендаций (.snap-reco) — текстовые, всегда 520px:
+      прокрутка вместо сжатия колонок до букв.
+
+   Подключается последним в <head> стенда (после компонентных css).
+   Table_DS не подключает (закон «таблицу не трогать»).
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* 1. Вкладки стенда — в две строки, без обрезки */
+  .g-main .view > .ds-tabs {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    overflow-x: visible;
+    max-width: 100%;
+  }
+
+  /* 2. Меньше двойных отступов — контент шире */
+  .g-main .view { padding-left: 8px; padding-right: 8px; }
+
+  /* 3. Таблица замеров — по ширине панели */
+  .snap-measure,
+  .modes-measure,
+  .snap-reco {
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+  .snap-measure th,
+  .snap-measure td,
+  .modes-measure th,
+  .modes-measure td {
+    padding: 4px 5px;
+    font-size: 11px;
+    line-height: 14px;
+    overflow-wrap: anywhere;
+  }
+  .snap-measure thead th,
+  .modes-measure thead th { white-space: normal; }
+  .snap-measure tbody th,
+  .modes-measure tbody th { white-space: normal; }
+  .snap-measure .tok { font-size: 9px; line-height: 11px; }
+  .snap-measure-wrap,
+  .modes-scroll { scrollbar-width: thin; max-width: 100%; min-width: 0; overflow-x: auto; }
+  /* 4. Таблицы рекомендаций — читаемо прокручиваются */
+  .snap-reco {
+    min-width: 520px !important;
+    table-layout: auto !important;
+  }
+  .snap-reco th,
+  .snap-reco td {
+    padding: 4px 5px;
+    font-size: 11px;
+    line-height: 14px;
+    overflow-wrap: anywhere;
+  }
+  .snap-reco thead th { white-space: normal; }
+
+  /* 5. Демо-блоки стендов: перенос вместо выхода за панель/экран */
+  .snap-ex,
+  .snap-ex__row,
+  .snap-modes,
+  .snap-touch-pair { flex-wrap: wrap; }
+  .snap-touch-pair__item,
+  .snap-device,
+  .snap-device *,
+  .snap-form,
+  .snap-vars,
+  .snap-vars > *,
+  .snap-backdrop,
+  .ds-expansion-content { max-width: 100%; box-sizing: border-box; }
+  .snap-xscroll { max-width: 100%; min-width: 0; overflow-x: auto; }
+  .snap-reco-wrap { max-width: 100%; min-width: 0; overflow-x: auto; }
+  .snap-arrows svg { width: var(--ds-size-6x, 24px); height: var(--ds-size-6x, 24px); }
+
+  /* широкие демо-сетки: панель остаётся рамкой, содержимое прокручивается */
+  .g-main .view .panel { overflow-x: auto; }
+  .snap-modes,
+  .snap-touch-pair,
+  .snap-live-row,
+  .snap-bleed,
+  .snap-form { margin-left: 0; margin-right: 0; }
+
+  /* 6. Шапка стенда: описание-подпись не выталкивает переключатели за край */
+  .demo-bar > span:not([class]) { display: none; }
+  .demo-bar__title { flex: 1 1 auto; }
+}

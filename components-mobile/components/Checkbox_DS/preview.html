@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkbox — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд Checkbox. Состав — по mobile-pages-chain/00-model.md:
+  скрытый «Когда использовать» → анатомия → размеры → варианты и состояния → паттерны → примеры.
+  Числа и решения — reports/mobile/Checkbox.md (замеры 25.11.2026, 375×812).
+  Паттерны — дословно из components-mobile/prototypes/recommendations-lab/checkbox.html.
+  Пара к стенду demo.html: полная спецификация и замеры там.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=13">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* образцы частей (обвязка страницы) */
+  .pg-parts { display: flex; flex-direction: column; gap: 12px; margin: 0 0 20px; max-width: 860px; }
+  .pg-part { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .pg-part__demo { flex: 0 0 200px; display: flex; align-items: center; justify-content: flex-start; min-height: 48px; }
+  .pg-part__text { flex: 1 1 240px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-part__text b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-part__val { display: block; margin-top: 2px; color: var(--ds-color-text-primary, #333333); }
+
+  /* визуальная анатомия: схема слотов без размеров (обвязка страницы) */
+  .pg-anatomy {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 860px;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 64px 16px 40px;
+    border: 1px dashed var(--ds-palette-accent-200, #ccdfff);
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-anatomy__center { position: relative; display: inline-flex; }
+  .pg-anatomy__num {
+    position: absolute;
+    top: -44px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ds-color-icon-accent, #448aff);
+    color: #fff;
+    font-size: 12px;
+    line-height: 24px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .pg-anatomy__num::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    width: 1px;
+    height: 20px;
+    /* штрихи строятся от элемента вверх — последний штрих всегда касается детали */
+    background: repeating-linear-gradient(to top, var(--ds-color-icon-accent, #448aff) 0 3px, transparent 3px 6px);
+  }
+  .g-main .g-tree { max-width: 860px; box-sizing: border-box; }
+  .pg-part__wide { flex-wrap: wrap; }
+  .pg-part__demo--wide { flex: 1 1 100%; order: 2; justify-content: flex-start; }
+  .pg-part__box { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  /* композиты в колонку (обвязка страницы) */
+  .pg-stack { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* пунктир по тач-слою строки (обвязка страницы) */
+  .pg-part__tap .ds-checkbox { outline: 1px dashed var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
+
+  /* матрицы вариантов (обвязка страницы) */
+  .pg-mx { display: grid; align-items: center; gap: 12px 16px; justify-items: start; }
+  .pg-mx--chk { grid-template-columns: 132px max-content max-content max-content; }
+  .pg-mx__head { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); justify-self: center; text-align: center; }
+  .pg-mx__label { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-stage--fit { width: fit-content; max-width: 100%; min-width: 0; box-sizing: border-box; overflow-x: auto; }
+  /* узкий экран: матрица прокручивается, а не ломается в столбик */
+  @media (max-width: 600px) { .g-stage { overflow-x: auto; } .g-stage--fit { max-width: none; } }
+
+  /* состояния (обвязка страницы): наведение и нажатие заморожены на токенах ДС */
+  .pg-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .pg-row > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pg-states .ds-checkbox__box { position: relative; }
+  .pg-states .pg-hover .ds-checkbox__box::after,
+  .pg-states .pg-press .ds-checkbox__box::after { content: ''; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; border-radius: 50%; transform: translate(-50%, -50%); z-index: -1; }
+  .pg-states .pg-hover .ds-checkbox__box::after { background: var(--ds-palette-neutral-100, #EBEBEB); }
+  .pg-states .pg-press .ds-checkbox__box::after { background: var(--ds-palette-neutral-200, #E0E0E0); }
+  .pg-states .pg-focus .ds-checkbox__box { outline: 2px solid var(--ds-palette-accent-300, #A8C9FF); outline-offset: 2px; border-radius: 0; }
+
+  /* паттерны (обвязка страницы) */
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; background: #fff; }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  .pg-pat__stage { display: flex; flex-direction: column; gap: 0; align-items: stretch; padding: 8px 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; overflow-wrap: anywhere; }
+  .pg-pat__tap .ds-checkbox { outline: 1px dashed var(--ds-color-icon-accent, #448aff); outline-offset: 4px; border-radius: 4px; }
+  .pg-pat__narrow .ds-checkbox { align-items: flex-start; }
+  .pg-pat__narrow .ds-checkbox__box { margin-top: 0; }
+  .pg-pat__nest { margin-left: 24px; }
+  .pg-pat__hint { margin: 0 0 4px; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__chips { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+  @media (max-width: 600px) { .pg-pats { max-width: none; } }
+
+  /* примеры (обвязка страницы) */
+  .g-stage--phone { width: 100%; max-width: 375px; box-sizing: border-box; margin: 0; padding: 12px; border-radius: 24px; background: var(--ds-color-surface-default-variant, #F8F9FC); box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0); overflow: hidden; }
+  .g-stage--phone > * { min-width: 0; width: 100%; box-sizing: border-box; }
+  .mob-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-bar__title { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .mob-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-card__head { font-size: 16px; line-height: 22px; font-weight: 500; }
+  .mob-sheet { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); box-sizing: border-box; max-width: 100%; }
+  /* Паттерн 16 — живая шторка фильтров: чипы, «Сбросить», «Применить», свайп с «Отменить» */
+  [data-sheet-demo] { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  [data-filters-chips][hidden] { display: none; }
+  [data-sheet-panel] { touch-action: pan-y; transition: transform 160ms ease, opacity 160ms ease; cursor: grab; }
+  [data-sheet-panel][hidden] { display: none; }
+  [data-sheet-panel].is-dragging { transition: none; cursor: grabbing; }
+  [data-sheet-panel].is-closing { transform: translateY(24px); opacity: 0; }
+  .pg-sheet-demo__state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-sheet-demo__state b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-sheet-demo__state .ds-btn { flex: 0 0 auto; }
+  .mob-sheet__handle { width: 32px; height: 4px; margin: 4px auto 10px; border-radius: 999px; background: var(--ds-palette-neutral-200, #E0E0E0); }
+  .mob-sheet__title { font-size: 16px; line-height: 22px; font-weight: 500; margin-bottom: 4px; }
+  .mob-sheet__actions { display: flex; gap: 8px; margin-top: 8px; }
+  .mob-sheet__actions .ds-btn { flex: 1 1 0; }
+  /* Чуть меньше воздуха перед заголовками разделов (мобильные гайды) */
+  .g-main .g-sect-title { margin-top: 40px; }
+
+  /* Таблица токенов размеров (как в гайде Button) */
+  .pg-tokens-wrap { max-width: 860px; margin: 0 0 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); background: #fff; overflow-x: auto; }
+  .pg-tokens-wrap + .g-note { margin-top: 12px; }
+  .pg-tokens { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+  .pg-tokens caption { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-tokens th { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); background: var(--ds-palette-neutral-50, #f5f5f5); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); white-space: nowrap; }
+  .pg-tokens td { padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); vertical-align: top; }
+  .pg-tokens tbody tr:last-child td { border-bottom: 0; }
+  .pg-tokens code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; }
+  .pg-tokens td:nth-child(3) { white-space: nowrap; }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
+<link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Checkbox — мобильный гайд</span>
+
+  
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=53806-5694" target="_blank" rel="noopener">Checkbox</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Checkbox_DS/preview.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды и содержание страницы">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Checkbox_DS/preview.html" aria-current="page">Checkbox</a>
+    <a href="../Form-Field-Input_DS/preview.html">Input</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__sub" href="#size-tokens">Токены размеров</a>
+    <a class="g-nav__h2" href="#variants">Варианты и состояния</a>
+    <a class="g-nav__sub" href="#variants-checkbox">Checkbox</a>
+    <a class="g-nav__sub" href="#variants-label">Checkbox label</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-1">Маркер 18–20 px — целиться некуда</a>
+    <a class="g-nav__sub" href="#pat-2">Подпись нельзя обрезать многоточием</a>
+    <a class="g-nav__sub" href="#pat-3">Группа и «можно выбрать несколько»</a>
+    <a class="g-nav__sub" href="#pat-4">Ошибка и недоступность — не только цвет</a>
+    <a class="g-nav__sub" href="#pat-5">Ничего не предвыбирать и дать пункт «никакой из»</a>
+    <a class="g-nav__sub" href="#pat-6">Зона нажатия 48 dp, не квадратик</a>
+    <a class="g-nav__sub" href="#pat-7">Подпись не усекать многоточием</a>
+    <a class="g-nav__sub" href="#pat-8">Подпись переносится под квадратик</a>
+    <a class="g-nav__sub" href="#pat-9">Ничего не предвыбирать</a>
+    <a class="g-nav__sub" href="#pat-10">Сколько можно выбрать — словами</a>
+    <a class="g-nav__sub" href="#pat-11">Долгое нажатие включает выбор</a>
+    <a class="g-nav__sub" href="#pat-12">По умолчанию — пусто</a>
+    <a class="g-nav__sub" href="#pat-13">Фильтры поставили в две колонки</a>
+    <a class="g-nav__sub" href="#pat-14">Четвёртая галка молча сбрасывает первую</a>
+    <a class="g-nav__sub" href="#pat-15">Вложенные пункты не влезают по ширине</a>
+    <a class="g-nav__sub" href="#pat-16">Выбор потерялся при закрытии шторки</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#ex-sheet">Шторка фильтров</a>
+    <a class="g-nav__sub" href="#ex-row">Строка списка заказов</a>
+    <a class="g-nav__sub" href="#ex-card">Карточка блюда</a>
+    <a class="g-nav__sub" href="#ex-form">Согласие в форме</a>
+    <a class="g-nav__sub" href="#ex-bar">Выбор нескольких и бар</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Checkbox
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+
+<p class="g-lead">Чекбокс на мобиле: маркер 20 px, строка 48 px, подпись 14 / 20 px, подсказка под строкой. Ниже — из чего состоит, все числа, варианты и состояния, паттерны поведения из лаборатории и примеры в мобильном интерфейсе.</p>
+
+    <section hidden aria-hidden="true">
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Чекбокс — выбор нескольких вариантов из списка или одно независимое согласие. Если выбрать можно только один вариант — берём Radio.</p>
+      <ul class="g-rules">
+        <li><b>Несколько из списка:</b> фильтры, настройки, состав заказа.</li>
+        <li><b>Одно независимое согласие:</b> «Согласен с условиями».</li>
+        <li><b>Пусто по умолчанию:</b> ни один пункт не отмечен без действия человека.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Один вариант из нескольких — Radio.</li>
+        <li>Мгновенное включение настройки — Slide toggle.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Чекбокс собран из скрытого поля, маркера-глифа и подписи. Подсказка живёт отдельной строкой под строкой выбора, а повторяющиеся пункты — это несколько строк в одном столбце.</p>
+
+      <pre class="g-tree">label.ds-checkbox
+├─ input.ds-checkbox__input
+├─ span.ds-checkbox__box
+└─ span.ds-checkbox__label
+
+div.ds-checkbox-wrap
+├─ label.ds-checkbox
+└─ span.ds-checkbox__support</pre>
+
+      <div class="pg-anatomy">
+        <div class="pg-anatomy__center">
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label>
+          <span class="pg-anatomy__num" style="left:10px; top:-30px">1</span>
+          <span class="pg-anatomy__num" style="left:62px; top:-30px">2</span>
+        </div>
+      </div>
+      <p class="g-note"><b>1</b> — маркер · <b>2</b> — подпись.</p>
+
+      <p class="g-note"><b>Важно:</b> маркер — глиф, а не рамка: квадрат и галочка рисуются шрифтовой иконкой, поэтому радиуса у маркера нет. Нажатие принимает вся строка вместе с подписью — она лежит внутри того же <code>label</code>. Ошибка и недоступность — модификаторы <code>--error</code> и <code>--disabled</code> на том же <code>label</code>.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Размеры частей чекбокса на мобиле: образец, что это и сколько занимает.</p>
+
+      <div class="pg-parts">
+        <div class="pg-part">
+          <div class="pg-part__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>
+          <div class="pg-part__text"><b>Маркер</b> — квадрат-глиф, внутри галочка или прочерк.<span class="pg-part__val">Размер: 20×20 px · глиф 15 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div>
+          <div class="pg-part__text"><b>Строка</b> — высота выбора вместе с паддингами.<span class="pg-part__val">Размер: 48 px минимум · с подписью 126×48 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Показывать</span></label></div>
+          <div class="pg-part__text"><b>Подпись</b> — текст пункта в одну или несколько строк.<span class="pg-part__val">Размер: 14 / 20 px · цвет #333333</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Показывать</span></label></div>
+          <div class="pg-part__text"><b>Отступ маркера до подписи</b> — отступ <code>gap</code> строки.<span class="pg-part__val">Размер: 8 px</span></div>
+        </div>
+        <div class="pg-part pg-part__tap">
+          <div class="pg-part__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Строка целиком</span></label></div>
+          <div class="pg-part__text"><b>Тач-цель</b> — нажимается вся строка, не квадратик.<span class="pg-part__val">Размер: 48 px по высоте</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Пункт</span></label></div>
+          <div class="pg-part__text"><b>Подложка состояния</b> — круг под маркером на наведении и нажатии.<span class="pg-part__val">Размер: 28×28 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><div class="ds-checkbox-wrap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><span class="ds-checkbox__support">Печать на отдельном принтере</span></div></div>
+          <div class="pg-part__text"><b>Подсказка</b> — строка под пунктом, без сдвига вправо.<span class="pg-part__val">Размер: 12 / 16 px · отступ от компонента 4 px</span></div>
+        </div>
+        <div class="pg-part pg-part__wide">
+          <div class="pg-part__demo pg-part__demo--wide"><div class="pg-part__box"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label></div></div>
+          <div class="pg-part__text"><b>Группа</b> — пункты одним столбцом: по вертикали <code>gap</code>, по горизонтали больше; сетку в две колонки не используем.<span class="pg-part__val">Размер: 8 px по вертикали · 32 px по горизонтали</span></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="size-tokens">Токены размеров</h3>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Checkbox, мобильный режим — токены и значения из компонента</caption>
+          <thead>
+            <tr><th scope="col">Описание</th><th scope="col">Токен</th><th scope="col">Значение</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Маркер</td><td><code>20 × 20</code> в <code>checkbox.css</code> — токена нет</td><td>20 × 20 px</td></tr>
+            <tr><td>Отступ маркер → подпись</td><td><code>--ds-space-2x</code></td><td>8 px</td></tr>
+            <tr><td>Строка (тач-цель)</td><td><code>min-height: 48</code> в <code>checkbox-touch.css</code> — токена нет</td><td>48 px</td></tr>
+            <tr><td>Кегль подписи</td><td><code>--ds-typography-font-size-3-5x</code></td><td>14 px</td></tr>
+            <tr><td>Высота строки подписи</td><td><code>20 px</code> в <code>checkbox.css</code> — токена нет</td><td>20 px</td></tr>
+            <tr><td>Вес подписи</td><td><code>--ds-typography-font-weight-regular</code></td><td>400</td></tr>
+            <tr><td>Подсказка: кегль и строка</td><td><code>--ds-typography-font-size-3x</code> · <code>16 px</code> в CSS</td><td>12 / 16 px</td></tr>
+            <tr><td>Отступ до подсказки</td><td><code>--ds-space-1x</code></td><td>4 px</td></tr>
+            <tr><td>Подложка состояния</td><td><code>--ds-size-7x</code></td><td>28 × 28 px</td></tr>
+            <tr><td>Группа: вертикаль / горизонталь</td><td><code>--ds-space-2x</code> · <code>--ds-space-8x</code></td><td>8 / 32 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Полная спецификация чекбокса</b> — размеры, отступы, типографика и токены — в спеке компонента: <a href="demo.html">demo.html</a>. Здесь — только то, что нужно, чтобы иметь общее представление о компоненте.</p>
+
+      <table class="g-spec" hidden>
+        <caption>Размеры чекбокса на мобиле: рекомендация и код</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Рекомендация</th><th scope="col">Код (mobile)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Маркер</td><td>18–20 (M3: контейнер и иконка 18)</td><td><b>20×20</b>, глиф 15</td></tr>
+          <tr><td>Строка / тач-цель</td><td>48 (Material, Angular), ≥ 44 (HIG)</td><td><b>48</b> <code>min-height</code>; с подписью 126×48</td></tr>
+          <tr><td>Подпись</td><td>body-medium 14 / 20</td><td><b>14 / 20</b> 400, <code>#333333</code></td></tr>
+          <tr><td>Отступ маркер → подпись</td><td>8</td><td><code>gap</code> <b>8</b></td></tr>
+          <tr><td>Подложка состояния</td><td>state layer 40 в M3</td><td><b>28×28</b>, <code>fixes.css</code> п. 38</td></tr>
+          <tr><td>Подсказка</td><td>12 / 16, отступ 4</td><td><b>12 / 16</b>, без сдвига вправо, отступ <b>4</b></td></tr>
+          <tr><td>Группа</td><td>8 / 32</td><td><code>gap</code> <b>8</b> вертикально, <b>32</b> горизонтально</td></tr>
+          <tr><td>Фокус</td><td>кольцо 2 px, offset 2</td><td><b>2 px #448AFF</b>, offset 2</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и состояния</h2>
+      <p class="g-cap">Три вида маркера — пустой, отмеченный и промежуточный — в обычном, ошибочном и недоступном виде. Колонки — Deselected / Selected / Indeterminate, строки — цвет и доступность.</p>
+
+      <h3 class="g-subtitle" id="variants-checkbox">Checkbox</h3>
+      <p class="g-cap">Маркер без подписи: 20 × 48 px.</p>
+      <div class="g-stage pg-stage--fit">
+        <div class="pg-mx pg-mx--chk">
+          <span class="pg-mx__label"></span><span class="pg-mx__head">Deselected</span><span class="pg-mx__head">Selected</span><span class="pg-mx__head">Indeterminate</span>
+          <span class="pg-mx__label">Accent — главное</span>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-indeterminate><span class="ds-checkbox__box"></span></label>
+          <span class="pg-mx__label">Error — ошибка</span>
+          <label class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label>
+          <label class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label>
+          <label class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox" data-indeterminate><span class="ds-checkbox__box"></span></label>
+          <span class="pg-mx__label">Disable — недоступно</span>
+          <label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" disabled><span class="ds-checkbox__box"></span></label>
+          <label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" checked disabled><span class="ds-checkbox__box"></span></label>
+          <label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" data-indeterminate disabled><span class="ds-checkbox__box"></span></label>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="variants-label">Checkbox label</h3>
+      <p class="g-cap">Маркер и подпись вместе, подсказка — вторым уровнем под ними.</p>
+      <div class="g-stage">
+        <div class="pg-stack">
+        <div class="ds-checkbox-wrap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Учитывать стоп-лист</span></label></div>
+        <div class="ds-checkbox-wrap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Печатать пречек</span></label><span class="ds-checkbox__support">Печать при закрытии смены</span></div>
+        <div class="ds-checkbox-wrap"><label class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Согласие с условиями</span></label><span class="ds-checkbox__support">Без согласия заказ не отправить</span></div>
+        <div class="ds-checkbox-wrap"><label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" disabled><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><span class="ds-checkbox__support">Недоступно: зал закрыт</span></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="states">Состояния</h3>
+      <p class="g-cap">Пять состояний — загрузки у чекбокса нет. Названия как в Figma: русское и английское.</p>
+      <div class="g-stage">
+        <div class="pg-row pg-states">
+          <div><span class="g-matrix__label">Обычное · Default</span><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div>
+          <div><span class="g-matrix__label">Наведение · Hover</span><label class="ds-checkbox pg-hover"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div>
+          <div><span class="g-matrix__label">Нажатие · Press</span><label class="ds-checkbox pg-press"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div>
+          <div><span class="g-matrix__label">Фокус · Focus</span><label class="ds-checkbox pg-focus"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div>
+          <div><span class="g-matrix__label">Недоступное · Disabled</span><label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" disabled><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div>
+        </div>
+      </div>
+      <p class="g-note"><b>Наведение · Hover</b> — круглая подложка 28×28 светлее фона; на тач-экране погашено. <b>Нажатие · Press</b> — подложка темнее на шаг и возвращается после отпускания. <b>Фокус · Focus</b> — кольцо 2 px #448AFF с отступом 2, видно только с клавиатуры. <b>Недоступное · Disabled</b> — глиф и подпись серые, подложки нет, нажатие не принимается.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения чекбокса на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+<div class="pg-pats">
+      <article class="pg-pat" id="pat-1">
+        <h3 class="pg-pat__title">Маркер 18–20 px — целиться некуда</h3>
+        <div class="pg-pat__stage"><div class="pg-pat__tap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Учитывать стоп-лист при продаже навынос</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Строка чекбокса 48 px и нажимается целиком — маркер и подпись вместе: по квадратику 20 × 20 палец промахивается в соседний пункт.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> в списке фильтров чекбокс нажимают по квадратику 18–20 px, половина тапов промахивается в соседнюю строку, а иногда и в другую опцию.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> строка чекбокса — 48 px минимум, нажатие по всей строке (маркер и подпись вместе), как это уже сделано в нашем мобильном слое.</p>
+        <p class="pg-pat__src">Источники: Material Design 3 · Checkbox (https://raw.githubusercontent.com/material-components/material-web/main/checkbox/internal/_checkbox.scss) · Angular Material · Checkbox (https://raw.githubusercontent.com/angular/components/main/src/material/checkbox/_m3-checkbox.scss) · Nielsen Norman Group (https://www.nngroup.com/articles/touch-target-size/)</p>
+      </article>
+      <article class="pg-pat" id="pat-2">
+        <h3 class="pg-pat__title">Подпись нельзя обрезать многоточием</h3>
+        <div class="pg-pat__stage"><div class="pg-pat__narrow" style="max-width:250px"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Учитывать стоп-лист при продаже навынос</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Длинная подпись переносится на вторую строку и выровнена по верху с маркером: обрезки «Учитывать стоп-лист при прод…» нет, пункты не выглядят одинаково.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> длинные подписи («Учитывать стоп-лист при продаже навынос») обрезают в одну строку, и два разных пункта выглядят одинаково.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> подписи в 2–4 слова, перенос в две строки с выравниванием по верху, обрезка запрещена; если текст не влезает — переписывать подпись, а не резать.</p>
+        <p class="pg-pat__src">Источники: IBM Carbon · Checkbox (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/checkbox/usage.mdx)</p>
+      </article>
+      <article class="pg-pat" id="pat-3">
+        <h3 class="pg-pat__title">Группа и «можно выбрать несколько»</h3>
+        <div class="pg-pat__stage"><p class="pg-pat__hint">Как показывать заказы?<br>Можно выбрать несколько</p><p class="pg-pat__hint"><b>Выбрать все</b> · <b>Снять все</b></p><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Только доставка</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Только навынос</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Только стоп-лист</span></label></div><div class="mob-sheet__actions"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Применить</span></button></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> У группы заголовок-вопрос и подсказка «Можно выбрать несколько», «Применить» — отдельным действием: пользователь не угадывает, сколько вариантов ему разрешено.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> чекбоксы идут списком без общего заголовка, и пользователь не понимает, что выбор множественный и что «применить» — отдельное действие.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> у группы — заголовок-вопрос и подсказка «можно выбрать несколько», в шапке группы — «Выбрать все / Снять все», отдельная кнопка «Применить» в футере.</p>
+        <p class="pg-pat__src">Источники: GOV.UK Design System · Checkboxes (https://design-system.service.gov.uk/components/checkboxes/)</p>
+      </article>
+      <article class="pg-pat" id="pat-4">
+        <h3 class="pg-pat__title">Ошибка и недоступность — не только цвет</h3>
+        <div class="pg-pat__stage"><div class="ds-checkbox-wrap"><label class="ds-checkbox ds-checkbox--error"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Согласие с условиями</span></label><span class="ds-checkbox__support">Без согласия заказ не отправить</span></div><div class="ds-checkbox-wrap"><label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" disabled><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><span class="ds-checkbox__support">Недоступно: зал закрыт</span></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Ошибка — текстом под строкой, недоступность — с причиной в подписи: красный и серый остаются дополнением к тексту, а не единственным сигналом.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> ошибку помечают красной рамкой, disabled — серым, и в обоих случаях непонятно, что именно не так и что делать.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> текст ошибки под строкой (12 / 16 px) и у группы целиком, disabled-подпись с причиной; цвет — только дополнение к тексту и иконке.</p>
+        <p class="pg-pat__src">Источники: Material Design 3 · Checkbox (https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-checkbox.scss) · GOV.UK Design System · Checkboxes (https://design-system.service.gov.uk/components/checkboxes/)</p>
+      </article>
+      <article class="pg-pat" id="pat-5">
+        <h3 class="pg-pat__title">Ничего не предвыбирать и дать пункт «никакой из»</h3>
+        <div class="pg-pat__stage"><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Без сахара</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Без соли</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Без соуса</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Ничего из перечисленного</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Ни один пункт не отмечен заранее, порядок по алфавиту и есть отдельный взаимоисключающий пункт «Ничего из перечисленного»: случайный выбор не отправится.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> часть чекбоксов включена по умолчанию, и пользователь отправляет форму, не заметив выбор; в списке из 12 фильтров нет способа сказать «ничего не нужно».</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> по умолчанию ни один пункт не отмечен, для «ничего из» — отдельный взаимоисключающий чекбокс с понятной подписью, порядок пунктов — по алфавиту, а не по внутреннему порядку модели.</p>
+        <p class="pg-pat__src">Источники: GOV.UK Design System · Checkboxes (https://design-system.service.gov.uk/components/checkboxes/)</p>
+      </article>
+      <article class="pg-pat" id="pat-6">
+        <h3 class="pg-pat__title">Зона нажатия 48 dp, не квадратик</h3>
+        <div class="pg-pat__stage"><div class="pg-pat__tap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Строка чекбокса 48 px и нажимается целиком: квадратик 20 × 20 остаётся только рисунком.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> в списке фильтров чекбокс жмут по квадратику 18–20 px, половина тапов уходит в соседнюю строку.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> строка чекбокса на мобиле минимум 48 px, нажатие — по всей строке вместе с подписью, а не по квадратику.</p>
+        <p class="pg-pat__src">Источники: Google Android Accessibility · Touch target size, Material Design (https://support.google.com/accessibility/android/answer/7101858)</p>
+      </article>
+      <article class="pg-pat" id="pat-7">
+        <h3 class="pg-pat__title">Подпись не усекать многоточием</h3>
+        <div class="pg-pat__stage"><div class="pg-pat__narrow" style="max-width:200px"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Учитывать стоп-лист при продаже навынос</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Подпись переносится на вторую строку: обрезки «Учитывать стоп-лист при прод…» нет.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> длинную подпись «Учитывать стоп-лист при продаже навынос» обрезают в одну строку, и два разных пункта выглядят одинаково.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> подпись переносится, а не режется; если и две строки не помещаются — переписываем формулировку короче.</p>
+        <p class="pg-pat__src">Источники: IBM Carbon · Checkbox (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/checkbox/usage.mdx)</p>
+      </article>
+      <article class="pg-pat" id="pat-8">
+        <h3 class="pg-pat__title">Подпись переносится под квадратик</h3>
+        <div class="pg-pat__stage"><div class="pg-pat__narrow" style="max-width:220px"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Учитывать стоп-лист при продаже навынос и доставке</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Длинная подпись уходит под маркер и выровнена по верхнему краю, а не по центру двух строк.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> длинная подпись уезжает вправо одной строкой и обрезается у края, а маркер оказывается по центру двух строк текста.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> при переносе подпись идёт под маркер и выравнивается по верхнему краю (align-items: flex-start), а не по центру блока.</p>
+        <p class="pg-pat__src">Источники: IBM Carbon · Checkbox (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/checkbox/usage.mdx)</p>
+      </article>
+      <article class="pg-pat" id="pat-9">
+        <h3 class="pg-pat__title">Ничего не предвыбирать</h3>
+        <div class="pg-pat__stage"><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Три пункта, и ни один не отмечен заранее: случайный фильтр в заказ не уйдёт.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> часть пунктов включена заранее, и заказ уходит с фильтрами, которых пользователь не выбирал.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> по умолчанию ни один пункт не отмечен; предвыбор допустим только там, где он словами описан рядом с пунктом.</p>
+        <p class="pg-pat__src">Источники: GOV.UK Design System · Checkboxes (https://raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/checkboxes/index.md)</p>
+      </article>
+      <article class="pg-pat" id="pat-10">
+        <h3 class="pg-pat__title">Сколько можно выбрать — словами</h3>
+        <div class="pg-pat__stage"><p class="pg-pat__hint">Что учитывать в отчёте</p><p class="pg-pat__hint">Можно выбрать несколько</p><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Подсказка «Можно выбрать несколько» стоит у группы: пользователь не угадывает по внешнему виду.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> чекбоксы и радио выглядят похоже, и человек не понимает, разрешено ли ему выбрать несколько пунктов или только один.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> у группы — подсказка словами («Можно выбрать несколько»), связанная с группой, а у радио — обратная подсказка, что вариант один.</p>
+        <p class="pg-pat__src">Источники: GOV.UK Design System · Checkboxes (https://raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/checkboxes/index.md)</p>
+      </article>
+      <article class="pg-pat" id="pat-11">
+        <h3 class="pg-pat__title">Долгое нажатие включает выбор</h3>
+        <div class="pg-pat__stage"><div class="mob-bar"><span class="mob-bar__title">Выбрано 1</span><button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Снять</span></button></div><div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1042 · стол 7</span></label></div><div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1043 · навынос</span></label></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Чекбоксы появляются в режиме выбора: долгое нажатие по строке включает выбор заказов.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> в списке заказов нужно отметить сразу несколько строк, а рядом с каждой уже стоит чекбокс — экран превращается в частокол.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> для списков с массовым выбором используем долгое нажатие: оно включает режим выбора и выделяет первую строку, а чекбоксы показываем только в этом режиме.</p>
+        <p class="pg-pat__src">Источники: Gmail для Android · выбор письма, долгое нажатие (https://support.google.com/mail/answer/6562?hl=en&amp;co=GENIE.Platform%3DAndroid)</p>
+      </article>
+      <article class="pg-pat" id="pat-12">
+        <h3 class="pg-pat__title">По умолчанию — пусто</h3>
+        <div class="pg-pat__stage"><div class="mob-sheet"><div class="mob-sheet__handle"></div><div class="mob-sheet__title">Согласие</div><div class="ds-checkbox-wrap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Согласен получать рассылку</span></label></div></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Чекбокс пуст, пока человек сам его не отметил: подписка по умолчанию не включается.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> подписка или согласие включены заранее, и пользователь отправляет форму, не заметив этого выбора.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> пустой чекбокс по умолчанию — правило ДС; «выбрано» появляется только действием человека, предвключённых подписок у нас нет.</p>
+        <p class="pg-pat__src">Источники: Nielsen Norman Group · Jakob Nielsen, Checkboxes vs. Radio Buttons (https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/)</p>
+      </article>
+      <article class="pg-pat" id="pat-13">
+        <h3 class="pg-pat__title">Фильтры поставили в две колонки</h3>
+        <div class="pg-pat__stage"><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Зал</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Брони столов</span></label></div><p class="pg-pat__hint">Один столбик, шаг строки 48, длинный набор — в шторке с прокруткой</p></div>
+        <p class="pg-pat__note"><i>Пример:</i> Фильтры идут одним столбиком с шагом 48 px: сетка в две колонки, где непонятно, чей квадратик, в ДС не поддерживается.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> чтобы восемь фильтров уместились на один экран без прокрутки, чекбоксы ставят в две колонки; на 375 px подписи переносятся, и непонятно, к какому квадратику относится «навынос».</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> чекбоксы только в один столбик с шагом строки 48 px; длинный набор фильтров уходит в шторку с прокруткой, сетку в две колонки в ДС не поддерживаем.</p>
+        <p class="pg-pat__src">Источники: Maddie Brown · Nielsen Norman Group · Checkboxes: Design Guidelines (https://www.nngroup.com/articles/checkboxes-design-guidelines/)</p>
+      </article>
+      <article class="pg-pat" id="pat-14">
+        <h3 class="pg-pat__title">Четвёртая галка молча сбрасывает первую</h3>
+        <div class="pg-pat__stage"><p class="pg-pat__hint">Можно выбрать до 3 · 2 из 3</p><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label><div class="ds-checkbox-wrap"><label class="ds-checkbox ds-checkbox--disabled"><input class="ds-checkbox__input" type="checkbox" disabled><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Зал</span></label><span class="ds-checkbox__support">Больше трёх нельзя</span></div></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Лимит написан словами и виден счётчиком, а лишний пункт остаётся видимым и приглушённым с причиной — вместо молчаливого сброса первой галки.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> в фильтре можно выбрать не больше трёх значений; человек ставит четвёртую галку, первый выбор тихо снимается, и в списке оказывается не то, что он выбирал.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> лимит пишем в заголовке группы («можно выбрать до 3») и рядом счётчик «2 из 3»; при превышении — подсветка и текст, а не молчаливый сброс; пункты, которые нельзя выбрать, остаются видимыми и приглушёнными с причиной.</p>
+        <p class="pg-pat__src">Источники: Maddie Brown · Nielsen Norman Group · Checkboxes: Design Guidelines (https://www.nngroup.com/articles/checkboxes-design-guidelines/)</p>
+      </article>
+      <article class="pg-pat" id="pat-15">
+        <h3 class="pg-pat__title">Вложенные пункты не влезают по ширине</h3>
+        <div class="pg-pat__stage"><div class="ds-checkbox-group ds-checkbox-group--vertical"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Печать пречека</span></label><label class="ds-checkbox pg-pat__nest"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">При закрытии смены</span></label><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Печать гостевого счёта</span></label></div><p class="pg-pat__hint">Один уровень вложенности, отступ 24</p></div>
+        <p class="pg-pat__note"><i>Пример:</i> Подчинённый пункт сдвинут на 24 px и подписан в 3–4 слова: подпись не уезжает в три строки и не режется по ширине.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> подчинённые чекбоксы сдвинуты вправо; на 375 px от подписи «Печать пречека при закрытии смены» остаётся два-три слова в строке, и группа читается как простыня из переносов.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> один уровень вложенности с отступом 24 px, подписи подчинённых пунктов не длиннее 3–4 слов, пояснение — второй строкой 12–14 px; многоточие и горизонтальную сетку во вложенных пунктах не используем.</p>
+        <p class="pg-pat__src">Источники: Apple HIG · Toggles (Checkboxes) (https://developer.apple.com/design/human-interface-guidelines/toggles)</p>
+      </article>
+      <article class="pg-pat" id="pat-16">
+        <h3 class="pg-pat__title">Выбор потерялся при закрытии шторки</h3>
+        <div class="pg-pat__stage"><div data-sheet-demo><div class="ds-chips-group" data-filters-chips></div><div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1042 · стоп-лист</span></label></div><div class="mob-sheet" data-sheet-panel><div class="mob-sheet__handle"></div><div class="mob-sheet__title">Фильтры</div><div class="ds-checkbox-group ds-checkbox-group--vertical" data-filters-list><label class="ds-checkbox" data-filter="Стоп-лист"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label><label class="ds-checkbox" data-filter="Навынос"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label><label class="ds-checkbox" data-filter="Доставка"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label></div><div class="mob-sheet__actions"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-filters-reset><span class="ds-btn__label">Сбросить</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-filters-apply><span class="ds-btn__label">Применить</span></button></div></div><p class="pg-sheet-demo__state" data-filters-state hidden><span data-filters-state-text>Применено:</span> <b data-filters-state-value>Стоп-лист, Навынос</b><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-filters-undo><span class="ds-btn__label">Отменить</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-filters-open><span class="ds-btn__label">Открыть фильтры</span></button></p></div></div>
+        <p class="pg-pat__note"><i>Пример:</i> Применённые фильтры остаются видимыми чипами над списком и после закрытия шторки — выбор не теряется вместе со свайпом.</p>
+      <p class="pg-pat__note"><b>Что происходит:</b> в шторке фильтров человек отметил 12 галочек, потянул шторку вниз, чтобы посмотреть список под ней, и закрыл её; применённых фильтров нет, и он начинает заново.</p>
+      <p class="pg-pat__note"><b>Что делать нам:</b> выбор в шторке живёт до нажатия «Сбросить»; при закрытии с изменениями — подтверждение или сохранение черновика; применённые фильтры дублируем строкой чипов над списком, чтобы результат читался и после закрытия шторки.</p>
+        <p class="pg-pat__src">Источники: NN/g · изучение мобильных приложений (Walmart app) (https://www.nngroup.com/articles/accidental-overlay-dismissal/)</p>
+      </article>
+    </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Где чекбокс живёт в мобильном интерфейсе: шторка фильтров, строка списка, карточка, форма и бар с выбранным.</p>
+
+      <h3 class="g-subtitle" id="ex-sheet">Шторка фильтров</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-sheet">
+          <div class="mob-sheet__handle"></div>
+          <div class="mob-sheet__title">Фильтры</div>
+          <p class="pg-pat__hint">Можно выбрать несколько</p>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Стоп-лист</span></label>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Навынос</span></label>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label>
+          <div class="mob-sheet__actions">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Сбросить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Применить</span></button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-row">Строка списка заказов</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1042 · стол 7 · 2 позиции</span></label></div>
+        <div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1043 · навынос · 1 позиция</span></label></div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-card">Карточка блюда</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-card">
+          <div class="mob-card__head">Состав набора</div>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Салат «Цезарь»</span></label>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Суп дня</span></label>
+          <div class="ds-checkbox-wrap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Добавить напиток</span></label><span class="ds-checkbox__support">Кофе или чай на выбор</span></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-form">Согласие в форме</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-card">
+          <div class="mob-card__head">Отправка заказа</div>
+          <div class="ds-checkbox-wrap"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Согласен с условиями доставки</span></label><span class="ds-checkbox__support">Без согласия заказ не отправить</span></div>
+          <div class="mob-sheet__actions">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" disabled><span class="ds-btn__label">Отправить</span></button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-bar">Выбор нескольких и бар</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-bar">
+          <span class="mob-bar__title">Выбрано 2</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Снять</span></button>
+        </div>
+        <div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1042</span></label></div>
+        <div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1043</span></label></div>
+        <div class="mob-row"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Заказ 1044</span></label></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  // indeterminate для образцов: значение ставится скриптом, атрибутом его не задать
+  document.querySelectorAll('.ds-checkbox__input[data-indeterminate]').forEach(function (el) { el.indeterminate = true; });
+
+  /* Паттерн 16 — живая шторка фильтров: чипы = применённые, «Сбросить»/«Применить»/свайп работают */
+  (function () {
+    var demo = document.querySelector('[data-sheet-demo]');
+    if (!demo) return;
+    var panel = demo.querySelector('[data-sheet-panel]');
+    var chips = demo.querySelector('[data-filters-chips]');
+    var items = [].slice.call(demo.querySelectorAll('[data-filter]'));
+    var state = demo.querySelector('[data-filters-state]');
+    var stateText = demo.querySelector('[data-filters-state-text]');
+    var stateValue = demo.querySelector('[data-filters-state-value]');
+    var openBtn = demo.querySelector('[data-filters-open]');
+    var applied = items.filter(function (l) { return l.querySelector('input').checked; }).map(function (l) { return l.dataset.filter; });
+    var prev = applied.slice();
+
+    function checkedValues() {
+      return items.filter(function (l) { return l.querySelector('input').checked; }).map(function (l) { return l.dataset.filter; });
+    }
+    function syncInputs() {
+      items.forEach(function (l) { l.querySelector('input').checked = applied.indexOf(l.dataset.filter) !== -1; });
+    }
+    function renderChips() {
+      chips.innerHTML = '';
+      applied.forEach(function (name) {
+        var chip = document.createElement('div');
+        chip.className = 'ds-chips ds-chips--filled';
+        var label = document.createElement('span');
+        label.className = 'ds-chips__label';
+        label.textContent = name;
+        var close = document.createElement('span');
+        close.className = 'ds-chips__close';
+        close.setAttribute('role', 'button');
+        close.setAttribute('tabindex', '0');
+        close.setAttribute('aria-label', 'Убрать фильтр ' + name);
+        close.innerHTML = '<span class="material-icons i-close" aria-hidden="true" data-ds-icon="1"></span>';
+        close.addEventListener('click', function () {
+          prev = applied.slice();
+          applied = applied.filter(function (v) { return v !== name; });
+          syncInputs();
+          renderChips();
+          show('Применено:', applied.join(', ') || 'нет фильтров');
+        });
+        close.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close.click(); }
+        });
+        chip.appendChild(label);
+        chip.appendChild(close);
+        chips.appendChild(chip);
+      });
+      chips.hidden = applied.length === 0;
+    }
+    function show(title, value) {
+      stateText.textContent = title;
+      stateValue.textContent = value || '';
+      state.hidden = false;
+    }
+    function close(apply, title) {
+      if (apply) { prev = applied.slice(); applied = checkedValues(); }
+      renderChips();
+      panel.classList.add('is-closing');
+      window.setTimeout(function () { panel.hidden = true; openBtn.hidden = false; }, 160);
+      show(title, applied.join(', ') || 'нет фильтров');
+    }
+    function open() {
+      syncInputs();
+      panel.hidden = false;
+      panel.classList.remove('is-closing');
+      panel.style.transform = '';
+      state.hidden = true;
+      openBtn.hidden = true;
+    }
+
+    demo.querySelector('[data-filters-apply]').addEventListener('click', function () { close(true, 'Применено:'); });
+    demo.querySelector('[data-filters-reset]').addEventListener('click', function () {
+      prev = applied.slice();
+      applied = [];
+      syncInputs();
+      renderChips();
+      show('Фильтры сброшены:', 'нет фильтров');
+    });
+    demo.querySelector('[data-filters-undo]').addEventListener('click', function () {
+      var t = applied; applied = prev; prev = t;
+      syncInputs();
+      renderChips();
+      show('Возвращено:', applied.join(', ') || 'нет фильтров');
+    });
+    openBtn.addEventListener('click', open);
+
+    var startY = null, dy = 0, dragging = false;
+    panel.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button, input, label')) return;
+      startY = e.clientY; dy = 0; dragging = true;
+      panel.classList.add('is-dragging');
+      try { if (panel.setPointerCapture) panel.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    panel.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      dy = Math.max(0, e.clientY - startY);
+      panel.style.transform = 'translateY(' + dy + 'px)';
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      panel.classList.remove('is-dragging');
+      panel.style.transform = '';
+      if (dy > 48) close(true, 'Применено:');
+      startY = null; dy = 0;
+    }
+    panel.addEventListener('pointerup', endDrag);
+    panel.addEventListener('pointercancel', endDrag);
+
+    renderChips();
+  })();
+</script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=6"></script>
+</body>
+</html>

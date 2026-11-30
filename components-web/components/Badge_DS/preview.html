@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Badge — гайд компонента ДС</title>
+<!--
+  Страница компонента Badge (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры. Данные примеров — из реальных экранов iiko:
+  боковое меню приложения (пункты «Кухня», «Меню и цены», «Склад» со счётчиком, «Сотрудники»,
+  «Администрирование»), вкладки раздела «Остатки на складе» («Заказ товаров» 32, «Инвентаризация» 1),
+  иконка уведомлений в шапке со счётчиком 4, иконка фильтра с точкой в полосе
+  над таблицей «Документы» и строка истории чатов с точкой «есть новое».
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="badge.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  .example-window [hidden] { display: none !important; }   /* .ds-badge и .ds-menu-container задают свой display — иначе hidden не работает */
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .g-pair__demo--dark { background: var(--ds-palette-neutral-950, #212121); padding: 0; overflow: hidden; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* ── таблицы примеров ───────────────────────────────────────────── */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%;
+    --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch; }
+  .ex-tbl__row--doc { grid-template-columns: minmax(0, 30%) minmax(0, 44%) minmax(0, 26%); }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+
+  /* бейдж на кнопке: половина габарита за верхним правым углом (сетка компонента) */
+  .ex-anchor { position: relative; display: inline-flex; }
+  .ex-anchor__c { position: absolute; top: -9px; right: -9px; }
+  .ex-anchor__p { position: absolute; top: -4px; right: -4px; }
+
+  /* ── боковое меню приложения ─────────────────────────────────────
+     Ширина 200 px и фон — токены компонента Sidenav (L1 Expanded, из макета навигации) */
+  .ex-snav { position: relative; display: flex; flex-direction: column; width: 200px; max-width: 100%;
+    box-sizing: border-box; border-radius: 8px; overflow: hidden; }
+  .ex-snav__item { cursor: pointer; position: relative; }
+  .ex-snav__item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .ex-snav__item .ds-badge { margin-left: auto; }          /* бейдж — у правого края пункта */
+  .ex-snav__item.is-current { background: var(--ds-color-sidenav-item-l1-background-selected, #2d3a40); }
+  .ex-snav__ind { position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 4px; height: 44px; background: var(--ds-color-sidenav-item-l1-indicator, #ffffff); }
+
+  /* ── полоса над таблицей и меню фильтра ─────────────────────────── */
+  .ex-flt-body { position: relative; }
+  .ex-flt-icon { position: relative; }                     /* точка — в углу габарита иконки */
+  .ex-flt-dot { position: absolute; top: 0; right: 0; }
+  .ex-menu { width: 250px; min-height: 0; gap: 0; }        /* пробел ДС: у Menu Container min-height 418 и gap между слотами — артбордные; в узлах макета слоты стыкуются */
+  .ex-menu--pop { position: absolute; top: 44px; right: 0; left: auto; z-index: 30; }
+  .ex-menu .ds-menu-item { width: 100%; min-height: 48px; cursor: pointer; }
+  .ex-menu .ds-menu-item__label { white-space: normal; }
+  .ex-menu .ds-menu-container__title { min-height: 48px; box-sizing: border-box; align-items: center; }
+  .ex-menu .ds-menu-container__label { color: var(--ds-color-text-primary, #333333); } /* пробел ДС: __label меню — токен Search/Text (серый), в макете — Primary */
+  .ex-menu .ds-menu-container__button-group { justify-content: flex-end; }
+  .ex-menu__list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+  .ex-flt-bar { margin-bottom: 8px; }
+  .ex-table-when-hidden { display: none; }
+
+  /* адаптив: на узких экранах примеры не дают горизонтального скролла */
+  @media (max-width: 900px) {
+    .ex-tbl__row--doc { grid-template-columns: minmax(0, 40%) minmax(0, 34%) minmax(0, 26%); }
+    .ex-tabs { flex-wrap: wrap; }
+  }
+
+  /* ── вкладки раздела: счётчик внутри вкладки ──────────────── */
+  .ex-tabs { max-width: 100%; }
+
+  /* ── иконка уведомлений: счётчик в углу кнопки-иконки ───────────
+     пробел ДС: в макете мини-счётчик 14×14 стоит внутри угла иконки 24×24,
+     у компонента минимальный счётчик 19×18 — он закрывает иконку целиком,
+     поэтому на странице счётчик стоит половиной габарита за верхним правым углом кнопки */
+  .ex-bell { position: relative; }
+  .ex-bell-badge { position: absolute; top: -9px; right: -9px; }
+
+  /* ── панель истории чатов ────────────────────────────────────── */
+  /* width 331 у панели и min-height 36 у строки — из макета (пробел ДС №45: артборд 258/68) */
+  .ex-hist { width: 331px; max-width: 100%; min-height: 0; }
+  .ex-hist .ds-list-item { width: 100%; min-height: 36px; align-items: center; cursor: pointer; }
+  .ex-hist .ds-list-item__content { gap: var(--ds-space-0-5x, 2px); }
+  .ex-hist .ds-list-item__text { white-space: normal; }
+  .ex-hist .ds-list-item__element-right { align-items: center; }
+  .ex-hist .ds-list-item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Badge — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54428-187" target="_blank" rel="noopener">Badge</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/index.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html" aria-current="page">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#kind">Выбор типа</a>
+    <a class="g-nav__sub" href="#style">Значение цвета</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-snav">Бейджи в боковом меню: счётчик у раздела</a>
+    <a class="g-nav__sub" href="#ex-tabs">Бейджи на вкладках: счётчик записей в разделе</a>
+    <a class="g-nav__sub" href="#ex-bell">Бейдж на иконке уведомлений: сколько непрочитанного</a>
+    <a class="g-nav__sub" href="#ex-filter">Бейдж-точка на иконке фильтра: фильтры применены</a>
+    <a class="g-nav__sub" href="#ex-history">Бейдж-точка в строке истории: есть новое в чате</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Badge</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Badge помечает элемент числом или точкой: сколько задач ждёт в разделе, что появилось
+      нового, сколько уведомлений не прочитано, включён ли фильтр. Сверху — правила применения, ниже —
+      живые примеры из интерфейса iiko: счётчики в боковом меню и на вкладках, счётчик на иконке
+      уведомлений, точка на иконке фильтра и точка в строке истории чатов.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Бейдж ставят рядом с элементом, к которому он относится: у пункта меню, у иконки,
+        у кнопки. Он отвечает на вопрос «сколько» или «есть ли новое» и никогда не заменяет состояние
+        объекта.</p>
+      <ul class="g-rules">
+        <li>Счётчик — когда важно количество: сколько задач ждёт в разделе, сколько записей не просмотрено.</li>
+        <li>Точка — когда важен только факт: появилось новое, включён фильтр, есть изменение — число не нужно.</li>
+        <li>Место — у правого края носителя или в углу иконки; бейдж не перекрывает подпись и не ложится
+          поверх самого глифа — иконка остаётся читаемой.</li>
+        <li>На одном носителе — один бейдж: либо число, либо точка.</li>
+        <li>Состояние объекта словами — это Status: бейдж показывает количество или точку, а не состояние.</li>
+        <li>Носителем не обязательно должна быть навигация: бейдж работает и в строке таблицы, и в карточке —
+          везде, где нужно отметить количество или новое.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="kind">Выбор типа</h2>
+      <p class="g-cap">Тип выбирается по вопросу: «сколько» — счётчик, «есть ли» — точка. Второе условие —
+        место: где тесно (узкая иконка, полоса с иконками), ставится точка, где места хватает — число.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Counter — плашка высотой 18 px с min-width 19 px: padding 1 px 6 px,
+            border-radius 9999 px, подпись 12 px / 16 px белая. Число — реальное количество из данных.</p>
+          <div class="g-pair__demo">
+            <span class="ds-badge ds-badge--counter ds-badge--accent">17</span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Point — круг 8×8 px без числа: когда количество не важно или его нет.</p>
+          <div class="g-pair__demo">
+            <span class="ds-badge ds-badge--point ds-badge--negative"></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">На кнопке и кнопке-иконке бейдж стоит половиной габарита за верхним правым углом:
+            счётчик смещён на −9 px / −9 px, точка — на −4 px / −4 px.</p>
+          <div class="g-pair__demo">
+            <span class="ex-anchor">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></button>
+              <span class="ds-badge ds-badge--counter ds-badge--positive ex-anchor__c">7</span>
+            </span>
+            <span class="ex-anchor">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--filled" aria-label="Добавить"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span></button>
+              <span class="ds-badge ds-badge--point ds-badge--positive ex-anchor__p"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">На одиночной иконке в полосе действий точка стоит в правом верхнем углу габарита
+            иконки и не выходит за него: так видно, что у иконки есть состояние.</p>
+          <div class="g-pair__demo">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Фильтр">
+              <span class="ds-btn-icon__icon ex-flt-icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">filter_list</span></span>
+                <span class="ds-badge ds-badge--point ds-badge--negative ex-flt-dot"></span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="style">Значение цвета</h2>
+      <p class="g-cap">Цвет говорит о смысле пометки, а не о красоте: Accent — обычное новое, Positive — успех,
+        Warning — внимание, Negative — ошибка. Свои цвета не подставляются, берётся стиль компонента.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Accent — обычное новое: пришло уведомление, появилась запись.</p>
+          <div class="g-pair__demo">
+            <span class="ds-badge ds-badge--counter ds-badge--accent">17</span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Positive — успешный исход: проверка пройдена, ошибок нет.</p>
+          <div class="g-pair__demo">
+            <span class="ds-badge ds-badge--counter ds-badge--positive">3</span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Warning — требует внимания: срок подходит, есть расхождение.</p>
+          <div class="g-pair__demo">
+            <span class="ds-badge ds-badge--counter ds-badge--warning">2</span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Negative — ошибка или просрочено: то, что уже сломалось или не выполнено.
+            На каждый новый документ сигнал тревоги не ставят.</p>
+          <div class="g-pair__demo">
+            <span class="ds-badge ds-badge--counter ds-badge--negative">1</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Внутри бейджа — только число. Слова, единицы и знаки в него не пишут: для текста
+        есть Status и Chips.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Число</td><td>Целое, без пробелов и знаков: количество записей, а не идентификатор</td><td>7</td></tr>
+            <tr><td>Большие значения</td><td>Ограничение в четыре символа, включая плюс</td><td>«99+»</td></tr>
+            <tr><td>Ноль</td><td>Не показывают: счётчик снимают, а не выводят ноль</td><td>—</td></tr>
+            <tr><td>Слово вместо числа</td><td>Не пишут: текстовой плашки у компонента нет; слова — Status или Chips</td><td>—</td></tr>
+<tr><td>Формат числа</td><td>Разделители разрядов — по локали пользователя, а не вручную</td><td>1 234 → 999+</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Бейдж — пометка, а не элемент управления: он ничего не открывает и не переключает.
+        Действие живёт у носителя — пункта меню, иконки или кнопки.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Клик по счётчику ничего не делает: нажатие получает пункт меню или иконка,
+            а бейдж только показывает число.</p>
+          <div class="g-pair__demo g-pair__demo--dark">
+            <div class="ex-snav" data-snav>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0" data-snav-item>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">warehouse</span></span>
+                <span class="ds-sidenav-item__label">Склад</span>
+                <span class="ds-badge ds-badge--counter ds-badge--negative">17</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Бейдж не меняет высоту носителя: пункт с бейджем и без него одной высоты —
+            44 px, счётчик вписывается в строку у правого края.</p>
+          <div class="g-pair__demo g-pair__demo--dark">
+            <div class="ex-snav">
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">warehouse</span></span>
+                <span class="ds-sidenav-item__label">Склад</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">kitchen</span></span>
+                <span class="ds-sidenav-item__label">Кухня</span>
+                <span class="ds-badge ds-badge--counter ds-badge--negative">17</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Когда записей не осталось, бейдж снимают: нулевое значение не показывают.
+            Число обновляется вместе с данными — пока записи не разобраны, бейдж держится.</p>
+          <div class="g-pair__demo g-pair__demo--dark">
+            <div class="ex-snav">
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">storefront</span></span>
+                <span class="ds-sidenav-item__label">Меню и цены</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Бейдж не входит в Tab-порядок: фокус получает носитель — пункт меню, иконка или кнопка.</li>
+        <li>Число читается вместе с названием носителя: доступное имя пункта — «Документы, есть новые записи»;
+          отдельного элемента у счётчика нет.</li>
+        <li>Точка не передаёт смысл только цветом: рядом стоит текст или подсказка — «Фильтры применены».</li>
+        <li>Контраст подписи к плашке задан токенами компонента; произвольные цвета не подставляются.</li>
+        <li>Точка не единственный способ сообщить важное: рядом всегда есть подпись или текстовое сообщение.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <p class="g-cap">Бейдж всегда читается вместе с носителем. Без носителя и подписи он превращается
+        в набор красных плашек — непонятно, к чему относится число.</p>
+      <div class="g-cols">
+        <div class="g-dont">
+          <p class="g-dont__title">Нельзя</p>
+          <div class="ex-do__check">
+            <span class="ds-badge ds-badge--counter ds-badge--accent">7</span>
+            <span class="ds-badge ds-badge--counter ds-badge--negative">3</span>
+            <span class="ds-badge ds-badge--point ds-badge--positive"></span>
+          </div>
+          <p>Три бейджа подряд, без элементов вокруг: непонятно, что именно помечено и сколько чего.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно</p>
+          <div class="ex-do__check">
+            <span class="ds-badge ds-badge--counter ds-badge--accent">7</span>
+            <span>Документы</span>
+          </div>
+          <p>Бейдж стоит у своего носителя и читается вместе с ним: «Документы — 7 новых».</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где бейдж работает в интерфейсе iiko: счётчики в навигации
+        и на вкладках, счётчик на иконке уведомлений, точки на иконке фильтра и в строке истории
+        чатов. Все элементы — компоненты дизайн-системы; поведение живое — нажимайте
+        и смотрите, что меняется.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-snav">Бейджи в боковом меню: счётчик у раздела</h3>
+        <p class="snap-cap">Постоянная навигация приложения: счётчик стоит у правого края пункта и показывает,
+          сколько задач ждёт в разделе — на «Складе» их 17. Число читается рядом с названием,
+          сам счётчик не кликабельный: нажатие достаётся пункту меню, и пункт становится текущим. Когда задачи
+          разобраны, счётчик снимают.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-snav" data-snav role="navigation" aria-label="Разделы приложения">
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0" data-snav-item>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">kitchen</span></span>
+                <span class="ds-sidenav-item__label">Кухня</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0" data-snav-item>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">storefront</span></span>
+                <span class="ds-sidenav-item__label">Меню и цены</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0" data-snav-item>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">warehouse</span></span>
+                <span class="ds-sidenav-item__label">Склад</span>
+                <span class="ds-badge ds-badge--counter ds-badge--negative">17</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0" data-snav-item>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">staff</span></span>
+                <span class="ds-sidenav-item__label">Сотрудники</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0" data-snav-item>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">settings</span></span>
+                <span class="ds-sidenav-item__label">Администрирование</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-tabs">Бейджи на вкладках: счётчик записей в разделе</h3>
+        <p class="snap-cap">Раздел «Остатки на складе»: счётчики показывают, сколько записей ждёт в каждой
+          вкладке — «Заказ товаров» 32, «Инвентаризация» 1. Активная вкладка подчёркнута
+          акцентом, счётчики остаются у своих вкладок; нажатие переключает раздел, сам
+          счётчик не кликабельный.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-tabs ex-tabs" role="tablist" aria-label="Остатки на складе" data-tabs>
+              <button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-tab>Заказ товаров<span class="ds-badge ds-badge--counter ds-badge--negative">32</span></button>
+              <button type="button" class="ds-tab" role="tab" aria-selected="false" data-tab>Инвентаризация<span class="ds-badge ds-badge--counter ds-badge--negative">1</span></button>
+              <button type="button" class="ds-tab" role="tab" aria-selected="false" data-tab>Остатки на складе</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-bell">Бейдж на иконке уведомлений: сколько непрочитанного</h3>
+        <p class="snap-cap">Правая часть шапки приложения: у иконки уведомлений стоит счётчик «4» — столько
+          сообщений не прочитано. Счётчик стоит половиной габарита за углом кнопки и не закрывает
+          иконку; нажатие открывает уведомления, и когда всё прочитано, счётчик снимают — нулевое
+          значение не показывают.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">Остатки на складе</span></div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-bell" data-bell aria-label="Уведомления: 4 непрочитанных">
+                  <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">notifications</span></span></span>
+                  <span class="ds-badge ds-badge--counter ds-badge--negative ex-bell-badge" data-bell-badge>4</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-filter">Бейдж-точка на иконке фильтра: фильтры применены</h3>
+        <p class="snap-cap">Полоса над таблицей «Документы»: иконка фильтра открывает меню с условиями.
+          Пока условия не применены, точка не видна; после «Применить» точка появляется, а в таблице остаются
+          только подходящие строки. «Сбросить» снимает условия и точку.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-flt-body">
+              <div class="tha ex-flt-bar">
+                <div class="tha__left"><span class="tha__title">Документы</span></div>
+                <div class="tha__right">
+                  <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-flt-open aria-expanded="false" aria-label="Фильтр">
+                    <span class="ds-btn-icon__icon ex-flt-icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">filter_list</span></span>
+                      <span class="ds-badge ds-badge--point ds-badge--negative ex-flt-dot" data-flt-dot hidden></span></span>
+                  </button>
+                </div>
+              </div>
+              <div class="ds-menu-container ex-menu ex-menu--pop" data-flt-menu hidden>
+                <div class="ds-menu-container__title"><span class="ds-menu-container__label">Фильтр</span></div>
+                <div class="ds-divider"></div>
+                <div class="ex-menu__list ds-menu-container__content" data-flt-list>
+                  <label class="ds-menu-item">
+                    <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-flt-item="draft"><span class="ds-checkbox__box"></span></span></span>
+                    <span class="ds-menu-item__label">Только черновики</span>
+                  </label>
+                  <label class="ds-menu-item">
+                    <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-flt-item="posted"><span class="ds-checkbox__box"></span></span></span>
+                    <span class="ds-menu-item__label">Только проведённые</span>
+                  </label>
+                </div>
+                <div class="ds-divider"></div>
+                <div class="ds-menu-container__button-group">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-flt-reset><span class="ds-btn__label">Сбросить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-flt-apply><span class="ds-btn__label">Применить</span></button>
+                </div>
+              </div>
+              <div class="ex-tbl" role="table" aria-label="Документы" data-flt-table>
+                <div class="ds-table-header-row ex-tbl__row ex-tbl__row--doc" role="row">
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Накладная</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Поставщик</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Статус</span></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--doc" role="row" data-flt-row data-status="draft">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">212-002-2025</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Муравьиная Ферма</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--doc" role="row" data-flt-row data-status="posted">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">20210-003-3013</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Супермаркет «Продукты»</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Проведён</span></span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--doc" role="row" data-flt-row data-status="draft">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">212-002-2024</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Муравьиная Ферма</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-history">Бейдж-точка в строке истории: есть новое в чате</h3>
+        <p class="snap-cap">Панель истории чатов: у строки «Лучшие официанты в ресторане» справа стоит синяя
+          точка — в чате есть новое. Нажатие открывает чат и снимает точку; остальные строки точки
+          не показывают.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-list-container ex-hist" role="list" aria-label="История чатов" data-hist>
+              <div class="ds-list-item" role="listitem" tabindex="0" data-hist-row>
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__label-up">Сегодня</span>
+                  <span class="ds-list-item__text">Лучшие официанты в ресторане</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-badge ds-badge--point ds-badge--accent" data-hist-dot></span></span>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-list-item" role="listitem" tabindex="0" data-hist-row>
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__label-up">Сегодня</span>
+                  <span class="ds-list-item__text">Сравнение выручки ресторанов</span>
+                </div>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-list-item" role="listitem" tabindex="0" data-hist-row>
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__label-up">8 июля 2026</span>
+                  <span class="ds-list-item__text">Сравнение типов обслуживания в сети</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: текущий пункт меню, меню фильтра и фильтрация строк — здесь.
+     Бейдж сам ничего не делает: :hidden / видимость точки переключает страница. */
+  (function () {
+    'use strict';
+
+    /* ── 1. Боковое меню: нажатие на пункт делает его текущим ────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-snav]'), function (nav) {
+      var items = Array.prototype.slice.call(nav.querySelectorAll('[data-snav-item]'));
+      function select(item) {
+        items.forEach(function (i) {
+          var current = i === item;
+          i.classList.toggle('is-current', current);
+          i.setAttribute('aria-current', current ? 'true' : 'false');
+          var ind = i.querySelector('.ex-snav__ind');
+          if (current && !ind) {
+            ind = document.createElement('span');
+            ind.className = 'ex-snav__ind';
+            ind.setAttribute('aria-hidden', 'true');
+            i.appendChild(ind);
+          } else if (!current && ind) {
+            ind.parentNode.removeChild(ind);
+          }
+        });
+      }
+      items.forEach(function (item) {
+        item.addEventListener('click', function () { select(item); });
+        item.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(item); }
+        });
+      });
+    });
+
+    /* ── 2. Вкладки: нажатие переключает активную вкладку ─────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tabs]'), function (tabs) {
+      var list = Array.prototype.slice.call(tabs.querySelectorAll('[data-tab]'));
+      list.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          list.forEach(function (t) {
+            var on = t === tab;
+            t.classList.toggle('ds-tab--active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+        });
+      });
+    });
+
+    /* ── 3. Иконка уведомлений: прочитали — счётчик снимается ─────────── */
+    var bell = document.querySelector('[data-bell]');
+    if (bell) {
+      bell.addEventListener('click', function () {
+        var badge = bell.querySelector('[data-bell-badge]');
+        if (badge) badge.hidden = true;
+        bell.setAttribute('aria-label', 'Уведомления');
+      });
+    }
+
+    /* ── 4. Строка истории: открыли чат — точка снимается ─────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hist-row]'), function (row) {
+      function openChat() {
+        var dot = row.querySelector('[data-hist-dot]');
+        if (dot) dot.hidden = true;
+        row.setAttribute('aria-current', 'true');
+      }
+      row.addEventListener('click', openChat);
+      row.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChat(); }
+      });
+    });
+
+    /* ── 5. Полоса над таблицей: меню фильтра и точка ───────────────── */
+    var fltMenu = document.querySelector('[data-flt-menu]');
+    if (fltMenu) {
+      var openBtn = document.querySelector('[data-flt-open]');
+      var dot = document.querySelector('[data-flt-dot]');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('[data-flt-row]'));
+      var checks = Array.prototype.slice.call(fltMenu.querySelectorAll('[data-flt-item]'));
+      var applyBtn = fltMenu.querySelector('[data-flt-apply]');
+      var resetBtn = fltMenu.querySelector('[data-flt-reset]');
+      var active = {};            /* применённые условия */
+
+      function setOpen(open) {
+        fltMenu.hidden = !open;
+        openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      function checkedNow() {
+        var out = [];
+        checks.forEach(function (c) { if (c.checked) out.push(c.getAttribute('data-flt-item')); });
+        return out;
+      }
+      function render() {
+        var list = Object.keys(active).filter(function (k) { return active[k]; });
+        rows.forEach(function (row) {
+          var status = row.getAttribute('data-status');
+          row.hidden = list.length > 0 && list.indexOf(status) === -1;
+        });
+        var hasFilter = list.length > 0;
+        if (dot) dot.hidden = !hasFilter;
+      }
+      openBtn.addEventListener('click', function () { setOpen(fltMenu.hidden); });
+      applyBtn.addEventListener('click', function () {
+        active = {};
+        checkedNow().forEach(function (k) { active[k] = true; });
+        checks.forEach(function (c) { c.checked = !!active[c.getAttribute('data-flt-item')]; });
+        render();
+        setOpen(false);
+      });
+      resetBtn.addEventListener('click', function () {
+        active = {};
+        checks.forEach(function (c) { c.checked = false; });
+        render();
+        setOpen(false);
+      });
+      document.addEventListener('click', function (e) {
+        if (fltMenu.hidden) return;
+        if (e.target.closest('[data-flt-menu]') || e.target.closest('[data-flt-open]')) return;
+        setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !fltMenu.hidden) setOpen(false);
+      });
+      render();
+    }
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Divider — гайд компонента ДС</title>
+<!--
+  Страница компонента Divider (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры. Данные примеров — из реальных экранов iiko:
+  меню фильтра «Детализация» отчёта о прибылях и убытках (пункты-уровни и суммы),
+  полоса над таблицей «Номенклатура», подвал с итогами, боковое меню с пунктом «Свернуть меню»,
+  карточка заказа на узком экране. demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="divider.css">
+<link rel="stylesheet" href="../Table_DS/table-content-cell.css">
+<link rel="stylesheet" href="../Table_DS/table-content-row.css">
+<link rel="stylesheet" href="../Table_DS/table-header-cell.css">
+<link rel="stylesheet" href="../Table_DS/table-header-row.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=13">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../organisms/app-page-footer/page-footer.css">
+<link rel="stylesheet" href="../../../organisms/app-table-card-adaptive/table-card-adaptive.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  .example-window [hidden] { display: none !important; }   /* меню, карточка и пункты задают свой display — иначе hidden не работает */
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* пары «правило — живой пример»: текст, под ним площадка с компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4x, 16px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* площадки правил: рамка меню и карточки — та же, что у контейнера ДС */
+  .ex-frame { width: 240px; box-sizing: border-box; border-radius: 8px; background: #ffffff;
+    box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); overflow: hidden; }
+  .ex-frame--card { padding: 16px 0; }
+  .ex-frame--card .ds-divider { margin: 0 16px; }       /* в карточке линия по контенту: поля 16 px */
+  .ex-frame--menu .ds-divider { flex: none; }
+  .ex-line-text { margin: 12px 16px; }
+
+  /* вертикальный штрих: width 1 px, height по строке (16 — между действиями, 20 — в поле поиска) */
+  .ex-vline { width: 1px; height: 16px; flex: none; }
+  .ex-vline--20 { height: 20px; }
+  .ex-row { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex: none; }
+  .ex-searchbox { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); width: 240px; box-sizing: border-box;
+    height: 36px; padding: 0 12px; border-radius: 8px; background: var(--ds-color-search-default-background, #f8f9fc); }
+  .ex-searchbox .ds-search__right-icon { margin-left: auto; display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-searchbox__text { color: var(--ds-color-search-focusvalue-text-color, #333333); }
+
+  /* тёмная и светлая площадки: цвет линии зависит от поверхности */
+  .ex-light, .ex-dark { width: 240px; box-sizing: border-box; border-radius: 8px; overflow: hidden; }
+  .ex-light { background: #ffffff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-dark { background: var(--ds-color-sidenav-sidebar-l1-background, #263136); }
+  .ex-light__text, .ex-dark__text { padding: 12px 16px; }
+  .ex-dark__text { color: var(--ds-color-text-inversive, #ffffff); }
+  .ex-darkline, .ex-darkline:hover { background: var(--ds-color-sidenav-control-divider, #36474e); }
+
+  /* ── меню фильтра ─────────────────────────────────────────────── */
+  .ex-menuwin { position: relative; min-height: 340px; }
+  .ex-filterrow { display: flex; align-items: center; justify-content: flex-end; gap: var(--ds-space-2x, 8px); }
+  .ex-filterrow__val { position: relative; }
+  .ex-menu { width: 240px; min-height: 0; gap: 0; }       /* пробел ДС: у Menu Container min-height 418 и gap между слотами — артбордные; в узлах макета слоты стыкуются */
+  .ex-menu--pop { position: absolute; top: calc(100% + 4px); right: 0; left: auto; z-index: 30; }
+  .ex-menu .ds-menu-item { width: 100%; min-height: 36px; cursor: pointer; }
+  .ex-menu .ds-menu-container__title { min-height: 36px; box-sizing: border-box; align-items: center; }
+  .ex-menu .ds-menu-container__label { color: var(--ds-color-text-primary, #333333); } /* пробел ДС: __label меню — токен Search/Text (серый), в макете — Primary */
+  .ex-menu .ds-menu-container__button-group { justify-content: flex-end; }
+  .ex-menu .ds-divider { flex: none; }                    /* пробел ДС №193: у .ds-divider нет flex: none */
+  .ex-menu__list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+
+  /* ── таблицы примеров ─────────────────────────────────────────── */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%;
+    --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch; }
+  .ex-tbl__row--sum { grid-template-columns: minmax(0, 1fr) 180px; }
+  .ex-tbl__row--doc { grid-template-columns: 44px minmax(0, 1fr) 140px; }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+  .ex-tbl .ds-element-cell { background: transparent; }   /* выгрузка ДС: у Element cell белая заливка слота */
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+
+  /* ── боковое меню ─────────────────────────────────────────────── */
+  .ex-snav { display: flex; flex-direction: column; width: 200px; max-width: 100%; box-sizing: border-box;
+    border-radius: 8px; overflow: hidden; }
+  .ex-snav .ds-sidenav-view--l1 { background: var(--ds-color-sidenav-sidebar-l1-background, #263136); }
+  .ex-snav__control { gap: 0; width: 100%; cursor: pointer; }
+  .ex-snav__control .ds-sidenav-control__content { width: 100%; box-sizing: border-box; }
+  .ex-snav__control:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .ex-snav__divider, .ex-snav__divider:hover { width: 100%; background: var(--ds-color-sidenav-control-divider, #36474e); flex: none; }
+  .ex-snav__item { cursor: pointer; }
+  .ex-snav__item .ds-sidenav-item__label { color: var(--ds-color-sidenav-item-l1-text-color, #ffffff); }
+  .ex-snav__item .ds-icon-size { color: var(--ds-color-sidenav-item-l1-text-color, #ffffff); }
+  .ex-snav__item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .ex-snav.is-collapsed { width: 52px; }
+  .ex-snav.is-collapsed .ex-snav__item { width: 52px; padding-left: 16px; padding-right: 16px; }
+  .ex-snav.is-collapsed .ex-snav__item .ds-sidenav-item__label { display: none; }
+  .ex-snav.is-collapsed .ex-snav__control .ds-sidenav-control__label { display: none; }
+  .ex-snav.is-collapsed .ex-snav__control { width: 52px; }
+  .ex-snav.is-collapsed .ex-snav__control .ds-sidenav-control__content { justify-content: center; }
+
+  /* ── карточка заказа ──────────────────────────────────────────── */
+  .ex-card { width: 328px; max-width: 100%; }
+  .ex-card .tc__divider { flex: none; }
+  .ex-card__zone { display: flex; justify-content: flex-start; padding: 24px 32px; background: var(--ds-paint-surface-default-v2, #f8f9fc); }
+
+  /* адаптив: на узких экранах примеры не дают горизонтального скролла */
+  @media (max-width: 900px) {
+    .ex-tbl__row--doc { grid-template-columns: 44px minmax(0, 1fr) 110px; }
+  }
+  #main .g-subtitle { margin-top: 32px; }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Divider — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=53556-7964" target="_blank" rel="noopener">Divider</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/index.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html" aria-current="page">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#orient">Выбор типа</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-snav">Разделитель в боковом меню: тёмная линия под «Свернуть меню»</a>
+    <a class="g-nav__sub" href="#ex-tha">Разделитель в полосе над таблицей: штрих между группами действий</a>
+    <a class="g-nav__sub" href="#ex-footer">Разделитель над подвалом таблицы: итоги отделены от строк</a>
+    <a class="g-nav__sub" href="#ex-card">Разделитель в карточке заказа: части карточки на узком экране</a>
+    <a class="g-nav__sub" href="#ex-menu">Разделитель в меню фильтра: поиск, пункты и кнопки разделены линиями</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Divider</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Divider — тонкая линия, которая разделяет блоки внутри одной поверхности: боковое меню,
+      полосу над таблицей, итоги таблицы, шапку карточки и меню фильтра. Сверху — правила, где линия
+      уместна и какой она бывает, ниже — живые примеры из интерфейса iiko.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Линию ставят там, где на одной поверхности соседствуют блоки разной роли,
+        а свободного места между ними мало. Если блокам хватает воздуха, линия не нужна: пустое место
+        разделяет спокойнее.</p>
+      <ul class="g-rules">
+        <li>Разные по роли блоки внутри одного контейнера: поиск и пункты меню, строки таблицы и её итоги,
+          шапка карточки и её строки.</li>
+        <li>Блоки уже разделены отступом и подписями — линия не нужна: лишние линии делают интерфейс рябым,
+          и границы перестают читаться.</li>
+        <li>Линия не идёт между каждым пунктом списка: одинаковые строки разделяет отступ, а линия нужна
+          на границе групп.</li>
+        <li>Линия сама по себе ничего не значит: смысл блока задаёт подпись или заголовок, линия только
+          показывает границу.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Линия — не единственный способ разделить блоки. Границы таблицы и карточки уже
+        нарисованы их компонентами, крупные блоки страницы разделяет отступ, а линия нужна там, где
+        разделение должно быть видимым внутри одной поверхности.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Table: линии строк и ячейки</td>
+              <td>
+                <p class="g-vs__task">Отделить строки и колонки таблицы</p>
+                <p class="g-vs__why">Границы уже в таблице — свой Divider даст двойную линию</p>
+              </td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>Отступ: gap и padding</td>
+              <td>
+                <p class="g-vs__task">Развести крупные блоки страницы</p>
+                <p class="g-vs__why">Воздух разделяет блоки лучше линии</p>
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="orient">Выбор типа</h2>
+      <p class="g-cap">Горизонтальная линия отделяет блоки друг от друга сверху вниз, вертикальный штрих —
+        группы внутри одной строки. Толщина одна — 1 px; длину и цвет задаёт место.</p>
+      <ul class="g-rules">
+        <li>Полная линия во всю ширину — граница блоков разной роли; линия с отступами по краям — граница
+          связанных элементов внутри группы. Оба вида на одном экране допустимы, только если они
+          отражают эту иерархию.</li>
+        <li>Полной линией отделяют интерактивную зону от неинтерактивной: панель действий от содержимого,
+          итоги таблицы от строк.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Горизонтальная линия в меню идёт от края до края
+            контейнера: <code>height</code> 1 px, <code>width</code> — по контейнеру, свой <code>width</code> ей не задают.</p>
+          <div class="g-pair__demo">
+            <div class="ex-frame ex-frame--menu">
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Поиск в меню</p>
+              <div class="ds-divider"></div>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Пункты меню</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Внутри карточки линия идёт по ширине контента:
+            поля 16 px по краям остаются, линия за них не выходит.</p>
+          <div class="g-pair__demo">
+            <div class="ex-frame ex-frame--card">
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Шапка карточки</p>
+              <div class="ds-divider"></div>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Строки карточки</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Вертикальный штрих: <code>width</code> 1 px,
+            <code>height</code> по строке — 16 px между группами действий, 20 px в поле поиска.</p>
+          <div class="g-pair__demo">
+            <div class="ex-row">
+              <span class="ds-text-body-s-14-normal-regular">Изменить</span>
+              <span class="ds-divider ex-vline"></span>
+              <span class="ds-text-body-s-14-normal-regular">Удалить</span>
+            </div>
+            <div class="ex-searchbox">
+              <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+              <span class="ex-searchbox__text ds-text-body-s-14-normal-regular">Томаты</span>
+              <span class="ds-search__right-icon">
+                <span class="ds-divider ex-vline ex-vline--20"></span>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search_off</span></span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Цвет берётся от поверхности: на светлой —
+            #E0E0E0 из токена, на тёмной — токен тёмного разделителя #36474E. Светлая линия на тёмном фоне
+            не видна.</p>
+          <div class="g-pair__demo">
+            <div class="ex-light">
+              <p class="ex-light__text ds-text-body-s-14-normal-regular">Пункты меню</p>
+              <div class="ds-divider"></div>
+              <p class="ex-light__text ds-text-body-s-14-normal-regular">Подвал меню</p>
+            </div>
+            <div class="ex-dark">
+              <p class="ex-dark__text ds-text-body-s-14-normal-regular">Свернуть меню</p>
+              <div class="ds-divider ex-darkline"></div>
+              <p class="ex-dark__text ds-text-body-s-14-normal-regular">Кухня</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Divider — разметка, а не контрол: у линии нет нажатия, наведения и фокуса.
+        Она входит в состав меню, подвала и карточки и подчиняется их полям.</p>
+      <ul class="g-rules">
+        <li>Цвет линии не меняется при наведении: курсор проходит мимо, линия остаётся той же.</li>
+        <li>В меню линия стоит в фиксированном порядке: поиск, линия, пункты, линия, кнопки подвала;
+          между линией и соседними блоками своих полей у неё нет.</li>
+        <li>Линия не заменяет отступы блоков: <code>padding</code> пунктов меню и подвала остаются как есть.</li>
+        <li>Последний пункт перед линией не получает вторую линию: граница между группами одна.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Наведите курсор на линию: она не подсвечивается
+            и не нажимается — это не действие, а граница.</p>
+          <div class="g-pair__demo">
+            <div class="ex-frame">
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Первый блок</p>
+              <div class="ds-divider"></div>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Второй блок</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <p class="g-cap">Линия декоративная: она помогает глазу, но не несёт сообщения, поэтому
+        не попадает в обход с клавиатуры и не объявляется скринридером.</p>
+      <ul class="g-rules">
+        <li>У линии нет <code>tabindex</code> и роли <code>separator</code>: фокус через неё не идёт,
+          скринридер её пропускает.</li>
+        <li>Смысл не передаётся только линией: группы названы подписями и заголовками, линия лишь
+          показывает границу.</li>
+        <li>Контраст линии намеренно низкий: она не спорит с текстом, а соседние строки остаются
+          читаемыми.</li>
+        <li>Область нажатия не сужается: штрих между кнопками стоит в <code>gap</code> 8 px и не
+          перекрывает фокус-обводку соседей.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <p class="g-cap">Разделитель между каждым пунктом — самый частый перебор: одинаковые строки
+        начинают выглядеть как разные блоки, а линия перестаёт что-либо значить.</p>
+
+      <div class="g-cols">
+        <div class="g-dont">
+          <p class="g-dont__title">Нельзя</p>
+          <div class="ex-do__check">
+            <div class="ex-frame">
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Поставки</p>
+              <div class="ds-divider"></div>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Списания</p>
+              <div class="ds-divider"></div>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Инвентаризация</p>
+            </div>
+          </div>
+          <p>Строки одного списка разделены линиями: список рассыпается на отдельные блоки, а граница
+            между группами больше не читается.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно</p>
+          <div class="ex-do__check">
+            <div class="ex-frame">
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Поставки</p>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Списания</p>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Инвентаризация</p>
+              <div class="ds-divider"></div>
+              <p class="ex-line-text ds-text-body-s-14-normal-regular">Настройки склада</p>
+            </div>
+          </div>
+          <p>Строки разделяет отступ, линия стоит один раз — на границе групп: пункты и подвал списка.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где линия работает в интерфейсе iiko: боковое меню, полоса над таблицей, подвал
+        с итогами, карточка заказа и меню фильтра. Все элементы — компоненты дизайн-системы;
+        поведение живое — нажимайте и смотрите, что меняется.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-snav">Разделитель в боковом меню: тёмная линия под «Свернуть меню»</h3>
+        <p class="snap-cap">В боковом меню под строкой «Свернуть меню» лежит тёмная линия: она отделяет
+          управление от разделов. Нажмите «Свернуть меню» — меню сжимается до рейла, а линия остаётся
+          на всю ширину рейла. Цвет линии — токен тёмного разделителя: светлая линия на этом фоне
+          сливается с подписями.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-snav ds-sidenav-view ds-sidenav-view--l1" data-snav role="navigation" aria-label="Разделы приложения">
+              <div class="ds-sidenav-control ds-sidenav-control--expanded ex-snav__control" role="button" tabindex="0" data-snav-toggle aria-expanded="true">
+                <div class="ds-sidenav-control__content">
+                  <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">keyboard_arrow_left</span></span>
+                  <span class="ds-sidenav-control__label">Свернуть меню</span>
+                </div>
+                <div class="ds-divider ex-snav__divider"></div>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">kitchen</span></span>
+                <span class="ds-sidenav-item__label">Кухня</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">storefront</span></span>
+                <span class="ds-sidenav-item__label">Меню и цены</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">warehouse</span></span>
+                <span class="ds-sidenav-item__label">Склад</span>
+              </div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded ex-snav__item" role="button" tabindex="0">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">staff</span></span>
+                <span class="ds-sidenav-item__label">Сотрудники</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-tha">Разделитель в полосе над таблицей: штрих между группами действий</h3>
+        <p class="snap-cap">Полоса над таблицей «Номенклатура»: заголовок и тумблер удалённых отделены
+          от действий вертикальным штрихом, между группами иконок — такие же штрихи, а кнопка «Добавить»
+          отделена последним. Штрих той же высоты, что кнопки, и стоит в <code>gap</code> 8 px:
+          нажатие достаётся только кнопке.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left">
+                <span class="tha__title">Номенклатура</span>
+                <div class="tha__after">
+                  <span class="ds-divider tha__divider"></span>
+                  <label class="ds-slide-toggle tha__toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Удалённые: 2</span></span></label>
+                </div>
+              </div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Редактировать"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">edit</span></span></span></button>
+                <span class="ds-divider tha__divider"></span>
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Копировать"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">content_copy</span></span></span></button>
+                <span class="ds-divider tha__divider"></span>
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Фильтр"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">filter_list</span></span></span></button>
+                <span class="ds-divider tha__divider"></span>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Добавить</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-footer">Разделитель над подвалом таблицы: итоги отделены от строк</h3>
+        <p class="snap-cap">Подвал с итогами стоит под строками, и его отделяет горизонтальная линия
+          на всю ширину таблицы. Отметьте строки — «Итого» пересчитается, а линия останется на месте
+          и не сдвинет ни строки, ни подвал. «Сохранить» становится доступным, когда выбрана хотя бы
+          одна строка.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Строки заказа">
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--doc" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label"> </span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Товар</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Сумма</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--doc" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked data-sum-check data-sum="120,00"><span class="ds-checkbox__box"></span></span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Томаты сладкие 500 г</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">120,00 €</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--doc" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked data-sum-check data-sum="160,00"><span class="ds-checkbox__box"></span></span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Сыр Моцарелла</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">160,00 €</span></div></div>
+              </div>
+            </div>
+            <div class="ds-table-footer pf">
+              <div class="ds-table-footer__divider pf__divider"><div class="ds-divider"></div></div>
+              <div class="ds-table-footer__content pf__content">
+                <div class="pf__totals">
+                  <div class="pf__cell"><span class="pf__label">Итого</span><span class="pf__value" data-sum-total>280,00 €</span></div>
+                </div>
+                <div class="pf__actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-sum-reset><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-sum-save><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-card">Разделитель в карточке заказа: части карточки на узком экране</h3>
+        <p class="snap-cap">Карточка заказа на узком экране: линии делят её на шапку, строки данных
+          и блок дат. Линия идёт по ширине контента — по 16 px поля слева и справа, поэтому шапка
+          и строки читаются как части одной карточки. Отметьте карточку чекбоксом — она остаётся
+          выбранной, а линии не меняют цвет.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-card__zone">
+              <div class="ds-card ds-card--custom ds-card--filled tc ex-card">
+                <div class="tc__head">
+                  <label class="ds-checkbox tc__check"><input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать заказ"><span class="ds-checkbox__box"></span></label>
+                  <div class="tc__head-main">
+                    <div class="tc__title-row">
+                      <span class="tc__title tc__title--accent">2026-1205235-1795</span>
+                      <span class="tc__head-right">
+                        <span class="ds-status ds-status--warning ds-status--text tc__status"><span class="ds-status__label">Черновик</span></span>
+                      </span>
+                    </div>
+                    <span class="tc__caption">от 30.09.2026</span>
+                  </div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider"></div>
+                <div class="tc__rows">
+                  <div class="tc__row"><span class="tc__row-label">Дата</span><span class="tc__row-value">02.07.2021 08:15</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Количество позиций</span><span class="tc__row-value">27</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Склад</span><span class="tc__row-value">Основной склад</span></div>
+                  <div class="tc__row"><span class="tc__row-label">Сумма</span><span class="tc__row-value">100 000,00 ₽</span></div>
+                </div>
+                <div class="ds-divider ds-divider--m tc__divider"></div>
+                <div class="tc__dates">
+                  <div class="tc__date"><span class="tc__date-icon"><span class="material-icons">date_range</span></span><span class="tc__date-text"><span class="tc__date-label">Отправка</span><span class="tc__date-value">02.10.2026</span></span></div>
+                  <div class="tc__date"><span class="tc__date-icon"><span class="material-icons">local_shipping</span></span><span class="tc__date-text"><span class="tc__date-label">Плановая доставка</span><span class="tc__date-value">02.10.2026</span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-menu">Разделитель в меню фильтра: поиск, пункты и кнопки разделены линиями</h3>
+        <p class="snap-cap">Меню фильтра «Детализация» стоит в строке фильтра и открывается по кнопке
+          со значением. Внутри — строка поиска, заголовок «Детализация», пункты с отметками
+          и подвал с кнопками, и каждый блок отделён линией. При вводе в поиске появляется крестик
+          очистки, а перед ним — вертикальный штрих. «Сбросить» снимает отметки, очищает поиск
+          и возвращает все строки; «Применить» оставляет в таблице только строки выбранных уровней.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-menuwin">
+              <div class="ex-filterrow">
+                <span class="ds-text-body-s-14-normal-medium">Детализация:</span>
+                <span class="ex-filterrow__val">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-menu-toggle aria-expanded="true" aria-haspopup="true">
+                    <span class="ds-btn__label" data-menu-value>Все уровни</span>
+                    <span class="ds-btn__icon"><span class="material-icons">arrow_drop_down</span></span>
+                  </button>
+                  <div class="ds-menu-container ex-menu ex-menu--pop" data-menu>
+                    <div class="ds-menu-container__search">
+                      <div class="ds-search ds-search--s">
+                        <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+                        <input class="ds-search__label" type="text" placeholder="Поиск" aria-label="Поиск по уровням детализации" data-menu-search>
+                        <span class="ex-row" data-menu-icons hidden>
+                          <span class="ds-icon-size ds-icon-size--5x" role="button" tabindex="0" aria-label="Очистить" data-menu-clear><span class="material-icons">close</span></span>
+                          <span class="ds-search__right-icon">
+                            <span class="ds-divider ex-vline"></span>
+                            <span class="ds-icon-size ds-icon-size--5x" role="button" tabindex="0" aria-label="Сбросить поиск" data-menu-off><span class="material-icons">search_off</span></span>
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+                    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Детализация</span></div>
+                    <div class="ds-divider"></div>
+                    <div class="ex-menu__list ds-menu-container__content">
+                      <label class="ds-menu-item" data-filter-item="Рестораны">
+                        <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-filter-check><span class="ds-checkbox__box"></span></span></span>
+                        <span class="ds-menu-item__label">Рестораны</span>
+                      </label>
+                      <label class="ds-menu-item" data-filter-item="Концепции">
+                        <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-filter-check><span class="ds-checkbox__box"></span></span></span>
+                        <span class="ds-menu-item__label">Концепции</span>
+                      </label>
+                      <label class="ds-menu-item" data-filter-item="Рестораны → Периоды">
+                        <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-filter-check><span class="ds-checkbox__box"></span></span></span>
+                        <span class="ds-menu-item__label">Рестораны → Периоды</span>
+                      </label>
+                      <label class="ds-menu-item" data-filter-item="Периоды → Рестораны">
+                        <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-filter-check><span class="ds-checkbox__box"></span></span></span>
+                        <span class="ds-menu-item__label">Периоды → Рестораны</span>
+                      </label>
+                    </div>
+                    <div class="ds-divider"></div>
+                    <div class="ds-menu-container__button-group">
+                      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-menu-reset><span class="ds-btn__label">Сбросить</span></button>
+                      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-menu-apply><span class="ds-btn__label">Применить</span></button>
+                    </div>
+                  </div>
+                </span>
+              </div>
+
+              <div class="ex-tbl" role="table" aria-label="Уровни детализации отчёта" data-menu-table>
+                <div class="ds-table-header-row ex-tbl__row ex-tbl__row--sum" role="row">
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Уровень детализации</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Сумма</span></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--sum" role="row" data-menu-row="Рестораны → Периоды">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Рестораны → Периоды</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">12 850 000,00 ₽</span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--sum" role="row" data-menu-row="Периоды → Рестораны">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Периоды → Рестораны</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">13 200 000,00 ₽</span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--sum" role="row" data-menu-row="Концепции">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Концепции</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">4 500 000,00 ₽</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script>
+  /* Обвязка страницы, а не компонент: открытие меню фильтра, поиск, применение выбора,
+     пересчёт итогов, сворачивание меню. Сам Divider ничего не делает — это линия. */
+  (function () {
+    'use strict';
+
+    /* ── 1. Меню фильтра ───────────────────────────────────────────── */
+    var menu = document.querySelector('[data-menu]');
+    if (menu) {
+      var toggle = document.querySelector('[data-menu-toggle]');
+      var valueEl = document.querySelector('[data-menu-value]');
+      var searchInput = document.querySelector('[data-menu-search]');
+      var icons = document.querySelector('[data-menu-icons]');
+      var clearBtn = document.querySelector('[data-menu-clear]');
+      var offBtn = document.querySelector('[data-menu-off]');
+      var items = Array.prototype.slice.call(menu.querySelectorAll('[data-filter-item]'));
+      var rows = Array.prototype.slice.call(document.querySelectorAll('[data-menu-row]'));
+
+      function setOpen(open) {
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      function checkedLabels() {
+        return items.filter(function (item) {
+          return item.querySelector('[data-filter-check]').checked;
+        }).map(function (item) {
+          return item.getAttribute('data-filter-item');
+        });
+      }
+
+      function applyFilter() {
+        var picked = checkedLabels();
+        rows.forEach(function (row) {
+          var level = row.getAttribute('data-menu-row');
+          row.hidden = picked.length > 0 && picked.indexOf(level) === -1;
+        });
+        valueEl.textContent = picked.length > 0 ? picked.join(', ') : 'Все уровни';
+      }
+
+      function filterItems() {
+        var query = searchInput.value.trim().toLowerCase();
+        items.forEach(function (item) {
+          var label = item.getAttribute('data-filter-item').toLowerCase();
+          item.hidden = query !== '' && label.indexOf(query) === -1;
+        });
+        icons.hidden = searchInput.value.length === 0;
+      }
+
+      toggle.addEventListener('click', function () { setOpen(menu.hidden); });
+
+      searchInput.addEventListener('input', filterItems);
+
+      [clearBtn, offBtn].forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          searchInput.value = '';
+          filterItems();
+          searchInput.focus();
+        });
+        btn.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+        });
+      });
+
+      menu.querySelector('[data-menu-apply]').addEventListener('click', function () {
+        applyFilter();
+        setOpen(false);
+      });
+
+      menu.querySelector('[data-menu-reset]').addEventListener('click', function () {
+        items.forEach(function (item) { item.querySelector('[data-filter-check]').checked = false; });
+        searchInput.value = '';
+        filterItems();
+        applyFilter();
+      });
+
+      applyFilter();
+    }
+
+    /* ── 2. Подвал: итоги по выбранным строкам ─────────────────────── */
+    var sumTotal = document.querySelector('[data-sum-total]');
+    if (sumTotal) {
+      var sumChecks = Array.prototype.slice.call(document.querySelectorAll('[data-sum-check]'));
+      var saveBtn = document.querySelector('[data-sum-save]');
+      var resetBtn = document.querySelector('[data-sum-reset]');
+
+      function formatSum(value) {
+        var parts = value.toFixed(2).split('.');
+        var intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        return intPart + ',' + parts[1] + ' €';
+      }
+
+      function recount() {
+        var total = 0;
+        sumChecks.forEach(function (check) {
+          if (check.checked) { total += parseFloat(check.getAttribute('data-sum').replace(',', '.')); }
+        });
+        sumTotal.textContent = formatSum(total);
+        saveBtn.disabled = total === 0;
+      }
+
+      sumChecks.forEach(function (check) { check.addEventListener('change', recount); });
+      resetBtn.addEventListener('click', function () {
+        sumChecks.forEach(function (check) { check.checked = true; });
+        recount();
+      });
+      recount();
+    }
+
+    /* ── 3. Боковое меню: свернуть / развернуть ────────────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-snav]'), function (nav) {
+      var ctl = nav.querySelector('[data-snav-toggle]');
+      if (!ctl) { return; }
+      var icon = ctl.querySelector('.material-icons');
+      function setCollapsed(collapsed) {
+        nav.classList.toggle('is-collapsed', collapsed);
+        ctl.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        ctl.setAttribute('aria-label', collapsed ? 'Развернуть меню' : 'Свернуть меню');
+        if (icon) { icon.textContent = collapsed ? 'keyboard_arrow_right' : 'keyboard_arrow_left'; }
+      }
+      ctl.addEventListener('click', function () { setCollapsed(!nav.classList.contains('is-collapsed')); });
+      ctl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctl.click(); }
+      });
+    });
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+
