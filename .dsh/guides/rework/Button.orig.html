@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button — гайд компонента ДС</title>
+<!--
+  Гайд компонента Button (страница «Button_DS», 16288:6685).
+  Пара к стенду: demo.html — витрина вариантов, эта страница — гайд по применению.
+
+  Источники чисел: Figma (17022:63091 — 153 варианта, 53619:15772 — Button group 4,
+  мобильная секция 64221:2204: Button_mob 51, FAB_mob 17, Bottom action bar_mob 10,
+  Button group_mob 4); components-web/tokens.css; Button_DS/button.css;
+  components-web/fixes.css п. 17, 17б, 17в; components-mobile/components/Button_DS/button-mobile.css.
+  Полный разбор — .dsh/guides/button/facts.md (26.11.2026) и plan.md.
+
+  Особенности подключения: components/index.css подключает Button_DS/button.css (стр. 9),
+  отдельно его тянуть не нужно. fixes.css обязателен: п. 17 — тень Filled и цвет иконки
+  нейтральной серии, п. 17б — строка 20, п. 17в — P0 (HUG, бордер только у Outlined,
+  прозрачный фон Outlined/Text, паддинги из компонентных токенов, XS-строка 16).
+  Мобильный пример — блок [data-mode="mobile"]: для него подключены components-mobile/modes.css
+  (ось размера) и button-mobile.css (мобильные размеры и тач-слой).
+
+  demo.html, CSS компонента, tokens.css и fixes.css не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<!-- ось размера мобильного слоя: действует только внутри [data-mode="mobile"] (modes.css:88) -->
+<link rel="stylesheet" href="../../../components-mobile/modes.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<!-- мобильные размеры Button и тач-слой 48 (button-mobile.css) -->
+<link rel="stylesheet" href="../../../components-mobile/components/Button_DS/button-mobile.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ──────────────────────────── */
+  /* серая площадка, чтобы читался внешний отступ группы (--margins):
+     у .ds-btn-group своего фона нет, паддинг без подложки не виден */
+  .g-grp { display: inline-block; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  /* матрица вариантов: колонка подписи + три типа (Filled / Outlined / Text) */
+  .g-mx { grid-template-columns: repeat(4, max-content); }
+  /* отбивка: примечание не должно прилипать к следующей таблице / врезке */
+  .g-note + .g-spec { margin-top: 24px; }
+  .g-links + .g-callout { margin-top: 24px; }
+  /* поле в примере размеров: .ds-input тянется на 100% ширины родителя (input.css:13) */
+  .g-inp { width: 220px; }
+  /* ряд состояний: клетки переносятся — пять колонок в 375 не влезают */
+  .g-states { display: flex; flex-wrap: wrap; gap: 24px 32px; }
+  .g-state { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* матрица группы: две колонки на десктопе, подпись над группой */
+  .g-groups { display: grid; grid-template-columns: repeat(2, max-content); gap: 32px 64px; align-items: start; }
+  .g-grp-cell { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* размеры и поля: подпись / кнопка / поле */
+  .g-sizes { display: grid; grid-template-columns: max-content max-content max-content; gap: 16px 24px; align-items: center; }
+  @media (max-width: 700px) {
+    /* на узком экране — одна колонка группы, подпись размера отдельной строкой */
+    .g-groups { grid-template-columns: max-content; gap: 24px; }
+    .g-sizes { grid-template-columns: max-content max-content; }
+    .g-sizes .g-matrix__label { grid-column: 1 / -1; }
+    .g-inp { width: 160px; }
+  }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Button — гайд</span>
+  <span class="g-topbar__note">ДС · веб · компонент ДС</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#when-vs">Чем отличается от соседних</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия</a>
+    <a class="g-nav__sub" href="#anatomy-chain">Цепочка компонентов</a>
+    <a class="g-nav__sub" href="#anatomy-parts">Части и слоты</a>
+    <a class="g-nav__h2" href="#variants">Варианты и размеры</a>
+    <a class="g-nav__h2" href="#states">Состояния и поведение</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#example-form">Подвал формы</a>
+    <a class="g-nav__sub" href="#example-toolbar">Панель действий</a>
+    <a class="g-nav__sub" href="#example-icons">Иконки в слотах</a>
+    <a class="g-nav__sub" href="#example-sizes">Размеры и поля</a>
+    <a class="g-nav__sub" href="#example-group">Группа</a>
+    <a class="g-nav__h2" href="#texts">Тексты и правила</a>
+    <a class="g-nav__h2" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#mobile">Мобильное поведение</a>
+    <a class="g-nav__h2" href="#links">Ссылки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Button
+      <span class="g-title__date">Обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Button запускает действие: сохранить, добавить, удалить, перейти к оплате. На странице — устройство компонента и группы, четыре оси набора Figma, живые сценарии (загрузка по клику, панель действий над таблицей, иконки в слотах, размеры рядом с полями, группа), правила формулировок, доступность и мобильный слой. Числа — из Figma и токенов ДС; расхождения кода и макета — в «Открытых вопросах».</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Кнопка запускает действие. Одна акцентная кнопка на область или экран, остальные действия — нейтральные (Outlined или Text) и второстепенные. Кнопка только с иконкой — это Button icon, несколько кнопок рядом — Button group; для перехода по ссылке есть Link, для выбора состояния — Button toggle.</p>
+      <ul class="g-rules">
+        <li>Главное действие экрана или блока — «Сохранить», «Добавить», «Перейти к оплате»: Accent Filled, одна на область.</li>
+        <li>Второстепенные действия рядом — Neutral Outlined или Neutral Text; порядок такой: сначала второстепенные, главное — последним справа.</li>
+        <li>Места: подвал диалога, шапка блока, панель над таблицей, строка таблицы (XS); на мобильном — нижний бар действий.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Переход по ссылке, в том числе внешней, — это Link, а не кнопка: кнопка запускает действие, а не открывает адрес.</li>
+        <li>Действие одной иконкой без подписи — Button icon; у кнопки подпись есть всегда, иконка — только слот.</li>
+        <li>«Включено / выключено» — Button toggle (или Slide toggle для настройки): кнопка не хранит выбранное состояние.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседних</h3>
+      <!-- Семантика соседей — iiko-ds-spec.md:501-514, 528-535; бриф §1 -->
+      <table class="g-spec">
+        <caption>Если сомневаетесь, какой компонент взять</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Перейти по ссылке (в том числе внешней)</td><td>Text / UI Link</td><td>Кнопка запускает действие, а не открывает адрес</td></tr>
+          <tr><td>Действие одной иконкой, без подписи</td><td>Button icon</td><td>У кнопки подпись обязательна, иконка — слот, а не замена текста</td></tr>
+          <tr><td>Несколько действий рядом</td><td>Button group</td><td>Группа задаёт только раскладку и зазор 8</td></tr>
+          <tr><td>Выбор «нажата / не нажата»</td><td>Button toggle</td><td>Кнопка не хранит выбранное состояние</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── 2. Анатомия ──────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия</h2>
+      <p class="g-cap">Кнопка собрана из контейнера, подписи и двух необязательных слотов для иконок. Группа — отдельный компонент-контейнер: кнопки она заново не рисует, а задаёт раскладку и зазор между ними.</p>
+
+      <h3 class="g-subtitle" id="anatomy-chain">Цепочка компонентов</h3>
+      <ol class="g-chain">
+        <li class="g-step">
+          <span class="g-step__num">1</span>
+          <div>
+            <p class="g-step__title">Button · Figma 17022:63091</p>
+            <p class="g-step__text">Контейнер, подпись «Button» и два слота — <code>Element left</code> и <code>Element right</code>, по 20×20 у M и S и 16×16 у XS. Обе иконки в наборе включены, слоты снимаются булевыми свойствами инстанса. 153 варианта.</p>
+            <p class="g-step__states"><b>Состояния:</b> Default / Hover / Press; у <code>Style=Disable</code> — Disable / Loading.</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">2</span>
+          <div>
+            <p class="g-step__title">Button group · Figma 53619:15772</p>
+            <p class="g-step__text">Контейнер со слотом <code>Slot</code>: внутри три инстанса <code>Button</code>, зазор 8. 4 варианта: Orientation Horizontally / Vertically × Margins Off / On; <code>Margins=On</code> добавляет 16 по горизонтали и 8 по вертикали.</p>
+            <p class="g-step__states"><b>Состояния:</b> своих нет — состояния живут у кнопок внутри.</p>
+          </div>
+        </li>
+      </ol>
+
+      <pre class="g-tree">button.ds-btn                                  <i>настоящий &lt;button&gt;, высота HUG (паддинг + строка)</i>
+├─ span.ds-btn__icon                           <i>слот иконки слева, 20 (M/S) / 16 (XS)</i>
+├─ span.ds-btn__label                          <i>подпись 14/20 (M/S) или 12/16 (XS)</i>
+└─ span.ds-btn__icon                           <i>слот иконки справа</i>
+
+div.ds-btn-group.ds-btn-group--horizontal      <i>зазор 8 (--ds-button-group-gap)</i>
+├─ button.ds-btn …
+└─ button.ds-btn …
+
+div.ds-btn-group.ds-btn-group--horizontal.ds-btn-group--margins   <i>внешние отступы 8 / 16</i></pre>
+
+      <h3 class="g-subtitle" id="anatomy-parts">Части и слоты</h3>
+      <!-- Размеры: паддинги/gap/иконки — Figma 17022:63091 (координаты детей, facts.md §4.1)
+           и компонентные токены tokens.css:456-474, 1440-1447; HUG и строка — fixes.css:363-412 -->
+      <table class="g-spec">
+        <caption>Что входит в вариант и чем задаётся</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Размер / источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Контейнер</td><td>Фон, контур, радиус 8; высота HUG — из паддинга и строки</td><td>радиус 8 — <code>--ds-button-border-radius</code> (<code>tokens.css:457</code>); HUG — <code>fixes.css:371</code></td></tr>
+          <tr><td>Подпись</td><td>Текст кнопки</td><td>14/20 (M и S), 12/16 (XS); Figma <code>Button Container</code> 45×20 и 39×16</td></tr>
+          <tr><td>Слот иконки слева</td><td><code>Element left</code></td><td>20×20 (M/S), 16×16 (XS) — Figma; <code>tokens.css:456, 469, 1440</code></td></tr>
+          <tr><td>Слот иконки справа</td><td><code>Element right</code></td><td>то же</td></tr>
+          <tr><td>Зазор «слот ↔ подпись»</td><td>gap контейнера</td><td>8 (M) / 4 (S) / 4 (XS) — Figma; <code>tokens.css:458, 470, 1441</code></td></tr>
+          <tr><td>Паддинги</td><td>От края до слота</td><td>8 / 12 (M), 4 / 8 (S), 4 / 6 (XS) — Figma; <code>tokens.css:459-462, 471-474, 1442-1446</code></td></tr>
+          <tr><td>Группа: зазор и отступы</td><td>Между кнопками; внешние отступы группы</td><td>зазор 8 — <code>--ds-button-group-gap</code> (<code>tokens.css:976</code>); <code>--margins</code> — 8 сверху/снизу и 16 слева/справа (<code>tokens.css:1269-1272</code>)</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Важно:</b> <code>ds-btn__label</code> — контейнер подписи, своей типографики у него нет: кегль, вес, цвет и трекинг наследуются от <code>.ds-btn</code> (<code>button.css:48-53</code>). Слоты независимы: <code>Element left</code> и <code>Element right</code> — булевы свойства инстанса, а не варианты набора, поэтому «кнопка без иконки» отдельным вариантом в Figma не заведена.</p>
+    </section>
+
+    <!-- ── 3. Варианты и размеры ────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и размеры</h2>
+      <p class="g-cap">В Figma один набор кнопки с четырьмя осями и набор группы с двумя. Размер — M, S, XS; стиль — шесть значений, включая отдельный стиль Disable; тип — Filled, Outlined, Text; состояние — Default, Hover, Press, а у Disable вместо них Disable и Loading. Арифметика 153: пять стилей × три типа × три состояния × три размера (135) плюс Disable — три типа × два состояния × три размера (18).</p>
+
+      <table class="g-spec">
+        <caption>Наборы и оси</caption>
+        <thead>
+          <tr><th scope="col">Набор</th><th scope="col">Узел</th><th scope="col">Вариантов</th><th scope="col">Оси и значения</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Button</b></td><td>17022:63091</td><td>153</td><td>Size M / S / XS × Style Neutral / Accent / Positive / Warning / Negative / Disable × Type Filled / Outlined / Text × State Default / Hover / Press (у Disable — Disable / Loading)</td></tr>
+          <tr><td><b>Button group</b></td><td>53619:15772</td><td>4</td><td>Orientation Horizontally / Vertically × Margins Off / On</td></tr>
+        </tbody>
+      </table>
+
+      <!-- 18 клеток = 5 стилей × 3 типа + 3 типа Disable, размер M, State=Default.
+           Состав как в наборе: обе иконки add и подпись «Button». Для Disable класс стиля
+           не ставится (demo.html:199-205), иначе правило стиля перебивает фон Disable. -->
+      <div class="g-stage">
+        <div class="g-grid g-mx">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">Filled</span>
+          <span class="g-matrix__label">Outlined</span>
+          <span class="g-matrix__label">Text</span>
+
+          <span class="g-matrix__label">Accent</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+
+          <span class="g-matrix__label">Neutral</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+
+          <span class="g-matrix__label">Positive</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--outlined"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+
+          <span class="g-matrix__label">Warning</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--warning ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--warning ds-btn--outlined"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--warning ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+
+          <span class="g-matrix__label">Negative</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+
+          <span class="g-matrix__label">Disable</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--filled" disabled><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--outlined" disabled><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--text" disabled><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Button</span><span class="ds-btn__icon"><span class="material-icons">add</span></span></button>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> 18 клеток — пять стилей × три типа в состоянии Default плюс три типа Disable, все в размере M. Остальные 135 вариантов — те же сочетания в S и XS, плюс Hover и Press у каждого и девять вариантов Loading: состояния показаны в разделе «Состояния и поведение», размеры — в таблице ниже. Текст «Button» — подпись самого набора Figma, а не продуктовый текст. На узком экране матрица прокручивается внутри площадки — страница не переполняется.</p>
+
+      <!-- Высоты и ширины — Figma 17022:63091 (все варианты размера; факты §4.1),
+           паддинги/gap/иконка — компонентные токены, кегль и строка — fixes.css:376-412 -->
+      <table class="g-spec">
+        <caption>Размеры</caption>
+        <thead>
+          <tr><th scope="col">Размер</th><th scope="col">Высота</th><th scope="col">Паддинги (верх-низ / слева-справа)</th><th scope="col">Зазор</th><th scope="col">Иконка</th><th scope="col">Кегль</th><th scope="col">Ширина с двумя иконками</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>M</b></td><td>36</td><td>8 / 12</td><td>8</td><td>20</td><td>14/20 Medium</td><td>125</td></tr>
+          <tr><td><b>S</b></td><td>28</td><td>4 / 8</td><td>4</td><td>20</td><td>14/20 Medium</td><td>109</td></tr>
+          <tr><td><b>XS</b></td><td>24</td><td>4 / 6</td><td>4</td><td>16</td><td>12/16 Medium</td><td>91</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Как выбрать:</b> M — по умолчанию, в диалогах и панелях; S — рядом с полями S и в плотных панелях; XS — в ячейках таблиц и строках списков, рядом с полем XS. Accent Filled — одно главное действие на область; Neutral Outlined и Neutral Text — второстепенные; цветные стили — по смыслу действия: Positive — подтверждение, Negative — удаление, Warning — предупреждающее действие (это не состояние ошибки).</p>
+    </section>
+
+    <!-- ── 4. Состояния и поведение ─────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния и поведение</h2>
+      <p class="g-cap">В Figma у цветных стилей три состояния — Default, Hover и Press; у <code>Style=Disable</code> два — Disable и Loading. Меняется фон (у Outlined ещё цвет рамки), текст и иконки остаются цветом стиля. Focus в наборе отсутствует: кольцо 2 px добавил код, для макета это не состояние.</p>
+
+      <!-- Живой ряд: Hover и Press настоящие (:hover/:active), Disable — атрибут disabled
+           на кнопке без класса стиля, Loading — класс ДС, запускается кнопкой-триггером (JS ниже). -->
+      <div class="g-stage">
+        <div class="g-states">
+          <div class="g-state"><span class="g-matrix__label">Default</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Hover — наведите</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Press — нажмите</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Disable</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--filled" disabled><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Loading</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-loading-target data-demo-loading><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+        </div>
+        <div class="g-row" style="margin-top:24px">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-start-loading><span class="ds-btn__label">Показать Loading</span></button>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в ряду:</b> Hover и Press живые — наведите курсор и нажмите; пока не навели и не нажали, три первых кнопки выглядят одинаково, состояние появляется только при взаимодействии. Disable — атрибут <code>disabled</code> на кнопке без класса стиля; Loading запускается кнопкой «Показать Loading» и держится 1,5 с. Ширина кнопки в Loading не меняется: контент скрыт <code>visibility: hidden</code>, а не <code>display: none</code> (<code>button.css:103</code>). Подпись «Сохранить» здесь — продуктовый текст примера, в наборе подпись «Button».</p>
+
+      <!-- Токены состояний — tokens.css:382-409, 448, 453; disable — 397, 351, 368, 705;
+           loading — button.css:99-127; focus — button.css:27-30 -->
+      <table class="g-spec">
+        <caption>Состояние → в Figma → что меняется → токен</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">В Figma</th><th scope="col">Что меняется</th><th scope="col">Токен / класс</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Default</td><td>да</td><td>Фон, текст и рамка по стилю и типу</td><td><code>--ds-color-button-&lt;style&gt;-&lt;type&gt;-default-*</code></td></tr>
+          <tr><td>Hover</td><td>да</td><td>Фон темнее (Filled) или светлее (Outlined / Text)</td><td><code>…-hover-*</code>; <code>:hover</code></td></tr>
+          <tr><td>Press</td><td>да</td><td>Самый тёмный фон стиля</td><td><code>…-press-*</code>; <code>:active</code></td></tr>
+          <tr><td>Disable</td><td>да (<code>Style=Disable</code>, <code>State=Disable</code>)</td><td>Фон #EBEBEB у Filled, прозрачный у Outlined и Text, рамка #EBEBEB, текст и иконки #9E9E9E</td><td><code>--ds-color-button-disable-*</code>; <code>:disabled</code> или класс <code>--disabled</code></td></tr>
+          <tr><td>Loading</td><td>да (<code>Style=Disable</code>, <code>State=Loading</code>)</td><td>Контент скрыт, по центру кольцо 24 / 20 / 16 в <code>currentColor</code></td><td><code>ds-btn--loading</code> (<code>button.css:99-127</code>)</td></tr>
+          <tr><td>Focus</td><td><b>нет</b></td><td>Кольцо 2 px #A8C9FF с отступом 2</td><td><code>--ds-palette-accent-300</code> (<code>button.css:27-30</code>)</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="g-subtitle" id="behavior">Поведение</h3>
+      <ul class="g-rules">
+        <li>Клик срабатывает сразу; кнопка не хранит выбранное состояние — для «нажата / не нажата» есть Button toggle.</li>
+        <li>Клавиатура: Tab переводит фокус, Enter и Space нажимают. В группе Tab проходит по каждой кнопке — общего roving tabindex в ДС нет.</li>
+        <li>Disabled — вне табуляции, нажатие не срабатывает. В Loading повторное нажатие блокируют <code>pointer-events: none</code> и <code>disabled</code>.</li>
+        <li>Loading — состояние асинхронного действия: подпись не меняется, ширина не прыгает (в спеке замер 132,5×44 против 132,5×44, <code>iiko-ds-spec.md:516</code>).</li>
+        <li>Группа — только раскладка: обработчик у каждой кнопки свой, сама группа ничего не нажимает.</li>
+        <li>На тач-экране hover гаснет (<code>@media (hover: none)</code>), <code>:active</code> остаётся — отклик на нажатие сохраняется (<code>button-mobile.css:500-536</code>).</li>
+      </ul>
+      <p class="g-note"><b>Про расхождения:</b> спиннер в Figma двухцветный (кольцо #E0E0E0 и дуга #448AFF), в коде — <code>currentColor</code>; пометка канвы 57926:16959 говорит «текущую имплементацию спиннера оставляем». В Figma контент в Loading видим, в коде скрыт. Focus в наборе отсутствует. Всё это — в «Открытых вопросах»; на странице расхождения не «чинятся».</p>
+    </section>
+
+    <!-- ── 5. Примеры ───────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Пять живых сценариев: подвал формы с загрузкой, панель действий над таблицей, иконки в слотах, размеры рядом с полями и группа. Все кнопки — настоящие <code>&lt;button&gt;</code> с классами ДС; собственный обработчик на странице только у загрузки, остальное работает нативными состояниями.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-form">Подвал формы</h3>
+        <p class="g-cap">Форма с одним главным действием: «Отмена» — второстепенная, «Сохранить» — главная и последняя справа. Нажмите «Сохранить» — кнопка уйдёт в загрузку на 1,5 с и вернётся; ширина не изменится.</p>
+        <!-- Порядок кнопок — правило продукта (iiko-ds-spec.md:531, AGENTS.md):
+             второстепенные слева, главная последней справа. Ширина 560 — обвязка раскладки подвала. -->
+        <div class="g-stage">
+          <div class="ds-btn-group ds-btn-group--horizontal" style="max-width:560px;justify-content:flex-end">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-demo-loading><span class="ds-btn__label">Сохранить</span></button>
+          </div>
+        </div>
+        <p class="g-note">Порядок кнопок — правило продукта (<code>iiko-ds-spec.md:528-535</code>): второстепенные слева, главное — последним справа. Загрузка — состояние ДС (<code>button.css:99-127</code>): контент скрыт <code>visibility: hidden</code>, поэтому коробка не меняется; в Figma Loading стоит под <code>Style=Disable</code>, поэтому кнопка ещё и <code>disabled</code>. Тексты «Отмена» и «Сохранить» — из брифа §5, в Figma их нет.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-toolbar">Панель действий над таблицей</h3>
+        <p class="g-cap">Панель над таблицей: «Фильтр» и «Настройки» — нейтральные Text, «Добавить» — единственное акцентное действие панели, иконка <code>add</code> в левом слоте.</p>
+        <div class="g-stage">
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">filter_list</span></span><span class="ds-btn__label">Фильтр</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__icon"><span class="material-icons">settings</span></span><span class="ds-btn__label">Настройки</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Добавить</span></button>
+          </div>
+        </div>
+        <p class="g-note">Иконку ставят только важным действиям панели: в терминальных кнопках «Сохранить» и «Отменить» её не ставят (бриф §5). Иконки — из библиотеки ДС: <code>filter_list</code>, <code>settings</code>, <code>add</code> есть в <code>icons/icons.css</code>; размер задаёт <code>font-size</code> слота — 20 у M.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-icons">Иконки в слотах</h3>
+        <p class="g-cap">Слева, справа и без иконки — три кнопки размера M. Иконка не обязательна и не меняет высоту: слот занимает 20, кегль остаётся 14/20.</p>
+        <div class="g-stage">
+          <div class="g-row">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Добавить</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined"><span class="ds-btn__label">Удалить</span><span class="ds-btn__icon"><span class="material-icons">delete</span></span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Применить</span></button>
+          </div>
+        </div>
+        <p class="g-note">В Figma у всех 153 вариантов оба слота включены (<code>Element left</code> и <code>Element right</code> = true), подпись «Button». Ширина собирается из полей: 12 + 20 + 8 + 45 + 8 + 20 + 12 = 125 у M с двумя иконками (<code>facts.md</code> §4). У иконок в нейтральной серии свой цвет — #616161 при тексте #333333 (<code>fixes.css:356</code>, журнал №93).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-sizes">Размеры и поля</h3>
+        <p class="g-cap">Три размера рядом с полями ввода того же размера: маленькую кнопку ставят рядом с маленьким полем. Кегль M и S одинаковый — 14/20, у XS 12/16.</p>
+        <div class="g-stage">
+          <div class="g-sizes">
+            <span class="g-matrix__label">M — кнопка 36, поле 48</span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Применить</span></button>
+            <div class="ds-input ds-input--m g-inp">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <input class="ds-input__field" type="text" placeholder="Введите текст" aria-label="Поле размера M">
+                </div>
+              </div>
+            </div>
+
+            <span class="g-matrix__label">S — кнопка 28, поле 36</span>
+            <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Применить</span></button>
+            <div class="ds-input ds-input--s g-inp">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <input class="ds-input__field" type="text" placeholder="Введите текст" aria-label="Поле размера S">
+                </div>
+              </div>
+            </div>
+
+            <span class="g-matrix__label">XS — кнопка 24, поле 28</span>
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Применить</span></button>
+            <div class="ds-input ds-input--xs g-inp">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <input class="ds-input__field" type="text" placeholder="Введите текст" aria-label="Поле размера XS">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Высота кнопки — HUG (<code>fixes.css:371</code>): 8 + 20 + 8 = 36 у M, 4 + 20 + 4 = 28 у S, 4 + 16 + 4 = 24 у XS. Поле: 48 / 36 / 28 (<code>input.css:31-38</code>). У Outlined бордер 1 px лежит внутри, паддинг уменьшен на 1 px, поэтому габарит не меняется (<code>fixes.css:400-412</code>). Ширина поля — 220, на узком экране 160: это обвязка примера, не стиль компонента.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-group">Группа</h3>
+        <p class="g-cap">Горизонтальная и вертикальная группа, с внешними отступами (<code>--margins</code>) и без. Серая площадка показывает сам отступ: своего фона у группы нет.</p>
+        <div class="g-stage">
+          <div class="g-groups">
+            <div class="g-grp-cell">
+              <span class="g-matrix__label">Horizontally, Margins Off</span>
+              <div class="g-grp">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined"><span class="ds-btn__label">Удалить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="g-grp-cell">
+              <span class="g-matrix__label">Horizontally, Margins On</span>
+              <div class="g-grp">
+                <div class="ds-btn-group ds-btn-group--horizontal ds-btn-group--margins">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined"><span class="ds-btn__label">Удалить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="g-grp-cell">
+              <span class="g-matrix__label">Vertically, Margins Off</span>
+              <div class="g-grp">
+                <div class="ds-btn-group ds-btn-group--vertical">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined"><span class="ds-btn__label">Удалить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="g-grp-cell">
+              <span class="g-matrix__label">Vertically, Margins On</span>
+              <div class="g-grp">
+                <div class="ds-btn-group ds-btn-group--vertical ds-btn-group--margins">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined"><span class="ds-btn__label">Удалить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Зазор 8 — токен <code>--ds-button-group-gap</code> (<code>tokens.css:976</code>); <code>--margins</code> — 8 сверху и снизу, 16 слева и справа (<code>tokens.css:1269-1272</code>), в Figma это 423×52 против 391×36. Группа ничего не рисует: внутри обычные <code>ds-btn</code>. Вертикальная группа растягивает кнопки до ширины самой широкой (<code>align-items: stretch</code> по умолчанию) — в наборе все три кнопки одинаковые, 125×36, поэтому макет на этот вопрос не отвечает; он вынесен в «Открытые вопросы».</p>
+      </article>
+    </section>
+
+    <!-- ── 6. Тексты и правила ──────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись называет действие в совершенном виде: что произойдёт по нажатию. Правила — из гайда-референса Контура и спеки ДС; в Figma их нет, там у всех вариантов стоит подпись «Button».</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>«Сохранить» — инфинитив совершенного вида: сразу понятно, что произойдёт и когда закончится.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>«Сохранять» — несовершенный вид, непонятно, когда действие завершится. «Сохранить…» — многоточие обещает диалог, которого у кнопки нет.</p>
+        </div>
+      </div>
+
+      <!-- Правила — бриф §5 и iiko-ds-spec.md:503-514, 528-535; порядок в группе — AGENTS.md -->
+      <table class="g-spec">
+        <caption>Правила</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Подпись</td><td>Инфинитив совершенного вида, с заглавной буквы, без точки</td><td>«Сохранить», «Удалить», «Применить»</td><td>бриф §5</td></tr>
+          <tr><td>Длина</td><td>Одно слово или короткая фраза; без переноса в две строки — лучше короче текст</td><td>«Перейти к оплате»</td><td>бриф §5</td></tr>
+          <tr><td>Многоточие</td><td>Не ставить; если по клику спросят параметры — подпись называет шаг</td><td>«Выбрать способ оплаты»</td><td>бриф §5</td></tr>
+          <tr><td>Иконка</td><td>Не ставить в терминальных «Сохранить» и «Отменить»; в панели — только у важных действий</td><td>«Добавить» с <code>add</code></td><td>бриф §5</td></tr>
+          <tr><td>Первое лицо</td><td>Исключение — формулировка от первого лица</td><td>«Принимаю условия»</td><td>бриф §5</td></tr>
+          <tr><td>Порядок в группе</td><td>Второстепенные слева, главное — последним справа; в группе не больше трёх кнопок</td><td>«Отмена» → «Сохранить»</td><td><code>iiko-ds-spec.md:531</code>; AGENTS.md</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Откуда правила:</b> формулировки — из брифа §5 (гайд-референс Контура) и спеки ДС; в Figma их нет — там только подпись «Button» у всех 153 вариантов. Тексты примеров («Сохранить», «Отмена», «Добавить», «Удалить», «Применить») — из брифа §5, это реальные iiko-примеры; не выдавать их за тексты из макета.</p>
+    </section>
+
+    <!-- ── 7. Доступность ───────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <!-- focus — button.css:27-30; disabled — 32-35, 251-268; loading — 99-127;
+           тач-слой — button-mobile.css:70-95; контрасты — расчёт 26.11.2026 (facts.md §7) -->
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt;button type="button"&gt;</code> (в форме — <code>type="submit"</code>), не <code>div</code> с обработчиком: браузер сам даёт роль, фокус и нажатие с клавиатуры.</li>
+        <li>Клавиатура: Tab — переход, Enter и Space — нажатие. В группе фокус идёт по каждой кнопке.</li>
+        <li>Фокус виден: кольцо 2 px #A8C9FF с отступом 2 (<code>button.css:27-30</code>), только при работе с клавиатуры (<code>:focus-visible</code>). Браузерное кольцо не убирать.</li>
+        <li>Disabled: атрибут <code>disabled</code> убирает кнопку из табуляции и блокирует нажатие. Loading добавляет <code>aria-busy="true"</code> и <code>disabled</code> — повторное нажатие невозможно.</li>
+        <li>Кнопка-иконка без подписи обязана иметь <code>aria-label</code> с названием действия — но такая кнопка это уже Button icon, на этой странице таких нет. Иконки в слотах декоративные, имя кнопки даёт подпись.</li>
+        <li>Тач-зона на мобильном — невидимый слой 48×48 (<code>button-mobile.css:70-95</code>): кнопка остаётся 44, а нажимается 48.</li>
+      </ul>
+      <p class="g-note"><b>Контраст — честно:</b> кольцо фокуса #A8C9FF к белому даёт 1,68:1, а это ниже 3:1 (WCAG 1.4.11); белая подпись на заливках — Accent 3,32:1, Negative 3,19:1, Positive 2,73:1, Warning 1,88:1 — ниже 4,5:1 для текста 14 px (расчёт по формуле WCAG 2.x, 26.11.2026). И то и другое — решение палитры ДС, а не кнопки: на странице ничего не правится, вопрос вынесен в «Открытые вопросы».</p>
+    </section>
+
+    <!-- ── 8. Мобильное поведение ───────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="mobile">Мобильное поведение</h2>
+      <p class="g-cap">Мобильный набор есть: Button_mob на 51 вариант, плюс FAB, нижний бар и группа — всего четыре набора в секции Button_mobile. Меняется только M: высота 44 вместо 36, паддинги 12/16 вместо 8/12. S и XS остаются десктопными (28 и 24), кегль 14/20 не меняется.</p>
+
+      <!-- data-mode="mobile" — ось размера мобильного слоя (modes.css:88; так же на стенде
+           components-mobile/components/Button_DS/demo.html:624-634). Тач-слой ::after
+           ничего не рисует (background: none), поэтому на скриншоте его не видно. -->
+      <div class="g-stage">
+        <div data-mode="mobile" style="display:inline-flex">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__icon"><span class="material-icons">add</span></span><span class="ds-btn__label">Сохранить</span></button>
+        </div>
+      </div>
+      <p class="g-note"><b>Живой мобильный пример:</b> блок <code>[data-mode="mobile"]</code> — та же разметка, что на десктопе, размеры приходят из мобильного слоя. Высота 44 = 12 + 20 + 12, паддинги 12/16; тач-слой 48×48 невидим, он только расширяет область нажатия и не меняет габарит.</p>
+
+      <!-- button-mobile.css:97-108 (M 44), 70-95 (тач-слой), 109-111 (S/XS), 245-248 (группа),
+           311-330 (FAB), 464-480 (бар); Figma: Button_mob 133×44, FAB_mob 56×56, бар 375×90/142 -->
+      <table class="g-spec">
+        <caption>Что меняется на мобиле</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Десктоп</th><th scope="col">Мобильный</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>M: высота</td><td>36</td><td><b>44</b> = 12 + 20 + 12</td><td>Figma <code>Button_mob</code> 133×44; <code>button-mobile.css:97-108</code></td></tr>
+          <tr><td>M: паддинги</td><td>8 / 12</td><td><b>12 / 16</b></td><td><code>button-mobile.css:101</code>; <code>modes.css:97-98</code></td></tr>
+          <tr><td>M: кегль и строка</td><td>14 / 20</td><td><b>14 / 20</b> — не меняются</td><td><code>button-mobile.css:106-107</code></td></tr>
+          <tr><td>Тач-слой</td><td>—</td><td><b>48×48</b> через <code>::after</code>, габарит не меняется</td><td><code>button-mobile.css:70-95</code></td></tr>
+          <tr><td>S и XS</td><td>28 / 24</td><td><b>28 / 24</b> — не меняются</td><td><code>button-mobile.css:109-111</code></td></tr>
+          <tr><td>Группа</td><td>по содержимому (HUG)</td><td>Кнопки делят строку (<code>flex: 1 1 0</code>); одна — <code>--full-width</code></td><td><code>button-mobile.css:245-248</code></td></tr>
+          <tr><td>FAB</td><td>—</td><td><b>56×56</b>, радиус 16, иконка 24, тень в 2 слоя</td><td><code>button-mobile.css:311-330</code>; <code>FAB_mob</code> (17)</td></tr>
+          <tr><td>Bottom action bar</td><td>—</td><td><b>90 / 142</b>: 12 + 44 + 34 и 12 + 44 + 8 + 44 + 34</td><td><code>button-mobile.css:464-480</code>; <code>Bottom action bar_mob</code> (10)</td></tr>
+        </tbody>
+      </table>
+
+      <ul class="g-rules">
+        <li>Hover на тач-экране погашен (35 правил «hover → Default»), press остаётся — это и есть отклик на касание.</li>
+        <li>Место FAB и бара — правило экрана, а не компонента: бар прилипает снизу (<code>position: sticky; bottom: 0</code>), FAB стоит справа с отступом 16, а при наличии бара поднимается на высоту бара плюс 16.</li>
+        <li>S и XS на мобиле не адаптируются — это решение ДС, а не незаполненный макет: переопределений для них в <code>button-mobile.css</code> нет.</li>
+      </ul>
+      <p class="g-note"><b>Чего нет:</b> мобильный пример на странице один — гайд десктопный, мобильный экран не собирается. В Figma у <code>FAB_mob</code> вариант Loading без индикатора (узел 61832:103564 отличается от Disable только именем состояния), в коде кольцо 24 добавлено по правилу кнопки — это в «Открытых вопросах».</p>
+    </section>
+
+    <!-- ── 9. Ссылки ────────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="links">Ссылки</h2>
+      <ul class="g-links">
+        <li><b>Figma, страница:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=16288-6685">Button_DS (16288:6685)</a></li>
+        <li><b>Figma, наборы:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=17022-63091">Button 17022:63091</a> (153) · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=53619-15772">Button group 53619:15772</a> (4)</li>
+        <li><b>Figma, мобильная секция:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=64221-2204">Button_mobile 64221:2204</a> — Button_mob (51), FAB_mob (17), Bottom action bar_mob (10), Button group_mob (4)</li>
+        <li><b>Стенд вариантов:</b> <a href="./demo.html">demo.html</a> — 3 вкладки, не изменяется</li>
+        <li><b>Спека:</b> <a href="../../iiko-ds-spec.md">iiko-ds-spec.md</a> — карточки Button (501), Button group (528)</li>
+        <li><b>Контракт:</b> <a href="../../../contracts/Button.json">contracts/Button.json</a> — оси, размеры, типографика, knownGaps</li>
+        <li><b>Журнал пробелов:</b> <a href="../../../fixes.md">fixes.md</a> — №40, №69, №93, №162, №163, №295, №296, №305</li>
+        <li><b>Правки поверх генерации:</b> <a href="../../fixes.css">fixes.css</a> — п. 17 (тень Filled, цвет иконки нейтральной серии), п. 17б (строка 20), п. 17в (P0)</li>
+        <li><b>Мобильный слой:</b> <a href="../../../components-mobile/components/Button_DS/button-mobile.css">button-mobile.css</a> · <a href="../../../components-mobile/modes.css">modes.css</a> · стенд <a href="../../../components-mobile/components/Button_DS/demo.html">mobile demo.html</a></li>
+      </ul>
+
+      <!-- 9 подтверждённых расхождений и нерешённых мест; это содержание страницы, не статус ревью.
+           Источники: facts.md §5, §7; fixes.md №69, №296, №305; расчёт контраста 26.11.2026. -->
+      <aside class="g-callout g-callout--warning" aria-label="Открытые вопросы">
+        <b>Открытые вопросы.</b> Расхождения кода и Figma и нерешённые места — по фактам 26.11.2026.
+        <ol>
+          <li><b>Focus.</b> В наборе <code>State=Focus</code> нет (<code>contracts/Button.json:18</code>); кольцо 2 px #A8C9FF с отступом 2 — добавка кода. Контраст к белому 1,68:1 — ниже 3:1 (WCAG 1.4.11). Оставить <code>accent-300</code> или взять <code>stroke-accent</code> (#448AFF, 3,32:1)?</li>
+          <li><b>Спиннер Loading.</b> В Figma двухцветное кольцо #E0E0E0 и дуга #448AFF, в коде кольцо в <code>currentColor</code> (#9E9E9E на #EBEBEB = 2,25:1). Пометка канвы 57926:16959 говорит «текущую имплементацию спиннера оставляем» — но контраст ниже 3:1 у обоих вариантов. Менять палитру или принять?</li>
+          <li><b>Контент в Loading.</b> В Figma подпись и иконки видны в disable-цветах, в коде скрыты <code>visibility: hidden</code> (расхождение осознанное, <code>button-mobile.css:216-219</code>). Зафиксировать скрытый контент в наборе?</li>
+          <li><b><code>--loading</code> без <code>Style=Disable</code>.</b> В Figma Loading — состояние только под Disable; в коде класс можно навесить на любой стиль, и кольцо возьмёт цвет текста стиля. Ограничивать ли класс?</li>
+          <li><b><code>--disabled</code> без атрибута.</b> Класс снимает только указатель (<code>button.css:32-35</code>): кнопка остаётся в табуляции и нажимается Enter. Должен ли класс выключать сам?</li>
+          <li><b>Тень Filled.</b> <code>Shadows/01 dp Sl</code> (2 слоя) есть у всех Filled в макете, в токенах теней нет — обойдено в <code>fixes.css:351-355</code> (журнал №69, разбор в №93). Завести группу токенов тени?</li>
+          <li><b>Строка 20.</b> В <code>button.css:20</code> стоит <code>line-height: 1</code>, строка 20 приходит из <code>fixes.css:363</code> (№296). Перенести в компонент, чтобы правка пережила регенерацию?</li>
+          <li><b>Вертикальная группа и ширина.</b> <code>align-items: stretch</code> растягивает кнопки до ширины самой широкой; в наборе все три кнопки одинаковые (125×36), поэтому макет не отвечает, нужен ли HUG по содержимому.</li>
+          <li><b>Мобильное.</b> S и XS остаются десктопными (28 / 24); тач-цель 48 задана литералом (<code>min-width: 48px</code>), токена тач-цели нет. У <code>FAB_mob</code> вариант Loading без индикатора (61832:103564). Нужны ли токен тач-цели и правка FAB-варианта?</li>
+        </ol>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/guide.js"></script>
+<script>
+  /* Обвязка страницы, а не компонент: состояние Loading — это класс ДС
+     (.ds-btn--loading + aria-busy="true" + disabled, button.css:99-127),
+     здесь только запуск на 1,5 с, чтобы пример был живым. */
+  (function () {
+    function run(btn, ms) {
+      if (!btn || btn.classList.contains('ds-btn--loading')) return;
+      btn.classList.add('ds-btn--loading');
+      btn.setAttribute('aria-busy', 'true');
+      btn.disabled = true;
+      setTimeout(function () {
+        btn.classList.remove('ds-btn--loading');
+        btn.removeAttribute('aria-busy');
+        btn.disabled = false;
+      }, ms || 1500);
+    }
+
+    var direct = document.querySelectorAll('[data-demo-loading]');
+    Array.prototype.forEach.call(direct, function (btn) {
+      btn.addEventListener('click', function () { run(btn); });
+    });
+
+    var trigger = document.querySelector('[data-start-loading]');
+    var target = document.querySelector('[data-loading-target]');
+    if (trigger && target) {
+      trigger.addEventListener('click', function () { run(target); });
+    }
+  })();
+</script>
+</body>
+</html>

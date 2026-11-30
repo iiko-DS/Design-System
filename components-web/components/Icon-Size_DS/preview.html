@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Icon size — гайд компонента ДС</title>
+<!--
+  Страница компонента Icon size (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры. Места — из реальных экранов iiko:
+  шапка таблицы «Баннеры» (иконка сортировки), строка таблицы (копировать/удалить по наведению),
+  поле поиска в полосе над таблицей (крестик очистки), пункт списка со стрелкой перехода,
+  карточка новости с иконкой раздела и меню «ещё».
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Button-Icon_DS/button-icon.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  .example-window [hidden] { display: none !important; }   /* компоненты задают свой display — иначе hidden не работает */
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--start { align-items: flex-end; gap: var(--ds-space-6x, 24px); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* ── таблицы примеров ───────────────────────────────────────────── */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%;
+    --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch; }
+  .ex-tbl__row--banner { grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 132px; }
+  .ex-tbl__row--banner-act { grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 132px 88px; }
+  .ex-tbl__row--file { grid-template-columns: minmax(0, 1fr) minmax(0, 240px) 88px; }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+  .ex-tbl .ds-text-ui { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-header-cell .ds-text-ui__element-right { margin-left: auto; }
+
+  /* действия строки: видны по наведению и с клавиатуры */
+  .ex-actions { display: inline-flex; align-items: center; gap: var(--ds-space-2x, 8px); opacity: 0; }
+  .ex-tbl__row:hover .ex-actions,
+  .ex-tbl__row:focus-within .ex-actions { opacity: 1; }
+  @media (hover: none) { .ex-actions { opacity: 1; } }
+  .ex-tbl__actions { justify-content: flex-end; }
+  .ex-restore { display: flex; justify-content: flex-end; margin-top: var(--ds-space-3x, 12px); }
+
+  /* ── поле поиска в полосе над таблицей ──────────────────────────── */
+  .ex-search { width: 300px; max-width: 100%; flex: none; }
+
+  /* ── меню карточки ──────────────────────────────────────────────── */
+  .ex-card-wrap { position: relative; width: 378px; max-width: 100%; }
+  .ex-card__link { margin-top: var(--ds-space-3x, 12px); }
+  .ex-menu { width: 240px; min-height: 0; gap: 0; }      /* пробел ДС: у Menu Container min-height 418 и gap между слотами — артбордные; в узлах макета слоты стыкуются */
+  .ex-menu .ds-menu-item { width: 100%; min-height: 48px; cursor: pointer; border: 0; text-align: left;
+    background: var(--ds-color-menu-item-default-background, #ffffff); }
+  .ex-menu .ds-menu-item__label { white-space: normal; }
+  .ex-menu--pop { position: absolute; top: 36px; right: 0; left: auto; z-index: 30; }
+
+  /* ── список со стрелками ────────────────────────────────────────── */
+  .ex-list { width: 258px; max-width: 100%; }            /* ширина пункта — из макета: List item 258 px */
+  .ex-list .ds-list-item { width: 100%; cursor: pointer; }
+  .ex-list .ds-divider { display: none; }                /* строки списка разделены только фоном наведения — как в макете */
+
+  /* ── карточка новости ───────────────────────────────────────────── */
+  .ex-card__row { display: flex; align-items: flex-start; gap: var(--ds-space-3x, 12px); }
+  .ex-card__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
+    align-items: flex-start; gap: var(--ds-space-1x, 4px); }
+  .ex-card__text p { margin: 0; }
+  .ex-card__more { margin-left: auto; flex: none; }
+
+  /* адаптив: на узких экранах примеры не дают горизонтального скролла */
+  @media (max-width: 900px) {
+    .ex-tbl__row--banner { grid-template-columns: minmax(0, 1fr) minmax(0, 140px) 100px 72px; }
+    .ex-tbl__row--banner-act { grid-template-columns: minmax(0, 1fr) minmax(0, 140px) 100px 72px; }
+    .ex-search { width: 100%; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Icon size — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Icon-Size_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html" aria-current="page">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#color">Значение цвета</a>
+    <a class="g-nav__sub" href="#arrows">Стрелки</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-sort">Иконки в шапке таблицы: сортировка по колонке</a>
+    <a class="g-nav__sub" href="#ex-row">Иконки строки таблицы: копировать и удалить запись</a>
+    <a class="g-nav__sub" href="#ex-card">Иконка в карточке новости: раздел и меню действий</a>
+    <a class="g-nav__sub" href="#ex-search">Иконка в поле поиска: сброс фильтра по названию</a>
+    <a class="g-nav__sub" href="#ex-arrow">Иконка-стрелка в пункте списка: пункт ведёт в раздел</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Icon size</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Icon size — контейнер для иконки или картинки: он задаёт единый размер, центрирование
+      и подложку состояния, поэтому иконки в одном ряду не разъезжаются по высоте. Глиф всегда ставится
+      внутрь контейнера, а не в разметку напрямую. Сверху — правила применения, ниже — живые примеры
+      из интерфейса iiko: сортировка в шапке таблицы, действия в строке, иконка в карточке,
+      очистка поиска и стрелка перехода в списке.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Иконка без подписи ставится там, где действие однозначно, а место дорого.
+        Смысл читается с первого взгляда: закрыть, удалить, скопировать, перейти, отсортировать.</p>
+      <ul class="g-rules">
+        <li>Одна иконка без подписи — строка таблицы, полоса действий, шапка колонки: подпись съест
+          половину ширины.</li>
+        <li>Действие однозначно для всех читателей; если смысл может читаться двояко — рядом ставится
+          подпись или подсказка.</li>
+        <li>Иконка сопровождает данные и действия, а не занимает экран: это часть строки, карточки,
+          полосы.</li>
+        <li>Декоративная иконка (раздел в карточке, статус у текста) тоже живёт в контейнере, но она
+          не кликается и в Tab-порядок не входит.</li>
+        <li>Иконок-действий на экране немного: в плотном месте они собираются в группу одного размера —
+          панель действий, строка, ячейка, — а не рассыпаются поодиночке.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Иконка без подписи — когда действие понятно: сортировка в шапке колонки, удаление
+            в строке, сброс в поле поиска.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">filter_list</span></span>
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">content_copy</span></span>
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">delete</span></span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Если без текста смысл не читается — берётся кнопка с подписью: иконка внутри кнопки,
+            действие называет текст.</p>
+          <div class="g-pair__demo">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled">
+              <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span>
+              <span class="ds-btn__label">Добавить баннер</span>
+            </button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined">
+              <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">filter_list</span></span></span>
+              <span class="ds-btn__label">Фильтры</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Icon size — это только глиф. Как только у иконки появляется действие, рамка или подпись,
+        её собирают другими компонентами.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Button icon</td>
+              <td>
+                <p class="g-vs__task">Действие с рамкой, фоном и фокусом</p>
+                <p class="g-vs__why">Рамку, фон и видимое состояние наведения даёт кнопка; голая иконка их не имеет — её берут и там, где кнопка в рамке для плотного места визуально слишком крупная</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-more_vert" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button</td>
+              <td>
+                <p class="g-vs__task">Действие с подписью</p>
+                <p class="g-vs__why">Когда смысл нужно назвать словами, подпись обязательна — иконка остаётся слотом кнопки</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Размер задаёт контейнер, а не сам глиф: один и тот же глиф ставится в кадры
+        от 16 px до 40 px. Основной размер интерфейса — 20 px.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">16 px — внутри мелких компонентов: кнопка XS и S, тег, плотная строка.</p>
+          <div class="g-pair__demo g-pair__demo--start">
+            <span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">info</span></span>
+            <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined">
+              <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">visibility</span></span></span>
+              <span class="ds-btn__label">Просмотр</span>
+            </button>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">20 px — основной размер: кнопки, поля, пункты меню, ячейки и шапка таблицы.</p>
+          <div class="g-pair__demo g-pair__demo--start">
+            <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined">
+              <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">visibility</span></span></span>
+              <span class="ds-btn__label">Просмотр</span>
+            </button>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">24 px — самостоятельная иконка и стрелки перехода: назад в шапке страницы, закрыть
+            в диалоге, стрелка в пункте списка.</p>
+          <div class="g-pair__demo g-pair__demo--start">
+            <span class="ds-icon-size ds-icon-size--6x"><span class="material-icons">info</span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">arrow_back</span></span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">arrow_forward</span></span></span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">32 px, 36 px и 40 px — пустые состояния, плитки и витрины; в плотных строках такие иконки
+            не ставятся.</p>
+          <div class="g-pair__demo g-pair__demo--start">
+            <span class="ds-icon-size ds-icon-size--8x"><span class="material-icons">photo</span></span>
+            <span class="ds-icon-size ds-icon-size--9x"><span class="material-icons">photo</span></span>
+            <span class="ds-icon-size ds-icon-size--10x"><span class="material-icons">photo</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="color">Значение цвета</h2>
+      <p class="g-cap">У иконки нет декоративного цвета: цвет передаёт смысл и берётся токеном, а не подбирается
+        на глаз. Сама по себе иконка акцентной не становится.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Icon/Primary <code>#616161</code> — обычная иконка на светлом фоне: действия, пункты меню,
+            ячейки таблицы.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span>
+            <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">photo</span></span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Primary light <code>#9E9E9E</code> — второстепенная иконка: сортировка в шапке колонки
+            до наведения; при наведении темнеет до Primary.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--5x" style="color: var(--ds-color-icon-primary-light, #9e9e9e);"><span class="material-icons">sort</span></span>
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" style="color: var(--ds-color-icon-primary, #616161);"><span class="material-icons">sort</span></span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Disable <code>#9E9E9E</code> — недоступное действие: подложки состояния у такой иконки нет,
+            на наведение она не реагирует.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--5x" style="color: var(--ds-color-icon-disable, #9e9e9e);"><span class="material-icons">delete</span></span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Accent <code>#448AFF</code> — только когда цвет несёт смысл: иконка раскрытого
+            информационного блока, акцентная ссылка.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--6x" style="color: var(--ds-color-icon-accent, #448aff);"><span class="material-icons">table_chart</span></span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Content=Img — вместо глифа картинка или аватар; в наборе это кружок <code>#9E9E9E</code>.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--6x" style="color: var(--ds-palette-neutral-500, #9e9e9e);"><svg class="i-stop_mini" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="arrows">Стрелки</h2>
+      <p class="g-cap">Стрелки — отдельный набор глифов 24×24: переход назад и вперёд, шаг, раскрытие и свёртывание.
+        Размер и толщина линий у них согласованы с иконками, поэтому своя стрелка не рисуется.</p>
+      <ul class="g-rules">
+        <li>Стрелка показывает переход, шаг или раскрытие — она не заменяет иконку действия.</li>
+        <li>Своего состояния у стрелки нет: наведение и нажатие показывает кнопка или пункт вокруг неё.</li>
+        <li>В тексте и подписях стрелка не ставится: направление передаёт сам элемент.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Стрелки набора: назад и вперёд для перехода, раскрытие и свёртывание для списка.</p>
+          <div class="g-pair__demo">
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">arrow_back</span></span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">arrow_forward</span></span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">keyboard_arrow_left</span></span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">keyboard_arrow_right</span></span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">arrow_drop_down</span></span></span>
+            <span class="ds-arrow"><span class="ds-arrow__icon"><span class="material-icons">unfold_less</span></span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
+      <p class="g-cap">Несколько связанных иконок рядом собираются в группу: отступ между ними задаёт вариант
+        группы, вручную иконки не раздвигаются.</p>
+      <ul class="g-rules">
+        <li>Плотная группа — <code>gap</code> 8 px: иконки одного смыслового ряда, индикаторы в строке.</li>
+        <li>Разряженная группа — <code>gap</code> 16 px: когда иконки должны читаться по отдельности.</li>
+        <li>Группа — один ряд иконок одного размера; иконки разного размера в группу не ставятся.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Плотная группа: три иконки 20 px с <code>gap</code> 8 px.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-group">
+              <span class="ds-icon-group__icon"><span class="material-icons">sell</span></span>
+              <span class="ds-icon-group__icon"><span class="material-icons">star</span></span>
+              <span class="ds-icon-group__icon"><span class="material-icons">label</span></span>
+            </span>
+          </div>
+        </div>
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Разряженная группа: те же иконки с <code>gap</code> 16 px.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-group ds-icon-group--4x">
+              <span class="ds-icon-group__icon"><span class="material-icons">sell</span></span>
+              <span class="ds-icon-group__icon"><span class="material-icons">star</span></span>
+              <span class="ds-icon-group__icon"><span class="material-icons">label</span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">У иконки нет видимого текста: смысл передаёт глиф, а для скринридера — доступное имя.
+        Подпись рядом — это уже текст компонента, а не иконки.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Смысл</td><td>Читается глифом; если может читаться двояко — рядом подпись или подсказка. Подсказка при наведении называет действие («Удалить запись»), а не иконку</td><td>—</td></tr>
+            <tr><td>Имя для скринридера</td><td><code>aria-label</code> у кликабельной иконки называет действие, а не глиф</td><td>«Удалить запись»</td></tr>
+            <tr><td>Декоративная иконка</td><td><code>aria-hidden="true"</code> — из озвучки убирается</td><td>—</td></tr>
+            <tr><td>Подпись рядом</td><td>Ставится текстом рядом (Text UI или Button), внутри контейнера текста нет</td><td>«Сортировка»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">У иконки с действием есть подложка состояния: круг под глифом, диаметр — размер иконки
+        плюс 8 px. Наведение показывает <code>#ebebeb</code>, нажатие — <code>#e0e0e0</code>; подложка лежит
+        под глифом и не сдвигает соседей.</p>
+      <ul class="g-rules">
+        <li>Наведение и нажатие — подложка-круг; с клавиатуры вместо неё видно кольцо фокуса.</li>
+        <li>Подложка больше иконки на 8 px: у иконки 16 px круг 24 px, у 20 px — 28 px, у 24 px — 32 px.</li>
+        <li>Стрелки из набора подложку не получают: наведение и нажатие показывает кнопка вокруг.</li>
+        <li>Недоступная иконка не показывает подложку и не реагирует на курсор.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Наведите и нажмите: подложка появляется у иконок любого размера, глиф остаётся на месте.</p>
+          <div class="g-pair__demo">
+            <span class="ds-icon-size ds-icon-size--4x ds-icon-size--state"><span class="material-icons">star</span></span>
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons">star</span></span>
+            <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons">star</span></span>
+            <span class="ds-icon-size ds-icon-size--8x ds-icon-size--state"><span class="material-icons">star</span></span>
+            <span class="ds-icon-size ds-icon-size--9x ds-icon-size--state"><span class="material-icons">star</span></span>
+            <span class="ds-icon-size ds-icon-size--10x ds-icon-size--state"><span class="material-icons">star</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Кликабельная иконка — кнопка в Tab-порядке: Enter и пробел выполняют действие, Esc закрывает меню.</li>
+        <li>Фокус виден кольцом 2 px акцентного цвета; подложка наведения фокус не заменяет.</li>
+        <li>Тач-цель не меньше 32 px: иконку 16 px и 20 px ставят в кнопку 32 px или в контейнер
+          с подложкой 28 px и 32 px.</li>
+        <li>Иконка не единственный носитель смысла: рядом есть текст или подсказка, и цвет — не единственный признак.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где иконка работает в интерфейсе iiko: сортировка в шапке таблицы, действия
+        в строке, иконка в карточке новости, очистка поиска и стрелка перехода в списке.
+        Все элементы — компоненты дизайн-системы; поведение живое — нажимайте и смотрите,
+        что меняется.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-sort">Иконки в шапке таблицы: сортировка по колонке</h3>
+        <p class="snap-cap">Таблица «Баннеры»: у колонки «Название» стоит иконка сортировки 20 px, до наведения
+          она светлее. Нажатие сортирует строки по возрастанию и меняет стрелку на «вверх», повторное —
+          по убыванию; иконка показывает, в какую сторону отсортировано.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Баннеры" data-sort>
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--banner" role="row">
+                <div class="ds-table-header-cell" role="columnheader" aria-sort="none" data-sort-cell>
+                  <div class="ds-text-ui">
+                    <div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Название</span></div>
+                    <span class="ds-text-ui__element-right">
+                      <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0"
+                        data-sort-icon aria-label="Сортировать по названию">
+                        <span class="material-icons" data-sort-glyph="sort">sort</span>
+                        <span class="material-icons" data-sort-glyph="arrow_drop_up" hidden>arrow_drop_up</span>
+                        <span class="material-icons" data-sort-glyph="arrow_drop_down" hidden>arrow_drop_down</span>
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Где размещён</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Статус</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--banner" role="row" data-sort-row data-name="Баннер_1">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Баннер_1</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Завтраки · v3</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Опубликован</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--banner" role="row" data-sort-row data-name="bb2">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">bb2</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Delivery: Основное меню · v1</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--banner" role="row" data-sort-row data-name="Осенняя акция">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Осенняя акция</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Завтраки · v3</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Опубликован</span></span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-row">Иконки строки таблицы: копировать и удалить запись</h3>
+        <p class="snap-cap">Строка таблицы «Баннеры»: действия появляются по наведению — копировать и удалить,
+          обе иконки 20 px с подложкой 28 px. «Копировать» добавляет строку с пометкой копии, «Удалить»
+          убирает строку и показывает «Вернуть строку» — удаление обратимо.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Баннеры: действия строки" data-rowtable>
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--file" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Название</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Файл</span></div>
+                <div class="ds-table-header-cell" role="columnheader" aria-label="Действия"><span class="ds-table-header-cell__label"></span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--file" role="row" data-row>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-row-name>Баннер_1</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Баннер_1.mp4</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__actions" role="cell">
+                  <div class="ds-table-content-cell__element ex-actions">
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-act="copy" aria-label="Копировать запись"><span class="material-icons">content_copy</span></span>
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-act="delete" aria-label="Удалить запись"><span class="material-icons">delete</span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--file" role="row" data-row>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-row-name>bb2</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">bb2.png</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__actions" role="cell">
+                  <div class="ds-table-content-cell__element ex-actions">
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-act="copy" aria-label="Копировать запись"><span class="material-icons">content_copy</span></span>
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-act="delete" aria-label="Удалить запись"><span class="material-icons">delete</span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--file" role="row" data-row>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-row-name>Осенняя акция</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">osen.png</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__actions" role="cell">
+                  <div class="ds-table-content-cell__element ex-actions">
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-act="copy" aria-label="Копировать запись"><span class="material-icons">content_copy</span></span>
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-act="delete" aria-label="Удалить запись"><span class="material-icons">delete</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ex-restore" hidden data-restore-wrap>
+              <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-restore>
+                <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">settings_backup_restore</span></span></span>
+                <span class="ds-btn__label">Вернуть строку</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-card">Иконка в карточке новости: раздел и меню действий</h3>
+        <p class="snap-cap">Карточка новости на главной: слева иконка раздела 24 px акцентного цвета — цвет здесь
+          передаёт смысл, в углу — «Ещё» 20 px с подложкой 28 px. Нажатие на «Ещё» открывает меню: «Скрыть
+          карточку» и «Скрыть на неделю» убирают новость, «Вернуть карточку» возвращает её.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-card-wrap" data-card-wrap>
+              <div class="ds-card ds-card--filled" role="article" data-card>
+                <div class="ds-card__content">
+                  <div class="ex-card__row">
+                    <span class="ds-icon-size ds-icon-size--6x" style="color: var(--ds-color-icon-accent, #448aff);"><span class="material-icons">table_chart</span></span>
+                    <div class="ex-card__text">
+                      <p class="ds-card__title">Новые тренды в ресторанном бизнесе</p>
+                      <p class="ds-card__label-down">Когда расходы растут, а выручка нет, деньги чаще уходят
+                        незаметно: через неэффективные процессы и размытый контроль.</p>
+                      <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text ex-card__link">
+                        <span class="ds-btn__label">Подробнее</span>
+                      </button>
+                    </div>
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-card__more" role="button" tabindex="0"
+                      data-card-more aria-haspopup="menu" aria-expanded="false" aria-label="Действия с карточкой"><span class="material-icons">more_vert</span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-menu-container ex-menu ex-menu--pop" role="menu" aria-label="Действия с карточкой" data-card-menu hidden>
+                <div class="ex-menu__list ds-menu-container__content">
+                  <button type="button" class="ds-menu-item" role="menuitem" data-card-item="hide"><span class="ds-menu-item__label">Скрыть карточку</span></button>
+                  <button type="button" class="ds-menu-item" role="menuitem" data-card-item="week"><span class="ds-menu-item__label">Скрыть на неделю</span></button>
+                </div>
+              </div>
+            </div>
+            <div class="ex-restore" hidden data-card-restore-wrap>
+              <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-card-restore>
+                <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">settings_backup_restore</span></span></span>
+                <span class="ds-btn__label">Вернуть карточку</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-search">Иконка в поле поиска: сброс фильтра по названию</h3>
+        <p class="snap-cap">Полоса над таблицей «Баннеры»: в поле поиска слева иконка лупы 20 px, справа — крестик
+          очистки с подложкой 28 px. Пока поле пустое, крестика нет; набор текста фильтрует строки, крестик
+          очищает поле и возвращает все строки.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">Баннеры</span></div>
+              <div class="tha__right">
+                <span class="ds-input ds-input--s ex-search">
+                  <span class="ds-input__frame">
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+                    <span class="ds-input__content">
+                      <input class="ds-input__field" type="text" placeholder="Название баннера" aria-label="Поиск по названию баннера" data-search-input>
+                    </span>
+                    <span class="ds-input__icon" data-search-clear-wrap hidden>
+                      <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" data-search-clear aria-label="Очистить поиск"><span class="material-icons">close</span></span>
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+            <div class="ex-tbl" role="table" aria-label="Баннеры: поиск по названию">
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--banner" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Название</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Где размещён</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Статус</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--banner" role="row" data-search-row data-name="Баннер_1">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Баннер_1</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Завтраки · v3</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Опубликован</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--banner" role="row" data-search-row data-name="bb2">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">bb2</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Delivery: Основное меню · v1</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--banner" role="row" data-search-row data-name="Осенняя акция">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Осенняя акция</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Завтраки · v3</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Опубликован</span></span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-arrow">Иконка-стрелка в пункте списка: пункт ведёт в раздел</h3>
+        <p class="snap-cap">Список настроек раздела: справа в каждом пункте стоит стрелка перехода 24 px. Сама
+          стрелка не кликается — нажатие на пункт делает его текущим, а стрелка становится акцентной.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-list-container ex-list" role="list" aria-label="Настройки раздела" data-list>
+              <div class="ds-list-item" role="listitem" tabindex="0" data-list-item aria-current="false">
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__text">Баннеры</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-arrow-list"><span class="ds-arrow-list__icon"><span class="material-icons">keyboard_arrow_right</span></span></span></span>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-list-item" role="listitem" tabindex="0" data-list-item aria-current="false">
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__text">Группы баннеров</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-arrow-list"><span class="ds-arrow-list__icon"><span class="material-icons">keyboard_arrow_right</span></span></span></span>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-list-item" role="listitem" tabindex="0" data-list-item aria-current="false">
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__text">Внешние меню</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-arrow-list"><span class="ds-arrow-list__icon"><span class="material-icons">keyboard_arrow_right</span></span></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: сортировка, действия строки, очистка поиска,
+     выбор пункта списка и меню карточки — здесь. Иконка сама ничего не делает. */
+  (function () {
+    'use strict';
+
+    /* ── 1. Шапка таблицы: сортировка по названию ───────────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (tbl) {
+      var cell = tbl.querySelector('[data-sort-cell]');
+      var btn = cell.querySelector('[data-sort-icon]');
+      var glyphs = Array.prototype.slice.call(cell.querySelectorAll('[data-sort-glyph]'));
+      var rows = Array.prototype.slice.call(tbl.querySelectorAll('[data-sort-row]'));
+      var dir = 0;
+
+      function show(glyph) {
+        glyphs.forEach(function (g) { g.hidden = g.getAttribute('data-sort-glyph') !== glyph; });
+      }
+
+      function sortRows() {
+        dir = dir === 1 ? -1 : 1;
+        var sorted = rows.slice().sort(function (a, b) {
+          var an = a.getAttribute('data-name');
+          var bn = b.getAttribute('data-name');
+          return dir * an.localeCompare(bn, 'ru');
+        });
+        sorted.forEach(function (r) { tbl.appendChild(r); });
+        show(dir === 1 ? 'arrow_drop_up' : 'arrow_drop_down');
+        cell.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+        btn.setAttribute('aria-label', dir === 1 ? 'Сортировать по названию: по убыванию' : 'Сортировать по названию: по возрастанию');
+      }
+
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sortRows(); }
+      });
+      cell.addEventListener('click', sortRows);
+    });
+
+    /* ── 2. Строка таблицы: копировать и удалить ────────────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rowtable]'), function (tbl) {
+      var restoreWrap = document.querySelector('[data-restore-wrap]');
+      var removed = [];
+
+      tbl.addEventListener('click', function (e) {
+        var act = e.target.closest('[data-act]');
+        if (!act) return;
+        var row = act.closest('[data-row]');
+        if (act.getAttribute('data-act') === 'copy') {
+          var clone = row.cloneNode(true);
+          var name = clone.querySelector('[data-row-name]');
+          name.textContent = name.textContent + ' (копия)';
+          row.parentNode.insertBefore(clone, row.nextSibling);
+        } else {
+          row.hidden = true;
+          removed.push(row);
+          restoreWrap.hidden = false;
+        }
+      });
+
+      tbl.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var act = e.target.closest('[data-act]');
+        if (!act) return;
+        e.preventDefault();
+        act.click();
+      });
+
+      if (restoreWrap) {
+        restoreWrap.querySelector('[data-restore]').addEventListener('click', function () {
+          removed.forEach(function (r) { r.hidden = false; });
+          removed = [];
+          restoreWrap.hidden = true;
+        });
+      }
+    });
+
+    /* ── 3. Поле поиска: фильтр и очистка ───────────────────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-search-input]'), function (input) {
+      var wrap = input.closest('.ex-pad');
+      var clearWrap = wrap.querySelector('[data-search-clear-wrap]');
+      var clear = wrap.querySelector('[data-search-clear]');
+      var rows = Array.prototype.slice.call(wrap.querySelectorAll('[data-search-row]'));
+
+      function apply() {
+        var q = input.value.trim().toLowerCase();
+        clearWrap.hidden = q === '';
+        rows.forEach(function (r) {
+          r.hidden = q !== '' && r.getAttribute('data-name').toLowerCase().indexOf(q) === -1;
+        });
+      }
+
+      input.addEventListener('input', apply);
+      clear.addEventListener('click', function () { input.value = ''; apply(); input.focus(); });
+      clear.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.value = ''; apply(); input.focus(); }
+      });
+    });
+
+    /* ── 4. Список: пункт становится текущим ────────────────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-list]'), function (list) {
+      var items = Array.prototype.slice.call(list.querySelectorAll('[data-list-item]'));
+      function select(item) {
+        items.forEach(function (i) {
+          var current = i === item;
+          i.classList.toggle('ds-list-item--selected', current);
+          i.setAttribute('aria-current', current ? 'true' : 'false');
+        });
+      }
+      items.forEach(function (item) {
+        item.addEventListener('click', function () { select(item); });
+        item.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(item); }
+        });
+      });
+    });
+
+    /* ── 5. Карточка: меню «Ещё» и скрытие ──────────────────────────── */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-card-wrap]'), function (wrap) {
+      var card = wrap.querySelector('[data-card]');
+      var more = wrap.querySelector('[data-card-more]');
+      var menu = wrap.querySelector('[data-card-menu]');
+      var restoreWrap = document.querySelector('[data-card-restore-wrap]');
+
+      function closeMenu() { menu.hidden = true; more.setAttribute('aria-expanded', 'false'); }
+      function openMenu() { menu.hidden = false; more.setAttribute('aria-expanded', 'true'); }
+
+      more.addEventListener('click', function () { menu.hidden ? openMenu() : closeMenu(); });
+      more.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); menu.hidden ? openMenu() : closeMenu(); }
+        if (e.key === 'Escape') closeMenu();
+      });
+
+      menu.addEventListener('click', function (e) {
+        var item = e.target.closest('[data-card-item]');
+        if (!item) return;
+        closeMenu();
+        card.hidden = true;
+        if (restoreWrap) restoreWrap.hidden = false;
+      });
+
+      document.addEventListener('click', function (e) {
+        if (menu.hidden) return;
+        if (wrap.contains(e.target)) return;
+        closeMenu();
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+      if (restoreWrap) {
+        restoreWrap.querySelector('[data-card-restore]').addEventListener('click', function () {
+          card.hidden = false;
+          restoreWrap.hidden = true;
+        });
+      }
+    });
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide toggle — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Slide toggle (тумблер настройки).
+  Это страница-гайд, а не витрина вариантов: 9 разделов — когда использовать, анатомия,
+  размеры (макет / рекомендация / код / источник), состояния, живые примеры, паттерны
+  поведения, доступность, отличия от десктопа, ссылки. Подача — как у мобильных страниц
+  Button / Button icon / Button toggle / Checkbox / Radio и у веб-гайда
+  components-web/components/Slide-Toggle_DS/preview.html.
+
+  Что здесь можно менять: только содержимое страницы. Компонентный CSS
+  (components-web/** и components-mobile/components/<Name>_DS/*.css) страница не правит;
+  свои стили — обвязка раскладки (классы .pg-*).
+
+  Источники чисел:
+    · Figma «Iiko Web DS (New)», fileKey CJBjyS1OnRXqiOqaXYVCVd:
+      набор «Slide toggle» 52887:2592 (6 вариантов Active=On/Off × State=Default/Hover/Disable,
+      все 72×20 = трек 34×20 + зазор 8 + подпись 30; свойства Title / Support down / Element right),
+      фрейм «Mobile Recommendations - Slide toggle» 61795:3338.
+      Мобильного набора *_mob в файле НЕТ — сверено 25.11.2026 по /component_sets:
+      138 наборов, 26 из них _mob, ни одного Slide toggle. Мобильный вид живёт в коде;
+    · код: components-mobile/modes.css (159–170: трек 52×32, кружок 24, паддинги 4,
+      радиус 16, отступ support 60), components-mobile/components/Slide-Toggle_DS/
+      slide-toggle-touch.css (строка 48, press = цвета Hover, гашение hover, границы drag),
+      components-web/components/Slide-Toggle_DS/slide-toggle.css (трек, кружок, цвета,
+      фокус-кольцо, Disable), components-web/tokens.css (имена токенов);
+    · замеры и решения: reports/mobile/Slide-toggle.md (три числа «макет / рекомендация / код»,
+      AX-замер role/checked, drag, вопросы 1–4), reports/mobile/AUDIT-2026-11-25.md (раздел
+      Slide toggle), прототип components-mobile/prototypes/recommendations-lab/slide-toggle.html
+      (17 сценариев «На экране»), журнал fixes.md №300 и №310.
+
+  Разметка на странице правильная, а не как в старом стенде: корень — <div>, кликабельная
+  строка — <label>, support лежит ВНЕ <label> и связан через aria-describedby. Иначе хинт
+  попадает и в доступное имя («Title Support text»), и в тач-зону (замер 25.11.2026).
+  Число без источника на странице не встречается: где макет молчит — написано «набора нет»,
+  «рекомендаций нет», «не подтверждено».
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<!-- checkbox.css в components/index.css не подключён (там только checkbox-label.css) —
+     подключаем явно: примеры «свитч против чекбокса» стоят на настоящем компоненте Checkbox,
+     а не на нативном квадратике 13×13 -->
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы гайда (не стили компонента) ─────────────────────
+     Здесь только раскладка: колонка примера, строка настройки, площадка экрана
+     375×812, скелетон, заморозка витрины. Классы .ds-slide-toggle не переписываются. */
+
+  /* тело экрана: 375 − 2 × 16 = 343 (паддинг экрана — Space/4x) */
+  .pg-body { width: 100%; max-width: 343px; }
+
+  /* строка отклика и строки замера: текст страницы, не компонент */
+  .pg-live {
+    margin: 0 0 20px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--ds-color-icon-accent, #448aff);
+    border-radius: 0 8px 8px 0;
+    background: var(--ds-palette-accent-50, #f0f5ff);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .pg-out {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ds-color-text-secondary, #616161);
+  }
+  .pg-out b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+
+  /* образцы размеров и ряд живых состояний */
+  .pg-specimen { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
+  .pg-specimen > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pg-states { display: flex; flex-wrap: wrap; gap: 24px; }
+  .pg-state { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+  /* строка настройки в списке: цель — вся строка, поэтому компонент растянут
+     на ширину колонки (правило раскладки, не компонента); разделитель — обвязка */
+  .pg-rows {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--ds-palette-neutral-100, #ebebeb);
+    padding: 0 var(--ds-space-4x, 16px);
+  }
+  .pg-rows > .ds-slide-toggle {
+    width: 100%;
+    border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb);
+  }
+  .pg-rows > .ds-slide-toggle:last-child { border-bottom: 0; }
+  /* образец «только трек»: ширина по содержимому, как у компонента (52), а не по колонке */
+  .pg-rows > .ds-slide-toggle.pg-hug { width: auto; align-self: flex-start; }
+  .pg-rows > .ds-slide-toggle__support,
+  .pg-rows .ds-slide-toggle__support { padding-bottom: 8px; }
+  .pg-rows--plain { padding: 0; background: transparent; box-shadow: none; }
+
+  /* карточка формы: пример «выбор несколькими чекбоксами + Сохранить» */
+  .pg-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 343px;
+    padding: var(--ds-space-4x, 16px);
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--ds-palette-neutral-100, #ebebeb);
+  }
+  .pg-form__actions { display: flex; justify-content: flex-end; }
+
+  /* заморозка Hover для витрины: подмена Default-токенов на Hover-цвета.
+     Это НЕ классы ДС — образцы статичны, указатель по ним не работает. */
+  .pg-freeze .ds-slide-toggle { pointer-events: none; cursor: default; }
+  .pg-freeze .st-hover:not([data-mode="desktop"] *) {
+    --ds-color-slide-toggle-deselected-default-background: var(--ds-color-slide-toggle-deselected-hover-background, #757575);
+    --ds-color-slide-toggle-selected-default-background: var(--ds-color-slide-toggle-selected-hover-background, #3969d5);
+  }
+  /* клетки матрицы — образцы: не кликаются и не получают фокус */
+  .pg-matrix .ds-slide-toggle { pointer-events: none; cursor: default; }
+
+  /* попытка сжать строку до 40: обвязка примера «плотность».
+     Мобильный слой держит min-height 48 своими правилами — замер это показывает. */
+  .pg-try40 .ds-slide-toggle,
+  .pg-try40 .ds-slide-toggle__row { min-height: 40px; }
+  .pg-try40 .ds-slide-toggle__title { font-size: 12px; line-height: 16px; }
+
+  /* образец «рекомендация: кружок 28» — кружок 28 при треке 52×32.
+     Это НЕ новое значение ДС: обвязка страницы задаёт компоненту его же
+     переменные, чтобы показать, что даёт рекомендация (паддинг 2, ход 22). */
+  .pg-knob28:not([data-mode="desktop"] *) {
+    --ds-slide-toggle-knob-width: 28px;
+    --ds-slide-toggle-knob-height: 28px;
+    --ds-slide-toggle-pad-top: 2px;
+    --ds-slide-toggle-pad-bottom: 2px;
+    --ds-slide-toggle-deselected-pad-left: 2px;
+    --ds-slide-toggle-selected-pad-left: 22px;
+    --ds-slide-toggle-deselected-pad-right: 22px;
+    --ds-slide-toggle-selected-pad-right: 2px;
+  }
+
+  /* скелетон строки: в ДС компонента нет, это обвязка примера
+     «значение ещё грузится» (рекомендация IBM Carbon — см. раздел «Примеры») */
+  .pg-skel { display: flex; flex-direction: column; gap: 6px; width: 148px; }
+  .pg-skel__bar {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--ds-palette-neutral-100, #ebebeb);
+  }
+  .pg-skel__bar--short { width: 56%; }
+
+  /* «плохо / хорошо» рядом: два состояния одного блока */
+  .pg-pair { display: grid; gap: 16px; }
+  @media (min-width: 700px) { .pg-pair { grid-template-columns: 1fr 1fr; } }
+
+  /* статичный образец «так не делаем»: по нему не кликают */
+  .pg-static .ds-slide-toggle,
+  .pg-static .ds-checkbox { pointer-events: none; cursor: default; }
+
+  /* чекбоксы в примере формы: цель — вся строка */
+  .pg-form .ds-checkbox { width: 100%; }
+
+  /* строка «результат настройки» внутри примера — текст страницы */
+  .pg-result {
+    margin: 12px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ds-color-text-primary, #333333);
+  }
+  .pg-result b { font-weight: 500; }
+  .pg-result[hidden] { display: none; }
+
+  /* площадка экрана 375×812: выходит в поля страницы, чтобы на телефоне
+     шириной 375 экран был ровно 375, а не 343 */
+  .pg-screen-wrap { position: relative; margin: 0 -16px; display: flex; justify-content: center; }
+  .pg-screen {
+    position: relative;
+    width: 375px;
+    max-width: 100%;
+    height: 812px;
+    box-sizing: border-box;
+    overflow: hidden;
+    /* рамка тенью, а не border: иначе внутренняя коробка уже на 2 px */
+    border-radius: var(--ds-radius-2x, 8px);
+    background: var(--ds-color-surface-default-variant, #f8f9fc);
+    box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0);
+  }
+  .pg-screen__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 56px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background: #fff;
+    border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  }
+  .pg-screen__title {
+    flex: 1;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--ds-color-text-primary, #333333);
+  }
+  .pg-screen__body {
+    position: absolute;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow-y: auto;
+    padding: var(--ds-space-4x, 16px);
+    box-sizing: border-box;
+  }
+  .pg-screen__hint {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ds-color-text-secondary, #616161);
+  }
+  /* снекбар внизу экрана — позиция это правило страницы, не компонента */
+  .pg-snackbar-slot {
+    position: absolute;
+    right: 0;
+    bottom: 8px;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    padding: 0 var(--ds-space-2x, 8px);
+  }
+  .pg-snackbar-slot .ds-snackbar { flex: 1 1 auto; }
+  .pg-snackbar-slot .ds-snackbar__content { flex: 1 1 auto; min-width: 0; }
+  .pg-snackbar-slot .ds-snackbar__button {
+    flex-shrink: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    color: var(--ds-palette-accent-100, #a3c3ff);
+  }
+  .pg-snackbar-slot .ds-snackbar__button:focus-visible {
+    outline: 2px solid var(--ds-palette-accent-100, #a3c3ff);
+    outline-offset: 1px;
+  }
+  .pg-snackbar-slot .ds-snackbar__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pg-snackbar-slot .ds-snackbar--dark .ds-snackbar__label { color: #ffffff; }
+
+  /* шапка экрана со свитчем — пример «так не делаем» */
+  .pg-head-switch { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .pg-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 343px;
+    height: 56px;
+    padding: 0 var(--ds-space-4x, 16px);
+    box-sizing: border-box;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--ds-palette-neutral-100, #ebebeb);
+  }
+  .pg-toolbar__title { font-size: 16px; line-height: 24px; font-weight: 500; }
+
+  /* дерево и снипет на телефоне: длинные строки переносятся */
+  @media (max-width: 600px) {
+    .g-main .g-tree { font-size: 12px; line-height: 20px; padding: 12px 14px; }
+    .g-main .g-tree--wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+
+  /* Таблицы на телефоне не прокручиваются вбок и не сжимают колонки в «Пара
+     метр»: та же разметка таблицы разворачивается в карточки — подпись из шапки
+     становится меткой значения. Колонки и данные не удаляются, на десктопе
+     таблица остаётся таблицей. Это раскладка страницы, не стиль компонента. */
+  @media (max-width: 600px) {
+    .g-main .g-spec.pg-cards { display: block; overflow: visible; }
+    .pg-cards caption { display: block; width: 100%; max-width: none; text-align: left; }
+    .pg-cards thead { display: none; }
+    .pg-cards tbody { display: block; }
+    .pg-cards tr {
+      display: block;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb);
+    }
+    .pg-cards tr:last-child { border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb); }
+    .pg-cards td {
+      display: block;
+      position: relative;
+      min-height: 20px;
+      padding: 2px 0 2px 96px;
+      border: 0;
+      text-align: left;
+      vertical-align: top;
+    }
+    .pg-cards td::before {
+      content: attr(data-label);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 84px;
+      font-size: 12px;
+      line-height: 20px;
+      color: var(--ds-color-text-secondary, #616161);
+    }
+    .pg-cards td:first-child {
+      display: block;
+      margin: 0 0 6px;
+      padding: 0;
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      color: var(--ds-color-text-primary, #333333);
+    }
+    .pg-cards td:first-child::before { content: none; }
+    .pg-cards td b { font-weight: 500; }
+    .pg-cards td code { overflow-wrap: anywhere; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Slide toggle — гайд</span>
+  <span class="g-topbar__note">Компонент · мобильный</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#when-vs">Чем отличается от соседей</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__sub" href="#sizes-knob">Кружок: 16 → 28 → 24</a>
+    <a class="g-nav__h2" href="#states">Варианты и состояния</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-track">Трек меньше пальца</a>
+    <a class="g-nav__sub" href="#ex-not-list">Свитч вне строки списка</a>
+    <a class="g-nav__sub" href="#ex-apply">Свитч применяет сразу, чекбокс — по кнопке</a>
+    <a class="g-nav__sub" href="#ex-label">Подпись строки и доступное имя</a>
+    <a class="g-nav__sub" href="#ex-density">Плотность не уменьшает свитч</a>
+    <a class="g-nav__sub" href="#ex-vs-checkbox">Чекбокс не заменяем свитчем</a>
+    <a class="g-nav__sub" href="#ex-loading">«Выключен», пока грузятся настройки</a>
+    <a class="g-nav__sub" href="#ex-saved">Переключил — не знаешь, сохранилось ли</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения и жестов</a>
+    <a class="g-nav__sub" href="#pat-role">Роль «switch» и значение</a>
+    <a class="g-nav__sub" href="#pat-tap">Строка списка как цель 48</a>
+    <a class="g-nav__sub" href="#pat-press">Press вместо hover</a>
+    <a class="g-nav__sub" href="#pat-drag">Свайп и драг: только тап</a>
+    <a class="g-nav__sub" href="#pat-instant">Мгновенная видимая реакция</a>
+    <a class="g-nav__h2" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#desktop-diff">Отличия от десктопа</a>
+    <a class="g-nav__h2" href="#links">Ссылки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Slide toggle
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Slide toggle включает и выключает одну настройку, и настройка применяется сразу — кнопки «Сохранить» у него нет. На телефоне у него три настоящих отличия: трек вырос до 52×32 (было 34×20), кружок — до 24, а нажимается не трек, а вся строка настройки высотой 48. Всё остальное — цвета, кегли, зазор 8, состояния — десктопные. Ниже: когда на телефоне берут тумблер, из чего он состоит, все числа (макет / рекомендация / код), состояния, восемь живых примеров, пять паттернов поведения, доступность и отличия от десктопа.</p>
+
+    <!-- ────────────────────────────── 1. Когда использовать ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Тумблер отвечает на вопрос «включено или выключено» и меняет одну настройку. Действие применяется в момент переключения: отдельной кнопки подтверждения у компонента нет, и отмены рядом с ним тоже нет. Его место — строка настройки в списке или в шторке настроек, где решение принимается одним касанием.</p>
+      <ul class="g-rules">
+        <li>Включить или выключить режим, правило, параметр: «Требуется подтверждение», «Стоимость товаров в заказе видна сотруднику ресторана».</li>
+        <li>Настройка применяется <b>сразу</b> — без «Сохранить» и без перезагрузки экрана.</li>
+        <li>Компонент стоит <b>строкой списка настроек</b>: подпись и тумблер — одна кликабельная строка высотой <b>48</b>, support объясняет последствие.</li>
+        <li>У строки есть видимый текст настройки (14/20): он и есть доступное имя тумблера. Если текста рядом нет — у тумблера обязателен <code>aria-label</code>.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Выбрать один вариант из нескольких — <b>Radio button</b>: варианты взаимоисключающие, снять выбор нельзя.</li>
+        <li>Отметить несколько независимых пунктов — <b>Checkbox</b>: пунктов может быть любое число, в том числе ни одного, и они уходят с формой по кнопке.</li>
+        <li>Действие, которое нужно подтвердить кнопкой, — <b>Button</b> и форма: тумблер не заменяет «Отправить» или «Удалить».</li>
+        <li>Режим в шапке экрана или на плитке — <b>кнопка-переключатель</b> (<code>aria-pressed</code>), а не тумблер: тумблер вне строки списка теряет смысл.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседей</h3>
+      <table class="g-spec">
+        <caption>Какой компонент брать на телефоне</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Где на экране</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Включить или выключить режим, правило, параметр</td><td>Slide toggle, строка 48</td><td>список настроек, шторка настроек</td><td>Одна настройка, применяется сразу, без кнопки</td></tr>
+          <tr><td>Выбрать ровно один вариант из 2–5</td><td>Radio button, строка 48</td><td>форма, настройки, шторка</td><td>Варианты взаимоисключающие, снять выбор нельзя</td></tr>
+          <tr><td>Отметить несколько независимых пунктов (0..n)</td><td>Checkbox, строка 48</td><td>фильтры, форма с «Сохранить»</td><td>Любое число, в том числе ни одного; ждёт кнопку</td></tr>
+          <tr><td>Подтвердить действие кнопкой</td><td>Button + форма</td><td>футер формы, шторка</td><td>Нужен явный шаг «Сохранить» / «Отправить»</td></tr>
+          <tr><td>Режим в шапке экрана или на плитке</td><td>Button icon / Button с <code>aria-pressed</code></td><td>шапка, карточка</td><td>Вне списка тумблер не связан со строкой и выглядит украшением</td></tr>
+          <tr><td>Задать величину перетаскиванием</td><td>Компонента нет (слайдер в ДС отсутствует)</td><td>—</td><td>У тумблера два положения; перетаскивание ручки значение не меняет</td></tr>
+          <tr><td>Показать, что значение ещё грузится</td><td>Строка со скелетоном (обвязка), тумблер недоступен</td><td>список настроек при открытии</td><td>«Выключено» по умолчанию врёт: настоящий ответ придёт позже</td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-callout">
+        <b>Чем отличается от десктопа, коротко:</b> трек 34×20 → <b>52×32</b>, кружок 16 → <b>24</b>, радиус 12 → <b>16</b>, ход кружка 14 → <b>20</b>, паддинги внутри трека 2 → <b>4</b>, отступ support 42 → <b>60</b>, строка <b>20 → 48</b> (тач-цель), <b>hover погашен</b> на тач-экране, а press (<code>:active</code>) отдаёт цвета Hover (мышь: #757575 / #3969D5). Кегль подписи 14/20, зазор 8, иконка 20 и цвета не меняются. Перетаскивания ручки нет ни там, ни там. Числа и код — раздел «Размеры», полная таблица — «Отличия от десктопа».
+      </div>
+    </section>
+
+    <!-- ────────────────────────────── 2. Анатомия ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Тумблер — один компонент, а не составной: внутри строки трек 52×32, подпись 14/20 и необязательные support и иконка. Кликабельна вся строка: <code>&lt;label&gt;</code> оборачивает настоящий <code>input</code>, трек и подпись, а сам <code>input</code> скрыт (<code>opacity: 0</code>, 0×0, <code>pointer-events: none</code>). Мобильный слой добавляет строке <code>min-height: 48</code> — трек при этом остаётся 52×32, растёт зона нажатия, а не рисунок.</p>
+
+      <pre class="g-tree g-tree--wrap">div.ds-slide-toggle                      <i>строка настройки; на мобиле min-height 48</i>
+├─ label.ds-slide-toggle__row            <i>кликабельная строка: трек + подпись + слот иконки</i>
+│  ├─ input.ds-slide-toggle__input        <i>type="checkbox" + role="switch"; скрыт (opacity 0, 0×0)</i>
+│  ├─ span.ds-slide-toggle__track         <i>трек 52×32, r16; кружок — ::after 24×24, ход 20</i>
+│  ├─ span.ds-slide-toggle__title         <i>подпись 14/20 400 #333333 — это и есть имя тумблера</i>
+│  └─ span.ds-slide-toggle__icon          <i>слот 20×20: иконка-подсказка, не кнопка (aria-hidden)</i>
+└─ span.ds-slide-toggle__support          <i>12/16 #616161, отступ 60, зазор 4; aria-describedby</i></pre>
+
+      <p class="g-note"><b>Почему support вне <code>&lt;label&gt;</code>:</b> в старом стенде мобильного слоя корень был <code>&lt;label&gt;</code> и support лежал внутри — замер 25.11.2026 показал два следствия: доступное имя склеивалось («Title Support text»), а тап по подсказке переключал настройку. На этой странице разметка потребителя: корень <code>&lt;div&gt;</code>, кликабельная строка — <code>&lt;label&gt;</code>, support — сиблинг вне <code>&lt;label&gt;</code> плюс <code>aria-describedby</code> у <code>input</code>. Стили компонента при этом не меняются: <code>padding-left: 60</code> у support уже заложен.</p>
+
+      <h3 class="g-subtitle" id="anatomy-parts">Части и слоты</h3>
+      <table class="g-spec">
+        <caption>Что входит в строку и чем задаётся на мобиле</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Мобильный размер</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Строка настройки</td><td>Кликабельная строка: трек, подпись, слот иконки</td><td><b>48</b> (<code>min-height</code>)</td><td><code>slide-toggle-touch.css:56–59</code></td></tr>
+          <tr><td>Трек</td><td>Скруглённая полоса; цвет показывает состояние</td><td><b>52×32</b>, радиус <b>16</b></td><td><code>modes.css:159–168</code></td></tr>
+          <tr><td>Кружок</td><td>Белая ручка внутри трека; положение — второй признак состояния</td><td><b>24×24</b>, <code>top/left: 4</code>, ход <b>20</b></td><td><code>slide-toggle.css:54–64</code></td></tr>
+          <tr><td>Зазор «трек ↔ подпись»</td><td>Расстояние в строке</td><td><b>8</b> (<code>--ds-space-2x</code>)</td><td><code>slide-toggle.css:29</code></td></tr>
+          <tr><td>Подпись</td><td>Название настройки; даёт доступное имя</td><td><b>14/20</b> 400, #333333</td><td><code>slide-toggle.css:94–100</code></td></tr>
+          <tr><td>Support</td><td>Пояснение или текст ошибки под строкой</td><td><b>12/16</b>, #616161, отступ <b>60</b>, зазор <b>4</b></td><td><code>modes.css:168</code>; <code>slide-toggle.css:102–108</code></td></tr>
+          <tr><td>Слот Element right</td><td>Иконка-подсказка справа, не отдельная кнопка</td><td><b>20×20</b> (<code>Icon size</code> 5x)</td><td><code>slide-toggle.css:114–124</code></td></tr>
+          <tr><td>Строка с support</td><td>Высота строки с включённым support</td><td><b>68</b> = 48 + 4 + 16</td><td>замер страницы</td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage">
+        <div class="pg-specimen" id="pg-anatomy">
+          <div>
+            <span class="g-matrix__label">Строка с подписью</span>
+            <div class="ds-slide-toggle" id="pg-anatomy-1">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Только трек — цель 52×48</span>
+            <div class="ds-slide-toggle" id="pg-anatomy-2">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Тумблер без подписи">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Строка с support</span>
+            <div class="ds-slide-toggle" id="pg-anatomy-3">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-describedby="pg-anatomy-support">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печатать чек</span>
+              </label>
+              <span class="ds-slide-toggle__support" id="pg-anatomy-support">Чек печатается на кухне сразу после оплаты</span>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">С иконкой в слоте</span>
+            <div class="ds-slide-toggle" id="pg-anatomy-4">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                <span class="ds-slide-toggle__icon" aria-hidden="true"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-anatomy-out"></p>
+      </div>
+      <p class="g-note"><b>Что на площадке:</b> четыре живые строки — нажмите любую. Тумблер без подписи есть только в образце «только трек»: в продукте он допустим, когда текст настройки стоит рядом отдельно, и тогда связь обязательна через <code>aria-label</code> (здесь он стоит). Иконка в слоте — декор (<code>aria-hidden</code>), клик по ней переключает настройку, потому что она внутри <code>&lt;label&gt;</code>; если иконка должна открывать подсказку, её место — отдельная кнопка вне строки.</p>
+    </section>
+
+    <!-- ────────────────────────────── 3. Размеры ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Пять чисел, на которых стоит мобильный тумблер: <b>трек 52×32</b> (радиус 16 — полная пилюля), <b>кружок 24</b> с паддингом 4, <b>строка 48</b> как тач-цель, <b>подпись 14/20</b>, <b>support 12/16 с отступом 60</b>. Остальное производное: ход кружка 20 (24 − 4), зазор трек ↔ подпись 8, зазор support 4, иконка слота 20. Десктопные числа те же, но меньше: 34×20, кружок 16, радиус 12.</p>
+
+      <table class="g-spec">
+        <caption>Четыре источника в одной таблице: что нарисовано в макете, что рекомендуют платформы (фрейм рекомендаций 61795:3338), что реально в мобильном слое кода</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Макет (набор 52887:2592)</th><th scope="col">Рекомендация (61795:3338)</th><th scope="col">Код (mobile)</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Трек</td>
+            <td><b>34×20</b> — все 6 вариантов 72×20 = 34 + 8 + 30</td>
+            <td>34 → <b>52</b>, 20 → <b>32</b></td>
+            <td><b>52×32</b> — совпадает</td>
+            <td>Figma 52887:2592; <code>modes.css:159–168</code></td>
+          </tr>
+          <tr>
+            <td>Кружок</td>
+            <td><b>16×16</b></td>
+            <td>16 → <b>28</b> (в тексте названо «selected state»)</td>
+            <td><b>24×24</b>: 24 — selected-handle M3, 28 — pressed-handle</td>
+            <td>Figma; M3 <code>_md-comp-switch.scss</code>; замер</td>
+          </tr>
+          <tr>
+            <td>Ход кружка</td>
+            <td>14 (16 − 2)</td>
+            <td>—</td>
+            <td><b>20</b> = selected-pad-left 24 − deselected-pad-left 4</td>
+            <td><code>modes.css:163–166</code></td>
+          </tr>
+          <tr>
+            <td>Радиус трека</td>
+            <td>12</td>
+            <td>12 → <b>16</b></td>
+            <td><b>16</b> — полная пилюля, 32 / 2</td>
+            <td><code>modes.css:167</code></td>
+          </tr>
+          <tr>
+            <td>Паддинги внутри трека</td>
+            <td>2 по вертикали, 2 / 16 по горизонтали</td>
+            <td>2 «uniform»</td>
+            <td><b>4</b> = (32 − 24) / 2; 2 получилось бы только у кружка 28</td>
+            <td><code>modes.css:161–166</code></td>
+          </tr>
+          <tr>
+            <td>Строка / тач-цель</td>
+            <td>вариант 72×20; отдельной тач-зоны нет</td>
+            <td>≥ <b>44</b> (HIG); M3 / Angular — <b>48</b></td>
+            <td><b>48</b> (<code>min-height</code>); трек не растягивается</td>
+            <td><code>slide-toggle-touch.css:56–59</code></td>
+          </tr>
+          <tr>
+            <td>Подпись (Title)</td>
+            <td><b>14/20</b> 400, #333333</td>
+            <td>14/20 → 16/24</td>
+            <td><b>14/20</b> 400 — не меняется (16 — только полям ввода)</td>
+            <td><code>slide-toggle.css:94–100</code></td>
+          </tr>
+          <tr>
+            <td>Зазор «трек ↔ подпись»</td>
+            <td><b>8</b></td>
+            <td>8 → 12</td>
+            <td><b>8</b> — решение ДС (в токенах M3 зазора лейбла нет)</td>
+            <td><code>slide-toggle.css:29</code></td>
+          </tr>
+          <tr>
+            <td>Support</td>
+            <td><b>12/16</b> #616161, зазор 4, отступ 42</td>
+            <td>12/16 и 4 без изменений; отступ не оговорён</td>
+            <td><b>12/16</b>, зазор <b>4</b>, отступ <b>60</b> = 52 + 8</td>
+            <td><code>modes.css:168</code>; <code>slide-toggle.css:102–108</code></td>
+          </tr>
+          <tr>
+            <td>Иконка слота</td>
+            <td>20×20</td>
+            <td>20 → 24</td>
+            <td><b>20</b> — стандарт ДС «Icon size» 5x</td>
+            <td><code>slide-toggle.css:114–124</code></td>
+          </tr>
+          <tr>
+            <td>Focus</td>
+            <td>в наборе состояния Focus <b>нет</b></td>
+            <td>WCAG 2.4.7 — видимый фокус</td>
+            <td>кольцо <b>2 px #448AFF</b>, offset 2 — на треке</td>
+            <td><code>slide-toggle.css:150–153</code>; журнал №310</td>
+          </tr>
+          <tr>
+            <td>Press</td>
+            <td>в наборе <b>нет</b></td>
+            <td>добавить</td>
+            <td><code>:active</code> = цвета Hover: <b>#757575</b> / <b>#3969D5</b></td>
+            <td><code>slide-toggle-touch.css:75–82</code></td>
+          </tr>
+          <tr>
+            <td>Hover</td>
+            <td>#757575 / #3969D5</td>
+            <td>заменить на press</td>
+            <td><b>погашен</b> при <code>(hover: none)</code>; при <code>(hover: hover)</code> работает</td>
+            <td><code>slide-toggle-touch.css:61–73</code></td>
+          </tr>
+          <tr>
+            <td>Перетаскивание ручки</td>
+            <td>нет — только клик</td>
+            <td>«tap the track or drag the handle»</td>
+            <td><b>нет: только тап</b> (touch-drag 40 px значение не меняет)</td>
+            <td><code>reports/mobile/Slide-toggle.md</code>, вопрос 1</td>
+          </tr>
+          <tr>
+            <td>Ширина</td>
+            <td>72 — HUG по содержимому</td>
+            <td>опция full-width</td>
+            <td>HUG; full-width — правило строки списка, а не вариант компонента</td>
+            <td><code>reports/mobile/Slide-toggle.md</code></td>
+          </tr>
+          <tr>
+            <td>Набор <code>_mob</code> в Figma</td>
+            <td><b>сета нет</b> (26 наборов <code>_mob</code> в файле — у других компонентов)</td>
+            <td>есть фрейм рекомендаций 61795:3338</td>
+            <td>мобильный слой только в коде: <code>modes.css</code> + <code>slide-toggle-touch.css</code></td>
+            <td>Figma <code>/component_sets</code>; <code>Slide-toggle.md</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage">
+        <div class="pg-specimen" id="pg-sizes">
+          <div>
+            <span class="g-matrix__label">Строка с подписью — 48 высотой</span>
+            <div class="ds-slide-toggle" id="pg-size-row">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Только трек — 52×32</span>
+            <div class="ds-slide-toggle" id="pg-size-track">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Только трек">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-size-out"></p>
+      </div>
+      <p class="g-note"><b>Как читать таблицу:</b> «макет» — что нарисовано в Figma, «рекомендация» — платформенные значения из фрейма 61795:3338, «код» — что реально в мобильном слое. Приняты четыре числа: <b>52×32</b> у трека, <b>24</b> у кружка, <b>48</b> у строки, <b>60</b> у отступа support. Не менялись: кегль 14/20, зазор 8, иконка 20 — это решения ДС, а не «забыли» (16/24 у подписи и 24 у иконки — значения полей ввода и другого слота). Где макет молчит (Focus, Press, <code>_mob</code>) — так и написано: это код, а не Figma.</p>
+
+      <h3 class="g-subtitle" id="sizes-knob">Кружок: 16 → 28 → 24 — три числа и решение</h3>
+      <p class="g-cap">Единственное настоящее расхождение между рекомендацией и кодом — кружок. Три числа: в макете <b>16</b>, рекомендация просит <b>28</b> и называет это «selected state», в коде <b>24</b>. Ниже три образца на одном компоненте: макет (десктопные токены), рекомендация (28) и код (24) — у каждого видно, какой получается паддинг внутри трека.</p>
+      <div class="g-stage">
+        <div class="pg-specimen" id="pg-knob">
+          <div>
+            <span class="g-matrix__label">Макет — кружок 16, паддинг 2</span>
+            <div data-mode="desktop" class="ds-slide-toggle" id="pg-knob-16">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Макет: кружок 16">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Рекомендация — кружок 28, паддинг 2</span>
+            <div class="ds-slide-toggle pg-knob28" id="pg-knob-28">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Рекомендация: кружок 28">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Код — кружок 24, паддинг 4</span>
+            <div class="ds-slide-toggle" id="pg-knob-24">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Код: кружок 24">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-knob-out"></p>
+      </div>
+      <div class="g-callout">
+        <b>Решение из отчёта (оставлено 24, вариант A):</b> в токенах Material Web <b>24 — это selected-handle</b> (отступ 4, 24 + 4 + 4 = 32), а <b>28 — pressed-handle</b>, то есть ручка растёт только в момент нажатия, и тогда паддинг становится 2. Рекомендация 61795:3338 назвала 28 «selected state» и «паддинг 2 uniform» — это ошибка формулировки, а не другое решение: в код не переносили. Код совпадает с M3: кружок 24, ход 20, вид не прыгает. Рост ручки до 28 на <code>:active</code> остаётся открытым вопросом дизайну (вариант B: два правила в мобильном слое), но в компоненте такого состояния нет — в наборе 52887:2592 только Default / Hover / Disable.
+      </div>
+      <p class="g-note"><b>Как читать три образца:</b> левый — настоящий десктоп (<code>data-mode="desktop"</code>: кружок 16, трек 34×20), правый — настоящий мобильный код (кружок 24, трек 52×32). Средний — <b>образец страницы</b>: компоненту заданы его же переменные так, чтобы кружок стал 28 при том же треке 52×32; это не значение ДС и не вариант компонента, а показ того, что даёт рекомендация (и почему паддинг в ней 2). Числа под образцами — живой замер из браузера.</p>
+    </section>
+
+    <!-- ────────────────────────────── 4. Варианты и состояния ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="states">Варианты и состояния</h2>
+      <p class="g-cap">У компонента две оси варианта: <b>Active</b> (Off / On) и <b>State</b> (Default / Hover / Disable) — шесть вариантов в наборе, у Disable только Default. Оси Size нет: размер один, и на телефоне он задан мобильным слоем. На мобиле осей не убавилось: hover остаётся только у курсора, press — единственный отклик на касание, фокус приходит с клавиатуры.</p>
+
+      <div class="g-stage pg-matrix" id="pg-matrix">
+        <div class="g-grid" style="grid-template-columns: repeat(2, max-content);">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">Off</span>
+          <span class="g-matrix__label">On</span>
+
+          <span class="g-matrix__label">Default</span>
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Выключен, Default">
+              <span class="ds-slide-toggle__track"></span>
+            </label>
+          </div>
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" checked aria-label="Включён, Default">
+              <span class="ds-slide-toggle__track"></span>
+            </label>
+          </div>
+
+          <span class="g-matrix__label">Hover</span>
+          <div class="ds-slide-toggle st-hover">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Выключен, Hover">
+              <span class="ds-slide-toggle__track"></span>
+            </label>
+          </div>
+          <div class="ds-slide-toggle st-hover">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" checked aria-label="Включён, Hover">
+              <span class="ds-slide-toggle__track"></span>
+            </label>
+          </div>
+
+          <span class="g-matrix__label">Disable</span>
+          <div class="ds-slide-toggle ds-slide-toggle--disabled">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" disabled aria-label="Выключен, Disable">
+              <span class="ds-slide-toggle__track"></span>
+            </label>
+          </div>
+          <div class="ds-slide-toggle ds-slide-toggle--disabled">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" checked disabled aria-label="Включён, Disable">
+              <span class="ds-slide-toggle__track"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> все шесть вариантов набора. Hover заморожен классами страницы <code>.pg-freeze / .st-hover</code> — это <b>не</b> классы ДС, у образцов подменены Default-токены на Hover-цвета, поэтому цвет виден без наведения. Клетки не кликаются и не фокусируются (<code>pointer-events: none</code>, <code>tabindex="-1"</code>): это образцы, а не живые настройки. Error в матрицу не входит — в компоненте его нет. Живые переключатели — ниже и в примерах.</p>
+
+      <h3 class="g-subtitle" id="states-live">Живой ряд состояний</h3>
+      <div class="g-stage">
+        <div class="pg-states" id="pg-states-row">
+          <div class="pg-state"><span class="g-matrix__label">Выключен — нажмите</span>
+            <div class="ds-slide-toggle">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Включён</span>
+            <div class="ds-slide-toggle">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Ошибка (support)</span>
+            <div class="ds-slide-toggle ds-slide-toggle--error">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-invalid="true" aria-describedby="pg-states-error">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+              <span class="ds-slide-toggle__support" id="pg-states-error">Включите переключатель</span>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Недоступен</span>
+            <div class="ds-slide-toggle ds-slide-toggle--disabled">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled aria-describedby="pg-states-dis">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+              <span class="ds-slide-toggle__support" id="pg-states-dis">Недоступно без права «Настройки зала»</span>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-states-out"></p>
+      </div>
+      <p class="g-note"><b>Что в ряду:</b> живые строки — нажмите «выключен». Отклик на касание — press (цвета Hover), после отпускания трек возвращается в Default; фокус-кольцо видно при работе с клавиатуры. Недоступность — класс <code>--disabled</code> вместе с атрибутом <code>disabled</code>: класс без атрибута оставляет строку кликабельной, а атрибут без класса всё равно даёт серый трек (правило добавлено 25.11.2026: раньше атрибут без класса на hover красился в акцент).</p>
+
+      <table class="g-spec">
+        <caption>Состояние → что меняется на мобиле</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">Что меняется</th><th scope="col">Как в коде</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Off / Default</td><td>Трек #9E9E9E, кружок слева (4), подпись #333333</td><td><code>--ds-color-slide-toggle-deselected-default-background</code></td></tr>
+          <tr><td>On / Default</td><td>Трек #448AFF, кружок сдвинут на 20</td><td><code>input:checked + .ds-slide-toggle__track</code> → <code>…-selected-default-background</code></td></tr>
+          <tr><td>Off / Hover</td><td>Трек #757575 — <b>только на устройстве с курсором</b></td><td><code>:hover</code> внутри <code>@media (hover: hover)</code>; при <code>(hover: none)</code> гасится в Default</td></tr>
+          <tr><td>On / Hover</td><td>Трек #3969D5 — тоже только с курсором</td><td><code>…-selected-hover-background</code></td></tr>
+          <tr><td>Press — отклик на касание</td><td>Те же цвета Hover: <b>#757575</b> / <b>#3969D5</b>, только у включённых</td><td><code>:active</code> под <code>:not(:disabled)</code>; <code>slide-toggle-touch.css:75–82</code></td></tr>
+          <tr><td>Focus</td><td>Кольцо 2 px #448AFF с отступом 2 на треке 52×32</td><td><code>:focus-visible</code> у <code>__track</code>; <code>slide-toggle.css:150</code></td></tr>
+          <tr><td>Disable</td><td>Трек #E0E0E0, подпись и support #9E9E9E; hover и press не работают</td><td>класс <code>--disabled</code> и/или атрибут <code>disabled</code>; <code>pointer-events: none</code></td></tr>
+          <tr><td>Error</td><td>Красным становится только support (#FF5252), трек обычный</td><td>класс <code>--error</code> + <code>aria-invalid="true"</code> — разметка страницы, в компоненте состояния нет</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Почему hover погашен намеренно:</b> на тач-экране палец после тапа ставит <code>:hover</code>, и трек залипает в Hover-цвете до следующего касания — тумблер выглядит нажатым, хотя настройка давно применена. Поэтому мобильный слой гасит hover в Default под <code>@media (hover: none)</code>, а цвета Hover переносит на <code>:active</code> — это и есть press. На устройстве с курсором (терминал, планшет с трекпадом) hover работает: там он честный. Замер 25.11.2026: при <code>hover: none</code> после тапа трек возвращается в #9E9E9E / #448AFF, при <code>hover: hover</code> даёт #757575 / #3969D5.</p>
+    </section>
+
+    <!-- ────────────────────────────── 5. Примеры ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Восемь живых сценариев с телефона: строка-цель вместо трека, тумблер вне списка, «применяет сразу» против «ждёт кнопку», имя из подписи строки, плотность, чекбокс вместо тумблера, «выключен, пока грузится» и «переключил — не знаешь, сохранилось ли». Все тумблеры — настоящие <code>.ds-slide-toggle</code> с классами ДС и <code>role="switch"</code>; скрипт страницы только пишет строку отклика, ведёт скелетон и снекбар и меряет раскладку — компонент не переписывается.</p>
+      <p class="pg-live" id="pg-live" aria-live="polite">Пока нажатий нет — нажмите любой тумблер в примерах ниже: здесь появится, какую настройку вы переключили, в какое состояние и по какой части строки пришёл тап.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-track">Трек меньше пальца: цель — вся строка</h3>
+        <p class="g-cap">Трек 52×32 — это рисунок, а не цель: палец целится в строку настройки, потому что промах по треку в списке включает <b>соседнюю</b> настройку. Цель — вся строка <code>&lt;label&gt;</code> высотой 48 и шириной колонки. Нажмите на подпись, на трек и на пустое место справа от подписи — результат один: переключается строка, на которой вы нажали.</p>
+        <div class="g-stage">
+          <div class="pg-body">
+            <div class="pg-rows">
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked>
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Печать чеков</span>
+                </label>
+              </div>
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                </label>
+              </div>
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Стоимость товаров в заказе видна сотруднику ресторана</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-track-out"></p>
+        </div>
+        <p class="g-note">Строка тянется на ширину колонки — это правило раскладки: у <code>.ds-slide-toggle</code> ширина по контенту, поэтому пример растягивает строку в списке. Пустое место справа от подписи — тоже цель: оно внутри <code>&lt;label&gt;</code>. Отдельный текст рядом с тумблером, не связанный с <code>input</code>, — ошибка разметки: тап по такому тексту не работает, а имя у тумблера пустое (следующий пример и паттерн «Подпись и имя»). <b>Длинная подпись переносится, а не обрезается:</b> у третьей строки на 375 подпись занимает две строки (40 px) и помещается в 48, на 320 — три строки и строка растёт до 60. Рекомендация предлагала одну строку с ellipsis, в ДС оставлен перенос: текст настройки терять нельзя.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-not-list">Свитч вне строки списка — не тумблер</h3>
+        <p class="g-cap">Тумблер работает только в строке списка или настройки: он меняет состояние <b>строки</b>, поэтому строка и есть его смысл. В шапке экрана, на плитке или в тулбаре он выглядит украшением без адресата — Apple HIG говорит прямо: «Use the switch toggle style only in a list row» и «Outside of a list, use a button that behaves like a toggle, not a switch».</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div>
+              <p class="g-dont__title">Плохо: тумблер в шапке без строки</p>
+              <div class="pg-toolbar pg-static" style="margin-top:12px">
+                <span class="pg-toolbar__title">Настройки зала</span>
+                <span class="pg-head-switch">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Тумблер в шапке">
+                      <span class="ds-slide-toggle__track"></span>
+                    </label>
+                  </div>
+                </span>
+              </div>
+              <p class="pg-out">Непонятно, что включает этот тумблер: строки нет, подписи нет, имя живёт только в <code>aria-label</code>.</p>
+            </div>
+            <div>
+              <p class="g-do__title">Хорошо: кнопка с aria-pressed в шапке, тумблер — в строке</p>
+              <div class="pg-toolbar" style="margin-top:12px">
+                <span class="pg-toolbar__title">Настройки зала</span>
+                <span class="pg-head-switch">
+                  <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" id="pg-head-toggle" aria-pressed="false" aria-label="Звук новых заказов">
+                    <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">notifications</span></span>
+                  </button>
+                </span>
+              </div>
+              <div class="pg-rows" style="margin-top:12px">
+                <div class="ds-slide-toggle">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Звук новых заказов">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Звук новых заказов</span>
+                  </label>
+                </div>
+              </div>
+              <p class="pg-out" id="pg-head-out">Кнопка переключает режим в шапке и меняет <code>aria-pressed</code>; строка списка живёт отдельно.</p>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Кнопка-переключатель собрана из компонента <code>Button icon</code>: заливка — включено, контур — выключено, состояние отдаётся через <code>aria-pressed</code>. Так режим может жить вне списка и остаётся понятным. В шторке настроек тумблер разрешён: это тот же список, просто в шторке.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-apply">Свитч применяет сразу, чекбокс — по кнопке</h3>
+        <p class="g-cap">Главное обещание тумблера: настройка применяется в момент переключения, и «Сохранить» рядом с ним не бывает. Чекбокс — наоборот: это пометка выбора, которая уходит с формой по кнопке. Когда тумблеры и поля стоят в одной форме с «Сохранить», человек не знает, что уже применилось, а что ждёт кнопку — и жмёт «Сохранить» дважды.</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div>
+              <p class="g-dont__title">Плохо: тумблер в форме с «Сохранить»</p>
+              <div class="pg-form pg-static" style="margin-top:12px">
+                <div class="ds-slide-toggle">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Печать чеков">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Печать чеков</span>
+                  </label>
+                </div>
+                <div class="ds-slide-toggle">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Требуется подтверждение">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                  </label>
+                </div>
+                <div class="pg-form__actions">
+                  <div class="ds-btn-group ds-btn-group--horizontal">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-out">Два тумблера — и кнопка «Сохранить» под ними: применилось ли уже? Тумблер и кнопка противоречат друг другу.</p>
+            </div>
+            <div>
+              <p class="g-do__title">Хорошо: тумблеры отдельно, поля — с кнопкой</p>
+              <div style="margin-top:12px">
+                <div class="pg-rows" id="pg-apply-list">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Печать чеков">
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Печать чеков</span>
+                    </label>
+                  </div>
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked aria-label="Требуется подтверждение">
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                    </label>
+                  </div>
+                </div>
+                <p class="pg-result" id="pg-apply-result">Печать чеков: выключено. Требуется подтверждение: включено.</p>
+                <div class="pg-form" style="margin-top:12px" id="pg-apply-form">
+                  <p style="margin:0;font-size:14px;line-height:20px;font-weight:500">Дополнительные опции (уйдут с формой)</p>
+                  <label class="ds-checkbox">
+                    <input class="ds-checkbox__input" type="checkbox" name="opt-print">
+                    <span class="ds-checkbox__box"></span>
+                    <span class="ds-checkbox__label">Печатать логотип на чеке</span>
+                  </label>
+                  <label class="ds-checkbox">
+                    <input class="ds-checkbox__input" type="checkbox" name="opt-qr">
+                    <span class="ds-checkbox__box"></span>
+                    <span class="ds-checkbox__label">Печатать QR-код оплаты</span>
+                  </label>
+                  <p class="pg-result" id="pg-apply-pending">Помечено 0 из 2 — ждёт «Сохранить».</p>
+                  <div class="pg-form__actions">
+                    <div class="ds-btn-group ds-btn-group--horizontal">
+                      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="pg-apply-save"><span class="ds-btn__label">Сохранить</span></button>
+                    </div>
+                  </div>
+                </div>
+                <p class="pg-result" id="pg-apply-form-result" hidden></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Тумблер меняет строку состояния <b>сразу</b> — подтверждение не нужно, оно и так видно на экране. Чекбоксы помечаются молча и уходят с «Сохранить»: до кнопки это ещё не применённое значение. Это же правило касается шторки настроек: если закрытие шторки теряет изменения, тумблер в ней — плохая идея (см. пример «Переключил — не знаешь, сохранилось ли»).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-label">Подпись строки и доступное имя свитча</h3>
+        <p class="g-cap">Имя тумблера даёт текст строки: подпись 14/20 внутри <code>&lt;label&gt;</code> становится его доступным именем, и скринридер читает «Требуется подтверждение, переключатель, включено». Если текст настройки описан отдельно и в строке остался только трек — нужен явный <code>aria-label</code>, иначе тумблер читается без имени, а голосовое управление его не находит. Отдельная подпись рядом с подписью строки — дублирование: на 375 это лишняя ширина и два имени у одного контрола.</p>
+        <div class="g-stage">
+          <div class="pg-body">
+            <div class="pg-rows">
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                </label>
+              </div>
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Печать чеков">
+                  <span class="ds-slide-toggle__track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-name-out">Нажмите тумблер или перейдите на него Tab — здесь появятся роль, доступное имя и состояние из разметки.</p>
+        </div>
+        <div class="g-cols">
+          <div class="g-do">
+            <p class="g-do__title">Хорошо</p>
+            <p>Текст строки — имя тумблера: <code>label</code> оборачивает <code>input</code> и подпись. Только трек — <code>aria-label</code>.</p>
+          </div>
+          <div class="g-dont">
+            <p class="g-dont__title">Плохо</p>
+            <p>Текст рядом вне <code>&lt;label&gt;</code>: тап по нему не переключает, имя пустое. Две подписи (строка + тумблер) — тоже плохо.</p>
+          </div>
+        </div>
+        <p class="g-note">Support в имя не входит: он вынесен из <code>&lt;label&gt;</code> и связан через <code>aria-describedby</code> — иначе имя склеивалось («Title Support text», замер 25.11.2026), а тап по подсказке переключал настройку. В компоненте таких атрибутов нет — это разметка потребителя, и она показана в примерах.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-density">Плотность не уменьшает свитч</h3>
+        <p class="g-cap">Компактный режим сжимает строку и подписи, но не тумблер: отдельного «маленького» размера у него нет ни в одном наборе платформ — в Angular плотность меняет только видимость тач-таргета, а размеры трека и кружка фиксированы. На мобиле плотность вдобавок упирается в собственный слой: строка держит <code>min-height: 48</code>, потому что 48 — это тач-цель, а не оформление.</p>
+        <div class="g-stage">
+          <div class="pg-body">
+            <p class="g-matrix__label" style="display:block;margin:0 0 8px">Обычная строка</p>
+            <div class="pg-rows" style="margin-bottom:16px">
+              <div class="ds-slide-toggle" id="pg-dense-normal">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Печать чеков</span>
+                </label>
+              </div>
+            </div>
+            <p class="g-matrix__label" style="display:block;margin:0 0 8px">Плотная строка: подпись 12/16, попытка строки 40</p>
+            <div class="pg-rows pg-try40">
+              <div class="ds-slide-toggle" id="pg-dense-compact">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Печать чеков</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-density-out"></p>
+        </div>
+        <p class="g-note"><b>Что показывает замер:</b> в плотной строке подпись стала 12/16, но трек остался 52×32, кружок 24, а строка — 48, потому что мобильный слой держит минимум нажатия. «Маленький тумблер» как отдельный размер в ДС не вводим: 32 px высоты трека — платформенный минимум, ниже начинается промах. Плотность — про текст и отступы контейнера, а не про контрол.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-vs-checkbox">Чекбокс не заменяем свитчем</h3>
+        <p class="g-cap">Тумблер — про мгновенную настройку, чекбокс — про выбор внутри формы. Когда несколько независимых пунктов нарисованы тумблерами, человек не понимает, применяется пункт сразу или ждёт «Сохранить»: от тумблера ждут сохранения по кнопке, а от чекбокса — наоборот, мгновенности. Это разные роли, и один и тот же пункт нельзя показывать обоими компонентами.</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div>
+              <p class="g-dont__title">Плохо: множественный выбор тумблерами</p>
+              <div class="pg-rows pg-static" style="margin-top:12px">
+                <div class="ds-slide-toggle">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Печатать логотип на чеке">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Печатать логотип на чеке</span>
+                  </label>
+                </div>
+                <div class="ds-slide-toggle">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Печатать QR-код оплаты">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Печатать QR-код оплаты</span>
+                  </label>
+                </div>
+              </div>
+              <p class="pg-out">Две независимые галочки, нарисованные тумблерами: применяются сразу? «Сохранить» не нужен?</p>
+            </div>
+            <div>
+              <p class="g-do__title">Хорошо: выбор — чекбоксами, настройка — тумблером</p>
+              <div class="pg-form" style="margin-top:12px">
+                <p style="margin:0;font-size:14px;line-height:20px;font-weight:500">Что печатать на чеке</p>
+                <label class="ds-checkbox">
+                  <input class="ds-checkbox__input" type="checkbox" name="chk-logo" checked>
+                  <span class="ds-checkbox__box"></span>
+                  <span class="ds-checkbox__label">Логотип на чеке</span>
+                </label>
+                <label class="ds-checkbox">
+                  <input class="ds-checkbox__input" type="checkbox" name="chk-qr">
+                  <span class="ds-checkbox__box"></span>
+                  <span class="ds-checkbox__label">QR-код оплаты</span>
+                </label>
+                <p class="pg-result" id="pg-chk-result">Помечено 1 из 2 — ждёт «Сохранить».</p>
+                <div class="pg-form__actions">
+                  <div class="ds-btn-group ds-btn-group--horizontal">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="pg-chk-save"><span class="ds-btn__label">Сохранить</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Роли разные и в поведении: тумблер применяется сразу и не имеет «Отмены»; чекбокс помечает выбор и уходит с формой. Если пункт меняется мгновенно — тумблер, если копится до подтверждения — чекбокс. Один и тот же пункт обоими компонентами не показываем: это два разных обещания пользователю.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-loading">«Выключен», пока грузятся настройки</h3>
+        <p class="g-cap">При открытии списка настройки рисуются сразу, а значения приезжают позже. Если до ответа показать тумблер «выключено», человек успевает включить то, что уже было включено, — и меняет настройку в обратную сторону. Правильно: до ответа строка стоит в скелетоне и не нажимается, после ответа показывается настоящее положение. Нажмите «Значение загрузилось» и сравните оба варианта.</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div>
+              <p class="g-do__title">Хорошо: скелетон, строка недоступна</p>
+              <div class="pg-rows" style="margin-top:12px">
+                <div class="ds-slide-toggle ds-slide-toggle--disabled" id="pg-load-skel">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled aria-label="Значение загружается">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="pg-skel" aria-hidden="true"><span class="pg-skel__bar"></span><span class="pg-skel__bar pg-skel__bar--short"></span></span>
+                  </label>
+                  <span class="ds-slide-toggle__support">Значение загружается</span>
+                </div>
+                <div class="ds-slide-toggle" id="pg-load-real" hidden>
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked aria-label="Печать чеков">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Печать чеков</span>
+                  </label>
+                </div>
+              </div>
+              <p class="pg-out" id="pg-load-good-out">Строка не нажимается: значения ещё нет.</p>
+            </div>
+            <div>
+              <p class="g-dont__title">Плохо: «выключено» по умолчанию</p>
+              <div class="pg-rows" style="margin-top:12px">
+                <div class="ds-slide-toggle" id="pg-load-bad">
+                  <label class="ds-slide-toggle__row">
+                    <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Печать чеков (загружается)">
+                    <span class="ds-slide-toggle__track"></span>
+                    <span class="ds-slide-toggle__title">Печать чеков</span>
+                  </label>
+                  <span class="ds-slide-toggle__support" id="pg-load-bad-support">Значение ещё не пришло</span>
+                </div>
+              </div>
+              <p class="pg-out" id="pg-load-bad-out">Показано «выключено», хотя настоящее значение неизвестно.</p>
+            </div>
+          </div>
+          <div class="g-row g-row--8" style="margin-top:16px">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="pg-load-btn"><span class="ds-btn__label">Значение загрузилось</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="pg-load-reset"><span class="ds-btn__label">Сбросить</span></button>
+          </div>
+          <p class="pg-out" id="pg-load-out">Загрузка — 1,2 секунды: сначала скелетон в левой колонке, потом настоящее значение.</p>
+        </div>
+        <p class="g-note"><b>Что показывает пример:</b> в правой колонке до ответа стоит «выключено». Если нажать её до загрузки, тумблер включится — а после ответа станет включённым «по-настоящему», и человек не поймёт, применилось ли его действие. Левый вариант этого не даёт: до значения строка недоступна и подписана «Значение загружается», после — показывает реальное положение. Скелетон в ДС — не компонент, здесь он собран обвязкой страницы; правило — от IBM Carbon (Toggle, Behaviors. States).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-saved">Переключил — не знаешь, сохранилось ли</h3>
+        <p class="g-cap">Мгновенное применение должно быть видно: тумблер щёлкнул, а изменилось ли что-то в системе — непонятно, если на экране ничего не произошло. Хорошая обратная связь — снекбар с текстом изменения и действием «Отменить»: он подтверждает, что настройка применилась, и даёт ход назад. В примере — экран настроек 375×812: переключите любую строку, снекбар появится внизу.</p>
+        <div class="pg-screen-wrap">
+            <div class="pg-screen">
+              <div class="pg-screen__head">
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад" tabindex="-1">
+                  <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span>
+                </button>
+                <span class="pg-screen__title">Печать и настройки зала</span>
+              </div>
+              <div class="pg-screen__body">
+                <p class="pg-screen__hint">375 × 812 · переключите строку — внизу появится подтверждение с «Отменить»</p>
+                <div class="pg-rows" id="pg-screen-list">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked>
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Печать чеков</span>
+                    </label>
+                  </div>
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                    </label>
+                  </div>
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked>
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Печатать QR-код оплаты</span>
+                    </label>
+                  </div>
+                </div>
+                <p class="pg-screen__hint" style="margin-top:16px">Настройки применяются сразу — кнопки «Сохранить» на экране нет.</p>
+              </div>
+              <div class="pg-snackbar-slot" id="pg-snackbar" hidden>
+                <div class="ds-snackbar ds-snackbar--single ds-snackbar--dark">
+                  <div class="ds-snackbar__body">
+                    <span class="ds-snackbar__icon" style="color:#ffffff"><svg class="i-check_circle" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                    <div class="ds-snackbar__content"><span class="ds-snackbar__label" id="pg-snackbar-label">Печать чеков включена</span></div>
+                    <button type="button" class="ds-snackbar__button" id="pg-snackbar-undo">Отменить</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <p class="pg-out" id="pg-saved-out">Снекбара нет, пока ничего не переключено.</p>
+        <p class="g-note"><b>Почему снекбар, а не только цвет трека:</b> трек меняет цвет — это состояние <b>контрола</b>, а не подтверждение системы. Снекбар говорит, что именно изменилось («Печать чеков включена»), и сразу даёт «Отменить». Так же поступаем в шторке настроек: если закрытие шторки сбрасывает изменения, тумблер в ней ставить нельзя — там нужны чекбоксы с «Применить» (см. пример «Свитч применяет сразу»). Снекбар — компонент ДС <code>Snackbar</code> (Mobile: ширина по экрану минус 8, минимум 48); позиция внизу — правило страницы.</p>
+      </article>
+    </section>
+
+    <!-- ────────────────────────────── 6. Паттерны ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения и жестов</h2>
+      <p class="g-cap">Пять вещей, которые на телефоне значат больше, чем вид: роль <code>switch</code> и настоящее значение вместо дубля атрибутом, строка списка как цель 48, press вместо hover, решение про свайп и мгновенная видимая реакция на переключение.</p>
+
+      <h3 class="g-subtitle" id="pat-role">Роль «switch» и значение</h3>
+      <p class="g-cap">Тумблер — это настоящий <code>&lt;input type="checkbox"&gt;</code> с ролью <code>switch</code>. Роль ставит разметка потребителя (в компоненте её нет, мобильный слой это предписывает): без роли скринридер читает «флажок, не отмечено», с ролью — «переключатель, выключено». Значение отдельно синхронизировать не нужно: его отдаёт нативный чекбокс, а явный <code>aria-checked</code> на выключенном чекбоксе Chrome игнорирует (замер 25.11.2026: атрибут стоял, в AX оставалось <code>false</code>). Переключите образцы — строка ниже покажет, что лежит в разметке.</p>
+      <div class="g-stage">
+        <div class="pg-states" id="pg-role-zone">
+          <div class="pg-state"><span class="g-matrix__label">Правильно: checkbox + role="switch"</span>
+            <div class="ds-slide-toggle" id="pg-role-good">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Без роли: обычный checkbox</span>
+            <div class="ds-slide-toggle" id="pg-role-norole">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Дубль: role + aria-checked="true"</span>
+            <div class="ds-slide-toggle" id="pg-role-aria">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-checked="true">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-role-out">Нажмите любой образец — здесь появится, что реально лежит в разметке и что отдаёт браузер.</p>
+      </div>
+      <ul class="g-rules">
+        <li><b>Роль — на <code>input</code>, не на обёртке:</b> <code>role="switch"</code> у чекбокса сохраняет нативное поведение (Tab, Space, клик по <code>&lt;label&gt;</code>, <code>checked</code>, <code>disabled</code>) и меняет только объявление.</li>
+        <li><b><code>aria-checked</code> не ставим:</b> это дубль состояния, а не источник. Замер по AX-дереву 25.11.2026: 20 тумблеров, роль <code>switch</code> у всех, <code>checkbox</code> — 0; <code>checked</code> меняется вместе с состоянием; атрибут <code>aria-checked</code> — 0 из 20, и это правильно.</li>
+        <li><b>Имя обязательно:</b> подпись строки внутри <code>&lt;label&gt;</code> или <code>aria-label</code> для «только трек». Замер: у тумблера без подписи и без <code>aria-label</code> имя было пустым — добавлено.</li>
+        <li><b>Disable — атрибутом:</b> <code>disabled</code> убирает тумблер из табуляции и отдаётся в AX как недоступный; класс <code>--disabled</code> без атрибута только красит и убирает указатель, но из табуляции не убирает.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="pat-tap">Строка списка как цель 48</h3>
+      <p class="g-cap">Цель нажатия — строка списка, а не трек. В WCAG 2.5.8 (AA) минимум — 24×24 или достаточные зазоры; 52×32 его проходят по размерам, но HIG требует 44×44 pt, а высота трека 32 этого не даёт. Поэтому мобильный слой ставит строке <code>min-height: 48</code>: трек остаётся 52×32, а нажимаемая площадь становится 48 в высоту и во всю ширину колонки. Нажмите разные места строк — строка ниже скажет, по какой части пришёл тап.</p>
+      <div class="g-stage">
+        <div class="pg-body">
+          <div class="pg-rows" id="pg-tap-zone">
+            <div class="ds-slide-toggle" id="pg-tap-row">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+            </div>
+            <div class="ds-slide-toggle pg-hug" id="pg-tap-track">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Только трек">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-tap-out"></p>
+      </div>
+      <ul class="g-rules">
+        <li><b>Строка 48 — это <code>min-height</code></b> на <code>.ds-slide-toggle</code> и <code>__row</code>, а не высота текста: подпись 14/20 центрируется в 48.</li>
+        <li><b>Трек не растягивается:</b> 52×32 — платформенное значение Material Web / Angular Material (<code>track-width: 52</code>, <code>track-height: 32</code>, touch target 48).</li>
+        <li><b>Зазоры по вертикали:</b> в списке строки идут вплотную (шаг 48), треки соседних строк разнесены на 48 − 32 = <b>16</b> — пересечения целей нет.</li>
+        <li><b>Строка без подписи</b> — 52×48: ширина 52 проходит и по 24, и по 44; высоту даёт строка. Такой вариант допустим, но имя обязательно (<code>aria-label</code>).</li>
+        <li><b>Пустое место справа от подписи</b> — тоже цель, пока строка растянута: оно внутри <code>&lt;label&gt;</code>. В компоненте ширина по контенту — растягивает раскладка списка.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="pat-press">Press вместо hover</h3>
+      <p class="g-cap">Единственный отклик на касание — нажатие: под пальцем трек темнеет до цвета Hover (#757575 у выключенного, #3969D5 у включённого), после отпускания возвращается в Default. Сам hover на тач-экране погашен намеренно: после тапа палец оставляет <code>:hover</code>, и трек залипал бы в тёмном цвете. На устройстве с курсором hover остаётся — там он честный. Ниже: живые строки (нажмите и удерживайте) и замороженная витрина цветов.</p>
+      <div class="g-stage">
+        <div class="pg-states" id="pg-press-zone">
+          <div class="pg-state"><span class="g-matrix__label">Выключен — нажмите и держите</span>
+            <div class="ds-slide-toggle" data-press="выключен">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Включён — нажмите и держите</span>
+            <div class="ds-slide-toggle" data-press="включён">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" checked>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Недоступен — press не работает</span>
+            <div class="ds-slide-toggle ds-slide-toggle--disabled" data-press="недоступен">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-press-out">Нажмите и удерживайте строку — здесь появятся цвета трека в нажатии и после отпускания.</p>
+      </div>
+      <div class="g-stage">
+        <p class="g-matrix__label" style="display:block;margin:0 0 12px">Замороженные цвета Hover (классы страницы, не ДС)</p>
+        <div class="pg-states pg-freeze" id="pg-frozen">
+          <div class="pg-state"><span class="g-matrix__label">Hover · выключен · #757575</span>
+            <div class="ds-slide-toggle st-hover" aria-hidden="true">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" aria-label="Hover, выключен">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Hover · включён · #3969D5</span>
+            <div class="ds-slide-toggle st-hover" aria-hidden="true">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" checked aria-label="Hover, включён">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Disable · #E0E0E0 (press не красит)</span>
+            <div class="ds-slide-toggle ds-slide-toggle--disabled">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" tabindex="-1" disabled aria-label="Disable">
+                <span class="ds-slide-toggle__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li><b>Press = цвета Hover:</b> выключен → <b>#757575</b>, включён → <b>#3969D5</b>. Правила стоят под <code>:not(:disabled)</code> — иначе Press перебивал бы Disable (правка 25.11.2026: включённый Disable красился в акцент).</li>
+        <li><b>Hover гасится только там, где hover нет:</b> компенсирующий блок <code>@media (hover: none)</code> возвращает Default. На <code>hover: hover</code> блок не работает, и компонентный hover живёт как на десктопе.</li>
+        <li><b>После отпускания</b> трек возвращается в Default — залипания нет; иначе строка выглядит нажатой до следующего касания.</li>
+        <li><b>Гибридные устройства</b> (тач + трекпад) живут по <code>hover: hover</code>: там hover и press работают вместе — это норма.</li>
+        <li><b>Клавиатура press не даёт:</b> <code>Space</code> переключает без тёмного цвета; видимый отклик клавиатуры — кольцо фокуса 2 px #448AFF (WCAG 2.4.7).</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="pat-drag">Свайп и драг: решение — только тап</h3>
+      <p class="g-cap">M3 и Apple HIG дают перетаскивание ручки («tap the track or drag the handle»). В ДС его <b>нет</b>, и это записанное решение, а не забытая возможность: перетаскивание требует JS, а компонент — CSS-слой. Потяните кружок мышью или пальцем: значение не изменится, ручка не сдвинется. Тап по той же строке работает.</p>
+      <div class="g-stage">
+        <div class="pg-body">
+          <div class="pg-rows">
+            <div class="ds-slide-toggle" id="pg-drag-row">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Потяните кружок — и нажмите</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-drag-out">Потяните ручку вправо на 40 px, потом обычный тап: здесь будут замеры — сдвинулась ли ручка и изменилось ли значение.</p>
+      </div>
+      <div class="g-callout">
+        <b>Решение: только тап.</b> Что зафиксировано в коде и в отчёте: (1) пользователь нажимает строку — значение меняется; (2) перетаскивание ручки значение <b>не</b> меняет и ручка не следует за пальцем (замер 25.11.2026: touch drag 40 px → <code>checked</code> не изменился, <code>transform: none</code>); (3) на мыши протяжка внутри строки отдаётся браузером как клик — значение переключается при отпускании на строке и не переключается при отпускании вне её; (4) чтобы drag появился, нужен отдельный JS-слой по образцу <code>Datepicker_DS/datepicker.js</code> (pointerdown / pointermove / pointerup на строке, порог 8 px, смена значения после 50 % хода, <code>touch-action: pan-y</code>, не перехватывать у края экрана, не ломать клавиатуру и нативные клики) — это отдельная задача, <b>k139</b>, не эта страница.
+      </div>
+      <ul class="g-rules">
+        <li><b>Почему не «свайп как у натива»:</b> в CSS перетаскивание невозможно — нет <code>pointermove</code>. Обещать жест, которого нет, хуже, чем не обещать: человек ведёт ручку, ничего не происходит.</li>
+        <li><b>Почему не <code>&lt;input type="range"&gt;</code>:</b> drag заработал бы «бесплатно», но пропала бы семантика переключателя (стрелки меняют значение, роль slider) и разметка у всех потребителей.</li>
+        <li><b>Что не ломается:</b> нативный клик по <code>&lt;label&gt;</code>, клик по пустому месту строки, <code>Space</code> с клавиатуры — всё работает и без JS.</li>
+        <li><b>Если решение изменят:</b> JS-слой — новый файл рядом с <code>slide-toggle-touch.css</code>, CSS и разметка не меняются; страница станет «тап + drag» без правок потребителей.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="pat-instant">Мгновенная видимая реакция</h3>
+      <p class="g-cap">Переключение должно быть видно не только цветом трека: цвет — состояние контрола, а не подтверждение, что настройка применилась. Результат показываем в той же строке или сразу под ней: строка состояния, появившийся блок, обновлённый список. Нажмите тумблер — блок результата появится и исчезнет вместе с настройкой, со временем изменения.</p>
+      <div class="g-stage">
+        <div class="pg-body">
+          <div class="pg-rows">
+            <div class="ds-slide-toggle" id="pg-instant-row">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+              <p class="pg-result" id="pg-instant-result" hidden>Чек печатается на кухне — включено в <span id="pg-instant-time">—</span></p>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-instant-out">Пока тумблер выключен, чек не печатается и блока результата нет.</p>
+      </div>
+      <ul class="g-rules">
+        <li><b>Видимый результат обязателен</b> у каждого тумблера: строка состояния, появившийся блок или обновлённый список. NN/g: переключатель без эффекта человек щёлкает второй раз.</li>
+        <li><b>«Уже работает» — тоже результат:</b> если настройка действует не сразу (например, уходит в очередь), это пишется текстом рядом, а не оставляется на догадку.</li>
+        <li><b>Снекбар — для подтверждения применения</b> (что изменилось + «Отменить»), а не вместо видимого результата: он уходит сам, а состояние экрана остаётся.</li>
+        <li><b>Никаких «молчаливых» тумблеров:</b> если кроме цвета ничего не меняется, настройка сформулирована абстрактно — её место в другом месте экрана, где эффект виден.</li>
+      </ul>
+    </section>
+
+    <!-- ────────────────────────────── 7. Доступность ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность</h2>
+      <ul class="g-rules">
+        <li><b>Семантика:</b> настоящий <code>&lt;input type="checkbox"&gt;</code> внутри <code>&lt;label&gt;</code>, не <code>div</code> с обработчиком: браузер сам даёт фокус, нажатие с клавиатуры и состояние, а подпись становится доступным именем. Скрытие контрола (<code>opacity: 0</code>, 0×0, <code>pointer-events: none</code>) не убирает его из дерева доступности.</li>
+        <li><b>Роль:</b> <code>role="switch"</code> на <code>input</code> — разметка потребителя (в компоненте её нет). Скринридер тогда читает «переключатель, включено / выключено». Без роли браузер отдаёт «флажок, отмечено» — тоже рабочий контрол, но другое объявление.</li>
+        <li><b>Значение:</b> берётся из нативного <code>checked</code>, а не из <code>aria-checked</code>. Атрибут не дублируем: Chrome игнорирует явный <code>aria-checked</code> на выключенном чекбоксе (замер 25.11.2026).</li>
+        <li><b>Имя:</b> подпись строки («Печать чеков», «Требуется подтверждение») или <code>aria-label</code> для тумблера без подписи. Две подписи и текст вне <code>&lt;label&gt;</code> — ошибка (WCAG 4.1.2).</li>
+        <li><b>Подсказка:</b> support вынесен из <code>&lt;label&gt;</code> и связан через <code>aria-describedby</code> — он читается описанием и не входит в имя. Тап по видимой подсказке настройку не переключает.</li>
+        <li><b>Клавиатура:</b> <code>Tab</code> — переход, <code>Space</code> — переключение, <code>Enter</code> не переключает (нативная семантика чекбокса). Порядок — сверху вниз по списку, без «ловушек».</li>
+        <li><b>Фокус:</b> кольцо 2 px #448AFF с отступом 2 на треке, только при работе с клавиатуры (<code>:focus-visible</code>); браузерное кольцо не убираем (WCAG 2.4.7).</li>
+        <li><b>Тач-цель:</b> строка 48 (HIG ≥ 44, M3 / Angular 48), трек 52×32; строка без подписи — 52×48. WCAG 2.5.8 проходит и по треку (52×32 ≥ 24), зазоры между треками соседних строк — 16.</li>
+        <li><b>Недоступность:</b> атрибут <code>disabled</code> убирает тумблер из табуляции и отдаётся как недоступный; причина пишется текстом (support), а не только серым цветом. Класс <code>--disabled</code> без атрибута оставляет контрол в табуляции.</li>
+        <li><b>Ошибка:</b> <code>aria-invalid="true"</code> + <code>aria-describedby</code>; класс <code>--error</code> красит только support (#FF5252).</li>
+        <li><b>Состояние не только цветом:</b> у тумблера два независимых признака — цвет трека и положение кружка, поэтому он читается и без цвета.</li>
+      </ul>
+      <p class="g-note"><b>Контраст (числа из отчёта и токенов):</b> подпись #333333 на белом — <b>12,63:1</b>, support #616161 — <b>6,19:1</b>, трек #448AFF — <b>3,32:1</b>, press #757575 — <b>4,61:1</b>, press #3969D5 — <b>5,05:1</b>, кружок #FFFFFF на треке #448AFF — <b>3,32:1</b>. Ниже нормы: выключенный трек #9E9E9E — <b>2,68:1</b> к белому (кружок на нём тоже 2,68:1), Disable: трек #E0E0E0 — <b>1,32:1</b>, подпись #9E9E9E — <b>2,68:1</b>. WCAG 1.4.11 исключает неактивные элементы, поэтому Disable формально не обязан; #9E9E9E у включённого контрола — вопрос палитры ДС, на странице цвета не меняются. Норму 3:1 держит включённый #448AFF и оба press-цвета; положение кружка остаётся вторым признаком.</p>
+    </section>
+
+    <!-- ────────────────────────────── 8. Отличия от десктопа ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="desktop-diff">Отличия от десктопа</h2>
+      <p class="g-cap">Один и тот же код в двух режимах: мобильные числа живут в <code>components-mobile/</code> под <code>[data-mode="mobile"]</code> (токены в <code>modes.css</code>, строка и press в <code>slide-toggle-touch.css</code>), веб-слой не правится. Отличий шесть — трек, кружок, радиус, паддинги, строка и отступ support; цвета, кегли, зазор 8 и иконка остаются десктопными.</p>
+
+      <table class="g-spec">
+        <caption>Что меняется на мобиле и где это в коде</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Десктоп</th><th scope="col">Мобильный</th><th scope="col">Где в коде</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Трек</td><td>34×20, радиус 12</td><td><b>52×32</b>, радиус <b>16</b></td><td><code>modes.css:159–168</code></td></tr>
+          <tr><td>Кружок</td><td>16×16, паддинг 2, ход 14</td><td><b>24×24</b>, паддинг <b>4</b>, ход <b>20</b></td><td><code>modes.css:159–166</code></td></tr>
+          <tr><td>Строка / тач-цель</td><td>20 (высота по контенту)</td><td><b>48</b> (<code>min-height</code>)</td><td><code>slide-toggle-touch.css:56–59</code></td></tr>
+          <tr><td>Отступ support</td><td>42 (34 + 8)</td><td><b>60</b> (52 + 8)</td><td><code>modes.css:168</code></td></tr>
+          <tr><td>Подпись, support</td><td>14/20, 12/16</td><td><b>те же</b> — не меняются</td><td><code>slide-toggle.css:94–108</code></td></tr>
+          <tr><td>Зазоры</td><td>8 трек ↔ подпись, 4 до support</td><td><b>те же</b></td><td><code>tokens.css</code>; <code>slide-toggle.css:21,29</code></td></tr>
+          <tr><td>Иконка слота</td><td>20×20</td><td><b>20×20</b></td><td><code>slide-toggle.css:114–124</code></td></tr>
+          <tr><td>Цвета состояний</td><td>#9E9E9E / #448AFF, hover #757575 / #3969D5, disable #E0E0E0</td><td><b>те же</b>, но hover → press</td><td>ось темы, <code>tokens.css</code></td></tr>
+          <tr><td>Hover</td><td>есть</td><td><b>погашен</b> при <code>(hover: none)</code>; на <code>(hover: hover)</code> работает</td><td><code>slide-toggle-touch.css:61–73</code></td></tr>
+          <tr><td>Press</td><td>в компоненте нет</td><td><code>:active</code> = цвета Hover, только у включённых</td><td><code>slide-toggle-touch.css:75–82</code></td></tr>
+          <tr><td>Фокус</td><td>2 px #448AFF, offset 2</td><td>то же (на треке 52×32)</td><td><code>slide-toggle.css:150</code></td></tr>
+          <tr><td>Перетаскивание ручки</td><td>нет</td><td><b>нет</b> — решение «только тап»</td><td>раздел «Паттерны»; отчёт, вопрос 1</td></tr>
+          <tr><td>Набор <code>_mob</code></td><td>набор 52887:2592</td><td><b>сета нет</b> — мобильный слой только в коде</td><td>отчёт <code>Slide-toggle.md</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage" id="pg-diff-stage">
+        <div class="pg-specimen">
+          <div>
+            <span class="g-matrix__label">data-mode="desktop" — трек 34×20, кружок 16, строка 20</span>
+            <div data-mode="desktop" class="ds-slide-toggle" id="pg-diff-desktop">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Десктоп">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">data-mode="mobile" — трек 52×32, кружок 24, строка 48</span>
+            <div data-mode="mobile" class="ds-slide-toggle" id="pg-diff-mobile">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Мобильный">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печать чеков</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-diff-out"></p>
+      </div>
+      <p class="g-note">Разметка одна и та же — разница в атрибуте режима: мобильные правила объявлены с guard'ом <code>:not([data-mode="desktop"] *)</code>, поэтому в левой колонке мобильный слой не срабатывает, а токены режима сбрасываются обратно на десктопные. Один и тот же CSS обслуживает оба вида — отдельных файлов и копий компонента нет.</p>
+    </section>
+
+    <!-- ────────────────────────────── 9. Ссылки ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="links">Ссылки</h2>
+      <ul class="g-links">
+        <li><b>Figma:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52887-2592" target="_blank" rel="noopener">набор «Slide toggle» 52887:2592</a> · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=61795-3338" target="_blank" rel="noopener">фрейм «Mobile Recommendations - Slide toggle» 61795:3338</a>. Мобильного набора <code>*_mob</code> у компонента <b>нет</b> (сверено 25.11.2026 по <code>/component_sets</code>: 26 наборов <code>_mob</code> в файле — у других компонентов).</li>
+        <li><b>Веб-гайд компонента</b> (десктоп, раздел «Мобильное поведение»): <a href="../../../components-web/components/Slide-Toggle_DS/preview.html">preview.html</a></li>
+        <li><b>Веб-стенд</b> (6 вариантов набора, примеры, состояния): <a href="../../../components-web/components/Slide-Toggle_DS/demo.html">demo.html</a></li>
+        <li><b>Мобильный слой:</b> <a href="slide-toggle-touch.css">slide-toggle-touch.css</a> — строка 48, press = цвета Hover, гашение hover, границы решения про drag (в шапке файла — замеры и требование к разметке)</li>
+        <li><b>База компонента:</b> <a href="../../../components-web/components/Slide-Toggle_DS/slide-toggle.css">slide-toggle.css</a> — трек, кружок, цвета, фокус-кольцо, Disable, поддержка в Disable</li>
+        <li><b>Режим и токены размера:</b> <a href="../../modes.css">modes.css</a> — ось <code>[data-mode="mobile"]</code>, строки 148–170 (трек, кружок, паддинги, радиус, отступ support)</li>
+        <li><b>Описание компонента:</b> <code>components-web/iiko-ds-spec.md</code>, раздел Slide toggle (варианты, состояния, слоты)</li>
+        <li><b>Журнал дефектов ДС:</b> <code>fixes.md</code> — №300 (контраст Disable), №310 (Disable не перебивал Hover, фокуса не видно, support в Disable), №313 (hover на тач-экране)</li>
+        <li><b>Отчёты:</b> <code>reports/mobile/Slide-toggle.md</code> (три числа «макет / рекомендация / код», AX-замер, drag, четыре вопроса), <code>reports/mobile/AUDIT-2026-11-25.md</code> (раздел Slide toggle)</li>
+        <li><b>Прототип решений:</b> <a href="../../prototypes/recommendations-lab/slide-toggle.html">recommendations-lab/slide-toggle.html</a> — 17 сценариев «На экране» с обоснованиями и источниками платформ (M3, Angular Material, Apple HIG, NN/g, IBM Carbon, Ant Design)</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="../../../components-web/guide/guide.js"></script>
+<script>
+/* Обвязка страницы, не компонент: строка отклика, замеры раскладки, скелетон
+   загрузки, снекбар, попытка перетаскивания, кнопка-переключатель. Классы ДС
+   не переписываются — страница только меряет и ведёт своё состояние примеров. */
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var r1 = function (n) { return Math.round(n * 10) / 10; };
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  function clock() {
+    var t = new Date();
+    return pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds());
+  }
+  function rgb2hex(v) {
+    var m = String(v).match(/rgba?\(([^)]+)\)/);
+    if (!m) return String(v);
+    var p = m[1].split(',').map(parseFloat);
+    if (p.length > 3 && p[3] === 0) return 'прозрачный';
+    return '#' + p.slice(0, 3).map(function (n) {
+      var h = Math.round(n).toString(16).toUpperCase();
+      return h.length < 2 ? '0' + h : h;
+    }).join('');
+  }
+  function px(v) { return Math.round(parseFloat(v)); }
+  function rrect(el) { return el ? el.getBoundingClientRect() : null; }
+
+  /* геометрия одного тумблера: трек, кружок, паддинги, радиус, зазор до подписи */
+  function geo(root) {
+    if (!root) return null;
+    var row = $('.ds-slide-toggle__row', root);
+    var track = $('.ds-slide-toggle__track', root);
+    var title = $('.ds-slide-toggle__title', root);
+    if (!track) return null;
+    var t = rrect(track);
+    var a = getComputedStyle(track, '::after');
+    var ts = getComputedStyle(track);
+    var rr = rrect(row);
+    return {
+      row: rr ? { w: r1(rr.width), h: r1(rr.height) } : null,
+      track: { w: r1(t.width), h: r1(t.height) },
+      knob: { w: px(a.width), h: px(a.height) },
+      padTop: px(a.top),
+      padLeft: px(a.left),
+      radius: px(ts.borderTopLeftRadius),
+      gap: title ? Math.round(rrect(title).left - t.right) : null,
+      right: row ? Math.round(rrect(row).right - (title ? rrect(title).right : t.right)) : null,
+      color: rgb2hex(ts.backgroundColor)
+    };
+  }
+
+  /* доступное имя: aria-label → aria-labelledby → текст внутри <label> без самого input */
+  function nameOf(input) {
+    if (!input) return '';
+    var al = input.getAttribute('aria-label');
+    if (al) return al.trim();
+    var lb = input.getAttribute('aria-labelledby');
+    if (lb) {
+      return lb.split(/\s+/).map(function (id) {
+        var el = document.getElementById(id);
+        return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      }).filter(Boolean).join(' ');
+    }
+    var lab = input.closest('label');
+    if (lab) {
+      var clone = lab.cloneNode(true);
+      var inner = clone.querySelector('input');
+      if (inner) inner.parentNode.removeChild(inner);
+      return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+    return '';
+  }
+  function rowName(root) {
+    var input = root ? $('.ds-slide-toggle__input', root) : null;
+    return nameOf(input) || 'без имени';
+  }
+  function stateOf(input) { return input && input.checked ? 'включено' : 'выключено'; }
+
+  /* 0. Таблицы: подпись колонки переносится в data-label ячейки, чтобы на
+     телефоне (≤600) та же разметка развернулась в карточки «метка — значение». */
+  $$('main table.g-spec').forEach(function (table) {
+    var heads = $$('thead th', table).map(function (th) {
+      return (th.textContent || '').replace(/\s+/g, ' ').trim();
+    });
+    if (!heads.length) return;
+    $$('tbody tr', table).forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        if (heads[i]) cell.setAttribute('data-label', heads[i]);
+      });
+    });
+    table.classList.add('pg-cards');
+  });
+
+  /* 1. Строка отклика: какой тумблер, в какое состояние, какой частью строки.
+     Пишется только по примерам раздела 5 — образцы, паттерны и шторка ведут себя сами. */
+  var live = document.getElementById('pg-live');
+  function say(text) { if (live) live.textContent = text; }
+  var tapPart = '';
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    tapPart = t.closest('.ds-slide-toggle__title') ? 'подписи'
+      : t.closest('.ds-slide-toggle__track') ? 'треку'
+      : t.closest('.ds-slide-toggle__support') ? 'support'
+      : t.closest('.ds-slide-toggle__row') ? 'пустому месту строки'
+      : '';
+  }, true);
+  var fromKeyboard = false;
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains('ds-slide-toggle__input')) return;
+    if (e.key === ' ' || e.key === 'Spacebar') { fromKeyboard = true; tapPart = ''; }
+  }, true);
+
+  document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input || !input.classList || !input.classList.contains('ds-slide-toggle__input')) return;
+    var root = input.closest('.ds-slide-toggle');
+    if (!root) return;
+    /* эти блоки ведут свой счёт ниже */
+    if (root.closest('#pg-matrix, .pg-freeze, .pg-static, #pg-screen-list, #pg-load-bad, #pg-load-skel')) return;
+    if (!root.closest('article.g-example')) return;
+    if (fromKeyboard) {
+      say('«' + rowName(root) + '» — ' + stateOf(input) + ' (переключено с клавиатуры), ' + clock() + '.');
+      fromKeyboard = false;
+    } else {
+      say('«' + rowName(root) + '» — ' + stateOf(input) + '. Тап пришёл по ' + (tapPart || 'строке') + '; ' + clock() + '.');
+    }
+    tapPart = '';
+  }, false);
+
+  /* 2. Анатомия: четыре образца и их габариты */
+  (function () {
+    var out = document.getElementById('pg-anatomy-out');
+    if (!out) return;
+    var rows = [
+      ['pg-anatomy-1', 'строка с подписью'],
+      ['pg-anatomy-2', 'только трек'],
+      ['pg-anatomy-3', 'строка с support'],
+      ['pg-anatomy-4', 'с иконкой в слоте']
+    ];
+    out.innerHTML = '<b>Замер:</b> ' + rows.map(function (r) {
+      var root = document.getElementById(r[0]);
+      var g = geo(root);
+      if (!g) return r[1] + ' — нет';
+      return r[1] + ' — ' + g.row.w + '×' + g.row.h + ', трек ' + g.track.w + '×' + g.track.h +
+        ', кружок ' + g.knob.w + ', радиус ' + g.radius;
+    }).join('; ') + '. Трек у всех один и тот же — различается только то, что стоит в строке рядом.';
+  })();
+
+  /* 3. Образцы размеров */
+  (function () {
+    var out = document.getElementById('pg-size-out');
+    if (!out) return;
+    var row = geo(document.getElementById('pg-size-row'));
+    var tr = geo(document.getElementById('pg-size-track'));
+    if (!row || !tr) return;
+    out.innerHTML = '<b>Замер:</b> строка с подписью — ' + row.row.w + '×' + row.row.h +
+      ', трек ' + row.track.w + '×' + row.track.h + ', кружок ' + row.knob.w + ' на ' + row.knob.h +
+      ', паддинг ' + row.padTop + ', радиус ' + row.radius + ', зазор до подписи ' + row.gap +
+      ', ширина по содержимому (HUG). Только трек — строка ' + tr.row.w + '×' + tr.row.h +
+      ', трек ' + tr.track.w + '×' + tr.track.h + ', кружок ' + tr.knob.w +
+      '. Ширину до колонки списка растягивает раскладка, не компонент.';
+  })();
+
+  /* 4. Три числа кружка: макет 16, рекомендация 28, код 24 */
+  (function () {
+    var out = document.getElementById('pg-knob-out');
+    if (!out) return;
+    var d = geo(document.getElementById('pg-knob-16'));
+    var m28 = geo(document.getElementById('pg-knob-28'));
+    var m24 = geo(document.getElementById('pg-knob-24'));
+    if (!d || !m28 || !m24) return;
+    var travel = function (g) { return g.track.w - g.knob.w - g.padLeft * 2; };
+    out.innerHTML = '<b>Замер трёх образцов:</b> макет — кружок ' + d.knob.w + ', трек ' + d.track.w + '×' +
+      d.track.h + ', паддинг ' + d.padTop + ', ход ' + travel(d) + '; ' +
+      'рекомендация — кружок ' + m28.knob.w + ', трек ' + m28.track.w + '×' + m28.track.h + ', паддинг ' + m28.padTop +
+      ', ход ' + travel(m28) + '; ' +
+      'код — кружок ' + m24.knob.w + ', трек ' + m24.track.w + '×' + m24.track.h + ', паддинг ' + m24.padTop +
+      ', ход ' + travel(m24) +
+      '. Трек у мобильных один (52×32), поэтому кружок 28 забирает паддинг: 2 вместо 4, а ход остаётся 20.';
+  })();
+
+  /* 5. Живой ряд состояний: цвета трека в покое */
+  (function () {
+    var out = document.getElementById('pg-states-out');
+    if (!out) return;
+    var cells = $$('#pg-states-row .ds-slide-toggle__track');
+    if (cells.length < 4) return;
+    out.innerHTML = '<b>Замер цвета трека в покое:</b> выключен ' + rgb2hex(getComputedStyle(cells[0]).backgroundColor) +
+      ', включён ' + rgb2hex(getComputedStyle(cells[1]).backgroundColor) +
+      ', ошибка ' + rgb2hex(getComputedStyle(cells[2]).backgroundColor) +
+      ', недоступен ' + rgb2hex(getComputedStyle(cells[3]).backgroundColor) +
+      '. Ошибка трек не красит — красным становится только support.';
+  })();
+
+  /* 6. Пример «строка как цель»: замер и свободное место справа */
+  (function () {
+    var out = document.getElementById('pg-track-out');
+    if (!out) return;
+    var art = document.getElementById('ex-track');
+    art = art ? art.closest('article') : null;
+    if (!art) return;
+    var rows = $$('.pg-rows > .ds-slide-toggle', art);
+    if (!rows.length) return;
+    var g = geo(rows[0]);
+    var title = $('.ds-slide-toggle__title', rows[0]);
+    var libre = title ? Math.round(rrect(rows[0]).right - rrect(title).right) : 0;
+    out.innerHTML = '<b>Замер списка из ' + rows.length + ' строк:</b> строка ' + g.row.w + '×' + g.row.h +
+      ', трек ' + g.track.w + '×' + g.track.h + ', кружок ' + g.knob.w +
+      '; справа от подписи остаётся ' + libre + ' px, и они тоже нажимаются (внутри <code>&lt;label&gt;</code>).';
+  })();
+
+  /* 7. Кнопка-переключатель в шапке: aria-pressed и пара стилей ДС */
+  (function () {
+    var btn = document.getElementById('pg-head-toggle');
+    var out = document.getElementById('pg-head-out');
+    if (!btn) return;
+    var on = false;
+    btn.addEventListener('click', function () {
+      on = !on;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('ds-btn-icon--filled', on);
+      btn.classList.toggle('ds-btn-icon--outlined', !on);
+      if (out) out.innerHTML = '<b>В шапке:</b> режим ' + (on ? 'включён' : 'выключен') +
+        ', <code>aria-pressed="' + (on ? 'true' : 'false') + '"</code>, вид — ' +
+        (on ? 'заливка (включено)' : 'контур (выключено)') + '. Строка списка ниже живёт отдельно — это другой контрол.';
+    });
+  })();
+
+  /* 8. «Применяет сразу»: список тумблеров + форма с чекбоксами */
+  (function () {
+    var list = document.getElementById('pg-apply-list');
+    var res = document.getElementById('pg-apply-result');
+    var form = document.getElementById('pg-apply-form');
+    var formRes = document.getElementById('pg-apply-form-result');
+    if (list && res) {
+      var render = function () {
+        res.innerHTML = $$('.ds-slide-toggle', list).map(function (root) {
+          return rowName(root) + ': ' + stateOf($('.ds-slide-toggle__input', root));
+        }).join('. ') + '. <b>Применено сразу</b> — кнопки у этих строк нет.';
+      };
+      list.addEventListener('change', render);
+      render();
+    }
+    if (!form) return;
+    var pending = document.getElementById('pg-apply-pending');
+    var marks = function () {
+      var boxes = $$('.ds-checkbox__input', form);
+      var on = boxes.filter(function (i) { return i.checked; }).length;
+      if (formRes && !formRes.hidden) formRes.hidden = true;
+      if (pending) pending.textContent = 'Помечено ' + on + ' из ' + boxes.length + ' — ждёт «Сохранить».';
+    };
+    form.addEventListener('change', marks);
+    marks();
+    var save = document.getElementById('pg-apply-save');
+    if (save) save.addEventListener('click', function () {
+      var names = $$('.ds-checkbox', form).filter(function (row) {
+        return $('.ds-checkbox__input', row).checked;
+      }).map(function (row) { return $('.ds-checkbox__label', row).textContent.trim(); });
+      if (formRes) {
+        formRes.hidden = false;
+        formRes.innerHTML = '<b>Сохранено ' + clock() + ':</b> ' + (names.length ? names.join(', ') : 'ничего не отмечено') +
+          '. До кнопки эти пункты не были применены.';
+      }
+    });
+  })();
+
+  /* 9. Роль «switch» и значение: что лежит в разметке у каждого образца */
+  (function () {
+    var out = document.getElementById('pg-role-out');
+    var zone = document.getElementById('pg-role-zone');
+    if (!out) return;
+    function report(root, input) {
+      var n = nameOf(input);
+      out.innerHTML = '<b>Разметка:</b> тип <code>checkbox</code>' +
+        (input.getAttribute('role') ? ', <code>role="' + input.getAttribute('role') + '"</code>' : ', роли нет (браузер отдаёт «флажок»)') +
+        '; имя — «' + (n || 'пустое') + '»' +
+        (input.hasAttribute('aria-checked') ? ', <code>aria-checked="' + input.getAttribute('aria-checked') + '"</code> (не источник состояния)' : ', <code>aria-checked</code> нет') +
+        '; состояние из нативного <code>checked</code> — <b>' + stateOf(input) + '</b>; disabled — ' + (input.disabled ? 'да' : 'нет') + '.';
+    }
+    function wire(rootId) {
+      var root = document.getElementById(rootId);
+      if (!root) return;
+      var input = $('.ds-slide-toggle__input', root);
+      if (!input) return;
+      input.addEventListener('change', function () { report(root, input); });
+      input.addEventListener('focus', function () { report(root, input); });
+    }
+    wire('pg-role-good');
+    wire('pg-role-norole');
+    wire('pg-role-aria');
+    if (zone) zone.addEventListener('click', function (e) {
+      var root = e.target.closest ? e.target.closest('.ds-slide-toggle') : null;
+      if (!root) return;
+      var input = $('.ds-slide-toggle__input', root);
+      if (input) setTimeout(function () { report(root, input); }, 0);
+    });
+    var first = document.getElementById('pg-role-good');
+    if (first) report(first, $('.ds-slide-toggle__input', first));
+  })();
+
+  /* 9б. Пример «Подпись строки и имя»: что читает скринридер у двух строк */
+  (function () {
+    var out = document.getElementById('pg-name-out');
+    var head = document.getElementById('ex-label');
+    var art = head ? head.closest('article') : null;
+    if (!out || !art) return;
+    var rows = $$('.ds-slide-toggle', art);
+    if (!rows.length) return;
+    function report(root) {
+      var input = $('.ds-slide-toggle__input', root);
+      var n = nameOf(input);
+      out.innerHTML = '<b>Доступное имя:</b> «' + (n || 'пустое') + '» (из ' +
+        (input.getAttribute('aria-label') ? '<code>aria-label</code>' : 'текста строки внутри <code>&lt;label&gt;</code>') +
+        '); <code>role="' + (input.getAttribute('role') || '—') + '"</code>; состояние — <b>' + stateOf(input) +
+        '</b>. Support в имя не входит — он вне <code>&lt;label&gt;</code> и связан через <code>aria-describedby</code>.';
+    }
+    rows.forEach(function (root) {
+      var input = $('.ds-slide-toggle__input', root);
+      input.addEventListener('change', function () { report(root); });
+      input.addEventListener('focus', function () { report(root); });
+    });
+    report(rows[0]);
+  })();
+
+  /* 10. Тап по строке: какая часть строки и габариты цели */
+  (function () {
+    var out = document.getElementById('pg-tap-out');
+    if (!out) return;
+    var rows = $$('#pg-tap-zone > .ds-slide-toggle');
+    function render() {
+      var g = geo(rows[0]);
+      out.innerHTML = '<b>Замер целей:</b> строка с подписью — ' + g.row.w + '×' + g.row.h +
+        ', трек ' + g.track.w + '×' + g.track.h + ' (HIG требует 44×44 pt — высоту добирает строка); ' +
+        'строка без подписи — ' + geo(rows[1]).row.w + '×' + geo(rows[1]).row.h +
+        '. Зазор между треками соседних строк — ' + (g.row.h - g.track.h) + ' px.';
+    }
+    render();
+    rows.forEach(function (root) {
+      var input = $('.ds-slide-toggle__input', root);
+      input.addEventListener('change', function () {
+        render();
+        out.innerHTML = 'Тап пришёл по ' + (tapPart || 'строке') + ': «' + rowName(root) + '» — ' +
+          stateOf(input) + '. ' + out.innerHTML;
+      });
+    });
+  })();
+
+  /* 11. Press вместо hover: цвет трека во время нажатия и после */
+  (function () {
+    var out = document.getElementById('pg-press-out');
+    var zone = document.getElementById('pg-press-zone');
+    if (!out || !zone) return;
+    var id = null, timer = null;
+    zone.addEventListener('pointerdown', function (e) {
+      var root = e.target.closest ? e.target.closest('.ds-slide-toggle') : null;
+      if (!root) return;
+      id = root;
+      var track = $('.ds-slide-toggle__track', root);
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!id || !track) return;
+        out.innerHTML = 'Нажатие на «' + (root.getAttribute('data-press') || rowName(root)) + '»: трек ' +
+          '<b>' + rgb2hex(getComputedStyle(track).backgroundColor) + '</b>' +
+          (root.classList.contains('ds-slide-toggle--disabled') ? ' (Disable — press не красит)' : '') + '.';
+      }, 200);   /* 200 мс: переход цвета 150 мс должен доехать до конечного цвета */
+    }, true);
+    function end() {
+      if (!id) return;
+      var root = id, track = $('.ds-slide-toggle__track', root);
+      id = null;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!track) return;
+        out.innerHTML += ' После отпускания — <b>' + rgb2hex(getComputedStyle(track).backgroundColor) +
+          '</b> (Default, залипания нет).';
+      }, 200);
+    }
+    zone.addEventListener('pointerup', end, true);
+    zone.addEventListener('pointercancel', end, true);
+  })();
+
+  /* 12. Перетаскивание: ручка не едет, значение не меняется; тап — меняет */
+  (function () {
+    var out = document.getElementById('pg-drag-out');
+    var row = document.getElementById('pg-drag-row');
+    if (!out || !row) return;
+    var input = $('.ds-slide-toggle__input', row);
+    var track = $('.ds-slide-toggle__track', row);
+    var startX = null, dragged = false, kind = '', duringTransform = 'none';
+    function knob() { return getComputedStyle(track, '::after').transform; }
+    row.addEventListener('pointerdown', function (e) {
+      startX = e.clientX; dragged = false; kind = e.pointerType || 'mouse'; duringTransform = 'none';
+    }, true);
+    row.addEventListener('pointermove', function (e) {
+      if (startX === null) return;
+      if (Math.abs(e.clientX - startX) > 8) {
+        dragged = true;
+        duringTransform = knob();   /* положение ручки в момент протяжки, а не после */
+      }
+    }, true);
+    function finish() {
+      if (startX === null) return;
+      var moved = dragged, wasKind = kind, during = duringTransform;
+      startX = null; dragged = false;
+      if (!moved) return;   /* обычный тап описан отдельно */
+      setTimeout(function () {
+        out.innerHTML = 'Протяжка 40 px (' + wasKind + '): ручка во время протяжки — <code>' + during +
+          '</code>, значение — <b>' + stateOf(input) + '</b>. ' +
+          (wasKind === 'touch'
+            ? 'На тач-экране протяжка клика не даёт: значение не изменилось.'
+            : 'На мыши браузер отдаёт протяжку внутри строки как клик: значение переключилось при отпускании на строке.') +
+          ' Тап по строке работает всегда.';
+      }, 320);
+    }
+    row.addEventListener('pointerup', finish, true);
+    row.addEventListener('pointercancel', finish, true);
+  })();
+
+  /* 13. Плотность: трек и кружок в обычной и плотной строке */
+  (function () {
+    var out = document.getElementById('pg-density-out');
+    if (!out) return;
+    var normal = geo(document.getElementById('pg-dense-normal'));
+    var compact = geo(document.getElementById('pg-dense-compact'));
+    if (!normal || !compact) return;
+    out.innerHTML = '<b>Замер:</b> обычная строка — ' + normal.row.w + '×' + normal.row.h + ', трек ' +
+      normal.track.w + '×' + normal.track.h + ', кружок ' + normal.knob.w + '. Плотная строка (подпись 12/16, строке задано 40) — ' +
+      compact.row.w + '×' + compact.row.h + ', трек ' + compact.track.w + '×' + compact.track.h + ', кружок ' + compact.knob.w +
+      '. Строка не сжалась до 40: мобильный слой держит <code>min-height: 48</code>. Трек и кружок в обоих случаях одинаковые.';
+  })();
+
+  /* 14. Чекбоксы вместо тумблеров: пометки и «Сохранить» */
+  (function () {
+    var res = document.getElementById('pg-chk-result');
+    var save = document.getElementById('pg-chk-save');
+    if (!res) return;
+    var form = res.closest('.pg-form');
+    var boxes = $$('.ds-checkbox__input', form);
+    var saved = null;
+    function render() {
+      var on = boxes.filter(function (i) { return i.checked; });
+      res.textContent = 'Помечено ' + on.length + ' из ' + boxes.length +
+        (saved === on.length ? ' — сохранено «Сохранить».' : ' — ждёт «Сохранить».');
+    }
+    boxes.forEach(function (i) { i.addEventListener('change', function () { saved = null; render(); }); });
+    if (save) save.addEventListener('click', function () {
+      saved = boxes.filter(function (i) { return i.checked; }).length;
+      render();
+      res.textContent += ' Применено ' + clock() + '.';
+    });
+    render();
+  })();
+
+  /* 15. Загрузка значения: скелетон → реальное положение; и «плохой» вариант */
+  (function () {
+    var skel = document.getElementById('pg-load-skel');
+    var real = document.getElementById('pg-load-real');
+    var bad = document.getElementById('pg-load-bad');
+    var badSupport = document.getElementById('pg-load-bad-support');
+    var goodOut = document.getElementById('pg-load-good-out');
+    var badOut = document.getElementById('pg-load-bad-out');
+    var out = document.getElementById('pg-load-out');
+    var btn = document.getElementById('pg-load-btn');
+    var reset = document.getElementById('pg-load-reset');
+    if (!skel || !real || !bad) return;
+    var badInput = $('.ds-slide-toggle__input', bad);
+    var touched = false;
+    var busy = false;
+    badInput.addEventListener('change', function () {
+      touched = true;
+      if (badOut) badOut.textContent = 'Вы успели включить до ответа — а «настоящее» значение ещё придёт.';
+    });
+    function run() {
+      if (busy) return;
+      busy = true;
+      skel.hidden = false;
+      real.hidden = true;
+      badInput.checked = false;
+      touched = false;
+      badSupport.textContent = 'Значение ещё не пришло';
+      if (goodOut) goodOut.textContent = 'Строка не нажимается: значения ещё нет.';
+      if (badOut) badOut.textContent = 'Показано «выключено», хотя настоящее значение неизвестно.';
+      if (out) out.textContent = 'Идёт загрузка: слева скелетон, справа «выключено» по умолчанию.';
+      setTimeout(function () {
+        busy = false;
+        skel.hidden = true;
+        real.hidden = false;
+        badInput.checked = true;
+        badSupport.textContent = 'Значение пришло: настройка включена';
+        if (goodOut) goodOut.innerHTML = '<b>Значение пришло:</b> строка показывает настоящее положение — включено. Пока грузилось, нажать её было нельзя.';
+        if (badOut) badOut.innerHTML = '<b>Значение пришло:</b> включено. ' + (touched
+          ? 'Но человек уже нажимал — он видел «выключено» и переключил настройку в обратную сторону.'
+          : 'До ответа строка показывала «выключено» — и это было неправдой.');
+        if (out) out.innerHTML = '<b>Загрузка 1,2 с завершена.</b> Левый вариант до ответа не нажимался, правый показывал «выключено». Нажмите «Сбросить», чтобы повторить.';
+      }, 1200);
+    }
+    if (btn) btn.addEventListener('click', run);
+    if (reset) reset.addEventListener('click', run);
+  })();
+
+  /* 16. Снекбар с «Отменить» в экране настроек */
+  (function () {
+    var snack = document.getElementById('pg-snackbar');
+    var label = document.getElementById('pg-snackbar-label');
+    var undo = document.getElementById('pg-snackbar-undo');
+    var list = document.getElementById('pg-screen-list');
+    var out = document.getElementById('pg-saved-out');
+    if (!snack || !list) return;
+    var last = null, timer = null;
+    function hide() {
+      snack.hidden = true;
+      clearTimeout(timer);
+    }
+    list.addEventListener('change', function (e) {
+      var input = e.target;
+      if (!input || !input.classList.contains('ds-slide-toggle__input')) return;
+      var root = input.closest('.ds-slide-toggle');
+      last = { root: root, prev: !input.checked };
+      label.textContent = '«' + rowName(root) + '» — ' + (input.checked ? 'включено' : 'выключено');
+      snack.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(hide, 6000);
+      if (out) out.innerHTML = '<b>Применено:</b> «' + rowName(root) + '» — ' + stateOf(input) +
+        '. Снекбар подтвердил изменение и дал «Отменить»; сам уйдёт через 6 с.';
+    });
+    if (undo) undo.addEventListener('click', function () {
+      if (!last) return;
+      var input = $('.ds-slide-toggle__input', last.root);
+      input.checked = last.prev;
+      hide();
+      if (out) out.innerHTML = '<b>Отменено:</b> «' + rowName(last.root) + '» — ' + stateOf(input) +
+        '. Настройка вернулась в прежнее положение, снекбар закрылся.';
+    });
+  })();
+
+  /* 17. Мгновенная видимая реакция: блок результата появляется вместе с настройкой */
+  (function () {
+    var root = document.getElementById('pg-instant-row');
+    var res = document.getElementById('pg-instant-result');
+    var time = document.getElementById('pg-instant-time');
+    var out = document.getElementById('pg-instant-out');
+    if (!root || !res) return;
+    var input = $('.ds-slide-toggle__input', root);
+    input.addEventListener('change', function () {
+      res.hidden = !input.checked;
+      if (input.checked && time) time.textContent = clock();
+      if (out) out.innerHTML = input.checked
+        ? '<b>Видно сразу:</b> под строкой появился результат «Чек печатается на кухне» — не только цвет трека.'
+        : '<b>Выключено:</b> чек не печатается, блок результата исчез. Цвет трека — состояние контрола, текст — состояние экрана.';
+    });
+  })();
+
+  /* 18. Desktop / Mobile: один код, два режима */
+  (function () {
+    var out = document.getElementById('pg-diff-out');
+    if (!out) return;
+    var d = geo(document.getElementById('pg-diff-desktop'));
+    var m = geo(document.getElementById('pg-diff-mobile'));
+    if (!d || !m) return;
+    out.innerHTML = '<b>Замер двух режимов:</b> десктоп — трек ' + d.track.w + '×' + d.track.h + ', кружок ' +
+      d.knob.w + ', паддинг ' + d.padTop + ', радиус ' + d.radius + ', строка ' + d.row.h + '; мобильный — трек ' +
+      m.track.w + '×' + m.track.h + ', кружок ' + m.knob.w + ', паддинг ' + m.padTop + ', радиус ' + m.radius +
+      ', строка ' + m.row.h + '. Подпись 14/20 и зазор 8 в обоих режимах одинаковые.';
+  })();
+
+})();
+</script>
+</body>
+</html>

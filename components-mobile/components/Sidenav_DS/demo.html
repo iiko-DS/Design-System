@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Sidenav — мобильная версия</title>
+<!--
+  Мобильный демо стенд компонента Sidenav (семейство: Element sidenav, Sidenav header,
+  Sidenav control, Sidenav item, Sidenav footer, Sidenav View).
+  Формат R49, образец — components-mobile/components/Button_DS/demo.html:
+  demo-nav, demo-bar, вкладки по наборам Figma + Basic example + Desktop / Mobile.
+
+  Источник — файл мобильной ДС Figma «Iiko Web DS (New)» (CJBjyS1OnRXqiOqaXYVCVd):
+    · Element sidenav 56598:2991 · Sidenav control 55142:1734 · Sidenav item 55070:3734.
+  Мобильного набора `_mob` у Sidenav нет (проверено по component_sets 27.11.2026) —
+  колонки Figma в таблице нет, значения кода.
+
+  Что делает мобильный слой (components-mobile/components/Sidenav_DS/sidenav-mobile.css):
+    · ширина панели 200 / 260 / 52 → 360 (MD3 navigation drawer 360, Angular M3-токен), max-width 100%;
+    · пункт L1: 44 → min-height 56 (MD3 active-indicator-height 56);
+    · пункты L2 (40) и L3 (32) → min-height 48 (тач-цель Material).
+  Селекторы мобильного слоя без guard-а `:not([data-mode="desktop"] *)` — колонка
+  desktop на стенде сбрасывает мобильные значения (пробел мобильного слоя).
+  На телефоне меню — модальный drawer поверх контента (режим over) с затемнением:
+  геометрию задаёт компонент, показ — страница (Basic example).
+  Отсутствующее в сгенерированном css добрано ручным слоем components-web/fixes.css п. 13
+  (журнал DS/fixes.md №56–59, 63, 88) — значения на токенах ДС.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* каркас демо-стенда — как у стенда Button (R49) */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-icon-accent, #448aff); }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-cap code, .snap-note code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 11px; line-height: 15px; background: #f5f5f5; padding: 0 2px; border-radius: 2px; }
+
+  /* полоса «Макет / Рекомендация / Код» */
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+  /* иконки ДС — размер из контейнера Icon size */
+  .ds-icon-size > svg { width: 100%; height: 100%; display: block; }
+
+  /* лого и знак из организма app-sidenav */
+  .snap-logo-white { width: 56px; height: 24px; display: block; }
+  .snap-mark { width: 24px; height: 24px; display: block; }
+  .snap-logo-red { width: var(--ds-sidenav-footer-l2-logo-width, 38px); height: var(--ds-sidenav-footer-l2-logo-height, 16px); display: block; }
+  .ds-sidenav-header--collapsed .ds-sidenav-header__icon-size { height: var(--ds-size-6x, 24px); }
+  .ds-element-sidenav__icon img { width: 100%; height: 100%; display: block; }
+  .snap-close-end { margin-left: auto; }
+
+  /* аватар в пункте (инициалы внутри круга — fixes п. 13, №63) */
+  .snap-avatar { position: relative; width: var(--ds-size-5x); height: var(--ds-size-5x); display: inline-flex; }
+  .snap-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .snap-avatar__text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+  /* Basic example: модальный drawer над контентом экрана (показ — страница) */
+  .snap-screen-wrap { width: 375px; max-width: 100%; }
+  .snap-screen { position: relative; height: 560px; overflow: hidden; border-radius: var(--ds-radius-2x); background: var(--ds-color-surface-default-variant, #F8F9FC); box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; }
+  .snap-screen__content { padding: 16px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; font-size: 13px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .32); }   /* scrim — токена нет */
+  .snap-drawer { position: absolute; left: 0; top: 0; bottom: 0; z-index: 2; }
+  .snap-drawer .ds-sidenav-view__container { min-height: 100%; }
+  .snap-drawer .ds-sidenav-header__icon, .snap-drawer .ds-sidenav-control { cursor: pointer; }
+
+  /* витрины: прокручиваются внутри панели, а не тянут страницу */
+  .snap-xscroll { max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+  .snap-stack { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+  /* замороженные состояния (в ДС :hover/:active; значения — токены) */
+  .st-hover.ds-sidenav-item--l1 { background: var(--ds-color-sidenav-item-l1-background-hover, #36474e); }
+  .st-hover.ds-sidenav-item--l2, .st-hover.ds-sidenav-item--l3 { background: var(--ds-color-sidenav-item-l3-background-hover, #f8f9fc); }
+  .st-hover.ds-sidenav-control .ds-sidenav-control__content { background: var(--ds-color-sidenav-control-background-hover, #36474e); }
+  .st-press.ds-sidenav-control .ds-sidenav-control__content { background: var(--ds-color-sidenav-control-background-press, #36474e); }
+  /* selected/active — классов в css нет (пробел №66), значения из токенов */
+  .st-selected.ds-sidenav-item--l1 { background: var(--ds-color-sidenav-item-l1-background-selected, #4b626d); }
+  .st-selected.ds-sidenav-item--l3 { background: var(--ds-color-sidenav-item-l3-background-selected, #f0f5ff); }
+  .st-selected.ds-sidenav-item--l3 .ds-sidenav-item__label { color: var(--ds-color-sidenav-item-l3-text-color-selected, #448aff); }
+  .st-active.ds-sidenav-item--l2, .st-active.ds-sidenav-item--l3 { background: var(--ds-color-sidenav-item-l3-background-selected, #f0f5ff); }
+  /* индикаторы состояний — в css их нет (пробел №58), числа из Figma */
+  .snap-ind { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 44px; background: var(--ds-color-sidenav-item-l1-indicator, #ffffff); }
+  .snap-ind--l3 { position: absolute; left: 20.67px; top: 50%; transform: translateY(-50%); width: 1.33px; height: 12px; background: var(--ds-color-sidenav-item-l3-indicator, #448aff); }
+  .snap-arrow { margin-left: auto; }   /* стрелка наведения справа — в css её нет (пробел №58) */
+
+  /* один и тот же код в двух режимах */
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; overflow-x: auto; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  .snap-mode .ds-sidenav-item + .ds-sidenav-item { margin-top: 8px; }
+  @media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
+  /* колонка desktop: мобильный слой Sidenav без guard-а — возвращаем десктопные значения */
+  .snap-mode[data-mode="desktop"] .ds-sidenav-item { width: 260px; }
+  .snap-mode[data-mode="desktop"] .ds-sidenav-item--l1.ds-sidenav-item--expanded { width: 200px; }
+  .snap-mode[data-mode="desktop"] .ds-sidenav-item--l1 { min-height: 44px; }
+  .snap-mode[data-mode="desktop"] .ds-sidenav-item--l2 { min-height: 40px; }
+  .snap-mode[data-mode="desktop"] .ds-sidenav-item--l3 { min-height: 32px; }
+
+  /* таблица замеров */
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+  #sn-measure { table-layout: fixed; min-width: 700px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+  .snap-measure thead th:first-child { text-align: left; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; white-space: normal; }
+  .snap-measure td { text-align: center; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+  /* тач-зона парой */
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+
+  .snap-dev { margin: 16px 0 0; }
+
+  /* ── список компонентов слева (переход между стендами) ───────────────── */
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+    .demo-bar { position: static; margin-left: 0; height: auto; padding: 12px 16px; flex-wrap: wrap; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<style id="ds-stand-shell">
+  /* стенд на той же оболочке, что гайд: .g-page + .g-nav + .g-main из guide.css */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .g-main .view { padding: 0; }
+  @media (max-width: 900px) {
+    .demo-bar { padding: 0 16px; }
+    .g-main .view { padding: 0 16px; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #sn-measure { min-width: 520px !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <h1 class="demo-bar__title">Sidenav — мобильная версия</h1>
+
+  
+<span>Компонент · мобильный · стенд · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=56598-2991" target="_blank" rel="noopener">Element sidenav</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#guides"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Sidenav_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+</div>
+
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html" aria-current="page">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Sidenav</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Sidenav">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="element">Element sidenav</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="header">Sidenav header</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="control">Sidenav control</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="item">Sidenav item</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="footer">Sidenav footer</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="view">Sidenav View</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: модальный drawer 360 поверх контента (режим over) -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <p class="snap-cap" style="margin:0 0 16px">Basic example: на телефоне меню — модальный drawer 360 поверх контента с затемнением; «Открыть меню» показывает, крестик и «Свернуть меню» — прячут</p>
+    <div class="snap-screen-wrap">
+      <div class="snap-screen">
+        <div class="snap-screen__content">
+          <span>Экран приложения — контент под меню</span>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-sn-open><span class="ds-btn__label">Открыть меню</span></button>
+        </div>
+        <div class="snap-backdrop" data-sn-backdrop hidden></div>
+        <aside class="ds-sidenav-view ds-sidenav-view--l1 snap-drawer" data-sn-drawer aria-label="Меню" hidden>
+          <div class="ds-sidenav-view__container">
+            <div class="ds-sidenav-header ds-sidenav-header--l1 ds-sidenav-header--expanded">
+              <span class="ds-sidenav-header__logo-iiko"><img class="snap-logo-white" src="../../../organisms/app-sidenav/logo-iiko-white.svg" alt="iiko"></span>
+              <span class="ds-sidenav-header__icon" data-sn-close><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+            </div>
+            <div class="ds-sidenav-control ds-sidenav-control--expanded" data-sn-close>
+              <span class="ds-sidenav-control__content">
+                <span class="ds-element-sidenav ds-element-sidenav--collaps-icon"><span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+                <span class="ds-sidenav-control__label">Свернуть меню</span>
+              </span>
+              <span class="ds-sidenav-control__divider"></span>
+            </div>
+            <div class="ds-sidenav-view__body">
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span><span class="ds-badge ds-badge--counter ds-badge--positive">17</span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded st-selected"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span><span class="snap-ind"></span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span><span class="ds-badge ds-badge--counter ds-badge--accent">Pro</span></div>
+            </div>
+          </div>
+          <div class="ds-sidenav-footer ds-sidenav-footer--l1 ds-sidenav-footer--expanded">
+            <div class="ds-divider"></div>
+            <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+            <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="snap-avatar"><img src="../../../organisms/app-sidenav/avatar-kk.svg" alt=""><span class="ds-element-sidenav__label snap-avatar__text">KK</span></span><span class="ds-sidenav-item__label">Item L1</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Element sidenav -->
+  <div class="panel" data-vpanel="element" role="tabpanel" hidden>
+    <p class="snap-cap" style="margin:0 0 12px">Element sidenav — Content=Collaps icon и Content=Avatar; элемент 20×20</p>
+    <div class="snap-stack" style="flex-direction:row;gap:17px;align-items:center">
+      <span class="ds-element-sidenav ds-element-sidenav--collaps-icon">
+        <span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+      </span>
+      <span class="ds-element-sidenav ds-element-sidenav--avatar">
+        <span class="ds-element-sidenav__icon"><img src="../../../organisms/app-sidenav/avatar-kk.svg" alt=""></span>
+        <span class="ds-element-sidenav__label">KK</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- 3. Sidenav header -->
+  <div class="panel" data-vpanel="header" role="tabpanel" hidden>
+    <p class="snap-cap" style="margin:0 0 12px">Sidenav header — L1 Collapsed / L1 Expanded / L2 Expanded; паддинги 12 / 14 / 16</p>
+    <div class="snap-xscroll">
+      <div class="snap-stack">
+        <div class="ds-sidenav-header ds-sidenav-header--l1 ds-sidenav-header--collapsed">
+          <span class="ds-sidenav-header__icon-size"><img class="snap-mark" src="../../../organisms/app-sidenav/logo-iiko-mark.svg" alt="iiko"></span>
+        </div>
+        <div class="ds-sidenav-header ds-sidenav-header--l1 ds-sidenav-header--expanded">
+          <span class="ds-sidenav-header__logo-iiko"><img class="snap-logo-white" src="../../../organisms/app-sidenav/logo-iiko-white.svg" alt="iiko"></span>
+          <span class="ds-sidenav-header__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+        </div>
+        <div class="ds-sidenav-header ds-sidenav-header--l2 ds-sidenav-header--expanded">
+          <span class="ds-sidenav-header__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          <span class="ds-sidenav-header__label">Title L2</span>
+          <span class="ds-sidenav-header__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          <span class="ds-sidenav-header__icon snap-close-end"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Sidenav control -->
+  <div class="panel" data-vpanel="control" role="tabpanel" hidden>
+    <p class="snap-cap" style="margin:0 0 12px">Sidenav control — Collapsed (Default / Hover / Press) и Expanded с подписью «Свернуть меню»</p>
+    <div class="snap-stack">
+      <div class="ds-sidenav-control ds-sidenav-control--collapsed">
+        <span class="ds-sidenav-control__content">
+          <span class="ds-element-sidenav ds-element-sidenav--collaps-icon"><span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+        </span>
+        <span class="ds-sidenav-control__divider"></span>
+      </div>
+      <div class="ds-sidenav-control ds-sidenav-control--collapsed st-hover">
+        <span class="ds-sidenav-control__content">
+          <span class="ds-element-sidenav ds-element-sidenav--collaps-icon"><span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+        </span>
+        <span class="ds-sidenav-control__divider"></span>
+      </div>
+      <div class="ds-sidenav-control ds-sidenav-control--collapsed st-press">
+        <span class="ds-sidenav-control__content">
+          <span class="ds-element-sidenav ds-element-sidenav--collaps-icon"><span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+        </span>
+        <span class="ds-sidenav-control__divider"></span>
+      </div>
+      <div class="ds-sidenav-control ds-sidenav-control--expanded">
+        <span class="ds-sidenav-control__content">
+          <span class="ds-element-sidenav ds-element-sidenav--collaps-icon"><span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+          <span class="ds-sidenav-control__label">Свернуть меню</span>
+        </span>
+        <span class="ds-sidenav-control__divider"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Sidenav item: L1 / L2 / L3 -->
+  <div class="panel" data-vpanel="item" role="tabpanel" hidden>
+    <div class="snap-xscroll">
+      <div class="snap-stack">
+        <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded">
+          <span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-sidenav-item__label">Item L1</span>
+          <span class="ds-badge ds-badge--counter ds-badge--positive">17</span>
+        </div>
+        <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded st-selected">
+          <span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-sidenav-item__label">Item L1</span>
+          <span class="snap-ind"></span>
+        </div>
+        <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--collapsed">
+          <span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          <span class="ds-badge ds-badge--point ds-badge--positive"></span>
+        </div>
+        <div class="snap-l2row" style="display:flex;flex-direction:column">
+          <div class="ds-sidenav-item ds-sidenav-item--l2 ds-sidenav-item--expanded">
+            <span class="ds-sidenav-item__label">Item L2</span>
+            <span class="ds-badge ds-badge--counter ds-badge--positive">17</span>
+            <span class="ds-icon-size ds-icon-size--5x snap-arrow"><svg class="i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </div>
+          <div class="ds-divider"></div>
+        </div>
+        <div class="snap-l2row" style="display:flex;flex-direction:column">
+          <div class="ds-sidenav-item ds-sidenav-item--l2 ds-sidenav-item--expanded st-active">
+            <span class="ds-sidenav-item__label">Item L2</span>
+            <span class="ds-badge ds-badge--counter ds-badge--positive">17</span>
+            <span class="ds-icon-size ds-icon-size--5x snap-arrow"><svg class="i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+          </div>
+          <div class="ds-divider"></div>
+        </div>
+        <div class="ds-sidenav-item ds-sidenav-item--l3 ds-sidenav-item--expanded">
+          <span class="ds-sidenav-item__label">Item L3</span>
+        </div>
+        <div class="ds-sidenav-item ds-sidenav-item--l3 ds-sidenav-item--expanded st-selected">
+          <span class="ds-sidenav-item__label">Item L3</span>
+          <span class="snap-ind--l3"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Sidenav footer -->
+  <div class="panel" data-vpanel="footer" role="tabpanel" hidden>
+    <div class="snap-xscroll">
+      <div class="snap-stack">
+        <div class="ds-sidenav-footer ds-sidenav-footer--l1 ds-sidenav-footer--expanded">
+          <div class="ds-divider"></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+        </div>
+        <div class="ds-sidenav-footer ds-sidenav-footer--l1 ds-sidenav-footer--collapsed">
+          <div class="ds-divider"></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--collapsed"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--collapsed"><span class="snap-avatar"><img src="../../../organisms/app-sidenav/avatar-kk.svg" alt=""><span class="ds-element-sidenav__label snap-avatar__text">KK</span></span></div>
+        </div>
+        <div class="ds-sidenav-footer ds-sidenav-footer--l2 ds-sidenav-footer--expanded">
+          <span class="ds-sidenav-footer__logo-iiko"><img class="snap-logo-red" src="../../../organisms/app-sidenav/logo-iiko.svg" alt="iiko"></span>
+          <span class="ds-sidenav-footer__divider"></span>
+          <span class="ds-sidenav-footer__label">ver: 7.8.6.29440</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Sidenav View: L1 Expanded целиком (360 на мобиле) -->
+  <div class="panel" data-vpanel="view" role="tabpanel" hidden>
+    <div class="snap-xscroll">
+      <div class="ds-sidenav-view ds-sidenav-view--l1" style="min-height:560px">
+        <div class="ds-sidenav-view__container">
+          <div class="ds-sidenav-header ds-sidenav-header--l1 ds-sidenav-header--expanded">
+            <span class="ds-sidenav-header__logo-iiko"><img class="snap-logo-white" src="../../../organisms/app-sidenav/logo-iiko-white.svg" alt="iiko"></span>
+            <span class="ds-sidenav-header__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+          </div>
+          <div class="ds-sidenav-control ds-sidenav-control--expanded">
+            <span class="ds-sidenav-control__content">
+              <span class="ds-element-sidenav ds-element-sidenav--collaps-icon"><span class="ds-element-sidenav__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+              <span class="ds-sidenav-control__label">Свернуть меню</span>
+            </span>
+            <span class="ds-sidenav-control__divider"></span>
+          </div>
+          <div class="ds-sidenav-view__body">
+            <div class="ds-sidenav-view__container" style="flex:1 0 auto">
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span><span class="ds-badge ds-badge--counter ds-badge--positive">17</span><span class="ds-icon-size ds-icon-size--5x snap-arrow"><svg class="i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded st-selected"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span><span class="snap-ind"></span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span><span class="ds-badge ds-badge--counter ds-badge--accent">Pro</span></div>
+              <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ds-sidenav-footer ds-sidenav-footer--l1 ds-sidenav-footer--expanded">
+          <div class="ds-divider"></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded"><span class="snap-avatar"><img src="../../../organisms/app-sidenav/avatar-kk.svg" alt=""><span class="ds-element-sidenav__label snap-avatar__text">KK</span></span><span class="ds-sidenav-item__label">Item L1</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Свёрнутый рейл (52) — десктопный режим: на телефоне панель всегда 360 и показывается поверх контента (модальный drawer с затемнением).</p>
+  </div>
+
+  <!-- 8. Desktop / Mobile -->
+
+  <!-- 8. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <p class="snap-cap snap-sect__title snap-sect__title--lg">Пункты меню — L1 44 → 56, L2 40 → 48, L3 32 → 48</p>
+      <p class="snap-mob"><span>Figma: <b>позже</b> — набора Sidenav_mob нет, значения кода</span><span>Рекомендация: L1 <b>56</b> (MD3 active-indicator-height), L2/L3 <b>48</b> (M3 touch)</span><span>Код: панель <b>360</b>, L1 <b>56</b>, L2/L3 <b>48</b></span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="sn-measure"></table></div>
+      <p class="snap-note" id="sn-verify"></p>
+      <p class="snap-cap snap-sect__title" style="margin-top:24px">Пункты меню · один и тот же код в двух режимах</p>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="sn-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <p class="snap-mode__diff">H 44</p>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded" data-msize="l1"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l2 ds-sidenav-item--expanded" data-msize="l2"><span class="ds-sidenav-item__label">Item L2</span><span class="ds-badge ds-badge--counter ds-badge--positive">17</span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l3 ds-sidenav-item--expanded" data-msize="l3"><span class="ds-sidenav-item__label">Item L3</span></div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="sn-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 44 → 56</p>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded" data-msize="l1"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l2 ds-sidenav-item--expanded" data-msize="l2"><span class="ds-sidenav-item__label">Item L2</span><span class="ds-badge ds-badge--counter ds-badge--positive">17</span></div>
+          <div class="ds-sidenav-item ds-sidenav-item--l3 ds-sidenav-item--expanded" data-msize="l3"><span class="ds-sidenav-item__label">Item L3</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <p class="snap-cap snap-sect__title">Пункт L1 · тач-зона — 56, сама строка (L2/L3 — 48)</p>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item">
+          <p class="snap-cap">Как выглядит: пункт 56</p>
+          <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded" style="width:258px"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+        </div>
+        <div class="snap-touch-pair__item">
+          <p class="snap-cap">Тач-зона: 56, сама строка (пунктир)</p>
+          <span class="tap-zone" style="--tap: 56px">
+            <div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded" style="width:258px"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><span class="ds-sidenav-item__label">Item L1</span></div>
+          </span>
+        </div>
+      </div>
+      <p class="snap-note">Отдельного слоя нет: строка L1 56 больше минимума 48 — пунктир совпадает с габаритом; пункты L2 и L3 — 48.</p>
+    </div>
+    <div class="snap-sect">
+      <p class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</p>
+      <p class="snap-note">Ширина панели: 200 / 260 / 52 → <b>360</b> (MD3 navigation drawer 360 dp, Angular M3-токен 360; 240 не подтверждает ни один источник), <code>max-width: 100%</code>.<br>
+      Пункт L1: 44 → <b>56</b> — MD3 active-indicator-height 56; пункты L2 (40) и L3 (32) → <b>48</b> — тач-минимум Material (MD3 touch-target-size, Angular).<br>
+      Свёрнутый рейл (52) на телефоне не используется: меню показывается модальным drawer поверх контента с затемнением (режим показывает страница).<br>
+      Угол 16 px по кромке (M3 corner-large) описан в комментарии мобильного слоя, но правилом пока не задан — пробел мобильного слоя.<br>
+      Sidenav control в мобильном слое не получает ширину панели: control остаётся 200 при панели 360 — его разделитель короче панели на 160 px (пробел мобильного слоя).<br>
+      Без изменений: паддинги пунктов (L1 12/16, L2 0/16, L3 8/16/8/32), иконки 20, текст 12/16, цвета и индикаторы.</p>
+      <p class="snap-cap snap-dev">components-mobile/components/Sidenav_DS/sidenav-mobile.css</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* табы стенда */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'platform' && window.__snMeasure) setTimeout(window.__snMeasure, 0);
+    });
+  });
+
+  /* Basic example: показ модального drawer (режим over — страница, не компонент) */
+  (function () {
+    var open = document.querySelector('[data-sn-open]');
+    var drawer = document.querySelector('[data-sn-drawer]');
+    var backdrop = document.querySelector('[data-sn-backdrop]');
+    if (!open || !drawer || !backdrop) return;
+    function setOpen(on) { drawer.hidden = !on; backdrop.hidden = !on; }
+    open.addEventListener('click', function () { setOpen(true); });
+    document.querySelectorAll('[data-sn-close]').forEach(function (el) { el.addEventListener('click', function () { setOpen(false); }); });
+    backdrop.addEventListener('click', function () { setOpen(false); });
+  })();
+</script>
+
+<script>
+  /* таблица замеров Desktop / Mobile — значения из браузера */
+  (function () {
+    var LEVELS = ['l1', 'l2', 'l3'];
+    function read(root, level, mode) {
+      var el = root.querySelector('[data-msize="' + level + '"]');
+      if (!el) return null;
+      var cs = getComputedStyle(el);
+      var label = el.querySelector('.ds-sidenav-item__label');
+      var icon = el.querySelector('.ds-icon-size');
+      var r = el.getBoundingClientRect();
+      var ls = label ? getComputedStyle(label) : null;
+      return {
+        height: String(Math.round(r.height * 10) / 10),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        font: ls ? ls.fontSize + ' · ' + ls.fontWeight : '—',
+        line: ls ? ls.lineHeight : '—',
+        icon: icon ? Math.round(icon.getBoundingClientRect().width) + 'px' : '—',
+        radius: cs.borderTopLeftRadius,
+        gap: cs.columnGap && cs.columnGap !== 'normal' ? cs.columnGap : '—',
+        touch: mode === 'mobile' ? 'сама строка, ' + (level === 'l1' ? '56' : '48') : '—'
+      };
+    }
+    var ROWS = [
+      { key: 'height', label: 'height' },
+      { key: 'padTop', label: 'padding-top' },
+      { key: 'padRight', label: 'padding-right' },
+      { key: 'padBottom', label: 'padding-bottom' },
+      { key: 'padLeft', label: 'padding-left' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height' },
+      { key: 'icon', label: 'icon-size' },
+      { key: 'radius', label: 'border-radius' },
+      { key: 'gap', label: 'gap' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+    function build() {
+      var table = document.getElementById('sn-measure');
+      var dRoot = document.getElementById('sn-mode-desktop');
+      var mRoot = document.getElementById('sn-mode-mobile');
+      if (!table || !dRoot || !mRoot) return;
+      if (!dRoot.getBoundingClientRect().width) return;   /* скрытая панель даёт нули */
+      var data = { desktop: {}, mobile: {} };
+      ['desktop', 'mobile'].forEach(function (mode) {
+        var root = mode === 'desktop' ? dRoot : mRoot;
+        LEVELS.forEach(function (l) { data[mode][l] = read(root, l, mode); });
+      });
+      if (!data.desktop.l1 || !data.mobile.l1) return;
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">L1</th><th colspan="2">L2</th><th colspan="2">L3</th></tr>' +
+        '<tr><th>Desktop</th><th class="col-mobile">Mobile</th><th>Desktop</th><th class="col-mobile">Mobile</th><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
+      var body = '<tbody>' + ROWS.map(function (r) {
+        var cells = '';
+        LEVELS.forEach(function (l) {
+          cells += '<td>' + (data.desktop[l] ? data.desktop[l][r.key] : '—') + '</td>' +
+            '<td class="col-mobile">' + (data.mobile[l] ? data.mobile[l][r.key] : '—') + '</td>';
+        });
+        return '<tr><th scope="row">' + r.label + '</th>' + cells + '</tr>';
+      }).join('') + '</tbody>';
+      table.innerHTML = head + body;
+      var note = document.getElementById('sn-verify');
+      if (note) {
+        note.textContent = 'Figma — позже: набора Sidenav_mob нет, поэтому в таблице значения кода. Мобильный слой поднимает пункты: L1 ' +
+          data.desktop.l1.height + ' → ' + data.mobile.l1.height + ', L2 ' + data.desktop.l2.height + ' → ' + data.mobile.l2.height +
+          ', L3 ' + data.desktop.l3.height + ' → ' + data.mobile.l3.height +
+          '; паддинги, текст, иконки и цвета не меняются.';
+      }
+    }
+    window.__snMeasure = build;
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(build, 0); });
+    });
+    if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+    window.addEventListener('resize', function () { setTimeout(build, 120); });
+  })();
+</script>
+  </main>
+</div>
+</body>
+</html>

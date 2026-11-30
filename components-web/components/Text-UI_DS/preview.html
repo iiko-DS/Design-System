@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text UI — гайд компонента ДС</title>
+<!-- Страница компонента Text UI: правила использования сверху, живые примеры снизу. -->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../UI-Components_DS/text-ui.css">
+<link rel="stylesheet" href="../Hint-Tooltip_DS/hint-content.css">
+<link rel="stylesheet" href="../Hint-Tooltip_DS/hint-container.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<style id="ds-nav-css">
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-platform + .g-branch { margin-left: 0; }
+
+</style>
+<style>
+  /* Обвязка страницы: только раскладка и позиционирование. Размеры, цвета и
+     типографика — компоненты ДС и их токены. */
+
+  /* окно примера: внутренний отступ 16 px, как на соседних страницах */
+  .ex-pad { padding: 16px; }
+
+  /* фрагмент таблицы: строки в линию, как на страницах списков */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-row { background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell, .ex-tbl .ds-table-content-cell__element { background: transparent; }
+  .ex-tbl .ex-c-name { flex: 0 0 220px; }
+  .ex-tbl .ex-c-where { flex: 1 1 auto; min-width: 0; }
+  .ex-tbl--narrow { max-width: 620px; }
+  /* название-ссылка: кликабелен и фокусируется только текст, а не вся ширина ячейки */
+  .ex-name-link, #tu-rule-link { display: inline; }
+
+  /* живой мини-пример в правилах: без рамки окна */
+  .ex-mini { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 16px 0 0; }
+  .ex-mini--block { display: block; }
+  .ex-mini__col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .ex-mini__cap { margin: 0; }
+  #tu-rule-note { flex-basis: 100%; margin: 0; }
+
+  /* ячейка с обрезкой: текст идёт по строкам, обвязка тянется на всю ширину колонки */
+  .ex-clamp .ds-text-ui, .ex-clamp .ds-text-ui__content { display: block; width: 100%; min-width: 0; }
+  .ex-clamp .ds-text-ui__list-item:not(.ex-more__link) { display: block; white-space: normal; overflow-wrap: break-word; }
+  .ex-clamp .ex-more__link { display: inline; white-space: normal; }
+  .ex-clamp .ex-c-where { flex: 0 0 380px; }
+  /* «ещё» / «свернуть» — ссылка сразу за обрезанным текстом. Цвет ссылки — токеном:
+     состояние «ссылка» у Text UI не выгружено в css компонента (журнал №3). */
+  .ex-more { display: inline; }
+  .ex-more__link { display: inline; color: var(--ds-color-text-ui-link-text-color, #448aff); cursor: pointer; border-radius: 4px; }
+  .ex-more__link:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; }
+
+  /* заголовок блока с подсказкой */
+  .ex-head { position: relative; display: flex; align-items: center; gap: 16px; }
+  .ex-head__back, .ex-head__hint { cursor: pointer; border-radius: 8px; }
+  .ex-head__back:focus-visible, .ex-head__hint:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; }
+  .ex-hint { position: absolute; z-index: 60; }
+  .ex-hint[hidden] { display: none; }
+
+  /* карточка по клику на название — Dialog в статичной подаче окна примера */
+  .ex-card { position: static; width: 420px; max-width: 100%; margin-top: 16px; align-items: stretch; }
+  .ex-card[hidden] { display: none; }
+  .ex-card .ds-dialog-header { width: 100%; padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px); }
+  .ex-card .ds-dialog-header__label { white-space: normal; flex: 1 0 0; min-width: 1px; }
+  .ex-card .ds-dialog-content { width: 100%; flex-direction: column; padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 16px) var(--ds-dialog-content-pad-bottom, 16px) var(--ds-dialog-content-pad-left, 16px); }
+  .ex-card .ds-text-ui__list-item { white-space: normal; }
+  .ex-card__line + .ex-card__line { margin-top: 12px; }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <span class="g-topbar__title">Text UI — гайд</span>
+
+  <span class="g-topbar__note">Компонент · веб · стенд: <a href="../UI-Components_DS/demo.html">demo.html</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#stands"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/index.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Group_DS/preview.html">Button group</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Text-UI_DS/preview.html" aria-current="page">Text UI</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#link">Ссылка или текст</a>
+    <a class="g-nav__sub" href="#clamp">Обрезка и перенос</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-name">Название-ссылка в строке таблицы</a>
+    <a class="g-nav__sub" href="#ex-clamp">Значение ячейки с обрезкой</a>
+    <a class="g-nav__sub" href="#ex-heading">Заголовок блока с иконкой и подсказкой</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Text UI</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Текст интерфейса — подпись, значение или ссылка в ячейке, списке и карточке. Компонент держит один размер и цвет текста в однотипных местах, а ссылку и ошибку показывает цветом.</p>
+
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Один компонент на все места, где текст должен совпадать по размеру и цвету: ячейка таблицы, пункт списка, подпись в карточке. Размеры и цвет берутся из компонента — страница их не задаёт.</p>
+      <ul class="g-rules">
+        <li>Значение в ячейке таблицы или списке — List item: основной текст 14 px, тёмный #333333.</li>
+        <li>Подписи над и под значением — Label up и Label down: caption 12 px, серый #616161.</li>
+        <li>Ссылка — то же Text UI в состоянии «ссылка»: текст Accent #448AFF, размер и положение не меняются.</li>
+        <li>Заголовки страниц и блоков набираются стилями типографики, а не этим компонентом.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Кнопка, поле и пункт меню — свои компоненты: Button, Form field input, Menu item.</li>
+        <li>Пояснение по наведению — Hint, состояние записи — Status, маркер выбора — Checkbox.</li>
+        <li>Длинный поясняющий абзац — стили типографики страницы, не Text UI.</li>
+      </ul>
+      <div class="ex-mini">
+        <div class="ex-mini__col">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__content">
+              <span class="ds-text-ui__label-up">Меню</span>
+              <span class="ds-text-ui__list-item">Киоск: Основное меню</span>
+              <span class="ds-text-ui__label-down">Основное</span>
+            </span>
+          </div>
+          <p class="snap-cap ex-mini__cap">Значение с подписями сверху и снизу</p>
+        </div>
+      </div>
+
+
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Ссылка не отдельный компонент: это Text UI в состоянии «ссылка». Рядом стоит Hint — у него другая роль на экране.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hint</td>
+              <td>
+                <p class="g-vs__task">Пояснить элемент по наведению или фокусу</p>
+                <p class="g-vs__why">Тёмная плашка с текстом у самого элемента, закрывается по Esc</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-container__body"><div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Цена на кассе</span></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      
+
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Размер задаёт слот: основное значение — 14 px, подписи — 12 px. Цвет: значение тёмное #333333, подписи серые #616161. Крупный заголовок — не Text UI, а стиль типографики страницы.</p>
+      <table class="pg-tokens">
+        <thead>
+          <tr><th>Слот</th><th>Размер</th><th>Цвет</th><th>Где стоит</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>List item</td><td>14/20 px</td><td>#333333</td><td>Значение в ячейке, пункте списка, заголовок блока</td></tr>
+          <tr><td>Label up / Label down</td><td>12/16 px</td><td>#616161</td><td>Подписи над и под значением</td></tr>
+          <tr><td>Label</td><td>14/20 px</td><td>#333333</td><td>Одиночная подпись без значения</td></tr>
+          <tr><td>Заголовок страницы или блока</td><td>стиль типографики</td><td>—</td><td>Крупный заголовок набирается стилями страницы</td></tr>
+        </tbody>
+      </table>
+      <div class="ex-mini">
+        <div class="ex-mini__col">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__content">
+              <span class="ds-text-ui__label-up">Меню</span>
+              <span class="ds-text-ui__list-item">Киоск: Основное меню</span>
+            </span>
+          </div>
+          <p class="snap-cap ex-mini__cap">Подпись 12 px и значение 14 px</p>
+        </div>
+        <div class="ex-mini__col">
+          <div class="ds-text-ui">
+            <span class="ds-text-ui__content"><span class="ds-text-ui__label">Основное меню</span></span>
+          </div>
+          <p class="snap-cap ex-mini__cap">Label 14 px — подпись без значения</p>
+        </div>
+      </div>
+
+
+      <h2 class="g-sect-title" id="link">Ссылка или текст</h2>
+      <p class="g-cap">Ссылка — состояние компонента, а не отдельный элемент: цвет Accent #448AFF, размер и место в строке не меняются. Подчёркивания нет ни в покое, ни при наведении.</p>
+      <ul class="g-rules">
+        <li>Ссылкой становится название объекта — «Новинка», «Хит»; служебные слова «Открыть» и «Здесь» не используют.</li>
+        <li>В таблице ссылка живёт в ячейке названия: клик по названию открывает карточку, остальная площадь ячейки не кликается.</li>
+        <li>Ссылку узнают по цвету Accent и месту в колонке названия; подчёркивание не добавляется.</li>
+      </ul>
+      <div class="ex-mini">
+        <div class="ex-mini__col">
+          <div class="ds-table-content-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Новинка</span></div></div></div></div>
+          <p class="snap-cap ex-mini__cap">Обычный текст</p>
+        </div>
+        <div class="ex-mini__col">
+          <div class="ds-table-content-cell ds-table-content-cell--link"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item" role="link" tabindex="0" id="tu-rule-link">Новинка</span></div></div></div></div>
+          <p class="snap-cap ex-mini__cap">Ссылка: тот же текст в Accent, без подчёркивания</p>
+        </div>
+        <p class="snap-cap" id="tu-rule-note" hidden></p>
+      </div>
+
+
+      <h2 class="g-sect-title" id="clamp">Обрезка и перенос</h2>
+      <p class="g-cap">Значение в ячейке — две строки; если не влезает, в конце второй строки появляется «ещё». После раскрытия «ещё» сменяется на «свернуть».</p>
+      <ul class="g-rules">
+        <li>Перенос — по словам; обрезка считается после того, как определена ширина колонки.</li>
+        <li>Короткое значение — в одну-полторы строки — показывается целиком, без «ещё».</li>
+        <li>«ещё» стоит сразу за обрезанным текстом, а не у правого края ячейки.</li>
+        <li>Правило работает для многозначных ячеек: меню, места и другие списки через запятую.</li>
+      </ul>
+
+
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <table class="pg-tokens">
+        <thead>
+          <tr><th>Что</th><th>Правило</th><th>Пример</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Подпись</td><td>Называет, что за значение; без двоеточия в конце</td><td>«Меню», «Дата»</td></tr>
+          <tr><td>Значение</td><td>Данные как есть: имя, число, дата; без точки в конце</td><td>«Новинка», «Киоск: Основное меню»</td></tr>
+          <tr><td>Ссылка</td><td>Называет объект, а не действие</td><td>«Новинка», а не «Открыть»</td></tr>
+          <tr><td>Ошибка</td><td>Что не так и что сделать</td><td>«Не удалось сохранить стикер»</td></tr>
+        </tbody>
+      </table>
+
+
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Наведение и нажатие на сам текст его не меняют — реагирует строка-контейнер. Состояния «выделение» и «ошибка» перекрашивают иконки и текст по смыслу.</p>
+      <ul class="g-rules">
+        <li>Наведение и нажатие: текст и подписи сохраняют размер и цвет, фон подсвечивает строка таблицы.</li>
+        <li>Выделение: иконка слева становится акцентной — так помечают найденное совпадение; текст остаётся обычным.</li>
+        <li>Ошибка: основной текст и иконки красные #FF5252, верхняя и нижняя подписи остаются серыми.</li>
+        <li>Недоступный текст: серый #9E9E9E, строка не реагирует на клики и пропускается клавиатурой.</li>
+      </ul>
+      <div class="ex-mini ex-mini--block">
+        <div class="ex-tbl ex-tbl--narrow">
+          <div class="ds-table-content-row">
+            <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Новинка</span></div></div></div></div>
+            <div class="ds-table-content-cell ex-c-where"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Киоск: Основное меню</span></div></div></div></div>
+          </div>
+          <div class="ds-table-content-row ds-table-content-row--disabled">
+            <div class="ds-table-content-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Стикермания 1</span></div></div></div></div>
+            <div class="ds-table-content-cell ex-c-where"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Не используется</span></div></div></div></div>
+          </div>
+        </div>
+        <p class="snap-cap ex-mini__cap" style="margin-top:12px">Первая строка рабочая, вторая недоступна: серый текст без реакции на клики</p>
+      </div>
+
+
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Название-ссылка и иконка подсказки попадают в Tab; Enter и Space срабатывают как клик.</li>
+        <li>Esc закрывает карточку и подсказку, фокус возвращается на элемент, который их открыл.</li>
+        <li>Недоступные строки пропускаются Tab и не объявляются кликабельными.</li>
+        <li>Текст остаётся текстом: масштабируется настройками браузера и читается скринридером.</li>
+      </ul>
+
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где Text UI работает: название-ссылка в таблице, обрезка значения в ячейке,
+        заголовок блока с подсказкой.</p>
+
+      <h3 class="g-subtitle" id="ex-name">Название-ссылка в строке таблицы: открывает карточку</h3>
+      <p class="snap-cap">Список стикеров: название в первой колонке — ссылка Accent. Клик по названию или Enter открывает карточку стикера с местом размещения и меткой; крестик или Esc закрывают карточку, фокус возвращается на название.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tbl">
+            <div class="ds-table-header-row">
+              <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Название</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-c-where"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Где размещён</span></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item ex-name-link" role="link" tabindex="0" data-name="Новинка" data-where="Киоск: Основное меню, Киоск: Завтрак" data-label="НОВИНКА">Новинка</span></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-where"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Киоск: Основное меню, Киоск: Завтрак</span></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-c-name ds-table-content-cell--link"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item ex-name-link" role="link" tabindex="0" data-name="Хит" data-where="ADV: Основное меню, ADV: Завтрак" data-label="ХИТ">Хит</span></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-where"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">ADV: Основное меню, ADV: Завтрак</span></div></div></div></div>
+            </div>
+          </div>
+
+          <div class="ds-dialog-view ex-card" id="tu-card" role="dialog" aria-labelledby="tu-card-title" hidden>
+            <div class="ds-dialog-header">
+              <div class="ds-dialog-header__title-container">
+                <span class="ds-dialog-header__label" id="tu-card-title">Стикер «Новинка»</span>
+                <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" id="tu-card-close"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+            <div class="ds-dialog-content">
+              <div class="ex-card__line">
+                <span class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Где размещён</span><span class="ds-text-ui__list-item" id="tu-card-where">Киоск: Основное меню, Киоск: Завтрак</span></span></span>
+              </div>
+              <div class="ex-card__line">
+                <span class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__label-up">Метка</span><span class="ds-text-ui__list-item" id="tu-card-label">НОВИНКА</span></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-clamp">Значение ячейки с обрезкой: две строки и «ещё»</h3>
+      <p class="snap-cap">Многозначная ячейка «Где размещён»: длинный список обрезается по двум строкам, «ещё» раскрывает все значения, «свернуть» возвращает обрезку. Короткое значение видно целиком — без «ещё».</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tbl ex-clamp">
+            <div class="ds-table-header-row">
+              <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Стикер</span></div></div></div></div>
+              <div class="ds-table-header-cell ex-c-where"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Где размещён</span></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Новинка</span></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-where"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Киоск: Основное меню, Киоск: Завтрак, Киоск: Ночное меню, ADV: Основное меню, ADV: Завтрак, ADV: Ночное меню, Delivery: Основное меню, Delivery: Завтрак, Delivery: Ночное меню</span></div></div></div></div></div>
+            </div>
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Хит</span></div></div></div></div>
+              <div class="ds-table-content-cell ex-c-where"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Киоск: Основное меню</span></div></div></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-heading">Заголовок блока с иконкой и подсказкой справа</h3>
+      <p class="snap-cap">Заголовок блока настроек: слева — иконка возврата, справа — иконка подсказки. Наведение или фокус на подсказке открывает пояснение, Esc закрывает; клик по стрелке показывает переход к списку стикеров.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-head">
+            <div class="ds-text-ui">
+              <span class="ds-text-ui__element-left ex-head__back" role="button" tabindex="0" aria-label="Назад" id="tu-head-back">
+                <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-arrow_back" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+              <span class="ds-text-ui__content">
+                <span class="ds-text-ui__label-up">Стикер</span>
+                <span class="ds-text-ui__list-item">Настройки во внешнем меню</span>
+              </span>
+              <span class="ds-text-ui__element-right ex-head__hint" role="button" tabindex="0" aria-label="Пояснение к настройке" id="tu-hint-ic" aria-describedby="tu-hint">
+                <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </div>
+            <div class="ds-hint-container ds-hint-container--up ex-hint" id="tu-hint" role="tooltip" hidden>
+              <span class="ds-hint-container__arrow ds-hint-container__arrow--up"></span>
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-content ds-hint-content--single">
+                  <span class="ds-hint-content__block"><span class="ds-hint-content__text">Глобальная настройка: включает или выключает отображение стикера на итоговой картинке комбо сразу для всех внешних меню, где он используется. Отдельный стикер можно настроить локально — вне зависимости от этого переключателя.</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-cap" id="tu-head-note" hidden style="margin-top:12px"></p>
+          <div class="ex-tbl" style="margin-top:16px">
+            <div class="ds-table-content-row">
+              <div class="ds-table-content-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__label-up">Стикер</span><span class="ds-text-ui__list-item">Новинка</span></div></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  function onActivate(el, fn) {
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); fn(e); }
+    });
+  }
+
+  /* «ещё» / «свернуть» в ячейке: появляется, только если текст не влезает в две строки */
+  var CLAMP_LINES = 2;
+  function moreControl(label, onClick, withDots) {
+    var wrap = document.createElement('span');
+    wrap.className = 'ex-more';
+    if (withDots) wrap.appendChild(document.createTextNode('… '));
+    var btn = document.createElement('span');
+    btn.className = 'ds-text-ui__list-item ex-more__link';
+    btn.setAttribute('role', 'button');
+    btn.tabIndex = 0;
+    btn.textContent = label;
+    onActivate(btn, onClick);
+    wrap.appendChild(btn);
+    return wrap;
+  }
+  function decorateClamp() {
+    $$('.ex-clamp .ex-c-where .ds-text-ui__list-item:not(.ex-more__link)').forEach(function (item) {
+      var old = item.querySelector('.ex-more');
+      if (old) old.remove();
+      var full = item.getAttribute('data-full');
+      if (full === null) { full = item.textContent.trim(); item.setAttribute('data-full', full); }
+      var lineH = parseFloat(getComputedStyle(item).lineHeight) || 20;
+      var limit = lineH * CLAMP_LINES + 1;
+      if (item.classList.contains('is-open')) {
+        item.textContent = full;
+        item.appendChild(document.createTextNode(' '));
+        item.appendChild(moreControl('свернуть', function () {
+          item.classList.remove('is-open');
+          decorateClamp();
+        }, false));
+        return;
+      }
+      item.textContent = full;
+      if (item.scrollHeight <= limit) return;
+      var words = full.split(' ');
+      for (var k = words.length - 1; k > 0; k--) {
+        item.textContent = words.slice(0, k).join(' ');
+        var wrap = moreControl('ещё', function () {
+          item.classList.add('is-open');
+          decorateClamp();
+        }, true);
+        item.appendChild(wrap);
+        if (item.scrollHeight <= limit) break;
+        wrap.remove();
+      }
+    });
+  }
+
+  /* карточка стикера: открывается по названию-ссылке */
+  var card = $('#tu-card');
+  var cardTitle = $('#tu-card-title');
+  var cardWhere = $('#tu-card-where');
+  var cardLabel = $('#tu-card-label');
+  var cardClose = $('#tu-card-close');
+  var lastLink = null;
+  function openCard(link) {
+    cardTitle.textContent = 'Стикер «' + link.getAttribute('data-name') + '»';
+    cardWhere.textContent = link.getAttribute('data-where');
+    cardLabel.textContent = link.getAttribute('data-label');
+    card.hidden = false;
+    lastLink = link;
+    cardClose.focus();
+  }
+  function closeCard() {
+    if (!card || card.hidden) return;
+    card.hidden = true;
+    if (lastLink) lastLink.focus();
+  }
+  $$('.ex-name-link').forEach(function (link) {
+    onActivate(link, function () { openCard(link); });
+  });
+  if (cardClose) onActivate(cardClose, closeCard);
+
+  /* мини-ссылка в правилах */
+  var ruleLink = $('#tu-rule-link');
+  var ruleNote = $('#tu-rule-note');
+  if (ruleLink && ruleNote) {
+    onActivate(ruleLink, function () {
+      ruleNote.hidden = false;
+      ruleNote.textContent = 'Открыта карточка «Новинка»';
+    });
+  }
+
+  /* заголовок блока: подсказка справа, возврат слева */
+  var hintIc = $('#tu-hint-ic');
+  var hint = $('#tu-hint');
+  var head = $('.ex-head');
+  function showHint() {
+    if (!hint || !hintIc || !head) return;
+    hint.hidden = false;
+    var hr = head.getBoundingClientRect();
+    var ir = hintIc.getBoundingClientRect();
+    var hw = hint.getBoundingClientRect().width;
+    var left = ir.left - hr.left + ir.width / 2 - hw / 2;
+    var maxLeft = hr.width - hw;
+    if (left > maxLeft) left = maxLeft;
+    if (left < 0) left = 0;
+    hint.style.left = Math.round(left) + 'px';
+    hint.style.top = Math.round(ir.bottom - hr.top + 8) + 'px';
+  }
+  function hideHint() {
+    if (hint) hint.hidden = true;
+  }
+  if (hintIc && hint && head) {
+    hintIc.addEventListener('mouseenter', showHint);
+    hintIc.addEventListener('mouseleave', hideHint);
+    hintIc.addEventListener('focus', showHint);
+    hintIc.addEventListener('blur', hideHint);
+    hintIc.addEventListener('click', function () { if (hint.hidden) showHint(); else hideHint(); });
+  }
+  var headBack = $('#tu-head-back');
+  var headNote = $('#tu-head-note');
+  if (headBack && headNote) {
+    onActivate(headBack, function () {
+      headNote.hidden = false;
+      headNote.textContent = 'Переход к списку стикеров';
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    closeCard();
+    hideHint();
+  });
+
+  var raf = 0;
+  function scheduleClamp() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(function () { raf = 0; decorateClamp(); });
+  }
+  window.addEventListener('resize', scheduleClamp);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(decorateClamp);
+  decorateClamp();
+})();
+</script>
+</body>
+</html>
+

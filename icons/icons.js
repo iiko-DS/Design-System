@@ -16,7 +16,13 @@
     el.classList.add(c);
     var cs = window.getComputedStyle(el);
     var mask = cs.maskImage || cs.webkitMaskImage || '';
-    if (!mask || mask === 'none') { el.classList.remove(c); return; }   /* нет в ДС → лигатура Google */
+    if (!mask || mask === 'none') {
+      /* нет в ДС — не показываем слово-лигатуру на странице и предупреждаем в консоль */
+      el.classList.remove(c);
+      el.hidden = true;
+      if (window.console && console.warn) console.warn('[icons] нет иконки в ДС:', name);
+      return;
+    }
     el.setAttribute('data-ds-icon', '1');
     el.setAttribute('aria-hidden', 'true');
     el.textContent = '';

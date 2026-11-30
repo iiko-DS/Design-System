@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radio button — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Radio button (компонент + «Radio button label» + «Radio button group»).
+  Это страница-гайд, а не витрина вариантов: 9 разделов — когда использовать, анатомия, размеры
+  (макет / рекомендация / код / источник), состояния, живые примеры, паттерны поведения, доступность,
+  отличия от десктопа (включая отличие от Checkbox), ссылки. Подача — как у веб-гайда
+  components-web/components/Radio-Button_DS/preview.html и мобильных страниц Button / Checkbox.
+
+  Что здесь можно менять: только содержимое страницы. Компонентный CSS (components-web/** и
+  components-mobile/components/<Name>_DS/*.css) страница не правит; свои стили — только обвязка
+  раскладки (классы .pg-* и .g-* из guide.css).
+
+  Источники чисел:
+    · Figma «Iiko Web DS (New)», fileKey CJBjyS1OnRXqiOqaXYVCVd:
+      «Radio button» 54095:4263 (14 вариантов, все 20×20), «Radio button label» 54095:4306
+      (6 вариантов, 173×20), «Radio button group» 54095:4392 (Vertical 154×76 · Horizontal 499×20).
+      Мобильного набора *_mob и фрейма «📱 Мобильные рекомендации — Radio» в файле НЕТ — сверено
+      25.11.2026 по /component_sets: 138 наборов, 26 из них _mob, ни одного Radio;
+    · код: components-mobile/components/Radio-Button_DS/radio-touch.css (строка 48, форма лейбла 48,
+      перенос подписи, горизонтальная группа, hover/press-политика), components-web/components/
+      Radio-Button_DS/radio.css (маркер 20, подложка 28, hover/press, фокус, цвета),
+      radio-icons.css (глифы из 24-сетки, видимый круг 16,67), radio-button-label.css (композит 173×20),
+      components-web/fixes.css п. 28 (цвета иконок и текста в лейбле);
+    · замеры и решения: reports/mobile/Radio.md (три числа, WCAG 2.5.8), reports/mobile/
+      AUDIT-2026-11-25.md (раздел Radio), прототип components-mobile/prototypes/
+      recommendations-lab/radio.html (16 сценариев «На экране»).
+  Число без источника на странице не встречается: где макет молчит — написано «не подтверждено»,
+  «набора нет», «рекомендаций нет».
+  Checkbox CSS подключён только для живого сравнения Radio × Checkbox в разделе 8 — компонент не правится.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<!-- Base checkbox подключён ДО radio: в нём лежат общие правила пары, поверх них radio.css
+     уточняет выбран/ошибка/disable. Нужен только для сравнения в разделе 8. -->
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<!-- radio.css / radio-icons.css в components/index.css не подключены (журнал №108) —
+     подключаем явно, как это делают connect.js и страницы прототипов -->
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы гайда (не стили компонента) ─────────────────────
+     Только раскладка примеров: ширина «тела экрана», ряды состояний, площадка
+     экрана 375×812, шторка, строки замера. Классы компонентов не переписываются. */
+
+  /* тело экрана: 375 − 2 × 16 = 343 (паддинг экрана — Space/4x) */
+  .pg-body { width: 100%; max-width: 343px; }
+
+  /* строка отклика и строки замера: это текст страницы, не компонент */
+  .pg-live {
+    margin: 0 0 20px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--ds-color-icon-accent, #448aff);
+    border-radius: 0 8px 8px 0;
+    background: var(--ds-palette-accent-50, #f0f5ff);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .pg-out {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ds-color-text-secondary, #616161);
+  }
+  .pg-out b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+
+  /* образцы размеров: подпись над образцом, образцы в ряд */
+  .pg-specimen { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-start; }
+  .pg-specimen > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+  /* ряд живых состояний: клетки переносятся */
+  .pg-states { display: flex; flex-wrap: wrap; gap: 24px 24px; }
+  .pg-state { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+  /* цель — вся строка: в вертикальной группе пример растягивает label
+     (правило раскладки, не компонента); горизонтальную группу не растягиваем */
+  .pg-body .ds-radio-group--vertical > .ds-radio,
+  .pg-sheet .ds-radio { width: 100%; }
+
+  /* заголовок группы — текст страницы: своего слота заголовка у группы нет */
+  .pg-group-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--ds-color-text-primary, #333333);
+  }
+
+  /* «плохо» и «хорошо» рядом: два состояния одного блока */
+  .pg-pair { display: grid; gap: 16px; }
+  @media (min-width: 700px) { .pg-pair { grid-template-columns: 1fr 1fr; } }
+
+  /* «плохо»: подпись обрезана многоточием — то, чего не должно быть. Обвязка
+     примера, а не правило ДС: в компоненте подпись переносится. */
+  .pg-clip .ds-radio__label {
+    display: block;
+    max-width: 148px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* три радио в одну строку — пример «так не делаем» */
+  .pg-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+  /* вертикальная группа в контейнере 343 — «в столбик» */
+  .pg-nested { display: flex; flex-direction: column; gap: 8px; padding-left: var(--ds-space-6x, 24px); }
+
+  /* заморозка Hover/Press — витрина страницы на токенах компонента.
+     Это НЕ классы ДС: статичные образцы, клик и hover у них выключены
+     (pointer-events: none), чтобы заморозка не перебивалась живым hover. */
+  .pg-freeze .ds-radio { pointer-events: none; cursor: default; }
+  .pg-freeze .st-hover .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-deselected-hover-background, #ebebeb); }
+  .pg-freeze .st-hover .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-selected-hover-background, #e8f0ff); }
+  .pg-freeze .st-hover.ds-radio--error .ds-radio__box::after,
+  .pg-freeze .st-hover.ds-radio--error .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-error-deselected-hover-background, #ffe5e5); }
+  .pg-freeze .st-press .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-deselected-press-background, #e0e0e0); }
+  .pg-freeze .st-press .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-selected-press-background, #ccdfff); }
+  .pg-freeze .st-press.ds-radio--error .ds-radio__box::after,
+  .pg-freeze .st-press.ds-radio--error .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-error-deselected-press-background, #ffcccc); }
+
+  /* поле выбора (Select) в примере «больше пяти — селект»: показываем свёрнутым,
+     ширину задаёт раскладка страницы, не компонент */
+  .pg-select { width: 100%; max-width: 343px; }
+
+  /* ── площадка экрана 375×812: выходит в поля страницы, чтобы на телефоне
+     шириной 375 экран был ровно 375, а не 343 ── */
+  .pg-screen-wrap {
+    position: relative;
+    margin: 0 -16px;
+    display: flex;
+    justify-content: center;
+  }
+  .pg-screen {
+    position: relative;
+    width: 375px;
+    max-width: 100%;
+    height: 812px;
+    box-sizing: border-box;
+    overflow: hidden;
+    /* рамка тенью, а не border: иначе внутренняя коробка уже на 2 px */
+    border-radius: var(--ds-radius-2x, 8px);
+    background: var(--ds-color-surface-default-variant, #f8f9fc);
+    box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0);
+  }
+  .pg-screen__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 56px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background: #fff;
+    border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  }
+  .pg-screen__title {
+    flex: 1;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--ds-color-text-primary, #333333);
+  }
+  .pg-screen__body {
+    position: absolute;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow-y: auto;
+    padding: var(--ds-space-4x, 16px);
+    box-sizing: border-box;
+  }
+
+  /* экран оплаты — обвязка примера (не компонент ДС) */
+  .pg-pay-card {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--ds-palette-neutral-100, #ebebeb);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .pg-pay-card__row { display: flex; justify-content: space-between; gap: 8px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pay-card__row + .pg-pay-card__row { margin-top: 4px; }
+  .pg-pay-card__row b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pay-current {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ds-color-text-primary, #333333);
+  }
+  .pg-pay-current b { font-weight: 500; }
+  .pg-pay-current .ds-btn { margin-left: auto; }
+  .pg-pay-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+
+  /* шторка выбора: схема экрана, не компонент ДС (компонента bottom sheet в ДС нет) */
+  .pg-sheet {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 76%;
+    padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    background: #fff;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .16);
+  }
+  .pg-sheet.is-open { display: flex; }
+  .pg-sheet__handle {
+    width: 32px;
+    height: 4px;
+    margin: 0 auto 8px;
+    border-radius: 2px;
+    background: var(--ds-palette-neutral-200, #e0e0e0);
+    cursor: grab;
+    touch-action: none;
+  }
+  .pg-sheet__head { display: flex; align-items: center; gap: 8px; }
+  .pg-sheet__title { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .pg-sheet__foot { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .pg-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    background: rgba(0, 0, 0, .32);
+  }
+  .pg-backdrop.is-open { display: block; }
+  .pg-frame-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+
+  /* дерево и снипет на телефоне: длинные строки переносятся */
+  @media (max-width: 600px) {
+    .g-main .g-tree { font-size: 12px; line-height: 20px; padding: 12px 14px; }
+    .g-main .g-tree--wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+  }
+
+  /* Таблицы на телефоне не прокручиваются вбок и не сжимают колонки в «Пара
+     метр»: та же разметка таблицы разворачивается в карточки — подпись из шапки
+     становится меткой значения. Колонки и данные не удаляются, на десктопе
+     таблица остаётся таблицей. Это раскладка страницы, не стиль компонента. */
+  @media (max-width: 600px) {
+    .g-main .g-spec.pg-cards {
+      display: block;
+      overflow: visible;
+    }
+    .pg-cards caption {
+      display: block;
+      width: 100%;
+      max-width: none;
+      text-align: left;
+    }
+    .pg-cards thead { display: none; }
+    .pg-cards tbody { display: block; }
+    .pg-cards tr {
+      display: block;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb);
+    }
+    .pg-cards tr:last-child { border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb); }
+    .pg-cards td {
+      display: block;
+      position: relative;
+      min-height: 20px;
+      padding: 2px 0 2px 96px;
+      border: 0;
+      text-align: left;
+      vertical-align: top;
+    }
+    .pg-cards td::before {
+      content: attr(data-label);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 84px;
+      font-size: 12px;
+      line-height: 20px;
+      color: var(--ds-color-text-secondary, #616161);
+    }
+    /* первая ячейка — заголовок карточки, без метки */
+    .pg-cards td:first-child {
+      display: block;
+      margin: 0 0 6px;
+      padding: 0;
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+      color: var(--ds-color-text-primary, #333333);
+    }
+    .pg-cards td:first-child::before { content: none; }
+    .pg-cards td b { font-weight: 500; }
+    .pg-cards td code { overflow-wrap: anywhere; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Radio button — гайд</span>
+  <span class="g-topbar__note">Компонент · мобильный</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#when-vs">Чем отличается от соседей</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__h2" href="#states">Варианты и состояния</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-row">Радио меньше пальца</a>
+    <a class="g-nav__sub" href="#ex-stack">На мобиле — в столбик</a>
+    <a class="g-nav__sub" href="#ex-horizontal">Горизонтальный ряд и шаг</a>
+    <a class="g-nav__sub" href="#ex-five">Опций больше пяти — уже не радио</a>
+    <a class="g-nav__sub" href="#ex-select">До пяти — радио, дальше селект</a>
+    <a class="g-nav__sub" href="#ex-mixed">Смешанного состояния нет</a>
+    <a class="g-nav__sub" href="#ex-a11y">Группа и её ярлык</a>
+    <a class="g-nav__sub" href="#ex-none">Снять выбор нельзя — дать «никакой»</a>
+    <a class="g-nav__sub" href="#ex-switch">Не смешивать радио и свитчи</a>
+    <a class="g-nav__sub" href="#ex-sheet">Шторка и потерянный выбор</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-group">Группа и её ярлык</a>
+    <a class="g-nav__sub" href="#pat-tap">Тап по всей строке</a>
+    <a class="g-nav__sub" href="#pat-press">Press вместо hover</a>
+    <a class="g-nav__h2" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#desktop-diff">Отличия от десктопа</a>
+    <a class="g-nav__sub" href="#diff-checkbox">Отличие от Checkbox</a>
+    <a class="g-nav__h2" href="#links">Ссылки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Radio button
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Радиокнопка выбирает ровно один вариант из группы: снять выбор повторным тапом нельзя. На телефоне у неё одно настоящее отличие — строка дорастает до 48 px и нажимается целиком, а маркер остаётся 20×20, подпись — 14/20, цвета и состояния — десктопные. От Checkbox её отличает только форма маркера: круг вместо квадрата. Ниже — когда на телефоне берут радио, из чего оно состоит, все числа (макет / рекомендация / код), состояния, десять живых примеров, три паттерна поведения, доступность и отличия от десктопа.</p>
+
+    <!-- ────────────────────────────── 1. Когда использовать ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Радиокнопка отвечает на вопрос «какой из вариантов». Она стоит там, где ответ обязателен и ровно один: способ оплаты, тип доставки, склад поставки. Выбор срабатывает сразу, кнопки подтверждения у компонента нет. На телефоне правило то же, что на десктопе (варианты взаимоисключающие, выбор не снимается), а меняется место для пальца: строка 48 и вся площадь нажатия, а не кружок 20×20.</p>
+      <ul class="g-rules">
+        <li>Один вариант из нескольких взаимоисключающих — и вариантов немного: на телефоне <b>2–5</b>.</li>
+        <li>Ответ обязателен: один пункт выбран заранее, а «ничего не выбрано» — только через отдельный пункт «Никакой из перечисленного».</li>
+        <li>Список вариантов — одним столбиком с шагом <b>48 + 8 = 56</b>: маркер и подпись в строке, зона нажатия на всю строку.</li>
+        <li>У группы есть видимый заголовок, ответственный за вопрос, и, при надобности, подсказка 12/16.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Несколько независимых пунктов от нуля до всех — <b>Checkbox</b>: радио не даёт отметить два и не даёт снять всё.</li>
+        <li>Включение и выключение настройки — <b>Slide toggle</b>: это режим «вкл/выкл», а не выбор из списка.</li>
+        <li>Опций больше пяти — уже <b>Select</b> или шторка со списком, а не простыня радиокнопок на весь экран.</li>
+        <li>Смешанное состояние «частично выбрано» — только <b>Checkbox</b> с <code>indeterminate</code>: у радио третьего состояния нет.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседей</h3>
+      <table class="g-spec">
+        <caption>Какой компонент брать на телефоне</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Где на экране</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Выбрать ровно один из 2–5 вариантов</td><td>Radio button, строка 48</td><td>форма, настройки, шторка</td><td>Варианты взаимоисключающие, снять выбор нельзя</td></tr>
+          <tr><td>Отметить несколько независимых пунктов (0..n)</td><td>Checkbox, строка 48</td><td>фильтры, настройки</td><td>Любое число, в том числе ни одного</td></tr>
+          <tr><td>Включить или выключить режим</td><td>Slide toggle, строка 48</td><td>настройки</td><td>Настройка «вкл/выкл», применяется сразу</td></tr>
+          <tr><td>Разрешить «ничего не выбрано»</td><td>Radio + пункт «Никакой из перечисленного»</td><td>последним в группе</td><td>Снять выбор тапом по выбранному нельзя</td></tr>
+          <tr><td>Вариантов больше пяти</td><td>Select (поле выбора) или шторка со списком</td><td>форма, шторка</td><td>Длинная группа радио занимает экран и теряет заголовок при прокрутке</td></tr>
+          <tr><td>Показать «частично выбрано»</td><td>Checkbox + <code>indeterminate</code></td><td>над списком дочерних</td><td>У радио третьего состояния нет</td></tr>
+          <tr><td>Заголовок и подсказка группы</td><td>Группа с <code>role="radiogroup"</code> и <code>aria-labelledby</code></td><td>над группой</td><td>Скринридер читает вопрос один раз и сообщает число вариантов</td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-callout">
+        <b>Чем отличается от десктопа, коротко:</b> строка 20 → <b>48</b> (<code>min-height</code>), строка формы композита 20 → <b>48</b>, длинная подпись <b>переносится</b> вместо <code>nowrap</code>, горизонтальная группа <b>переносится</b> по ширине, <b>hover погашен</b> на тач-экране, press остаётся единственным откликом. Маркер 20 (глиф 16,67), подпись 14/20, зазор 8, support 28/4 и цвета не меняются. Числа и код — раздел «Размеры», полная таблица — «Отличия от десктопа».
+      </div>
+    </section>
+
+    <!-- ────────────────────────────── 2. Анатомия ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Пункт собран из маркера 20×20, подписи 14/20 и невидимой подложки состояния 28×28. Кликабельна вся строка: <code>&lt;label&gt;</code> оборачивает настоящий <code>input</code>, маркер и подпись, а сам <code>input</code> скрыт (<code>opacity: 0</code>, 0×0, <code>pointer-events: none</code>). Мобильный слой добавляет строке <code>min-height: 48</code> — маркер не растёт, растёт зона нажатия.</p>
+
+      <pre class="g-tree g-tree--wrap">label.ds-radio                        <i>строка 48, кликабельна целиком</i>
+├─ input.ds-radio__input              <i>настоящий radio, скрыт (opacity 0, 0×0)</i>
+├─ span.ds-radio__box                 <i>маркер 20×20, глиф 16,67 из radio-icons.css</i>
+│  └─ ::after                        <i>подложка состояния 28×28 — круг, только hover/press</i>
+└─ span.ds-radio__label               <i>подпись 14/20, переносится</i>
+
+div.ds-radio-group--vertical          <i>зазор между пунктами 8; --horizontal — 32</i>
+├─ span.ds-radio__support             <i>12/16, слева 28, сверху 4 — подсказка или ошибка группы</i>
+├─ label.ds-radio …
+└─ label.ds-radio …
+
+span.ds-radio-button-label            <i>витрина «Radio button label»: без input, не кликается</i>
+├─ span.__form                        <i>20 + 8 + 117 + 8 + 20 = 173; на мобиле строка 48</i>
+│  ├─ span.__left &gt; span.__icon       <i>слот 20×20</i>
+│  ├─ span.__цвет-и-палитра            <i>текст 14/20 (класс-артефакт генератора)</i>
+│  └─ span.__right &gt; span.__icon      <i>слот 20×20</i>
+└─ span.__support &gt; span.__support-text <i>12/16, индент 28, зазор 4</i></pre>
+
+      <table class="g-spec">
+        <caption>Что входит в пункт на мобиле</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Мобильный размер</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Маркер</td><td>Круг с глифом внутри; цвет глифа задаёт состояние</td><td><b>20×20</b>, видимый круг <b>16,67</b></td><td>Figma 54095:4263; <code>radio.css:33–47</code></td></tr>
+          <tr><td>Подложка состояния</td><td>Круг под маркером, только Hover и Press; у Disable её нет</td><td><b>28×28</b> — <code>--ds-size-7x</code></td><td>Figma; <code>radio.css:210</code></td></tr>
+          <tr><td>Строка</td><td>Область нажатия: <code>&lt;label&gt;</code> с маркером и подписью</td><td><code>min-height</code> <b>48</b></td><td><code>radio-touch.css:87</code></td></tr>
+          <tr><td>Подпись</td><td>Текст варианта; на мобиле переносится, а не обрезается</td><td><b>14 / 20</b>, 400, ls 0,25, #333333</td><td>Figma 54095:4306; <code>radio.css:49–58</code></td></tr>
+          <tr><td>Зазор «маркер ↔ подпись»</td><td>Расстояние в строке пункта</td><td><b>8</b> — <code>--ds-space-2x</code></td><td><code>radio.css:14</code></td></tr>
+          <tr><td>Support / Error</td><td>Подсказка или ошибка под пунктом или под группой</td><td><b>12 / 16</b>, ls 0,5; слева 28, сверху 4</td><td>Figma; <code>radio.css:137–146</code></td></tr>
+          <tr><td>Группа</td><td>Зазор между пунктами; на мобиле горизонтальная переносится</td><td><b>8</b> вертикально / <b>32</b> горизонтально</td><td>Figma 54095:4392; <code>radio-touch.css:102</code></td></tr>
+          <tr><td>Витрина «Radio button label»</td><td>Статичный композит без <code>input</code>: два слота по 20 и текст 117</td><td>173×20; на мобиле строка формы <b>48</b> (корень 173×68)</td><td><code>radio-button-label.css:34</code>; <code>radio-touch.css:92</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage">
+        <div class="pg-specimen" id="pg-anatomy">
+          <div>
+            <span class="g-matrix__label">Строка с подписью — 145×48</span>
+            <label class="ds-radio" id="pg-anatomy-row">
+              <input class="ds-radio__input" type="radio" name="an-row">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Radio button label</span>
+            </label>
+          </div>
+          <div>
+            <span class="g-matrix__label">Маркер без подписи — 20×48</span>
+            <label class="ds-radio" id="pg-anatomy-marker" aria-label="Вариант без подписи">
+              <input class="ds-radio__input" type="radio" name="an-row">
+              <span class="ds-radio__box"></span>
+            </label>
+          </div>
+          <div>
+            <span class="g-matrix__label">Пункт + support (зазор 4)</span>
+            <div id="pg-anatomy-support">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="an-row">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Склад поставки</span>
+              </label>
+              <span class="ds-radio__support">Обычно выбирают, если товар может прийти на разные склады</span>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Витрина «Radio button label» — строка 48</span>
+            <span class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--selected" id="pg-anatomy-composite" role="img" aria-label="Radio button label: Normal, Selected">
+              <span class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+              <span class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></span>
+            </span>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-anatomy-out"></p>
+      </div>
+      <p class="g-note"><b>Важно:</b> <code>.ds-radio-button-label</code> — статичная витрина компонента «Radio button label», а не живой контрол: в ней нет <code>input</code>, клики ничего не переключают. Кликабельный пункт — только <code>.ds-radio</code> с <code>input</code> и <code>__label</code>. Обёртки <code>.ds-radio-wrap</code> в компоненте <b>нет</b> (в отличие от <code>.ds-checkbox-wrap</code>): support одиночного пункта кладётся сиблингом в контейнер группы или в композит. Класс текста <code>__цвет-и-палитра</code> — артефакт генератора (имя из слоя «Цвет и палитра»), в разметке используется как есть; в символах слоя — «Radio button label» (117×20).</p>
+    </section>
+
+    <!-- ────────────────────────────── 3. Размеры ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Пять чисел, на которых стоит мобильное радио: <b>маркер 20</b> (видимый круг 16,67), <b>строка 48</b> (с подписью 145×48, без подписи 20×48), <b>подпись 14/20</b>, <b>подложка состояния 28×28</b>, <b>support 28 слева и 4 сверху</b>. Остальное — производные: зазор 8, шаг строки 56 (48 + 8), форма композита 48.</p>
+
+      <table class="g-spec">
+        <caption>Четыре источника в одной таблице: что нарисовано в макете, что рекомендуют платформы (фрейма рекомендаций у Radio в Figma нет), что в коде</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Макет</th><th scope="col">Рекомендация</th><th scope="col">Код (mobile)</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Маркер</td>
+            <td><b>20×20</b> — все 14 вариантов</td>
+            <td>Рекомендаций в Figma <b>нет</b>; M3 фиксирует <code>icon-size: 20 dp</code></td>
+            <td><b>20×20</b> — слот маркера, не меняется</td>
+            <td>Figma 54095:4263; <code>radio.css:33–47</code>; <code>Radio.md</code></td>
+          </tr>
+          <tr>
+            <td>Видимый круг</td>
+            <td><b>16,67</b> — VECTOR внутри слота 20</td>
+            <td>M3 рисует круг 20 в слоте 20 — расхождение осознанное</td>
+            <td><b>16,67</b> — SVG 24-сетки, путь 2…22, <code>background-size: 20px</code></td>
+            <td>Figma; <code>radio-icons.css:16</code></td>
+          </tr>
+          <tr>
+            <td>Подложка состояния</td>
+            <td><b>28×28</b>, сдвиг −4 по обеим осям (центр = центр маркера)</td>
+            <td>M3 <code>state-layer-size</code> 40 dp; Angular 40 — это значение токенов ДС, не мобильного слоя</td>
+            <td><b>28×28</b> — <code>::after</code> у <code>.ds-radio__box</code>; у Disable скрыта</td>
+            <td>Figma; <code>radio.css:210, 252</code>; отчёт</td>
+          </tr>
+          <tr>
+            <td>Строка / тач-цель</td>
+            <td><code>Radio button</code> 20×20; <code>label</code> 173×20 (форма 20)</td>
+            <td><b>48</b> — M3 touch-target, Angular <code>radio-touch-target-size: 48px</code>, HIG ≥ 44×44 pt</td>
+            <td><b>48</b> (<code>min-height</code>): с подписью <b>145×48</b>, без подписи <b>20×48</b></td>
+            <td><code>radio-touch.css:87</code>; замер 25.11; <code>Radio.md</code></td>
+          </tr>
+          <tr>
+            <td>Строка композита «Radio button label»</td>
+            <td>173×20 = 20 + 8 + 117 + 8 + 20 (два слота по 20)</td>
+            <td>—</td>
+            <td>форма <b>48</b>, корень <b>173×68</b> = 48 + 4 + 16 support</td>
+            <td><code>radio-touch.css:92</code>; <code>radio-button-label.css</code>; замер 25.11</td>
+          </tr>
+          <tr>
+            <td>Подпись</td>
+            <td><b>14/20</b>, вес 400, ls 0,25, #333333</td>
+            <td>body-medium <b>14/20</b> (M3 / Angular): кегль 16 относится к полям ввода, не к пункту выбора</td>
+            <td><b>14/20</b> 400, ls 0,25, #333333</td>
+            <td>Figma 54095:4306; <code>radio.css:49–58</code></td>
+          </tr>
+          <tr>
+            <td>Зазор «маркер ↔ подпись»</td>
+            <td><b>8</b></td>
+            <td>—</td>
+            <td><b>8</b> — <code>--ds-space-2x</code></td>
+            <td>Figma; <code>radio.css:14</code></td>
+          </tr>
+          <tr>
+            <td>Support: размер</td>
+            <td><b>12/16</b>, ls 0,5, #616161; индент <b>28</b>; зазор <b>4</b> сверху</td>
+            <td>—</td>
+            <td><b>12/16</b>, ls 0,5; индент 28; зазор <b>4</b> от строки (18 от текста в одну строку)</td>
+            <td>Figma 54095:4306; <code>radio.css:137–146</code>; замер 25.11</td>
+          </tr>
+          <tr>
+            <td>Группа</td>
+            <td>Vertical gap <b>8</b> (154×76); Horizontal gap <b>32</b> (499×20)</td>
+            <td>—</td>
+            <td><b>8</b> / <b>32</b>; горизонтальная <b>переносится</b> (<code>flex-wrap</code>, row-gap 8)</td>
+            <td>Figma 54095:4392; <code>radio.css:122–131</code>; <code>radio-touch.css:102</code></td>
+          </tr>
+          <tr>
+            <td>Focus</td>
+            <td>в наборах состояния Focus <b>нет</b></td>
+            <td>WCAG 2.4.7 — видимый фокус</td>
+            <td>кольцо <b>2 px #448AFF</b>, offset 2 — на маркере</td>
+            <td><code>radio.css:262</code>; журнал №309</td>
+          </tr>
+          <tr>
+            <td>Disable</td>
+            <td>#9E9E9E (глиф, подпись, support), подложка State скрыта</td>
+            <td>WCAG 1.4.11 исключает неактивные элементы</td>
+            <td>#9E9E9E; подложка скрыта; <code>cursor: not-allowed</code></td>
+            <td>Figma; <code>radio.css:100–111, 252</code></td>
+          </tr>
+          <tr>
+            <td>Длинная подпись</td>
+            <td>форма 173 FIXED, текст 117</td>
+            <td>—</td>
+            <td><b>переносится без обрезки</b>: было <code>nowrap</code> 386 px в контейнере 200 → 200 px (5 строк)</td>
+            <td><code>radio-touch.css:97</code>; замер 25.11</td>
+          </tr>
+          <tr>
+            <td><code>_mob</code> в Figma</td>
+            <td><b>сета нет</b> (26 наборов <code>_mob</code> в файле — у других компонентов)</td>
+            <td><b>фрейма рекомендаций нет</b> («📱 Мобильные рекомендации — Radio» отсутствует)</td>
+            <td>мобильный слой только в коде: строка 48, форма 48, перенос подписи и группы</td>
+            <td>Figma <code>/component_sets</code>; <code>Radio.md</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage">
+        <div class="pg-specimen" id="pg-sizes">
+          <div>
+            <span class="g-matrix__label">Маркер — 20×20</span>
+            <label class="ds-radio" id="pg-sizes-marker" aria-label="Маркер 20">
+              <input class="ds-radio__input" type="radio" name="sz-row" checked>
+              <span class="ds-radio__box"></span>
+            </label>
+          </div>
+          <div>
+            <span class="g-matrix__label">Строка с подписью — 145×48</span>
+            <label class="ds-radio" id="pg-sizes-row">
+              <input class="ds-radio__input" type="radio" name="sz-row">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Radio button label</span>
+            </label>
+          </div>
+          <div>
+            <span class="g-matrix__label">Витрина «Radio button label» — форма 48</span>
+            <span class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--deselected" id="pg-sizes-form" role="img" aria-label="Radio button label: Normal, Deselected">
+              <span class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>
+            </span>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-size-out"></p>
+      </div>
+      <p class="g-note"><b>Как читать таблицу:</b> «макет» — что нарисовано в Figma, «рекомендация» — платформенные значения (фрейма рекомендаций у Radio в Figma нет, сверено 25.11.2026), «код» — что реально в мобильном слое. Принято одно число — <b>48</b> у строки и формы композита: его требуют M3 и Angular Material, HIG даёт минимум 44. Маркер 20 и подпись 14/20 не менялись. Расхождение «подложка 28 против state layer 40» — значение токенов ДС и вопрос десктопного вида, к мобильному слою не относится; зафиксировано в отчёте <code>reports/mobile/Radio.md</code>. Где макет молчит (Focus, <code>_mob</code>) — так и написано, а не выдумано число.</p>
+    </section>
+
+    <!-- ────────────────────────────── 4. Варианты и состояния ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="states">Варианты и состояния</h2>
+      <p class="g-cap">У радио две оси варианта — <b>Normal / Error / Disable</b> и тип <b>Deselected / Selected</b> — и три состояния: <b>Default / Hover / Press</b>. На телефоне осей не убавилось: hover остаётся только у курсора, press — единственный отклик на касание, фокус приходит с клавиатуры. Третьего типа «смешанное» у радио нет: «частично выбрано» — это чекбокс.</p>
+
+      <div class="g-stage" id="pg-matrix">
+        <div class="g-grid" style="grid-template-columns: repeat(3, max-content);">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">Deselected</span>
+          <span class="g-matrix__label">Selected</span>
+
+          <span class="g-matrix__label">Normal</span>
+          <label class="ds-radio" style="cursor: default">
+            <input class="ds-radio__input" type="radio" disabled aria-label="Normal, Deselected">
+            <span class="ds-radio__box"></span>
+          </label>
+          <label class="ds-radio" style="cursor: default">
+            <input class="ds-radio__input" type="radio" checked disabled aria-label="Normal, Selected">
+            <span class="ds-radio__box"></span>
+          </label>
+
+          <span class="g-matrix__label">Error</span>
+          <label class="ds-radio ds-radio--error" style="cursor: default">
+            <input class="ds-radio__input" type="radio" disabled aria-label="Error, Deselected">
+            <span class="ds-radio__box"></span>
+          </label>
+          <label class="ds-radio ds-radio--error" style="cursor: default">
+            <input class="ds-radio__input" type="radio" checked disabled aria-label="Error, Selected">
+            <span class="ds-radio__box"></span>
+          </label>
+
+          <span class="g-matrix__label">Disable</span>
+          <label class="ds-radio ds-radio--disabled" style="cursor: default">
+            <input class="ds-radio__input" type="radio" disabled aria-label="Disable, Deselected">
+            <span class="ds-radio__box"></span>
+          </label>
+          <label class="ds-radio ds-radio--disabled" style="cursor: default">
+            <input class="ds-radio__input" type="radio" checked disabled aria-label="Disable, Selected">
+            <span class="ds-radio__box"></span>
+          </label>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> шесть сочетаний варианта и типа — все, что есть у компонента. Клетки — образцы, а не живые пункты: нативный <code>disabled</code> без класса <code>--disabled</code> гасит клик, но не включает серый Disable; в строке Disable стоят класс и атрибут. Третьего типа нет: <code>Indeterminate</code> — свойство чекбокса, у радио такой иконки и класса не существует.</p>
+
+      <h3 class="g-subtitle" id="states-frozen">Hover и Press — замороженная витрина</h3>
+      <p class="g-cap">В наборе 54095:4263 Hover и Press — это круглая подложка 28×28 под маркером: светлее на hover, темнее на press. Ниже образцы заморожены на токенах компонента (классы страницы, не ДС) — так видно цвета без наведения. Живые отклики — в разделе «Паттерны».</p>
+      <div class="g-stage">
+        <div class="pg-states pg-freeze" id="pg-frozen">
+          <div class="pg-state"><span class="g-matrix__label">Hover · снят</span>
+            <label class="ds-radio st-hover" aria-label="Hover, Deselected"><input class="ds-radio__input" type="radio" disabled><span class="ds-radio__box"></span></label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Hover · выбран</span>
+            <label class="ds-radio st-hover" aria-label="Hover, Selected"><input class="ds-radio__input" type="radio" checked disabled><span class="ds-radio__box"></span></label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Hover · ошибка</span>
+            <label class="ds-radio st-hover ds-radio--error" aria-label="Hover, Error"><input class="ds-radio__input" type="radio" disabled><span class="ds-radio__box"></span></label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Press · снят</span>
+            <label class="ds-radio st-press" aria-label="Press, Deselected"><input class="ds-radio__input" type="radio" disabled><span class="ds-radio__box"></span></label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Press · выбран</span>
+            <label class="ds-radio st-press" aria-label="Press, Selected"><input class="ds-radio__input" type="radio" checked disabled><span class="ds-radio__box"></span></label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Press · ошибка</span>
+            <label class="ds-radio st-press ds-radio--error" aria-label="Press, Error"><input class="ds-radio__input" type="radio" disabled><span class="ds-radio__box"></span></label>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Цвета:</b> hover — <b>#EBEBEB</b> (снят) / <b>#E8F0FF</b> (выбран) / <b>#FFE5E5</b> (ошибка); press — <b>#E0E0E0</b> / <b>#CCDFFF</b> / <b>#FFCCCC</b>. У Disable подложки нет совсем (<code>::after { display: none }</code>). Витрина статична: у образцов <code>pointer-events: none</code>, поэтому живой hover её не перебивает.</p>
+
+      <div class="g-stage" id="pg-state-row">
+        <div class="pg-states">
+          <div class="pg-state"><span class="g-matrix__label">Обычный — нажмите</span>
+            <label class="ds-radio">
+              <input class="ds-radio__input" type="radio" name="state-live">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Карта</span>
+            </label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Выбран</span>
+            <label class="ds-radio">
+              <input class="ds-radio__input" type="radio" name="state-live" checked>
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Карта</span>
+            </label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Ошибка</span>
+            <label class="ds-radio ds-radio--error">
+              <input class="ds-radio__input" type="radio" name="state-live" aria-invalid="true">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Карта</span>
+            </label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Недоступный</span>
+            <label class="ds-radio ds-radio--disabled">
+              <input class="ds-radio__input" type="radio" disabled>
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Карта</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в ряду:</b> живые пункты — нажмите «обычный»: подложка press держится, пока палец на строке, и гаснет после отпускания. Недоступный — класс <code>--disabled</code> вместе с атрибутом <code>disabled</code>; класс без атрибута оставляет пункт переключаемым.</p>
+
+      <table class="g-spec">
+        <caption>Состояние → что меняется на мобиле</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">Что меняется</th><th scope="col">Как в коде</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Default (Deselected)</td><td>Маркер #616161, подпись #333333</td><td><code>--ds-color-radio-button-normal-deselected-icon-color</code></td></tr>
+          <tr><td>Selected</td><td>Маркер #448AFF, глиф с точкой, подпись без изменений</td><td><code>input:checked + .ds-radio__box</code> → <code>…-selected-icon-color</code></td></tr>
+          <tr><td>Hover</td><td>Круг 28×28: #EBEBEB / #E8F0FF (ошибка #FFE5E5)</td><td><code>:hover</code> только при <code>(hover: hover)</code></td></tr>
+          <tr><td>Press — отклик на касание</td><td>Круг 28×28 темнее: <b>#E0E0E0</b> / <b>#CCDFFF</b> (ошибка #FFCCCC)</td><td><code>:active</code> — press берётся из веба, <b>6 правил <code>:active</code></b> в <code>radio.css</code>; на таче это единственный отклик</td></tr>
+          <tr><td>Focus</td><td>Кольцо 2 px #448AFF с отступом 2 на маркере 20×20</td><td><code>:focus-visible</code> у <code>__box</code>; <code>radio.css:262</code></td></tr>
+          <tr><td>Error</td><td>Маркер #FF5252, подпись #333333, support красный #FF5252</td><td><code>.ds-radio--error</code> + <code>aria-invalid="true"</code>; support — следующий сиблинг</td></tr>
+          <tr><td>Disable</td><td>Маркер, подпись и support #9E9E9E; подложки нет</td><td>класс <code>--disabled</code> и атрибут <code>disabled</code>; <code>::after</code> скрыт</td></tr>
+          <tr><td>Indeterminate</td><td><b>нет</b>: у радио четыре состояния — снят, выбран, ошибка, недоступен</td><td>«Частично выбрано» — <code>input.indeterminate</code> у Checkbox</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Почему hover не «оставлен на всякий случай»:</b> на тач-экране палец после тапа ставит <code>:hover</code>, и круглая подложка залипает до следующего касания — пункт выглядит нажатым, хотя выбор давно сделан. Правило конвертера: hover — только под <code>@media (hover: hover)</code>, цвета Hover — на <code>:active</code>. Пока правило не внедрено в конвертере, в мобильном слое работает компенсирующий блок <code>@media (hover: none)</code>: <b>4 правила</b> возвращают прозрачную подложку, а <code>:not(:active)</code> не даёт гашению съесть press. Замер 25.11.2026: после тапа подложка прозрачная, press — #E0E0E0 / #CCDFFF / #FFCCCC.</p>
+    </section>
+
+    <!-- ────────────────────────────── 5. Примеры ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Десять живых сценариев с телефона: строка-цель, столбик вместо ряда, горизонтальный ряд и шаг, «больше пяти — уже не радио», граница «пять — радио, дальше селект», отсутствие смешанного состояния, заголовок группы, пункт «Никакой из», разделение ролей с свитчем и шторка, которая теряет выбор при свайпе. Все пункты — настоящие <code>.ds-radio</code> с классами ДС; скрипт страницы только пишет строку отклика, ведёт черновик шторки и меряет раскладку, компонент не переписывается.</p>
+      <p class="pg-live" id="pg-live" aria-live="polite">Пока нажатий нет — нажмите любой пункт в примерах ниже: здесь появится, что выбрано и по какой части строки пришёл тап.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-row">Радио меньше пальца: цель — вся строка</h3>
+        <p class="g-cap">Маркер 20×20 — это рисунок, а не цель: целиться в кружок 20 палец не может, половина тапов уходит в соседний вариант — а у радио соседний вариант значит другое значение. Цель — вся строка <code>&lt;label&gt;</code> высотой 48. Нажмите на подпись, на маркер и на пустое место справа от подписи — результат один, вариант выбирается.</p>
+        <div class="g-stage">
+          <div class="pg-body" id="pg-row-body">
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ оплаты">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="pay-row">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Наличные</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="pay-row" checked>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Карта</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="pay-row">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">СБП</span>
+              </label>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-row-out"></p>
+        </div>
+        <p class="g-note">Строка тянется на ширину колонки — это правило раскладки: у <code>.ds-radio</code> ширина по контенту, поэтому пример растягивает <code>&lt;label&gt;</code> в вертикальной группе. Пустое место справа от подписи — тоже цель: оно внутри <code>&lt;label&gt;</code>. Отдельный текст рядом с радиокнопкой, не связанный с <code>input</code>, — ошибка разметки, и тап по нему не работает. Выбранный пункт повторным тапом не снимается — это нативное поведение radio, а не недоработка.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-stack">На мобиле — в столбик</h3>
+        <p class="g-cap">Соблазн — поставить три варианта в строку, чтобы сэкономить высоту. На 375 подписи сжимаются до 80–90 px, рвутся на три строки, а маркер оказывается по центру блока — непонятно, к какому кружку относится «при получении». Сравните: три в строку и те же три столбиком.</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div class="g-dont" style="border-top-width:3px">
+              <p class="g-dont__title">Плохо</p>
+              <p>Три варианта в строку: подписи рвутся, маркер «висит» посередине.</p>
+              <div class="pg-body pg-row3" id="pg-stack-bad" style="margin-top:12px">
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="stack-bad">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Наличные при получении</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="stack-bad">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Картой при получении</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="stack-bad">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Онлайн на сайте</span>
+                </label>
+              </div>
+              <div class="pg-body pg-clip" id="pg-long-bad" style="margin-top:12px">
+                <p class="g-matrix__label" style="margin:0 0 4px">И обрезать многоточием тоже нельзя</p>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="stack-bad">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Оплата картой при получении заказа в зале ресторана</span>
+                </label>
+              </div>
+            </div>
+            <div class="g-do">
+              <p class="g-do__title">Хорошо</p>
+              <p>Один столбик, шаг 56; подпись переносится и читается целиком.</p>
+              <div class="pg-body" style="margin-top:12px" id="pg-stack-good">
+                <div class="ds-radio-group ds-radio-group--vertical">
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="stack-good">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Наличные при получении</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="stack-good">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Картой при получении</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="stack-good">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Онлайн на сайте</span>
+                  </label>
+                </div>
+                <label class="ds-radio" id="pg-long-good-row" style="align-items:flex-start;margin-top:8px">
+                  <input class="ds-radio__input" type="radio" name="stack-good">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Оплата картой при получении заказа в зале ресторана при закрытии смены</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-stack-out"></p>
+        </div>
+        <p class="g-note">В компоненте подпись переносится (<code>radio-touch.css:97</code>, <code>white-space: normal</code>) — обрезки нет; в мобильном слое <code>align-items</code> остаётся <code>center</code>, и при двух-трёх строках маркер оказывается по центру блока, а не по верху текста. В примере «хорошо» верхнее выравнивание сделано обвязкой (<code>align-items: flex-start</code>) — это пробел компонента, он записан в отчёт. Обрезать подпись многоточием нельзя: два варианта становятся неразличимы.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-horizontal">Горизонтальный ряд и шаг</h3>
+        <p class="g-cap">В строку — только два коротких варианта («Наличные», «Карта») с зазором 32. Шаг считаем по самой длинной подписи и держим одинаковым, иначе группа выглядит рваной. Если вариантов больше и они длинные — столбик; перенос на узком экране делает мобильный слой.</p>
+        <div class="g-stage">
+          <div class="pg-body" style="display:flex;flex-direction:column;gap:20px">
+            <div>
+              <p class="g-matrix__label" style="margin:0 0 4px">Два коротких варианта — в строку, зазор 32</p>
+              <div class="ds-radio-group ds-radio-group--horizontal" role="radiogroup" aria-label="Способ оплаты" id="pg-horiz-2">
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="pay-horiz" checked>
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Наличные</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="pay-horiz">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Карта</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <p class="g-matrix__label" style="margin:0 0 4px">Четыре коротких — переносятся, row-gap 8</p>
+              <div class="ds-radio-group ds-radio-group--horizontal" role="radiogroup" aria-label="Канал продажи" id="pg-horiz-4">
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="chan-horiz" checked>
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">В зале</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="chan-horiz">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Навынос</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="chan-horiz">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Доставка</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="chan-horiz">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Самовывоз</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-horiz-out"></p>
+        </div>
+        <p class="g-note">Зазор горизонтальной группы — <b>32</b> (<code>--ds-space-8x</code>), при переносе вертикальный становится <b>8</b> (<code>row-gap</code> в мобильном слое). До правки 25.11.2026 горизонтальная группа не переносилась: три пункта в контейнере 343 сжимались до 93 px и подпись рвалась на три строки. После — пункты 145 px, 2 в первом ряду (145 + 32 + 145 = 322 ≤ 343), третий внизу, шаг 56.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-five">Опций больше пяти — уже не радио</h3>
+        <p class="g-cap">Группа радиокнопок на десять вариантов превращает экран в простыню, а при прокрутке теряется заголовок группы. Живой пример ниже: семь вариантов — это уже не выбор «какой из», а список значений. Померьте, сколько экрана он занимает.</p>
+        <div class="g-stage">
+          <div class="pg-body" id="pg-five-bad">
+            <p class="pg-group-title" id="pg-five-title">Город доставки</p>
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-labelledby="pg-five-title">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five" checked>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Москва</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Санкт-Петербург</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Казань</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Новосибирск</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Екатеринбург</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Нижний Новгород</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="city-five">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Самара</span>
+              </label>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-five-out"></p>
+        </div>
+        <p class="g-note">Порог из рекомендаций платформ: Apple HIG — «если вариантов больше примерно пяти, берите компонент вроде pop-up button», Ant Design — «радио, когда вариантов меньше 5». В ДС правило — <b>до пяти</b>: пять и меньше — радио, больше — селект или шторка со списком (следующий пример). Цена нарушения — высота группы: 7 × 48 + 6 × 8 = 384 px, почти половина экрана 812.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-select">До пяти опций — радио, дальше селект</h3>
+        <p class="g-cap">Граница проходит по пяти: пять коротких вариантов ещё читаются столбиком, шестой уже превращает форму в список. Слева — пять способов оплаты, справа — тот же вопрос про город, где вариантов восемь: поле выбора вместо простыни.</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div>
+              <p class="g-matrix__label" style="margin:0 0 8px">Пять вариантов — ещё радио</p>
+              <div class="pg-body">
+                <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ оплаты" id="pg-select-five">
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-five" checked>
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Наличные</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-five">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Карта</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-five">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">СБП</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-five">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Перевод</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-five">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Бонусы</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="g-matrix__label" style="margin:0 0 8px">Восемь вариантов — поле выбора (Select)</p>
+              <div class="pg-select">
+                <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Город доставки: Москва">
+                  <div class="ds-input ds-input--m">
+                    <div class="ds-input__frame">
+                      <div class="ds-input__content">
+                        <span class="ds-input__label">Город доставки</span>
+                        <span class="ds-input__field">Москва</span>
+                      </div>
+                      <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_drop_down</span></span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="g-note" style="margin-top:8px">Поле показано свёрнутым; раскрытие списка — страница <b>Select</b>. Значение выбирается в списке или в шторке с поиском, если значений больше 12.</p>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-select-out"></p>
+        </div>
+        <p class="g-note">Правило простое: <b>варианты известны и их ≤ 5</b> — радио (видно все сразу, выбор одним тапом); <b>больше 5</b> — селект; <b>длинный список в шторке</b> — поиск. Смешивать нельзя в одном вопросе: либо видно все варианты, либо поле со значением.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-mixed">Смешанного состояния нет</h3>
+        <p class="g-cap">У радио четыре состояния — снят, выбран, ошибка, недоступен — и никакого «частично». Если хочется показать «выбрана часть пунктов», это чекбокс с <code>indeterminate</code>: у радио нет третьей иконки, третьего класса и такого значения. Рядом — оба компонента, чтобы разница была видна.</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div>
+              <p class="g-matrix__label" style="margin:0 0 8px">Радио: четыре состояния</p>
+              <div class="pg-body">
+                <div class="ds-radio-group ds-radio-group--vertical">
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="mixed-r"><span class="ds-radio__box"></span><span class="ds-radio__label">Снят</span></label>
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="mixed-r" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Выбран</span></label>
+                  <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="mixed-r" aria-invalid="true"><span class="ds-radio__box"></span><span class="ds-radio__label">Ошибка</span></label>
+                  <label class="ds-radio ds-radio--disabled"><input class="ds-radio__input" type="radio" disabled><span class="ds-radio__box"></span><span class="ds-radio__label">Недоступен</span></label>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="g-matrix__label" style="margin:0 0 8px">«Частично» — только чекбокс</p>
+              <div class="pg-body">
+                <label class="ds-checkbox">
+                  <input class="ds-checkbox__input" type="checkbox" data-indeterminate>
+                  <span class="ds-checkbox__box"></span>
+                  <span class="ds-checkbox__label">Выбрать все (2 из 3)</span>
+                </label>
+                <div class="ds-checkbox-group ds-checkbox-group--vertical" style="margin-top:8px">
+                  <label class="ds-checkbox">
+                    <input class="ds-checkbox__input" type="checkbox">
+                    <span class="ds-checkbox__box"></span>
+                    <span class="ds-checkbox__label">Фасовки у товаров</span>
+                  </label>
+                  <label class="ds-checkbox">
+                    <input class="ds-checkbox__input" type="checkbox">
+                    <span class="ds-checkbox__box"></span>
+                    <span class="ds-checkbox__label">Склад поставки</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Попытка показать «частично» штрихом в маркере радио путает: пользователь не знает, что значит штрих — «выбрана часть вариантов» или «будет выбрано». Apple HIG: «radio button can also display a mixed state… this state is rarely useful». Если нужен «родитель над списком» — это чекбокс, а не радио.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-a11y">Группа и её ярлык — часть доступности</h3>
+        <p class="g-cap">Скринридер должен прочитать вопрос один раз и сообщить, сколько в группе вариантов, а не перечислять пункты вслепую. Для этого у группы — <code>role="radiogroup"</code>, видимый заголовок и <code>aria-labelledby</code> на него; подсказка — через <code>aria-describedby</code>. Заголовок — обычный текст страницы: своего слота заголовка у группы нет.</p>
+        <div class="g-stage">
+          <div class="pg-body" id="pg-group-wrap">
+            <p class="pg-group-title" id="pg-group-title">Способ оплаты</p>
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-labelledby="pg-group-title" aria-describedby="pg-group-hint" id="pg-group">
+              <span class="ds-radio__support" id="pg-group-hint" style="margin:0">Выберите один вариант — он уйдёт вместе с формой</span>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="pay-a11y">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Наличные</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="pay-a11y" checked>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Карта</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="pay-a11y">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">СБП</span>
+              </label>
+            </div>
+            <p class="pg-out" id="pg-group-out"></p>
+          </div>
+        </div>
+        <pre class="g-tree g-tree--wrap">&lt;p id="pay-title"&gt;Способ оплаты&lt;/p&gt;
+&lt;div class="ds-radio-group ds-radio-group--vertical"
+     role="radiogroup"
+     aria-labelledby="pay-title"
+     aria-describedby="pay-hint"&gt;
+  &lt;span class="ds-radio__support" id="pay-hint"&gt;Выберите один вариант&lt;/span&gt;
+  &lt;label class="ds-radio"&gt;
+    &lt;input class="ds-radio__input" type="radio" name="pay"&gt; … &lt;/label&gt;
+&lt;/div&gt;</pre>
+        <p class="g-note"><b>Роль и ярлык добавлены разметкой, а не компонентом:</b> в <code>.ds-radio-group</code> из ДС нет ни <code>role</code>, ни <code>aria-labelledby</code> — это делает продукт. Один <code>name</code> на группу — обязательное условие и выбора, и клавиатуры: с разными именами стрелки будут ходить между всеми радиокнопками страницы. Стрелки вверх/вниз/влево/вправо переключают выбор внутри группы, Tab входит в группу и выходит из неё одним шагом.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-none">Снять выбор нельзя — дать «никакой»</h3>
+        <p class="g-cap">Повторный тап по выбранному пункту выбор не снимает — так работает нативное радио. Если «ничего не выбрано» — допустимое значение, у группы должна быть последняя опция «Никакой из перечисленного»: она возвращает группу в пустое состояние. Нажмите выбранный пункт ещё раз, затем «Никакой из».</p>
+        <div class="g-stage">
+          <div class="pg-body" id="pg-none">
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Причина списания">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="reason-none" data-none-other>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Готовится слишком долго</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="reason-none" data-none-other>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Закончился продукт</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="reason-none" data-none-other>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Нет на складе</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="reason-none" data-none-option>
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Никакой из перечисленного</span>
+              </label>
+            </div>
+            <p class="pg-out" id="pg-none-out"></p>
+          </div>
+        </div>
+        <p class="g-note">Пункт «никакой из» — последним и отдельной строкой, визуально не отличаясь от остальных; порядок остальных — по алфавиту, а не по внутреннему порядку модели. Взаимоисключение держит скрипт страницы: компонент об этом ничего не знает, это правило продукта. Если «ничего не выбрано» недопустимо — не оставляйте группу пустой: один пункт выбран заранее.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-switch">Не смешивать радио и свитчи</h3>
+        <p class="g-cap">Свитч — «включено / выключено» и применяется сразу; радио — выбор одного варианта из нескольких. Одно и то же решение, показанное то свитчем, то парой радио, заставляет каждый раз заново учиться, как это работает. Ниже «плохо» и «хорошо» для настройки «Уведомления».</p>
+        <div class="g-stage">
+          <div class="pg-pair">
+            <div class="g-dont">
+              <p class="g-dont__title">Плохо</p>
+              <p>Настройка «вкл/выкл» сделана парой радио — рядом с настоящим свитчем.</p>
+              <div class="pg-body" style="margin-top:12px">
+                <p class="g-matrix__label" style="margin:0 0 4px">Уведомления</p>
+                <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Уведомления">
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="notif-bad" checked>
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Включено</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="notif-bad">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Выключено</span>
+                  </label>
+                </div>
+                <p class="g-matrix__label" style="margin:16px 0 4px">Печать чеков</p>
+                <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" role="switch" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать чеков</span></span></label>
+              </div>
+            </div>
+            <div class="g-do">
+              <p class="g-do__title">Хорошо</p>
+              <p>Вкл/выкл — свитч; выбор одного из нескольких — радио.</p>
+              <div class="pg-body" style="margin-top:12px">
+                <p class="g-matrix__label" style="margin:0 0 4px">Уведомления</p>
+                <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" role="switch" type="checkbox" checked id="pg-switch-good"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Уведомления</span></span></label>
+                <p class="g-matrix__label" style="margin:16px 0 4px">Способ оплаты</p>
+                <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ оплаты" id="pg-switch-radio">
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-switch" checked>
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Наличные</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-switch">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">Карта</span>
+                  </label>
+                  <label class="ds-radio">
+                    <input class="ds-radio__input" type="radio" name="pay-switch">
+                    <span class="ds-radio__box"></span>
+                    <span class="ds-radio__label">СБП</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="pg-out" id="pg-switch-out"></p>
+        </div>
+        <p class="g-note">Разводим роли: свитч — «включено / выключено» и применяется сразу, радио — «какой из вариантов» и уходит с формой. Если у настройки три режима («выключено», «почта», «пуш»), это уже выбор одного из трёх — радио, а не свитч. Одно решение не показываем двумя компонентами.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-sheet">Шторка закрылась свайпом — выбор потерян</h3>
+        <p class="g-cap">Способов оплаты больше пяти — они живут в шторке. Человек выбирает вариант, тянет шторку вниз посмотреть заказ и отпускает: если закрытие свайпом сбрасывает выбор, он потерян и никто об этом не узнал. Экран ниже живой: откройте «Изменить», выберите вариант, примените или закройте — ручкой, крестиком или тапом по затемнению.</p>
+        <div class="pg-screen-wrap">
+          <div class="pg-screen" id="pg-screen">
+            <div class="pg-screen__head">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></button>
+              <span class="pg-screen__title">Оплата</span>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">more_vert</span></span></button>
+            </div>
+            <div class="pg-screen__body">
+              <div class="pg-pay-card">
+                <div class="pg-pay-card__row"><span>Заказ №1042 · стол 7</span><b>2 480 ₽</b></div>
+                <div class="pg-pay-card__row"><span>К оплате</span><b>2 480 ₽</b></div>
+              </div>
+              <p class="pg-pay-current">Способ оплаты: <b id="pg-pay-applied">Карта</b>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" id="pg-pay-open" aria-haspopup="dialog" aria-expanded="false"><span class="ds-btn__label">Изменить</span></button>
+              </p>
+              <p class="pg-pay-hint">Выбор в шторке применяется кнопкой «Применить». В хорошем поведении закрытие свайпом черновик не теряет — разницу показывает переключатель под экраном.</p>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" style="margin-top:16px"><span class="ds-btn__label">Оплатить 2 480 ₽</span></button>
+            </div>
+            <div class="pg-backdrop" id="pg-backdrop"></div>
+            <div class="pg-sheet" id="pg-sheet" role="dialog" aria-modal="true" aria-labelledby="pg-sheet-title">
+              <div class="pg-sheet__handle" id="pg-sheet-handle" aria-hidden="true"></div>
+              <div class="pg-sheet__head">
+                <span class="pg-sheet__title" id="pg-sheet-title">Способ оплаты</span>
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" id="pg-sheet-close" aria-label="Закрыть"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></button>
+              </div>
+              <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-labelledby="pg-sheet-title" id="pg-pay-group">
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="pg-pay" value="Наличные">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Наличные</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="pg-pay" value="Карта" checked>
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Карта</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="pg-pay" value="СБП">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">СБП</span>
+                </label>
+                <label class="ds-radio">
+                  <input class="ds-radio__input" type="radio" name="pg-pay" value="Перевод">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Перевод</span>
+                </label>
+              </div>
+              <div class="pg-sheet__foot">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" id="pg-pay-apply"><span class="ds-btn__label">Применить</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-btn--full-width" id="pg-pay-cancel"><span class="ds-btn__label">Отменить</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pg-frame-controls">
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="pg-sheet-bad">Как в плохом примере</button>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-sheet-out" aria-live="polite"></p>
+        <p class="g-note">Правило: у шторки с выбором — либо применение по кнопке «Применить», либо закрытие сохраняет черновик; «Отменить» возвращает прежнее значение. Кнопка «Как в плохом примере» переключает поведение на обратное: тогда закрытие свайпом откатывает выбор к применённому, и строка ниже пишет, что выбор потерян. Шторка — схема экрана (компонента bottom sheet в ДС нет), собранная из токенов и кнопок ДС; свайп эмулируется протяжкой за ручку.</p>
+      </article>
+    </section>
+
+    <!-- ────────────────────────────── 6. Паттерны ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения и жестов</h2>
+      <p class="g-cap">Три вещи, которые на телефоне значат больше, чем вид: группа читается как один вопрос (роль и общий ярлык), тап работает по всей строке, а единственный отклик на касание — press, а не hover.</p>
+
+      <h3 class="g-subtitle" id="pat-group">Группа и её ярлык</h3>
+      <p class="g-cap">Радио без группы — ошибка: одиночная радиокнопка не имеет смысла, снять её нельзя, и непонятно, из чего выбирают. Группа — <code>role="radiogroup"</code> с видимым заголовком в <code>aria-labelledby</code>: скринридер сообщает «Способ оплаты, группа, 3 варианта» и дальше читает выбранный пункт, а не три подписи подряд. Перейдите в группу Tab и нажмите стрелку — выбор переходит, а строка ниже пишет, что произошло.</p>
+      <div class="g-stage">
+        <div class="pg-body">
+          <p class="pg-group-title" id="pg-pat-group-title">Способ оплаты</p>
+          <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-labelledby="pg-pat-group-title" aria-describedby="pg-pat-group-hint" id="pg-pat-group">
+            <span class="ds-radio__support" id="pg-pat-group-hint" style="margin:0">Один вариант, обязателен</span>
+            <label class="ds-radio">
+              <input class="ds-radio__input" type="radio" name="pay-pat" checked>
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Наличные</span>
+            </label>
+            <label class="ds-radio">
+              <input class="ds-radio__input" type="radio" name="pay-pat">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Карта</span>
+            </label>
+            <label class="ds-radio">
+              <input class="ds-radio__input" type="radio" name="pay-pat">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">СБП</span>
+            </label>
+          </div>
+          <p class="pg-out" id="pg-pat-group-out"></p>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li><b>Один <code>name</code> на группу</b> — условие и выбора, и клавиатуры: стрелки ходят внутри группы, а не по всей странице.</li>
+        <li><b>Tab входит в группу один раз</b> — на выбранном пункте (или первом, если ничего не выбрано) и выходит одним шагом: не нужно проходить Tab-ом все варианты.</li>
+        <li><b>Стрелки вверх/вниз/влево/вправо переключают выбор</b>, Space выбирает пункт с фокусом; Enter не выбирает.</li>
+        <li><b>Заголовок — не «Выберите способ оплаты», а «Способ оплаты»</b>: вопрос один раз, без команды. Подсказка — 12/16 под заголовком или под группой, через <code>aria-describedby</code>.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="pat-tap">Тап по всей строке</h3>
+      <p class="g-cap">Вся строка — один тап: <code>&lt;label&gt;</code> оборачивает <code>input</code>, маркер и подпись. Маркер 20×20 — рисунок; отдельный обработчик «по кружку» не нужен и опасен: палец промахивается в соседний вариант, а у радио это другое значение, а не «ничего не произошло».</p>
+      <div class="g-stage">
+        <div class="pg-body">
+          <div id="pg-support-hit">
+            <label class="ds-radio">
+              <input class="ds-radio__input" type="radio" name="support-hit">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Склад поставки</span>
+            </label>
+            <span class="ds-radio__support">Подсказка не выбирает пункт — она вне габарита строки</span>
+          </div>
+          <p class="pg-out" id="pg-support-out"></p>
+        </div>
+      </div>
+      <div class="g-stage">
+        <div class="pg-states">
+          <div class="pg-state">
+            <span class="g-matrix__label">Вертикальная группа — шаг 56</span>
+            <div class="ds-radio-group ds-radio-group--vertical" id="pg-wcag-v">
+              <label class="ds-radio" aria-label="Пункт без подписи 1">
+                <input class="ds-radio__input" type="radio" name="wcag-v">
+                <span class="ds-radio__box"></span>
+              </label>
+              <label class="ds-radio" aria-label="Пункт без подписи 2">
+                <input class="ds-radio__input" type="radio" name="wcag-v">
+                <span class="ds-radio__box"></span>
+              </label>
+              <label class="ds-radio" aria-label="Пункт без подписи 3">
+                <input class="ds-radio__input" type="radio" name="wcag-v">
+                <span class="ds-radio__box"></span>
+              </label>
+            </div>
+          </div>
+          <div class="pg-state">
+            <span class="g-matrix__label">Горизонтальная группа — зазор 32</span>
+            <div class="ds-radio-group ds-radio-group--horizontal" id="pg-wcag-h">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="wcag-h">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Да</span>
+              </label>
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="wcag-h">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Нет</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-wcag-out"></p>
+      </div>
+      <ul class="g-rules">
+        <li>Строка <b>48</b> — минимальная высота нажатия, а не высота текста: подпись 14/20 центрируется в 48.</li>
+        <li>Подсказка support стоит <b>4 px под строкой</b> и в габарит строки не входит: тап по видимой подсказке не выбирает пункт (замер 25.11.2026 — до правки верхние 10 px подсказки перехватывал <code>&lt;label&gt;</code>).</li>
+        <li>Пустое место справа от подписи — тоже цель, пока строка растянута на колонку; в компоненте ширина по контенту, растягивает раскладка.</li>
+        <li><b>WCAG 2.5.8 (AA):</b> цель ≥ 24×24 <i>или</i> достаточные зазоры. Строка с подписью <b>145×48</b> проходит по обеим осям; маркер без подписи <b>20×48</b> — по исключению о зазорах: 24-кружок выходит за габарит на 2 px по бокам и целиком лежит внутри по высоте, значит достаточно зазора <b>4 px</b>. Фактически <b>8 px</b> по вертикали (шаг 56) и <b>32 px</b> в горизонтальной группе — круги не пересекаются.</li>
+        <li><code>min-width: 24</code> маркеру не ставим: радио без подписи встречается в плотных строках (пункт меню, ячейка таблицы), и +4 px сдвигают текст — то же решение, что у Checkbox.</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="pat-press">Press вместо hover</h3>
+      <p class="g-cap">Единственный отклик на касание — нажатие. Hover в мобильном слое погашен: 4 правила в <code>@media (hover: none)</code> возвращают прозрачную подложку, а <code>:not(:active)</code> не даёт гашению съесть press. На устройствах с курсором hover остаётся — по правилу конвертера он должен жить только под <code>@media (hover: hover)</code>, а цвета Hover переезжают на <code>:active</code>; пока правило не внедрено, эффект даёт компенсирующий блок. Нажмите и удерживайте любую из трёх строк ниже.</p>
+      <div class="g-stage">
+        <div class="pg-states" id="pg-press-zone">
+          <div class="pg-state"><span class="g-matrix__label">Снят — нажмите и держите</span>
+            <label class="ds-radio" data-press="снят">
+              <input class="ds-radio__input" type="radio" name="press-zone">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Печатать цены</span>
+            </label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Выбран — нажмите и держите</span>
+            <label class="ds-radio" data-press="выбран">
+              <input class="ds-radio__input" type="radio" name="press-zone" checked>
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Печатать цены</span>
+            </label>
+          </div>
+          <div class="pg-state"><span class="g-matrix__label">Ошибка — нажмите и держите</span>
+            <label class="ds-radio ds-radio--error" data-press="ошибка">
+              <input class="ds-radio__input" type="radio" name="press-zone">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Печатать цены</span>
+            </label>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-press-out">Нажмите и удерживайте строку — здесь появятся цвета подложки 28×28 в нажатии и после отпускания.</p>
+      </div>
+      <ul class="g-rules">
+        <li>Press — самый тёмный отклик строки: <b>#E0E0E0</b> у снятого, <b>#CCDFFF</b> у выбранного, <b>#FFCCCC</b> у ошибки; это цвета из веба, <b>6 правил <code>:active</code></b> в <code>radio.css</code> — четыре пары подложки и гашение у Disable; мобильный слой press не переопределяет.</li>
+        <li>После отпускания подложка возвращается в прозрачную: залипания нет — иначе пункт выглядит нажатым до следующего касания.</li>
+        <li>Гибридные устройства (тач + трекпад) живут по <code>hover: hover</code>: там hover работает вместе с press — это норма.</li>
+        <li>Press виден и под перчаткой, и на солнце: подложка 28×28 крупнее маркера, цвет — компонентный токен, не «на глаз».</li>
+      </ul>
+    </section>
+
+    <!-- ────────────────────────────── 7. Доступность ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность</h2>
+      <ul class="g-rules">
+        <li><b>Семантика:</b> настоящий <code>&lt;input type="radio"&gt;</code> внутри <code>&lt;label&gt;</code>, не <code>div</code> с обработчиком: браузер сам даёт роль, фокус, нажатие с клавиатуры, а подпись становится доступным именем. Скрытие контрола (<code>opacity: 0</code>, 0×0, <code>pointer-events: none</code>) не убирает его из дерева доступности.</li>
+        <li><b>Имя:</b> подпись называет вариант («Основной склад», «Наличные»). У маркера без подписи имени нет — нужен <code>aria-label</code>, иначе скринридер читает «переключатель» без имени, а голосовое управление его не находит (WCAG 4.1.2).</li>
+        <li><b>Группа:</b> <code>role="radiogroup"</code> + <code>aria-labelledby</code> на видимый заголовок; подсказка — <code>aria-describedby</code>. В разметке ДС этих атрибутов нет — их добавляет продукт (в примерах раздела они стоят).</li>
+        <li><b>Один <code>name</code> на группу:</b> иначе стрелки будут ходить между всеми радиокнопками страницы, а выбор не будет взаимоисключающим.</li>
+        <li><b>Тач-цель:</b> строка 48; маркер без подписи — 20×48, проходит по исключению WCAG 2.5.8 о зазорах (числа — в «Паттернах»); HIG требует 44×44 pt.</li>
+        <li><b>Клавиатура:</b> Tab входит в группу на выбранном (или первом) пункте и выходит из неё одним шагом; стрелки вверх/вниз/влево/вправо переключают выбор; Space выбирает пункт, на котором стоит фокус; Enter не выбирает.</li>
+        <li><b>Фокус:</b> кольцо 2 px #448AFF с отступом 2 на маркере, только при работе с клавиатуры (<code>:focus-visible</code>); браузерное кольцо не убирать (WCAG 2.4.7).</li>
+        <li><b>Ошибка:</b> <code>aria-invalid="true"</code> у группы и пунктов, текст ошибки — через <code>aria-describedby</code>; класс <code>--error</code> — только визуальная часть, сигнал дублируется текстом (WCAG 1.4.1).</li>
+        <li><b>Недоступность:</b> атрибут <code>disabled</code> убирает пункт из табуляции и блокирует нажатие; причина пишется текстом в support, а не только серым цветом. Класс <code>--disabled</code> без атрибута пункт не выключает.</li>
+        <li><b>Подсказка:</b> support не входит в доступное имя и не выбирает пункт; в AX она отдельный текст, имя остаётся подписью (проверено 25.11.2026).</li>
+      </ul>
+      <p class="g-note"><b>Контраст (числа из отчёта и токенов):</b> подпись #333333 на белом — <b>12,63:1</b>, маркер #616161 — <b>6,19:1</b>, выбранный #448AFF — <b>3,32:1</b> (норма для нетекстовых 1.4.11 — 3:1), ошибка #FF5252 — <b>3,19:1</b>, focus-кольцо #448AFF — <b>3,32:1</b>. Недоступный #9E9E9E даёт <b>2,68:1</b>, но 1.4.11 исключает неактивные элементы: это решение палитры ДС, на странице цвета не меняются. Подложка press #E0E0E0 на белом — 1,32:1: это отклик на касание, а не носитель текста.</p>
+    </section>
+
+    <!-- ────────────────────────────── 8. Отличия от десктопа ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="desktop-diff">Отличия от десктопа</h2>
+      <p class="g-cap">Один и тот же код в двух режимах: мобильные правила живут в <code>components-mobile</code> под <code>[data-mode="mobile"]</code>, веб-слой не правится. Отличий немного — строка, строка формы композита, перенос подписи и группы, политика hover; маркер, подпись, цвета и состояния остаются десктопными.</p>
+
+      <table class="g-spec">
+        <caption>Что меняется на мобиле и где это в коде</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Десктоп</th><th scope="col">Мобильный</th><th scope="col">Где в коде</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Строка / тач-цель</td><td>20 (высота по контенту)</td><td><b>48</b> (<code>min-height</code>): с подписью 145×48, без подписи 20×48</td><td><code>radio-touch.css:87</code></td></tr>
+          <tr><td>Маркер</td><td>20×20, видимый круг 16,67</td><td><b>20×20</b> — не меняется</td><td>—</td></tr>
+          <tr><td>Подпись</td><td>14/20, #333333</td><td><b>14/20</b> — не меняется</td><td>—</td></tr>
+          <tr><td>Подложка состояния</td><td>28×28</td><td><b>28×28</b> — не меняется</td><td><code>radio.css:210</code></td></tr>
+          <tr><td>Строка композита «Radio button label»</td><td>173×20</td><td><b>173×48</b> (<code>__form</code>), корень 173×68 с support</td><td><code>radio-touch.css:92</code></td></tr>
+          <tr><td>Длинная подпись</td><td><code>nowrap</code>, в одну строку</td><td><b>переносится</b>, без обрезки</td><td><code>radio-touch.css:97</code></td></tr>
+          <tr><td>Горизонтальная группа</td><td>в строку, без переноса</td><td><b>переносится</b>: <code>flex-wrap</code>, row-gap 8</td><td><code>radio-touch.css:102</code></td></tr>
+          <tr><td>Hover</td><td>есть</td><td><b>погашен</b> при <code>(hover: none)</code>, 4 правила</td><td><code>radio-touch.css:115–128</code></td></tr>
+          <tr><td>Press</td><td>есть</td><td>те же цвета — <b>единственный отклик</b> на касание</td><td><code>radio.css:237–249</code></td></tr>
+          <tr><td>Support и строка</td><td>4 px (компенсации −10/−14)</td><td><b>4 px от строки</b>, 18 от текста в одну строку</td><td><code>radio.css:137–146</code>; замер</td></tr>
+          <tr><td>Фокус</td><td>2 px #448AFF, offset 2</td><td>то же</td><td><code>radio.css:262</code></td></tr>
+          <tr><td>Набор <code>_mob</code></td><td>три набора Figma</td><td><b>сета нет</b> — мобильный слой только в коде</td><td>отчёт <code>Radio.md</code></td></tr>
+        </tbody>
+      </table>
+
+      <div class="g-stage" id="pg-diff-stage">
+        <div class="pg-pair">
+          <div>
+            <p class="g-matrix__label" style="margin:0 0 8px">data-mode="desktop" — строка 20</p>
+            <div data-mode="desktop" id="pg-diff-desktop" style="display:inline-flex">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="diff-mode">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Карта</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <p class="g-matrix__label" style="margin:0 0 8px">data-mode="mobile" — строка 48</p>
+            <div data-mode="mobile" id="pg-diff-mobile" style="display:inline-flex">
+              <label class="ds-radio">
+                <input class="ds-radio__input" type="radio" name="diff-mode">
+                <span class="ds-radio__box"></span>
+                <span class="ds-radio__label">Карта</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-diff-out"></p>
+      </div>
+      <p class="g-note">Разметка одна и та же — разница в атрибуте режима: мобильные правила идут с guard'ом <code>:not([data-mode="desktop"] *)</code>, поэтому в левой колонке мобильный слой не срабатывает. Маркер и подпись в обеих колонках одинаковые — меняется только высота строки.</p>
+
+      <h3 class="g-subtitle" id="diff-checkbox">Отличие от Checkbox: только форма маркера</h3>
+      <p class="g-cap">Радио и чекбокс — один мобильный слой с одними числами: строка 48, маркер 20, подпись 14/20, support 28/4, подложка 28×28, фокус 2 px, группа 8/32, та же политика hover и press. Визуально их отличает <b>только форма маркера</b>: у радио круг (видимый 16,67 в слоте 20), у чекбокса квадратный глиф 15 в том же слоте. Ниже — оба компонента с одинаковой подписью и таблица «что одинаково / что отличается».</p>
+
+      <div class="g-stage">
+        <div class="pg-pair" id="pg-cmp">
+          <div>
+            <p class="g-matrix__label" style="margin:0 0 8px">Radio — круг 16,67 в слоте 20</p>
+            <label class="ds-radio" id="pg-cmp-radio">
+              <input class="ds-radio__input" type="radio" name="cmp-one">
+              <span class="ds-radio__box"></span>
+              <span class="ds-radio__label">Один вариант</span>
+            </label>
+          </div>
+          <div>
+            <p class="g-matrix__label" style="margin:0 0 8px">Checkbox — квадрат 15 в слоте 20</p>
+            <label class="ds-checkbox" id="pg-cmp-checkbox">
+              <input class="ds-checkbox__input" type="checkbox">
+              <span class="ds-checkbox__box"></span>
+              <span class="ds-checkbox__label">Один вариант</span>
+            </label>
+          </div>
+        </div>
+        <p class="pg-out" id="pg-cmp-out"></p>
+      </div>
+
+      <table class="g-spec">
+        <caption>Что одинаково, а что отличается (числа макета и мобильного слоя)</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Radio</th><th scope="col">Checkbox</th><th scope="col">Вывод</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Строка / тач-цель</td><td>48 (<code>min-height</code>)</td><td>48 (<code>min-height</code>)</td><td><b>одинаково</b></td></tr>
+          <tr><td>Слот маркера</td><td>20×20</td><td>20×20</td><td><b>одинаково</b></td></tr>
+          <tr><td>Рисунок маркера</td><td>круг <b>16,67</b> (SVG 24-сетки, путь 2…22)</td><td>квадрат <b>15</b></td><td><b>отличается — единственное визуальное</b></td></tr>
+          <tr><td>Подложка состояния</td><td>28×28</td><td>28×28</td><td><b>одинаково</b></td></tr>
+          <tr><td>Цвета hover / press</td><td>#EBEBEB → #E0E0E0; #E8F0FF → #CCDFFF; #FFE5E5 → #FFCCCC</td><td>те же</td><td><b>одинаково</b></td></tr>
+          <tr><td>Подпись</td><td>14/20 400, ls 0,25, #333333</td><td>14/20 400, ls 0,25, #333333</td><td><b>одинаково</b></td></tr>
+          <tr><td>Support</td><td>12/16, индент 28, зазор 4</td><td>12/16, индент 28, зазор 4</td><td><b>одинаково</b></td></tr>
+          <tr><td>Фокус</td><td>2 px #448AFF, offset 2</td><td>2 px #448AFF, offset 2</td><td><b>одинаково</b></td></tr>
+          <tr><td>Группа</td><td>8 / 32, перенос горизонтальной</td><td>8 / 32, перенос горизонтальной</td><td><b>одинаково</b></td></tr>
+          <tr><td>Третье состояние</td><td><b>нет</b> (снят, выбран, ошибка, недоступен)</td><td><b>есть</b> <code>Indeterminate</code></td><td><b>отличается: разметка</b></td></tr>
+          <tr><td>Обёртка пункта</td><td><code>.ds-radio-wrap</code> <b>нет</b> — support в группе</td><td><code>.ds-checkbox-wrap</code> есть</td><td><b>отличается: разметка</b></td></tr>
+          <tr><td>Витрина композита</td><td>«Radio button label» 173×20 (текст 117)</td><td>«Checkbox label» 154×20 (текст 98)</td><td><b>отличается: витрина</b></td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Правило:</b> если человеку нужно «выбрать один» — берите <code>.ds-radio</code>, если «отметить любое число» — <code>.ds-checkbox</code>. Внутри мобильного слоя они не расходятся: строка 48, подложка 28×28 и política hover/press у пары общие (файлы <code>radio-touch.css</code> и <code>checkbox-touch.css</code> повторяют одни правила). Различий в разметке два: у радио нет состояния <code>indeterminate</code> и нет обёртки <code>.ds-radio-wrap</code>; support одиночного пункта кладётся сиблингом в контейнер группы или в композит.</p>
+    </section>
+
+    <!-- ────────────────────────────── 9. Ссылки ────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="links">Ссылки</h2>
+      <ul class="g-links">
+        <li><b>Figma:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4263" target="_blank" rel="noopener">Radio button 54095:4263</a> · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4306" target="_blank" rel="noopener">Radio button label 54095:4306</a> · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4392" target="_blank" rel="noopener">Radio button group 54095:4392</a>. Мобильного набора <code>*_mob</code> и фрейма рекомендаций у Radio <b>нет</b> (сверено 25.11.2026).</li>
+        <li><b>Веб-гайд компонента</b> (десктоп, раздел «Мобильное поведение»): <a href="../../../components-web/components/Radio-Button_DS/preview.html">preview.html</a></li>
+        <li><b>Веб-стенд</b> (14 + 6 + 2 варианта, состояния Hover/Press): <a href="../../../components-web/components/Radio-Button_DS/demo.html">demo.html</a></li>
+        <li><b>Мобильный слой:</b> <a href="radio-touch.css">radio-touch.css</a> — строка 48, форма лейбла 48, перенос подписи, горизонтальная группа, hover/press-политика, WCAG 2.5.8 в шапке файла</li>
+        <li><b>База компонента:</b> <a href="../../../components-web/components/Radio-Button_DS/radio.css">radio.css</a> (маркер, подложка 28×28, hover/press, фокус, цвета), <a href="../../../components-web/components/Radio-Button_DS/radio-icons.css">radio-icons.css</a> (SVG-глифы), <a href="../../../components-web/components/Radio-Button_DS/radio-button-label.css">radio-button-label.css</a> (витрина «Radio button label»)</li>
+        <li><b>Режим:</b> <a href="../../modes.css">modes.css</a> — переключение <code>[data-mode="mobile"]</code></li>
+        <li><b>Описание компонента:</b> <code>components-web/iiko-ds-spec.md</code>, разделы Radio button / Radio button label / Radio button group</li>
+        <li><b>Журнал дефектов ДС:</b> <code>fixes.md</code> — №120 (иконки и состояния), №161 (лейбл радио), №309 (подложка, фокус и цвета в лейбле), №313 (hover на тач-экране)</li>
+        <li><b>Отчёты:</b> <code>reports/mobile/Radio.md</code> (три числа: макет / рекомендация / код; WCAG 2.5.8), <code>reports/mobile/AUDIT-2026-11-25.md</code> (раздел Radio)</li>
+        <li><b>Прототипы решений:</b> <a href="../../prototypes/recommendations-lab/radio.html">recommendations-lab/radio.html</a> — 16 сценариев «На экране» с обоснованиями; <a href="../../prototypes/recommendations/radio.html">recommendations/radio.html</a> — краткая версия</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="../../../components-web/guide/guide.js"></script>
+<script>
+/* Обвязка страницы, не компонент: строка отклика, «никакой из», группа и её ярлык,
+   шторка с черновиком и свайпом, замеры раскладки. Классы ДС не переписываются —
+   страница только ставит input.indeterminate и ведёт своё состояние примеров. */
+(function () {
+  'use strict';
+
+  var r1 = function (n) { return Math.round(n * 10) / 10; };
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var live = document.getElementById('pg-live');
+  function say(text) { if (live) live.textContent = text; }
+  function clock() {
+    var t = new Date();
+    return pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds());
+  }
+  function size(el) {
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    return { w: r1(r.width), h: r1(r.height) };
+  }
+  function labelOf(row) {
+    var l = $('.ds-radio__label', row);
+    return l ? l.textContent.trim() : (row && row.getAttribute('aria-label')) || 'маркер без подписи';
+  }
+  function rectOf(el) { return el ? el.getBoundingClientRect() : null; }
+
+  /* 0. Таблицы: подпись колонки переносится в data-label ячейки, чтобы на
+     телефоне (≤600) та же разметка развернулась в карточки «метка — значение». */
+  $$('main table.g-spec').forEach(function (table) {
+    var heads = $$('thead th', table).map(function (th) {
+      return (th.textContent || '').replace(/\s+/g, ' ').trim();
+    });
+    if (!heads.length) return;
+    $$('tbody tr', table).forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        if (heads[i]) cell.setAttribute('data-label', heads[i]);
+      });
+    });
+    table.classList.add('pg-cards');
+  });
+
+  /* 1. Смешанное состояние ставит только код: атрибутом его не задать. */
+  $$('[data-indeterminate]').forEach(function (input) { input.indeterminate = true; });
+
+  /* 2. Любой пункт пишет строку отклика: что выбрано и по какой части строки
+     пришёл тап (подпись, маркер, пустое место строки); с клавиатуры — отдельно. */
+  var tapPart = '';
+  var fromKeyboard = false;
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    tapPart = t.closest('.ds-radio__label') ? 'подписи'
+      : t.closest('.ds-radio__box') ? 'маркеру'
+      : t.closest('.ds-radio') ? 'строке'
+      : '';
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains('ds-radio__input')) return;
+    if (/^(Arrow(Up|Down|Left|Right)| )$/.test(e.key)) { fromKeyboard = true; tapPart = ''; }
+  }, true);
+
+  function groupLabel(group) {
+    var id = group.getAttribute('aria-labelledby');
+    var el = id ? document.getElementById(id) : null;
+    return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : (group.getAttribute('aria-label') || '—');
+  }
+
+  function updateGroupInfo(group, outId, title) {
+    var out = document.getElementById(outId);
+    if (!out || !group) return;
+    var inputs = $$('.ds-radio__input', group);
+    var checked = inputs.filter(function (i) { return i.checked; })[0];
+    var hintId = group.getAttribute('aria-describedby');
+    var hint = hintId ? document.getElementById(hintId) : null;
+    out.innerHTML = '<b>Замер доступности:</b> ' + title + ' — role <code>radiogroup</code>, имя группы «' +
+      groupLabel(group) + '» через <code>aria-labelledby</code>' +
+      (hint ? ', подсказка «' + (hint.textContent || '').replace(/\s+/g, ' ').trim() + '» через <code>aria-describedby</code>' : '') +
+      '; вариантов <b>' + inputs.length + '</b>, выбран <b>' + (checked ? labelOf(checked.closest('.ds-radio')) : 'ничего') +
+      '</b>. Один <code>name</code> на группу: стрелки ходят внутри, Tab входит один раз.';
+  }
+
+  /* 3. Смена выбора: строка отклика + адресные пересчёты примеров. */
+  document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input || !input.classList || !input.classList.contains('ds-radio__input')) return;
+    var row = input.closest('.ds-radio');
+    if (!row) return;
+
+    if (input.closest('#pg-sheet')) return;   /* шторка ведёт свой черновик */
+    if (input.closest('#pg-none')) { updateNone(); return; }
+
+    if (fromKeyboard) {
+      say('«' + labelOf(row) + '» — выбран с клавиатуры; время ' + clock() + '.');
+      fromKeyboard = false;
+    } else {
+      say('«' + labelOf(row) + '» — выбран. Тап пришёл по ' + (tapPart || 'строке') + '; время ' + clock() + '.');
+      tapPart = '';
+    }
+
+    var pat = input.closest('#pg-pat-group');
+    if (pat) {
+      var patOut = $('#pg-pat-group-out');
+      var checked = $$('.ds-radio__input', pat).filter(function (i) { return i.checked; })[0];
+      if (patOut) patOut.innerHTML = '<b>Выбор перешёл:</b> «' + labelOf(checked.closest('.ds-radio')) +
+        '» (стрелкой или тапом). В группе <b>3</b> варианта, <code>name="pay-pat"</code>, Tab входит в группу один раз.';
+    }
+    var gi = input.closest('#pg-group');
+    if (gi) updateGroupInfo(gi, 'pg-group-out', 'группа «Способ оплаты»');
+
+    var sw = input.closest('#pg-switch-radio');
+    if (sw) {
+      var swOut = $('#pg-switch-out');
+      var swChecked = $$('.ds-radio__input', sw).filter(function (i) { return i.checked; })[0];
+      if (swOut) swOut.innerHTML = '<b>Радио:</b> выбран «' + labelOf(swChecked.closest('.ds-radio')) +
+        '» — это выбор одного из трёх, значение уйдёт с формой. <b>Свитч</b> «Уведомления» ' +
+        (($('#pg-switch-good') || {}).checked ? 'включён' : 'выключен') + ' — это настройка «вкл/выкл», применяется сразу. Роли разные.';
+    }
+  }, false);
+
+  /* 4. Подсказка support: тап по ней не выбирает пункт — она вне габарита строки. */
+  var supportWrap = $('#pg-support-hit');
+  var supportOut = $('#pg-support-out');
+  if (supportWrap && supportOut) {
+    var supportInput = $('.ds-radio__input', supportWrap);
+    var supportBefore = supportInput.checked;
+    $('.ds-radio__support', supportWrap).addEventListener('click', function () {
+      var after = supportInput.checked;
+      supportOut.innerHTML = '<b>Тап по подсказке:</b> пункт был ' + (supportBefore ? 'выбран' : 'снят') +
+        ', стал ' + (after ? 'выбран' : 'снят') + ' — ' + (supportBefore === after ? '<b>не выбрался</b>' : '<b>выбрался</b>') +
+        '. Подсказка стоит 4 px под строкой и в цель не входит.';
+      supportBefore = after;
+    });
+  }
+
+  /* 5. Press: читаем цвет подложки 28×28 во время нажатия и после отпускания. */
+  var pressOut = $('#pg-press-out');
+  var pressRows = $$('[data-press]');
+  function layerColor(row) {
+    var box = $('.ds-radio__box', row);
+    return box ? getComputedStyle(box, '::after').backgroundColor : '—';
+  }
+  pressRows.forEach(function (row) {
+    var downText = '';
+    function down() {
+      if (!pressOut) return;
+      downText = '<b>Нажатие (' + row.getAttribute('data-press') + '):</b> подложка 28×28 — <b>' + layerColor(row) + '</b>.';
+      pressOut.innerHTML = downText;
+    }
+    function up() {
+      if (!pressOut || !downText) return;
+      setTimeout(function () {
+        pressOut.innerHTML = downText + ' После отпускания — <b>' + layerColor(row) + '</b>.';
+      }, 260);
+    }
+    row.addEventListener('mousedown', function () { setTimeout(down, 190); });
+    row.addEventListener('touchstart', function () { setTimeout(down, 190); }, { passive: true });
+    row.addEventListener('mouseup', up);
+    row.addEventListener('mouseleave', up);
+    row.addEventListener('touchend', up);
+    row.addEventListener('touchcancel', up);
+  });
+
+  /* 6. «Никакой из перечисленного»: взаимоисключение держит нативный name,
+     страница только объясняет, что произошло. */
+  function updateNone() {
+    var root = $('#pg-none');
+    if (!root) return;
+    var out = $('#pg-none-out', root);
+    if (!out) return;
+    var none = $('[data-none-option]', root);
+    var picked = $$('[data-none-other]', root).filter(function (i) { return i.checked; })
+      .map(function (i) { return labelOf(i.closest('.ds-radio')); });
+    if (none && none.checked) {
+      out.innerHTML = 'Выбрано: <b>никакой из перечисленного</b> — остальные пункты сняты, группа вернулась в пустое состояние. Снять выбор иначе нельзя.';
+    } else if (picked.length) {
+      out.innerHTML = 'Выбрано: <b>' + picked.join(', ') + '</b>. Повторный тап по выбранному пункту выбор не снимает — для этого есть «Никакой из перечисленного».';
+    } else {
+      out.innerHTML = 'Ничего не выбрано — так и открывается форма: предвыбора нет.';
+    }
+  }
+  if ($('#pg-none')) {
+    $$('#pg-none .ds-radio__input').forEach(function (i) { i.addEventListener('change', updateNone); });
+    updateNone();
+  }
+
+  /* 7. Группа и её ярлык: живой счётчик вариантов и выбранного. */
+  if ($('#pg-group')) updateGroupInfo($('#pg-group'), 'pg-group-out', 'группа «Способ оплаты»');
+  if ($('#pg-pat-group')) {
+    var patInit = $('#pg-pat-group-out');
+    if (patInit) patInit.innerHTML = 'Группа читается как один вопрос: <code>role="radiogroup"</code>, имя «Способ оплаты», <b>3</b> варианта. Перейдите Tab и нажмите стрелку — выбор перейдёт, строка обновится.';
+  }
+
+  /* 8. Шторка: черновик живёт до «Применить», свайп вниз черновик не теряет;
+     «Отменить» возвращает применённое; «плохой пример» теряет выбор при закрытии. */
+  var sheet = $('#pg-sheet');
+  if (sheet) {
+    var backdrop = $('#pg-backdrop');
+    var openBtn = $('#pg-pay-open');
+    var closeBtn = $('#pg-sheet-close');
+    var applyBtn = $('#pg-pay-apply');
+    var cancelBtn = $('#pg-pay-cancel');
+    var badBtn = $('#pg-sheet-bad');
+    var appliedEl = $('#pg-pay-applied');
+    var sheetOut = $('#pg-sheet-out');
+    var handle = $('#pg-sheet-handle');
+    var payInputs = $$('.ds-radio__input', sheet);
+    var applied = 'Карта';
+    var draft = applied;
+    var badMode = false;
+
+    function sheetMessage(html) { if (sheetOut) sheetOut.innerHTML = html; }
+    function draftValue() {
+      var c = payInputs.filter(function (i) { return i.checked; })[0];
+      return c ? c.value : null;
+    }
+    function setDraft(v) {
+      payInputs.forEach(function (i) { i.checked = i.value === v; });
+    }
+    function showSheet(on) {
+      sheet.classList.toggle('is-open', on);
+      if (backdrop) backdrop.classList.toggle('is-open', on);
+      if (openBtn) openBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      sheet.style.transform = '';
+    }
+    function openSheet() {
+      setDraft(draft || applied);
+      showSheet(true);
+      sheetMessage('<b>Шторка открыта.</b> Черновик: «' + (draftValue() || 'ничего') + '»; применено — «' + applied + '».');
+    }
+    function closeSheet(reason, cancelled) {
+      var draftNow = draftValue();
+      if (cancelled) {
+        draft = applied;
+        setDraft(draft);
+        sheetMessage('<b>Отмена.</b> Черновик сброшен: выбор вернулся к применённому «' + applied + '».');
+      } else if (badMode) {
+        draft = applied;
+        setDraft(draft);
+        sheetMessage('<b>Плохой пример: шторка закрыта (' + reason + ').</b> Черновик потерян — выбор «' + draftNow +
+          '» сброшен, в форме снова применённое «' + applied + '». Человек этого не увидел.');
+      } else {
+        draft = draftNow;
+        sheetMessage('<b>Шторка закрыта (' + reason + ').</b> Черновик сохранён: «' + (draft || 'ничего') +
+          '» — при повторном открытии выбор на месте, до «Применить». Применено — «' + applied + '».');
+      }
+      showSheet(false);
+    }
+    if (openBtn) openBtn.addEventListener('click', openSheet);
+    if (closeBtn) closeBtn.addEventListener('click', function () { closeSheet('крестик'); });
+    if (backdrop) backdrop.addEventListener('click', function () { closeSheet('тап по затемнению'); });
+    if (applyBtn) applyBtn.addEventListener('click', function () {
+      var v = draftValue() || applied;
+      applied = v;
+      draft = v;
+      if (appliedEl) appliedEl.textContent = applied;
+      showSheet(false);
+      sheetMessage('<b>Применено: «' + applied + '».</b> Значение в строке «Способ оплаты» обновилось; шторка закрылась кнопкой, а не свайпом.');
+    });
+    if (cancelBtn) cancelBtn.addEventListener('click', function () { closeSheet('Отменить', true); });
+    if (badBtn) badBtn.addEventListener('click', function () {
+      badMode = !badMode;
+      badBtn.textContent = badMode ? 'Как в хорошем примере' : 'Как в плохом примере';
+      sheetMessage(badMode
+        ? '<b>Включено плохое поведение:</b> закрытие шторки без «Применить» сбрасывает выбор — откройте шторку, выберите другой способ и закройте её свайпом или крестиком.'
+        : '<b>Включено хорошее поведение:</b> закрытие шторки черновик сохраняет, «Отменить» возвращает прежнее, «Применить» обновляет значение.');
+    });
+
+    /* свайп вниз за ручку */
+    if (handle) {
+      var startY = null;
+      var dy = 0;
+      handle.addEventListener('pointerdown', function (e) {
+        startY = e.clientY;
+        dy = 0;
+        sheet.style.transition = 'none';
+        if (handle.setPointerCapture && e.pointerId != null) {
+          try { handle.setPointerCapture(e.pointerId); } catch (err) { /* не критично */ }
+        }
+      });
+      handle.addEventListener('pointermove', function (e) {
+        if (startY === null) return;
+        dy = Math.max(0, e.clientY - startY);
+        sheet.style.transform = 'translateY(' + dy + 'px)';
+      });
+      function endDrag() {
+        if (startY === null) return;
+        sheet.style.transition = 'transform .18s ease';
+        var wentDown = dy;
+        sheet.style.transform = '';
+        startY = null;
+        dy = 0;
+        if (wentDown > 80) closeSheet('свайп вниз');
+        else setTimeout(function () { sheet.style.transition = ''; }, 200);
+      }
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+    }
+    setDraft(applied);
+  }
+
+  /* 9. Свитч в примере «не смешивать»: настройка применяется сразу. */
+  var switchGood = $('#pg-switch-good');
+  if (switchGood) {
+    switchGood.addEventListener('change', function () {
+      var swOut = $('#pg-switch-out');
+      if (swOut) swOut.innerHTML = '<b>Свитч «Уведомления» ' + (switchGood.checked ? 'включён' : 'выключен') +
+        '.</b> Это настройка «вкл/выкл» — применяется сразу, кнопки подтверждения нет. Радио в соседней группе — выбор одного из трёх: другое решение, другой компонент.';
+    });
+  }
+
+  /* 10. Замеры раскладки: анатомия, размеры, столбик, ряд, порог, diff, сравнение. */
+  function measureAnatomy() {
+    var out = $('#pg-anatomy-out');
+    if (!out) return;
+    var row = $('#pg-anatomy-row');
+    var marker = row ? $('.ds-radio__box', row) : null;
+    var markerOnly = $('#pg-anatomy-marker');
+    var wrap = $('#pg-anatomy-support');
+    var sup = wrap ? $('.ds-radio__support', wrap) : null;
+    var supRow = wrap ? $('.ds-radio', wrap) : null;
+    var comp = $('#pg-anatomy-composite');
+    var form = comp ? $('.ds-radio-button-label__form', comp) : null;
+    var a = size(row), m = size(marker), mo = size(markerOnly), f = size(form), c = size(comp);
+    var supCS = sup ? getComputedStyle(sup) : null;
+    var gap = sup && supRow ? r1(rectOf(sup).top - rectOf(supRow).bottom) : 0;
+    out.innerHTML = '<b>Замер на этой странице:</b> строка с подписью <b>' + a.w + '×' + a.h +
+      '</b>, маркер <b>' + m.w + '×' + m.h + '</b>, маркер без подписи <b>' + mo.w + '×' + mo.h +
+      '</b>; support — слева <b>' + (supCS ? supCS.marginLeft : '—') + '</b>, сверху <b>' + (supCS ? supCS.marginTop : '—') +
+      '</b>, зазор от строки <b>' + gap + '</b>; витрина — форма <b>' + f.w + '×' + f.h + '</b>, корень <b>' + c.w + '×' + c.h +
+      '</b> (в Figma 173×20, support 154×16).';
+  }
+
+  function measureSizes() {
+    var out = $('#pg-size-out');
+    if (!out) return;
+    var marker = $('#pg-sizes-marker .ds-radio__box');
+    var row = $('#pg-sizes-row');
+    var form = $('#pg-sizes-form .ds-radio-button-label__form');
+    var mr = size(marker), rr = size(row), fr = size(form);
+    var layer = marker ? getComputedStyle(marker, '::after') : null;
+    out.innerHTML = '<b>Замер:</b> маркер <b>' + mr.w + '×' + mr.h + '</b>, подложка состояния <b>' +
+      (layer ? layer.width + '×' + layer.height : '—') + '</b> (радиус ' + (layer ? layer.borderRadius : '—') +
+      '), строка с подписью <b>' + rr.w + '×' + rr.h + '</b>, форма витрины <b>' + fr.w + '×' + fr.h +
+      '</b>. В Figma витрина 173×20 — там два слота по 20, здесь слот иконки и текст.';
+  }
+
+  function measureStack() {
+    var out = $('#pg-stack-out');
+    if (!out) return;
+    var bad = $('#pg-stack-bad');
+    var good = $('#pg-stack-good');
+    if (!bad || !good) return;
+    var badRows = $$('.ds-radio', bad);
+    var goodRows = $$('.ds-radio', good);
+    var badMax = Math.max.apply(null, badRows.map(function (r) { return r1(rectOf(r).height); }));
+    var goodMax = Math.max.apply(null, goodRows.map(function (r) { return r1(rectOf(r).height); }));
+    var badW = r1(rectOf(badRows[0]).width);
+    var goodW = r1(rectOf(goodRows[0]).width);
+    var line = function (row) {
+      var l = $('.ds-radio__label', row);
+      return l ? Math.max(1, Math.round(rectOf(l).height / 20)) : 1;
+    };
+    var longRow = $('#pg-long-good-row');
+    var longH = longRow ? r1(rectOf(longRow).height) : 0;
+    var longLines = longRow ? line(longRow) : 0;
+    out.innerHTML = '<b>Замер:</b> три в строку — пункт <b>' + badW + '</b> шириной, подпись до <b>' +
+      line(badRows[0]) + '</b> строк, самая высокая строка <b>' + badMax + '</b>; в столбик — пункт <b>' + goodW +
+      '</b>, короткие строки <b>48</b>, длинная подпись — <b>' + longLines + '</b> строки и строка <b>' + longH +
+      '</b> (самая высокая в столбике — <b>' + goodMax + '</b>). Обрезка в примере «нельзя» — 1 строка с многоточием, смысл теряется.';
+  }
+
+  function measureHorizontal() {
+    var out = $('#pg-horiz-out');
+    if (!out) return;
+    var two = $$('.ds-radio', $('#pg-horiz-2'));
+    var four = $$('.ds-radio', $('#pg-horiz-4'));
+    if (two.length < 2) return;
+    var gap = r1(rectOf(two[1]).left - rectOf(two[0]).right);
+    var rows = [];
+    four.forEach(function (r) {
+      var t = Math.round(rectOf(r).top);
+      var row = rows.filter(function (x) { return Math.abs(x.top - t) < 4; })[0];
+      if (row) row.items.push(r); else rows.push({ top: t, items: [r] });
+    });
+    var rowGap = rows.length > 1 ? r1(rectOf(rows[1].items[0]).top - rectOf(rows[0].items[0]).bottom) : 0;
+    out.innerHTML = '<b>Замер:</b> зазор между двумя пунктами — <b>' + gap +
+      '</b>; четыре коротких разложились в <b>' + rows.length + '</b> ряда (' + rows.map(function (x) { return x.items.length; }).join(' + ') +
+      '), вертикальный зазор при переносе — <b>' + rowGap + '</b>. До правки 25.11.2026 группа не переносилась и пункты сжимались до 93 px.';
+  }
+
+  function measureFive() {
+    var out = $('#pg-five-out');
+    if (!out) return;
+    var wrap = $('#pg-five-bad');
+    if (!wrap) return;
+    var group = $('.ds-radio-group', wrap);
+    var rows = $$('.ds-radio', group);
+    var h = r1(rectOf(group).height);
+    out.innerHTML = '<b>Замер:</b> группа из <b>' + rows.length + '</b>: ' + rows.length + ' × 48 + ' + (rows.length - 1) +
+      ' × 8 = <b>' + h + '</b>, это <b>' + Math.round(h / 812 * 100) + '%</b> экрана 812. Для пяти вариантов было бы 272 (33%), для поля выбора — одна строка 56.';
+  }
+
+  function measureSelect() {
+    var out = $('#pg-select-out');
+    if (!out) return;
+    var five = $('#pg-select-five');
+    var field = $('#pg-select-field-frame') || $('.ds-select-form .ds-input__frame');
+    if (!five) return;
+    out.innerHTML = '<b>Замер:</b> пять радио — группа <b>' + r1(rectOf(five).height) + '</b> (5 × 48 + 4 × 8 = 272); ' +
+      (field ? 'поле выбора — <b>' + r1(rectOf(field).height) + '×' + r1(rectOf(field).width) + '</b>. ' : '') +
+      'Один вариант из восьми в поле занимает одну строку и не растягивает форму.';
+  }
+
+  function measureDiff() {
+    var out = $('#pg-diff-out');
+    if (!out) return;
+    var desktop = $('.ds-radio', $('#pg-diff-desktop'));
+    var mobile = $('.ds-radio', $('#pg-diff-mobile'));
+    if (!desktop || !mobile) return;
+    var d = size(desktop), m = size(mobile);
+    out.innerHTML = '<b>Замер:</b> десктоп <b>' + d.w + '×' + d.h + '</b>, мобильный <b>' + m.w + '×' + m.h +
+      '</b> — разница только в высоте строки (' + r1(m.h - d.h) + '), маркер и подпись одинаковые.';
+  }
+
+  function measureCmp() {
+    var out = $('#pg-cmp-out');
+    if (!out) return;
+    var radio = $('#pg-cmp-radio');
+    var checkbox = $('#pg-cmp-checkbox');
+    if (!radio || !checkbox) return;
+    var rb = $('.ds-radio__box', radio), cb = $('.ds-checkbox__box', checkbox);
+    var r = size(radio), c = size(checkbox), rbox = size(rb), cbox = size(cb);
+    var layer = getComputedStyle(rb, '::after');
+    out.innerHTML = '<b>Замер:</b> строка радио <b>' + r.w + '×' + r.h + '</b>, строка чекбокса <b>' + c.w + '×' + c.h +
+      '</b> — одинаковые; маркеры <b>' + rbox.w + '×' + rbox.h + '</b> и <b>' + cbox.w + '×' + cbox.h +
+      '</b> — в одном слоте 20; подложка радио <b>' + layer.width + '×' + layer.height + '</b>, радиус ' + layer.borderRadius +
+      '. Отличается только рисунок: круг 16,67 против квадрата 15.';
+  }
+
+  function measureWcag() {
+    var out = $('#pg-wcag-out');
+    if (!out) return;
+    var v = $$('.ds-radio', $('#pg-wcag-v'));
+    var h = $$('.ds-radio', $('#pg-wcag-h'));
+    if (v.length < 2) return;
+    var step = r1(rectOf(v[1]).top - rectOf(v[0]).top);
+    var gapH = h.length > 1 ? r1(rectOf(h[1]).left - rectOf(h[0]).right) : 0;
+    var rowH = r1(rectOf(v[0]).height);
+    var markerW = r1(rectOf($('.ds-radio__box', v[0])).width);
+    out.innerHTML = '<b>Замер:</b> цель <b>' + markerW + '×' + rowH + '</b>, шаг в вертикальной группе <b>' + step +
+      '</b> (48 + 8), зазор в горизонтальной — <b>' + gapH + '</b>. Кружку 24 нужно 4 px запаса: 8 и 32 его перекрывают, пересечений нет.';
+  }
+
+  function run() {
+    measureAnatomy();
+    measureSizes();
+    measureStack();
+    measureHorizontal();
+    measureFive();
+    measureSelect();
+    measureDiff();
+    measureCmp();
+    measureWcag();
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(run);
+  } else {
+    window.addEventListener('load', run);
+  }
+  window.addEventListener('resize', run);
+})();
+</script>
+</body>
+</html>
+

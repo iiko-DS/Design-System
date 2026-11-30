@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Chips input — мобильная версия</title>
+<!--
+  Мобильный демо стенд компонента Chips Input.
+  Формат R49, образец — components-mobile/components/Button_DS/demo.html:
+  demo-nav, demo-bar, вкладки по набору Figma + Basic example + Desktop / Mobile.
+
+  Источник — файл мобильной ДС Figma «Iiko Web DS (New)» (CJBjyS1OnRXqiOqaXYVCVd):
+    · Chips Input 52916:14622 — 16 вариантов: Size M/S × State Default/Hover/Focus/
+      Focus+Value/Focus+Placeholder/Error/Error+Hover/Disable.
+      M: рамка 280×64, паддинги 4/12/8/12, gap 4, подпись Label 12/16, контент 32;
+      S: 280×36 — без подписи, паддинги 6/12/6/12, контент 24;
+      Support (Error) — 12/16.
+  Мобильного набора `_mob` у Chips Input нет (проверено по component_sets 27.11.2026:
+  Chips Input_mob отсутствует) — колонки Figma в таблице нет, значения кода;
+  сверка с Figma появится, когда набор добавят.
+
+  Что делает мобильный слой (components-mobile/components/Chips-Input_DS/chips-input-mobile.css):
+    паддинги кадра поля — как у поля M на мобиле: 16 по бокам (верх 4 / низ 8 — из токенов).
+    Чипы внутри — компонент Chips: 32 и тач-слой 48 приходят из Chips_DS/chips-mobile.css.
+    Поле растёт по строкам, чипы переносятся — режим этого не ломает.
+  Селекторы мобильного слоя без guard-а `:not([data-mode="desktop"] *)` — колонка
+  desktop на стенде сбрасывает мобильные паддинги (пробел мобильного слоя).
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* каркас демо-стенда — как у стенда Button (R49) */
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .demo-bar a { color: var(--ds-color-icon-accent, #448aff); }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 760px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-cap code, .snap-note code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 11px; line-height: 15px; background: #f5f5f5; padding: 0 2px; border-radius: 2px; }
+
+  /* полоса «Макет / Рекомендация / Код» */
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+  /* обвязка поля: ширина компонента 280; подпись и поле ввода — разметка страницы */
+  .snap-ci { width: 280px; }
+  .snap-ci-caption { font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px); line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px); letter-spacing: var(--ds-typography-letter-spacing-s, .5px); color: var(--ds-color-form-field-filled-default-label-text-color, #616161); }
+  .snap-ci-input { flex: 1 1 40px; min-width: 40px; width: 0; border: 0; padding: 0; background: none; outline: none; font-family: inherit; font-size: var(--ds-font-body-m-16-normal-regular-size, 16px); line-height: var(--ds-font-body-m-16-normal-regular-line, 24px); letter-spacing: var(--ds-typography-letter-spacing-s, .5px); color: #333333; }
+  .snap-ci-input::placeholder { color: #333333; }
+  .snap-ci .ds-chips-input__content { flex-wrap: wrap; row-gap: 4px; }
+
+  /* состояния витрины — заморожены на токенах ДС (в css :hover/:focus живые) */
+  .snap-ci--hover { --ci-bg: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5); --ci-border: var(--ds-color-form-field-filled-hover-border-color, #9e9e9e); }
+  .snap-ci--focus { --ci-border: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .snap-ci--error { --ci-border: var(--ds-color-form-field-filled-error-border-color, #ff5252); }
+  .snap-ci--error.snap-ci--hover { --ci-bg: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5); --ci-border: var(--ds-color-form-field-filled-error-border-color, #ff5252); }
+  .snap-ci--disable { --ci-bg: #f5f5f5; --ci-border: #ebebeb; }
+  .snap-ci--focus .snap-ci-caption { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+  .snap-ci--error .snap-ci-caption { color: var(--ds-color-text-negative, #ff5252); }
+  .snap-ci--error .snap-ci-support { color: var(--ds-color-text-negative, #ff5252); }
+  /* hover на витрине не должен перекрывать замороженное состояние */
+  .snap-xset .ds-chips-input:hover { background: transparent; border: 0; }
+  .snap-xset .ds-chips-input:hover .ds-chips-input__frame { background: var(--ci-bg, #f8f9fc); border-color: var(--ci-border, #e0e0e0); }
+  .snap-xset .ds-chips:hover { background: #ffffff; border-color: #e0e0e0; }
+  .snap-xset .ds-chips--disabled:hover { border-color: #ebebeb; background: #ffffff; }
+
+  /* витрина набора — прокручивается внутри, а не тянет страницу */
+  .snap-xscroll { max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+  .snap-xset { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: 24px; align-items: start; }
+  .snap-ci-cell { display: flex; flex-direction: column; gap: 8px; }
+  .snap-ci-support { font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px); line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px); }
+
+  /* живые чипы и ввод (Basic example) */
+  .snap-live-hint { margin: 0 0 16px; }
+  @media (max-width: 600px) { .snap-bleed { margin-left: -56px; margin-right: -56px; } }
+
+  /* один и тот же код в двух режимах */
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; overflow-x: auto; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  .snap-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  /* на узком экране блоки режимов выходят в поля панели: ширина кадра — как в Figma */
+  @media (max-width: 600px) { .snap-modes { margin-left: -56px; margin-right: -56px; } .snap-mode { padding: 8px; } }
+
+  /* таблица замеров */
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+  #ci-measure { table-layout: fixed; min-width: 460px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; text-align: center; white-space: nowrap; }
+  .snap-measure thead th:first-child { text-align: left; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+  .snap-measure td { text-align: center; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+  /* тач-зона парой */
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+
+  .snap-dev { margin: 16px 0 0; }
+
+  /* ── колонка desktop: мобильный слой Chips Input без guard-а — сбрасываем его значения ── */
+  .snap-mode[data-mode="desktop"] .ds-chips-input__frame { padding-left: var(--ds-size-3x); padding-right: var(--ds-size-3x); }
+  .snap-mode[data-mode="desktop"] .ds-chips::after { content: none; }
+
+  /* ── список компонентов слева (переход между стендами) ───────────────── */
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+    .demo-bar { position: static; margin-left: 0; height: auto; padding: 12px 16px; flex-wrap: wrap; }
+  }
+  @media (max-width: 700px) { .snap-mode { min-width: 0; } }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<style id="ds-stand-shell">
+  /* стенд на той же оболочке, что гайд: .g-page + .g-nav + .g-main из guide.css */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .g-main .view { padding: 0; }
+  @media (max-width: 900px) {
+    .demo-bar { padding: 0 16px; }
+    .g-main .view { padding: 0 16px; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #ci-measure { min-width: 0 !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <h1 class="demo-bar__title">Chips input — мобильная версия</h1>
+
+  
+<span>Компонент · мобильный · стенд · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52916-14622" target="_blank" rel="noopener">Chips Input (16 вариантов)</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../../../components-web/components/Chips-Input_DS/preview.html"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Chips-Input_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+</div>
+
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html" aria-current="page">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Chips Input</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Chips input">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="chips-input">Chips Input</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: живой Chips Input -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <p class="snap-cap snap-live-hint">Basic example — живой Chips Input: введите текст и нажмите Enter (или уйдите из поля) — появится чип; Backspace на пустом вводе удаляет последний чип; «✕» на чипе удаляет его; «✕» справа очищает ввод</p>
+    <div class="ds-chips-input snap-ci snap-bleed" id="ci-live">
+      <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+        <div class="ds-chips-input__content" id="ci-live-content">
+          <input class="snap-ci-input" id="ci-live-input" placeholder="Placeholder">
+          <span class="ds-chips-input__icon" id="ci-live-icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Поле собрано из компонентов: рамка <code>ds-chips-input__frame</code>, чипы <code>ds-chips--outlined</code>, слот справа — <code>ds-icon-size</code> (20).</p>
+  </div>
+
+  <!-- 2. Chips Input: набор 52916-14622 — 16 вариантов (Size × State) -->
+  <div class="panel" data-vpanel="chips-input" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-sect__title">Chips Input — 16 вариантов</div>
+      <p class="snap-cap" style="margin:0 0 16px">Как в наборе Figma: Size M (с подписью Label, 8 состояний) и Size S (без подписи, 8 состояний). Error — рамка #FF5252, подпись и support-текст красные; Disable — рамка #EBEBEB, фон #F5F5F5.</p>
+      <div class="snap-xscroll">
+        <div class="snap-xset snap-xset--m">
+          <div class="snap-ci-cell"><span class="snap-cap">M · Default</span>
+            <div class="ds-chips-input snap-ci">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Hover</span>
+            <div class="ds-chips-input snap-ci snap-ci--hover">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Focus</span>
+            <div class="ds-chips-input snap-ci snap-ci--focus">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <span class="snap-ci-input">|</span>
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Focus+Value</span>
+            <div class="ds-chips-input snap-ci snap-ci--focus">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <span class="snap-ci-input">Text|</span>
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Focus+Placeholder</span>
+            <div class="ds-chips-input snap-ci snap-ci--focus">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Error</span>
+            <div class="ds-chips-input snap-ci snap-ci--error">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+              <span class="snap-ci-support">Support text</span>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Error+Hover</span>
+            <div class="ds-chips-input snap-ci snap-ci--error snap-ci--hover">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+              <span class="snap-ci-support">Support text</span>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">M · Disable</span>
+            <div class="ds-chips-input ds-chips-input--disabled snap-ci snap-ci--disable">
+              <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--disabled"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder" disabled>
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snap-xscroll" style="margin-top:24px">
+        <div class="snap-xset snap-xset--s">
+          <div class="snap-ci-cell"><span class="snap-cap">S · Default</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Hover</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci snap-ci--hover">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Focus</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci snap-ci--focus">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <span class="snap-ci-input">|</span>
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Focus+Value</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci snap-ci--focus">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <span class="snap-ci-input">Text|</span>
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Focus+Placeholder</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci snap-ci--focus">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Error</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci snap-ci--error">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+              <span class="snap-ci-support">Support text</span>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Error+Hover</span>
+            <div class="ds-chips-input ds-chips-input--s snap-ci snap-ci--error snap-ci--hover">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder">
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+              <span class="snap-ci-support">Support text</span>
+            </div>
+          </div>
+          <div class="snap-ci-cell"><span class="snap-cap">S · Disable</span>
+            <div class="ds-chips-input ds-chips-input--s ds-chips-input--disabled snap-ci snap-ci--disable">
+              <div class="ds-chips-input__frame">
+                <div class="ds-chips-input__content">
+                  <span class="ds-chips ds-chips--outlined ds-chips--s ds-chips--disabled"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                  <input class="snap-ci-input" placeholder="Placeholder" disabled>
+                  <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">Подпись Label (12/16) — внутри рамки у M, у S подписи нет — как в наборе. Поле ввода — разметка страницы (в css компонента класса для input нет; стенд: 16/24, как поле M). Error-состояния — разметка поддержки страницы (support 12/16).</p>
+    </div>
+  </div>
+
+  <!-- 3. Desktop / Mobile -->
+
+  <!-- 3. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Chips Input — M: паддинги рамки 12 → 16 по бокам, высота по чипам</div>
+      <p class="snap-mob"><span>Figma: <b>позже</b> — мобильного набора у Chips Input нет, сверяем значения кода</span><span>Рекомендация: паддинги <b>16 по бокам</b> (поле M), тап <b>48</b></span><span>Код: рамка <b>4/16/8/16</b>, чип 32, тап-слой 48</span><span>S (36) — десктопный, на мобиле не применяется</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="ci-measure"></table></div>
+      <p class="snap-note" id="ci-diff"></p>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Chips Input · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="ci-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop" (дефолт)</p>
+          <p class="snap-mode__diff">H 66</p>
+          <div class="snap-row"><div class="ds-chips-input snap-ci" data-mfield>
+            <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+              <div class="ds-chips-input__content">
+                <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                <input class="snap-ci-input" placeholder="Placeholder">
+                <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="ci-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 66 — размеры не меняются</p>
+          <div class="snap-row"><div class="ds-chips-input snap-ci" data-mfield>
+            <div class="ds-chips-input__frame"><span class="snap-ci-caption">Label</span>
+              <div class="ds-chips-input__content">
+                <span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span>
+                <input class="snap-ci-input" placeholder="Placeholder">
+                <span class="ds-chips-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Чип в поле · тач-зона — 48 на 48, слой ::after</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: чип 32 в поле</p><span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона чипа: 48, слой ::after (пунктир)</p><span class="tap-zone" style="--tap: 48px"><span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Chip text 1</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span></div>
+      </div>
+      <p class="snap-note">Своей кнопки у поля нет: тач-зону 48 даёт сам чип (Chips_DS/chips-mobile.css), рамка поля нажимается целиком. Паддингом тач-зону не делаем — изменился бы вид поля.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-cap" style="margin:0 0 8px">Источники: Material Design 3 (chips input), Angular Material (mat-chip-grid), Apple HIG.</p>
+      <p class="snap-cap">— Паддинги рамки M: <b>12 → 16 по бокам</b> (4/16/8/16) — поле собрано на тех же токенах формы, что поле M; принято в mobile-слое.</p>
+      <p class="snap-cap">— Высота: <b>HUG по содержимому</b> — поле растёт по строкам, чипы переносятся; в наборе одна строка — рамка 64, в коде 66 (+2 px бордер).</p>
+      <p class="snap-cap">— Чипы внутри: <b>32 и тап 48</b> — из Chips_DS/chips-mobile.css, отдельных правил у поля нет.</p>
+      <p class="snap-cap">— Кегль ввода <b>16/24</b> — как у поля M: авто-зум Safari на фокусе не срабатывает (поле ввода собирает страница — класса в css компонента нет).</p>
+      <p class="snap-cap">— S (36): <b>на мобиле не применяется</b> — мобильных правил для S нет, рамка остаётся 6/12/6/12; это десктопный размер.</p>
+      <p class="snap-cap">— Без изменений: радиус 12, иконка 20, gap 8 между чипами, подпись 12/16.</p>
+    </div>
+    <p class="snap-cap snap-dev">components-mobile/components/Chips-Input_DS/chips-input-mobile.css</p>
+  </div>
+</div>
+
+<script>
+  /* табы — компонент ДС Tabs */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+    });
+  });
+
+  /* Basic example: живой Chips Input — Enter добавляет чип, «✕» чипа удаляет, «✕» поля очищает ввод */
+  (function () {
+    var content = document.getElementById('ci-live-content');
+    var input = document.getElementById('ci-live-input');
+    var icon = document.getElementById('ci-live-icon');
+    if (!content || !input || !icon) return;
+    var svg = icon.querySelector('svg');
+    function makeChip(text) {
+      var chip = document.createElement('span');
+      chip.className = 'ds-chips ds-chips--outlined';
+      chip.innerHTML = '<span class="ds-chips__chip-container"><span class="ds-chips__chip-text"></span></span><span class="ds-chips__close"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>';
+      chip.querySelector('.ds-chips__chip-text').textContent = text;
+      chip.querySelector('.ds-chips__close').addEventListener('click', function () { chip.remove(); sync(); });
+      content.insertBefore(chip, input);
+    }
+    function sync() {
+      var hasText = input.value !== '';
+      svg.setAttribute('class', hasText ? 'i-close' : 'i-info');
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && input.value.trim() !== '') { makeChip(input.value.trim()); input.value = ''; sync(); }
+      if (e.key === 'Backspace' && input.value === '') {
+        var chips = content.querySelectorAll('.ds-chips');
+        if (chips.length) chips[chips.length - 1].remove();
+      }
+    });
+    input.addEventListener('blur', function () {
+      if (input.value.trim() !== '') { makeChip(input.value.trim()); input.value = ''; sync(); }
+    });
+    input.addEventListener('input', sync);
+    icon.addEventListener('click', function () { if (input.value !== '') { input.value = ''; sync(); input.focus(); } });
+    sync();
+  })();
+
+  /* Замеры вкладки Desktop / Mobile — с живого рендера.
+     Шапка в две строки: Свойство · M → Desktop / Mobile · S → Desktop / Mobile. */
+  (function () {
+    function px(v) { return Math.round(parseFloat(v) || 0); }
+
+    function read(root) {
+      var field = root.querySelector('[data-mfield]');
+      var frame = field && field.querySelector('.ds-chips-input__frame');
+      if (!frame) return null;
+      var chip = frame.querySelector('.ds-chips');
+      var text = chip && chip.querySelector('.ds-chips__chip-text');
+      var close = chip && chip.querySelector('.ds-chips__close');
+      var content = frame.querySelector('.ds-chips-input__content');
+      var cs = getComputedStyle(frame);
+      var ts = text ? getComputedStyle(text) : null;
+      var after = chip ? getComputedStyle(chip, '::after') : null;
+      var rect = frame.getBoundingClientRect();
+      var layer = after && after.content !== 'none' ? parseFloat(after.minWidth) || 0 : 0;
+      return {
+        height: String(Math.round(rect.height * 10) / 10),
+        padTop: cs.paddingTop, padRight: cs.paddingRight, padBottom: cs.paddingBottom, padLeft: cs.paddingLeft,
+        font: ts ? ts.fontSize + ' · ' + ts.fontWeight : '—',
+        line: ts ? ts.lineHeight : '—',
+        icon: close ? px(close.getBoundingClientRect().width) + 'px' : '—',
+        radius: cs.borderTopLeftRadius,
+        gap: content ? (getComputedStyle(content).gap && getComputedStyle(content).gap !== 'normal' ? getComputedStyle(content).gap : getComputedStyle(content).columnGap) : '—',
+        touch: layer >= 48 ? '48×48, слой ::after (чип)' : '—'
+      };
+    }
+
+    var ROWS = [
+      { key: 'height', label: 'height' },
+      { key: 'padTop', label: 'padding-top' },
+      { key: 'padRight', label: 'padding-right' },
+      { key: 'padBottom', label: 'padding-bottom' },
+      { key: 'padLeft', label: 'padding-left' },
+      { key: 'font', label: 'font-size / font-weight' },
+      { key: 'line', label: 'line-height' },
+      { key: 'icon', label: 'icon-size' },
+      { key: 'radius', label: 'border-radius' },
+      { key: 'gap', label: 'gap' },
+      { key: 'touch', label: 'touch-target' }
+    ];
+
+    function run() {
+      var table = document.getElementById('ci-measure');
+      var dRoot = document.getElementById('ci-mode-desktop');
+      var mRoot = document.getElementById('ci-mode-mobile');
+      if (!table || !dRoot || !mRoot) return;
+      if (!dRoot.getBoundingClientRect().width) return;   /* скрытая панель даёт нули */
+      var d = read(dRoot), m = read(mRoot);
+      if (!d || !m) return;
+
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">M</th></tr>' +
+        '<tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
+      var body = '<tbody>' + ROWS.map(function (r) {
+        return '<tr><th scope="row">' + r.label + '</th>' +
+          '<td>' + d[r.key] + '</td><td class="col-mobile">' + m[r.key] + '</td></tr>';
+      }).join('') + '</tbody>';
+      table.innerHTML = head + body;
+
+      var note = document.getElementById('ci-diff');
+      if (note) {
+        note.textContent = 'Figma — позже: мобильного набора у Chips Input нет, поэтому в таблице значения кода и нет вердиктов «совпадает с Figma». ' +
+          'Мобильный слой меняет паддинги рамки: 12 → 16 по бокам; высота ' + m.height + ' против 64 в наборе — +2 px бордер (в Figma рамка входит в кадр). ' +
+          'S (36) — десктопный размер: в коде 6/12/6/12 в обоих режимах, мобильных правил нет.';
+      }
+    }
+
+    document.querySelectorAll('.ds-tab[data-vtab]').forEach(function (t) {
+      t.addEventListener('click', function () { setTimeout(run, 0); });
+    });
+    if (document.readyState === 'complete') run();
+    else window.addEventListener('load', run);
+    window.addEventListener('resize', function () { setTimeout(run, 120); });
+  })();
+</script>
+  </main>
+</div>
+</body>
+</html>

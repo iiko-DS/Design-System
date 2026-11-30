@@ -1,0 +1,872 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide toggle — гайд компонента ДС</title>
+<!--
+  Страница компонента Slide toggle (веб). Процесс: .ai/process-component-page.md,
+  ТЗ — .ai/approved/slide-toggle-page.md. Сверху разделы правил, снизу живые примеры.
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Slide-Toggle_DS/slide-toggle.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .example-window [hidden] { display: none !important; }
+  .g-pair__demo [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+
+  /* заморозка Hover для пары «Поведение»: стендовый класс (не класс ДС),
+     цвета — токены ДС, как в demo.html:44–45 */
+  .snap-st-hover .ds-slide-toggle__track { background: var(--ds-color-slide-toggle-deselected-hover-background, #757575); }
+  .snap-st-hover .ds-slide-toggle__input:checked + .ds-slide-toggle__track { background: var(--ds-color-slide-toggle-selected-hover-background, #3969d5); }
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; gap: var(--ds-space-5x, 24px); min-height: 52px; box-sizing: border-box;
+    padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* ── пример 1 — печать QR-кода на чеке ─────────────────────────── */
+  .ex-qr { display: flex; flex-direction: column; gap: 16px; width: 688px; max-width: 100%; }
+  .ex-qr__dep { display: flex; flex-direction: column; gap: 16px; }
+  .ex-qr__dep.is-off { pointer-events: none; }
+  .ex-qr__text { width: 100%; }
+  .ex-qr__field { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+
+  /* ── пример 2 — подчинённые настройки подтверждения ────────────── */
+  .ex-confirm { display: flex; flex-direction: column; gap: 16px; width: 688px; max-width: 100%; }
+  .ex-confirm__dep { display: flex; flex-direction: column; gap: 16px; }
+  .ex-confirm__sum { width: 320px; max-width: 100%; }
+
+  /* ── пример 3 — список настроек заказа ─────────────────────────── */
+  .ex-settings { display: flex; flex-direction: column; gap: 16px; width: 688px; max-width: 100%; }
+  .ex-settings__item { width: 100%; }
+  .ex-settings__row { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+
+  /* ── примеры 4 и 6 — таблицы ───────────────────────────────────── */
+  .ex-tbl { width: 100%; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch; }
+  .ex-tbl__row--4 { grid-template-columns: 26% 22% 38% 14%; }
+  .ex-tbl__row--5 { grid-template-columns: 34% 14% 16% 16% 20%; }
+  .ex-tbl .ds-table-header-cell { width: 100%; box-sizing: border-box; }
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+
+  /* ── пример 5 — шапка раздела рассылки ─────────────────────────── */
+  .ex-head { display: flex; align-items: center; gap: var(--ds-space-4x, 16px); width: 100%; box-sizing: border-box; }
+  .ex-head__title { display: flex; align-items: center; gap: var(--ds-space-3x, 12px); min-width: 0; }
+  .ex-head__actions { display: flex; align-items: center; gap: var(--ds-space-3x, 12px); margin-left: auto; }
+  .ex-head__switch { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+
+  /* ── пример 6 — полоса над таблицей ────────────────────────────── */
+  .ex-filter { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Slide toggle — гайд</span>
+
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58203-3452" target="_blank" rel="noopener">Slide Toggle</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Slide-Toggle_DS/preview.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html" aria-current="page">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-header">Переключатель в шапке раздела: активна ли рассылка</a>
+    <a class="g-nav__sub" href="#ex-filter">Переключатель в полосе над таблицей: только позиции с расхождениями</a>
+    <a class="g-nav__sub" href="#ex-table">Переключатель в ячейке таблицы: статус интеграции</a>
+    <a class="g-nav__sub" href="#ex-qr">Переключатель в настройках печати QR-кода</a>
+    <a class="g-nav__sub" href="#ex-reveal">Переключатель открывает подчинённые настройки</a>
+    <a class="g-nav__sub" href="#ex-list">Переключатели в списке настроек заказа</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Slide toggle</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Slide toggle включает и выключает одну настройку: режим, правило или параметр.
+      На странице — правила использования и живые примеры того, где переключатель работает
+      в интерфейсе iiko.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Переключатель ставят там, где решение принимается одним нажатием и действует сразу:
+        включили — правило работает, выключили — перестало.</p>
+      <ul class="g-rules">
+        <li>Настройки, которые так переключают: «Требуется подтверждение», «Печатать QR-код на чеке».</li>
+        <li>Кнопки «Сохранить» рядом нет, перезагрузка страницы не нужна.</li>
+        <li>Место переключателя — форма настроек, карточка, строка списка, ячейка таблицы, полоса над
+          таблицей, шапка раздела.</li>
+        <li>Проверка на выбор: если действие можно представить физическим переключателем —
+          это этот компонент.</li>
+        <li>Не для выбора из группы: один пункт из нескольких — это Radio button.</li>
+        <li>Не для переключения между двумя режимами («Список / Карта», «День / Неделя»): режим выбран
+          всегда, снять его нельзя — это Button toggle.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>      <p class="g-cap">Если сомневаетесь, какой компонент взять: переключатель отвечает за одно
+        «да или нет», остальные компоненты — за выбор внутри набора.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Radio button</td>
+              <td>
+                <p class="g-vs__task">Выбрать ровно один вариант из списка</p>
+                <p class="g-vs__why">Варианты взаимоисключающие, выбор нельзя снять</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><label class="ds-radio"><input class="ds-radio__input" type="radio" name="cmp-rb" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Один вариант</span></label></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Checkbox</td>
+              <td>
+                <p class="g-vs__task">Отметить несколько независимых пунктов</p>
+                <p class="g-vs__why">Отметки собираются и применяются вместе с отправкой формы, а не сразу</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Несколько</span></label></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Button и форма</td>
+              <td>
+                <p class="g-vs__task">Подтвердить действие кнопкой</p>
+                <p class="g-vs__why">Нужен явный шаг «Сохранить» или «Отправить»</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Подпись</td><td>Утверждение с заглавной буквы, без точки в конце; не вопрос и не команда; называет, что произойдёт при включении</td><td>«Печатать QR-код на чеке»</td></tr>
+            <tr><td>Без дублирования действия</td><td>Слов «включить» и «выключить» в подписи нет: состояние видно по треку</td><td>«Требуется подтверждение»</td></tr>
+            <tr><td>Support</td><td>Одна строка о том, что изменится, когда настройка включена</td><td>«QR-код на чеке помогает приглашать гостей в программу лояльности после каждого заказа»</td></tr>
+            <tr><td>Ошибка</td><td>Что сделать, чтобы настройку включили</td><td>«Включите переключатель»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Каждое правило ниже показано на живом переключателе: нажмите на строку,
+        чтобы проверить.</p>
+
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule">Кликабельна вся строка: и трек, и подпись. Подпись связана с настоящим
+            полем ввода, поэтому нажатие на текст делает то же, что нажатие на трек.</p>
+          <div class="g-pair__demo">
+            <div class="ds-slide-toggle">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule">Состояние меняется сразу, без подтверждения: нажали — настройка уже
+            действует, отдельной кнопки «Сохранить» у неё нет.</p>
+          <div class="g-pair__demo">
+            <div class="ds-slide-toggle">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Стоимость товаров в заказе видна сотруднику ресторана</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule">Включённый переключатель открывает подчинённые настройки: пока настройка
+            выключена, лишние поля не показываются.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-slide-toggle">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked data-bh-reveal>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+              </label>
+            </div>
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup"
+                 aria-label="Кто должен подтверждать заказ" data-bh-reveal-target>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="bh-reveal" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Любой сотрудник</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="bh-reveal"><span class="ds-radio__box"></span><span class="ds-radio__label">Менеджер</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="bh-reveal"><span class="ds-radio__box"></span><span class="ds-radio__label">Руководитель</span></label>
+            </div>
+            <div class="ds-input ds-input--m ex-confirm__sum" data-bh-reveal-target>
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <input class="ds-input__field" type="text" inputmode="decimal" placeholder="Сумма для подтверждения, ₽" aria-label="Сумма для подтверждения, ₽">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule">Выключенный переключатель гасит подчинённые поля, а не прячет их:
+            поле остаётся на месте и становится недоступным — видно, что настройка существует.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-slide-toggle">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" data-bh-disable>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Печатать QR-код на чеке</span>
+              </label>
+            </div>
+            <div class="ds-input ds-input--m ds-input--disabled ex-confirm__sum" data-bh-disable-target>
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <input class="ds-input__field" type="text" placeholder="Призыв к действию" aria-label="Текст под QR-кодом" disabled>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule">При наведении трек темнеет: у выключенного — до <code>#757575</code>,
+            у включённого — до <code>#3969D5</code>. Ниже
+            состояния зафиксированы, чтобы их было видно без наведения.</p>
+          <div class="g-pair__demo">
+            <div class="ds-slide-toggle snap-st-hover">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox">
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Наведение, выключено</span>
+              </label>
+            </div>
+            <div class="ds-slide-toggle snap-st-hover">
+              <label class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Наведение, включено</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Класс <code>snap-st-hover</code> — обвязка страницы: он замораживает цвет наведения
+        из токенов ДС. Сам компонент реагирует на настоящий <code>:hover</code>.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt;input type="checkbox"&gt;</code> внутри <code>&lt;label&gt;</code>:
+          подпись становится доступным именем поля.</li>
+        <li>Tab наводит фокус на переключатель, Space переключает; Enter и стрелки состояние не меняют.</li>
+        <li>Фокус виден: кольцо 2 px акцентным цветом с отступом 2 px вокруг трека.</li>
+        <li>Недоступность — атрибут <code>disabled</code>: с ним переключатель не нажимается и пропускается
+          клавишей Tab; класс <code>ds-slide-toggle--disabled</code> без атрибута оставляет его в табуляции.</li>
+        <li>Support связан с полем через <code>aria-describedby</code> и стоит вне <code>&lt;label&gt;</code>:
+          иначе пояснение попадает в доступное имя.</li>
+        <li>Состояние видно не только по цвету, но и по положению кружка: слева — выключено,
+          справа — включено.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <p class="g-cap">Два режима — «список» и «карта» — это переключение варианта, а не настройка.
+        Тумблеры включаются независимо, режим может оказаться выбран дважды.</p>
+      <div class="g-cols">
+        <div class="g-dont">
+          <p class="g-dont__title">Нельзя</p>
+          <div class="ex-do__check">
+            <label class="ds-slide-toggle ex-cant-sw1">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Список</span>
+              </span>
+            </label>
+            <label class="ds-slide-toggle ex-cant-sw2">
+              <span class="ds-slide-toggle__row">
+                <input class="ds-slide-toggle__input" type="checkbox" checked>
+                <span class="ds-slide-toggle__track"></span>
+                <span class="ds-slide-toggle__title">Карта</span>
+              </span>
+            </label>
+          </div>
+          <p>Включены оба режима сразу — непонятно, какой из них действует.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно</p>
+          <div class="ex-do__check">
+            <div class="ds-button-toggle ds-button-toggle--m ds-button-toggle--outlined ds-button-toggle--text"
+                 role="group" aria-label="Режим отображения" data-toggle data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"
+                      data-seg aria-pressed="true">
+                <span class="ds-btn__label">Список</span>
+              </button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"
+                      data-seg aria-pressed="false">
+                <span class="ds-btn__label">Карта</span>
+              </button>
+            </div>
+          </div>
+          <p>Два режима — это Button toggle: активен всегда ровно один.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где переключатель работает в интерфейсе iiko: шапка раздела, полоса над таблицей,
+        ячейка таблицы, настройки, карточка и список. Все элементы — компоненты дизайн-системы,
+        поведение живое: нажмите, чтобы увидеть результат.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-header">Переключатель в шапке раздела: активна ли рассылка</h3>
+        <p class="snap-cap">Страница рассылки «Летнее меню»: переключатель «Активна» стоит в шапке рядом
+          с кнопкой «Экспорт». Выключите его — метка «Активна» у заголовка снимется.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-head">
+              <div class="ex-head__title">
+                <span class="ds-text-header-s-20-normal-medium">Летнее меню</span>
+                <span class="ds-status ds-status--positive ds-status--filled" data-mail-status>
+                  <span class="ds-status__label">Активна</span>
+                </span>
+              </div>
+              <div class="ex-head__actions">
+                <div class="ex-head__switch">
+                  <span class="ds-text-body-s-14-normal-regular">Активна</span>
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" checked aria-label="Рассылка активна" data-mail-toggle>
+                      <span class="ds-slide-toggle__track"></span>
+                    </label>
+                  </div>
+                </div>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined">Экспорт</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-filter">Переключатель в полосе над таблицей: только позиции с расхождениями</h3>
+        <p class="snap-cap">Заказ у производства: в полосе над таблицей стоит переключатель «Показать
+          только с расхождениями». Включите его — в таблице останутся только позиции, где количество
+          изменилось, например «12 → 6».</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-filter">
+              <div class="ds-banner ds-banner--horizontal ds-banner--warning">
+                <span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <span class="ds-banner__text">Поставщик изменил количество</span>
+                <span class="ds-banner__buttons">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" aria-label="Показать только с расхождениями" data-diff-filter>
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Показать только с расхождениями</span>
+                    </label>
+                  </div>
+                </span>
+              </div>
+              <div class="ex-tbl" role="table" aria-label="Позиции заказа">
+                <div class="ds-table-header-row ex-tbl__row ex-tbl__row--5" role="row">
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Наименование, артикул</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Ед. изм.</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Цена</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Кол-во</span></div>
+                  <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Сумма</span></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--5" role="row" data-diff="0">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Оливье порционное, 00039</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">порц</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">450 ₽</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">1</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">450 ₽</span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--5" role="row" data-diff="1">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Салат «Морковный», 00045</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">порц</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">300 ₽</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">1 → 0</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">0 ₽</span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--5" role="row" data-diff="1">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Салат с йогуртом, 00046</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">порц</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">350 ₽</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">12 → 6</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">2 100 ₽</span></div></div>
+                </div>
+                <div class="ds-table-content-row ex-tbl__row ex-tbl__row--5" role="row" data-diff="0">
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Сельд под шубой, 00027</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">порц</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">500 ₽</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">2</span></div></div>
+                  <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">1 000 ₽</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-table">Переключатель в ячейке таблицы: статус интеграции</h3>
+        <p class="snap-cap">Список интеграций доставки: переключатель стоит в колонке «Статус»
+          и включает или выключает интеграцию прямо в строке — это и есть статус. Нажатие не открывает
+          карточку и не уводит со списка.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Интеграции доставки">
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--4" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Название</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Тип</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Рестораны</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Статус</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--4" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" role="link">Яндекс</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Яндекс.Доставка</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Все рестораны</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" checked aria-label="Яндекс: активна">
+                      <span class="ds-slide-toggle__track"></span>
+                    </label>
+                  </div>
+                </div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--4" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" role="link">Озон Fresh</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Озон.Доставка</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Мой ресторан, Ресторан с длинным названием, Ещё ресторан 3</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" aria-label="Озон Fresh: неактивна">
+                      <span class="ds-slide-toggle__track"></span>
+                    </label>
+                  </div>
+                </div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--4" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" role="link">Достависта</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Курьерская доставка</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Все рестораны</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" checked aria-label="Достависта: активна">
+                      <span class="ds-slide-toggle__track"></span>
+                    </label>
+                  </div>
+                </div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--4" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" role="link">OneSync Доставка Москва</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">OneSync</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Мой ресторан, Ресторан с длинным названием, Твой ресторан</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element">
+                  <div class="ds-slide-toggle">
+                    <label class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox" checked aria-label="OneSync Доставка Москва: активна">
+                      <span class="ds-slide-toggle__track"></span>
+                    </label>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-qr">Переключатель в настройках печати QR-кода</h3>
+        <p class="snap-cap">Карточка «Печатать QR-код на чеке»: переключатель включает печать и поясняет,
+          зачем нужен QR-код. Пока настройка выключена, зависимые поля — для каких ресторанов печатать и
+          какой текст ставить под кодом — недоступны.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-qr">
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" checked
+                         aria-describedby="ex-qr-support" data-qr-master>
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Печатать QR-код на чеке</span>
+                </label>
+                <span class="ds-slide-toggle__support" id="ex-qr-support">QR-код на чеке помогает приглашать гостей в программу лояльности после каждого заказа</span>
+              </div>
+              <div class="ex-qr__dep" data-qr-dep>
+                <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Для каких ресторанов">
+                  <span class="ds-text-body-s-14-normal-medium">Для каких ресторанов</span>
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="ex-qr-rest" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Все рестораны сети</span></label>
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="ex-qr-rest"><span class="ds-radio__box"></span><span class="ds-radio__label">Только выбранные рестораны</span></label>
+                </div>
+                <div class="ex-qr__field">
+                  <span class="ds-text-body-s-14-normal-medium">Текст под QR-кодом</span>
+                  <div class="ds-input ds-input--m ex-qr__text">
+                    <div class="ds-input__frame">
+                      <div class="ds-input__content">
+                        <input class="ds-input__field" type="text" placeholder="Призыв к действию" aria-label="Текст под QR-кодом">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-reveal">Переключатель открывает подчинённые настройки</h3>
+        <p class="snap-cap">Блок «Требуется подтверждение»: включённый переключатель раскрывает выбор роли
+          «Любой сотрудник / Менеджер / Руководитель» и поле суммы. Выключите настройку — подчинённые поля
+          скроются, значения выбора сохранятся.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-confirm">
+              <div class="ds-slide-toggle">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" checked data-reveal>
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                </label>
+              </div>
+              <div class="ex-confirm__dep" data-reveal-target>
+                <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Кто должен подтверждать заказ">
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="ex-confirm" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Любой сотрудник</span></label>
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="ex-confirm"><span class="ds-radio__box"></span><span class="ds-radio__label">Менеджер</span></label>
+                  <label class="ds-radio"><input class="ds-radio__input" type="radio" name="ex-confirm"><span class="ds-radio__box"></span><span class="ds-radio__label">Руководитель</span></label>
+                </div>
+                <div class="ds-input ds-input--m ex-confirm__sum">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <input class="ds-input__field" type="text" inputmode="decimal" placeholder="Сумма для подтверждения, ₽" aria-label="Сумма для подтверждения, ₽">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-list">Переключатели в списке настроек заказа</h3>
+        <p class="snap-cap">Блок «Укажите, что сотрудник может изменять в заказе»: три независимых
+          переключателя. У первого — иконка-подсказка, у второго — пояснение о том, что заказ уходит
+          в ПРК сразу после подтверждения. Все три переключаются независимо друг от друга.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-settings">
+              <div class="ds-slide-toggle ex-settings__item">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" checked>
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Разрешить изменять заказ после отправки поставщику</span>
+                  <span class="ds-slide-toggle__icon" aria-hidden="true">
+                    <svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>
+                  </span>
+                </label>
+              </div>
+              <div class="ds-slide-toggle ex-settings__item">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" aria-describedby="ex-set-2">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Добавлять товары из выбранного списка товаров</span>
+                </label>
+                <span class="ds-slide-toggle__support" id="ex-set-2">Заказ автоматически уходит в ПРК, как только получены все необходимые подтверждения</span>
+              </div>
+              <div class="ds-slide-toggle ex-settings__item">
+                <label class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox">
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Стоимость товаров в заказе видна сотруднику ресторана</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: связь переключателей с зависимыми полями, статусом и фильтром
+     строк — здесь. Компонент даёт разметку и состояния :checked / --disabled. */
+  (function () {
+    'use strict';
+
+    /* ── «Как нельзя»: живой Button toggle рядом с неправильным тумблером ── */
+    var ICON_P = 'ds-btn-icon', TEXT_P = 'ds-btn';
+    var paintSeg = function (seg, on) {
+      var p = seg.classList.contains(ICON_P) ? ICON_P : TEXT_P;
+      seg.classList.remove(p + '--neutral', p + '--accent', p + '--filled', p + '--text', p + '--outlined');
+      seg.classList.add(p + '--' + (on ? 'accent' : 'neutral'));
+      seg.classList.add(p + '--' + (on ? 'filled' : 'text'));
+      seg.setAttribute('aria-pressed', on ? 'true' : 'false');
+      seg.tabIndex = on ? 0 : -1;
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('.ds-button-toggle[data-toggle]'), function (root) {
+      var segs = Array.prototype.slice.call(root.querySelectorAll('[data-seg]'));
+      segs.forEach(function (s) { paintSeg(s, s.getAttribute('aria-pressed') === 'true'); });
+      root.addEventListener('click', function (e) {
+        var seg = e.target.closest ? e.target.closest('[data-seg]') : null;
+        if (!seg || !root.contains(seg)) return;
+        segs.forEach(function (s) { paintSeg(s, s === seg); });
+      });
+      root.addEventListener('keydown', function (e) {
+        var dir = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        var i = segs.indexOf(document.activeElement), next = segs[(i + dir + segs.length) % segs.length];
+        segs.forEach(function (s) { paintSeg(s, s === next); });
+        next.focus();
+      });
+    });
+
+    /* ── «Поведение»: включённый тумблер показывает подчинённые поля ── */
+    var reveal = document.querySelector('[data-bh-reveal]');
+    var revealTargets = document.querySelectorAll('[data-bh-reveal-target]');
+    if (reveal && revealTargets.length) {
+      reveal.addEventListener('change', function () {
+        Array.prototype.forEach.call(revealTargets, function (target) {
+          target.hidden = !reveal.checked;
+        });
+      });
+    }
+
+    /* ── «Поведение»: выключенный тумблер гасит подчинённое поле ── */
+    var dis = document.querySelector('[data-bh-disable]');
+    var disTarget = document.querySelector('[data-bh-disable-target]');
+    if (dis && disTarget) {
+      dis.addEventListener('change', function () {
+        disTarget.classList.toggle('ds-input--disabled', !dis.checked);
+        Array.prototype.forEach.call(disTarget.querySelectorAll('input'), function (input) {
+          input.disabled = !dis.checked;
+        });
+      });
+    }
+
+    /* ── Пример 1: выключение гасит зависимые поля ──────────────── */
+    var qrMaster = document.querySelector('[data-qr-master]');
+    var qrDep = document.querySelector('[data-qr-dep]');
+    if (qrMaster && qrDep) {
+      var syncQr = function () {
+        var off = !qrMaster.checked;
+        qrDep.classList.toggle('is-off', off);
+        Array.prototype.forEach.call(qrDep.querySelectorAll('input'), function (input) {
+          input.disabled = off;
+        });
+        Array.prototype.forEach.call(qrDep.querySelectorAll('.ds-radio'), function (label) {
+          label.classList.toggle('ds-radio--disabled', off);
+        });
+        Array.prototype.forEach.call(qrDep.querySelectorAll('.ds-input'), function (input) {
+          input.classList.toggle('ds-input--disabled', off);
+        });
+      };
+      qrMaster.addEventListener('change', syncQr);
+      syncQr();
+    }
+
+    /* ── Пример 2: включение раскрывает подчинённые настройки ───── */
+    var reveal2 = document.querySelector('[data-reveal]');
+    var reveal2Target = document.querySelector('[data-reveal-target]');
+    if (reveal2 && reveal2Target) {
+      reveal2.addEventListener('change', function () {
+        reveal2Target.hidden = !reveal2.checked;
+      });
+    }
+
+    /* ── Пример 5: выключение снимает метку «Активна» ───────────── */
+    var mailToggle = document.querySelector('[data-mail-toggle]');
+    var mailStatus = document.querySelector('[data-mail-status]');
+    if (mailToggle && mailStatus) {
+      mailToggle.addEventListener('change', function () {
+        mailStatus.hidden = !mailToggle.checked;
+      });
+    }
+
+    /* ── Пример 6: фильтр оставляет строки с расхождениями ──────── */
+    var diffFilter = document.querySelector('[data-diff-filter]');
+    if (diffFilter) {
+      diffFilter.addEventListener('change', function () {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-diff]'), function (row) {
+          row.hidden = diffFilter.checked && row.getAttribute('data-diff') === '0';
+        });
+      });
+    }
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

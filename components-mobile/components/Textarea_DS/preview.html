@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Textarea — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Textarea: страница обзора, не аудит и не спека.
+  Разделы: 1) когда использовать — скрыт до решения; 2) анатомия и слоты — дерево без чисел
+  и живые образцы частей; 3) размеры — те же части с числами и скрытая таблица «Параметр /
+  Рекомендация / Код»; 4) варианты и состояния — оси компонента и пять состояний; 5) паттерны
+  поведения — 12 карточек из лаборатории рекомендаций с текстами дословно; 6) примеры —
+  мобильные поверхности в рамке экрана телефона.
+
+  Пара к странице: стенд demo.html (полная спецификация компонента: размеры, отступы,
+  типографика и токены — там). Подача — guide.css: содержание слева, площадки примеров.
+
+  Источники чисел:
+    · Figma «Iiko Web DS (New)», fileKey CJBjyS1OnRXqiOqaXYVCVd: страница Textarea_DS 57759:23094,
+      набор «Textarea» 57916:9023 (13 вариантов Size=M: Empty / Populated × Default / Hover / Focus /
+      Focus+Placeholder / Focus+Value / Error / Error+Hover / Disable), кадр 250×76;
+    · код: components-mobile/components/Textarea_DS/textarea-mobile.css (кадр auto с минимумом 104,
+      паддинг 15 = 16 − рамка, поле 16/24 с min-height 72 и resize: none, полоса Scroll скрыта,
+      тач-слой иконки 48), components-mobile/modes.css (паддинги поля 16), components-web/components/
+      Textarea_DS/textarea.css (кадр 250×76, радиус 12, рамка 1, фокус, Disable);
+    · замеры: reports/mobile/Textarea.md, reports/mobile/AUDIT-2026-11-25.md; журнал fixes.md
+      №316 (мобильный слой), №312 (состояния Error), №125 (класс подписи 12/16), №301 (тач-цель 48);
+    · паттерны: components-mobile/prototypes/recommendations-lab/textarea.html — тексты карточек
+      и примеры берутся оттуда дословно.
+
+  Чего в компоненте нет и это на странице не рисуется: состояний Loading; класса подписи 12/16
+  (подпись задаёт разметка); состояний Error в API компонента. Полоса прокрутки кадра в мобильном
+  слое не показывается — прокручивает системный индикатор.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=4">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+
+  /* полоса значений и строки замера */
+
+  /* подпись 12/16: в компоненте класса нет (журнал №125) — задаётся разметкой,
+     здесь — обвязка страницы на токенах ДС */
+  .pg-cap {
+    display: block;
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px);
+    line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px);
+    letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, .5px);
+    color: var(--ds-color-form-field-filled-default-label-text-color, #616161);
+  }
+
+  /* текст поддержки и счётчика: 12/16, перенос разрешён, без обрезки */
+  .pg-sup {
+    font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px);
+    line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px);
+    letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, .5px);
+    color: var(--ds-color-form-field-filled-default-support-text-color, #616161);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* ── анатомия и размеры: часть = живой образец + пояснение ─────────── */
+  .pg-parts { display: flex; flex-direction: column; gap: 12px; margin: 0 0 20px; max-width: 860px; }
+  .pg-part {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 12px; border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-part__demo { flex: 0 0 200px; display: flex; align-items: center; justify-content: flex-start; min-height: 56px; min-width: 0; }
+  .pg-part__demo--wide { flex: 1 1 100%; }
+  .pg-part__text { flex: 1 1 240px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-part__text b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-part__val { display: block; margin-top: 2px; color: var(--ds-color-text-primary, #333333); }
+
+  /* визуальная анатомия: схема слотов без размеров (обвязка страницы) */
+  .pg-anatomy {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 860px;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 64px 16px 40px;
+    border: 1px dashed var(--ds-palette-accent-200, #ccdfff);
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-anatomy__center { position: relative; display: inline-flex; }
+  .pg-anatomy__num {
+    position: absolute;
+    top: -44px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ds-color-icon-accent, #448aff);
+    color: #fff;
+    font-size: 12px;
+    line-height: 24px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .pg-anatomy__num::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    width: 1px;
+    height: 20px;
+    /* штрихи строятся от элемента вверх — последний штрих всегда касается детали */
+    background: repeating-linear-gradient(to top, var(--ds-color-icon-accent, #448aff) 0 3px, transparent 3px 6px);
+  }
+  .g-main .g-tree { max-width: 860px; box-sizing: border-box; }
+  .pg-part__wide { flex-wrap: wrap; }
+  .pg-part .ds-textarea { width: 100%; }
+  /* пунктир: кадр, паддинги, тач-слой, gap — не отдельные элементы компонента,
+     а его части; показываем обвязкой страницы */
+  .pg-part__frame .ds-textarea__input-frame { outline: 1px dashed var(--ds-color-icon-accent, #448aff); outline-offset: 2px; }
+  .pg-part__pad .ds-textarea__input-frame { position: relative; }
+  .pg-part__pad .ds-textarea__input-frame::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 15px rgba(68, 138, 255, .14);
+  }
+  .pg-part__tap .ds-textarea__icon::after { outline: 1px dashed var(--ds-color-icon-accent, #448aff); }
+  .pg-part__gap .ds-textarea { gap: 4px; }
+  .pg-part__gap .ds-textarea__support { order: 2; }
+  .pg-part__gap .ds-textarea::after {
+    content: ''; order: 1; height: 0; margin: 1px 0; pointer-events: none;
+    border-top: 1px dashed var(--ds-color-icon-accent, #448aff);
+  }
+  .pg-part__scroll { display: inline-flex; align-items: stretch; justify-content: center; height: 64px; }
+  /* полоса кадра: инстанс Scroll 8×64 (как в стенде: дорожка на всю высоту кадра,
+     ползунок 24, скругление 8) — размеры задаёт разметка страницы */
+  .pg-part__scroll .ds-scroll { width: 8px; height: 64px; padding: 2px; }
+  .pg-part__scroll .ds-scroll__background { flex: 1 1 auto; }
+  .pg-part__scroll .ds-scroll__knob { width: 4px; height: 24px; padding: 0; border-radius: 2px; }
+
+  /* ── матрица вариантов: значения оси по центру над образцами ────────── */
+  .pg-mx { display: grid; align-items: center; gap: 10px 16px; justify-items: start; }
+  .pg-mx--ta { grid-template-columns: 145px 145px; }
+  .pg-mx__head { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); justify-self: center; text-align: center; }
+  @media (min-width: 601px) { .pg-mx .ds-textarea { width: 145px; } }
+  .pg-stage--fit { width: fit-content; max-width: 100%; }
+  @media (max-width: 600px) {
+    .pg-mx { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; justify-items: stretch; }
+    .pg-mx--ta { grid-template-columns: 1fr 1fr; }
+    .pg-mx__head { justify-self: center; }
+  }
+
+  /* ── состояния: наведение и нажатие заморожены на токенах, фокус — кольцом ── */
+  .pg-states { display: flex; flex-wrap: wrap; gap: 20px 16px; align-items: flex-start; }
+  .pg-states > div { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+  [data-mode="mobile"] .pg-states .ds-textarea { width: 200px; }
+  .pg-states .pg-hover .ds-textarea__input-frame {
+    background: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5);
+    border-color: var(--ds-color-form-field-filled-hover-border-color, #9e9e9e);
+  }
+  .pg-states .pg-press .ds-textarea__input-frame {
+    background: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5);
+    border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff);
+  }
+  .pg-states .pg-focus { outline: 2px solid var(--ds-palette-accent-300, #a8c9ff); outline-offset: 2px; border-radius: var(--ds-radius-3x, 12px); }
+
+  /* ── паттерны: карточка = живой пример + тексты лаборатории + источник ── */
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; background: #fff; }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  .pg-pat__stage { display: flex; flex-direction: column; gap: 10px; align-items: stretch; padding: 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .pg-pat__stage .ds-textarea { width: 100%; max-width: 320px; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__note code { white-space: nowrap; }
+  @media (max-width: 600px) { .pg-pats { max-width: none; } }
+
+  /* ── таблица на телефоне — карточки (шапка колонки уходит в data-label) ── */
+  @media (max-width: 600px) {
+    .g-spec.pg-cards { display: block; overflow: visible; }
+    .pg-cards caption { display: block; width: 100%; max-width: none; text-align: left; }
+    .pg-cards thead { display: none; }
+    .pg-cards tbody { display: block; }
+    .pg-cards tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb); }
+    .pg-cards td { display: block; position: relative; min-height: 20px; padding: 2px 0 2px 96px; border: 0; text-align: left; vertical-align: top; }
+    .pg-cards td::before {
+      content: attr(data-label); position: absolute; left: 0; top: 2px; width: 84px;
+      font-size: 12px; line-height: 20px; color: var(--ds-color-text-secondary, #616161);
+    }
+    .pg-cards td:first-child {
+      display: block; margin: 0 0 6px; padding: 0;
+      font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333333);
+    }
+    .pg-cards td:first-child::before { content: none; }
+    .pg-cards td code { overflow-wrap: anywhere; }
+  }
+
+  /* ── примеры: мобильные поверхности в рамке экрана телефона ─────────── */
+  .g-stage--phone {
+    width: 100%;
+    max-width: 375px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px;
+    border-radius: 24px;
+    background: var(--ds-color-surface-default-variant, #f8f9fc);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #e0e0e0);
+    overflow: hidden;
+  }
+  .g-stage--phone > * { min-width: 0; width: 100%; box-sizing: border-box; }
+  .g-stage--phone .ds-bottom-action-bar { width: 100% !important; min-width: 0 !important; border-radius: 8px; }
+  .pg-phone--flush { padding: 0; }
+  .mob-screen { display: flex; flex-direction: column; gap: 8px; }
+  .mob-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-bar__title { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .mob-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-card__head { font-size: 16px; line-height: 22px; font-weight: 500; }
+  .mob-card__body { font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .mob-card__actions { display: flex; gap: 8px; }
+  .mob-card__actions .ds-btn { flex: 1 1 0; }
+  .mob-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-row__text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 18px; }
+  .mob-row__text b { font-size: 14px; line-height: 20px; font-weight: 500; }
+  .mob-row__text span { color: var(--ds-color-text-secondary, #616161); }
+  .mob-form { display: flex; flex-direction: column; gap: 24px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-dim { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 20px; background: rgba(0, 0, 0, .28); }
+  .mob-sheet { display: flex; flex-direction: column; gap: 12px; padding: 8px 16px 16px; border-radius: 12px 12px 0 0; background: #fff; box-sizing: border-box; max-width: 100%; }
+  [data-ta-panel][hidden] { display: none; }
+  .pg-sheet-demo__state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-sheet-demo__state .ds-btn { flex: 0 0 auto; }
+  .mob-sheet__handle { width: 32px; height: 4px; margin: 0 auto; border-radius: 999px; background: var(--ds-palette-neutral-300, #d6d6d6); }
+  .mob-sheet__head { display: flex; align-items: center; gap: 8px; }
+  .mob-sheet__title { flex: 1; margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .mob-sheet__actions { display: flex; gap: 8px; }
+  .mob-sheet__actions .ds-btn { flex: 1 1 0; }
+  /* Чуть меньше воздуха перед заголовками разделов (мобильные гайды) */
+  .g-main .g-sect-title { margin-top: 40px; }
+
+  /* Таблица токенов размеров (как в гайде Button) */
+  .pg-tokens-wrap { max-width: 860px; margin: 0 0 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); background: #fff; overflow-x: auto; }
+  .pg-tokens-wrap + .g-note { margin-top: 12px; }
+  .pg-tokens { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+  .pg-tokens caption { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-tokens th { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); background: var(--ds-palette-neutral-50, #f5f5f5); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); white-space: nowrap; }
+  .pg-tokens td { padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); vertical-align: top; }
+  .pg-tokens tbody tr:last-child td { border-bottom: 0; }
+  .pg-tokens code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; }
+  .pg-tokens td:nth-child(3) { white-space: nowrap; }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
+<link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <span class="g-topbar__title">Textarea — гайд</span>
+
+  
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=57759-23094" target="_blank" rel="noopener">страница 57759:23094</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Textarea_DS/preview.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды и содержание страницы">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Form-Field-Input_DS/preview.html">Input</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Textarea_DS/preview.html" aria-current="page">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__sub" href="#size-tokens">Токены размеров</a>
+    <a class="g-nav__h2" href="#variants">Варианты и состояния</a>
+    <a class="g-nav__sub" href="#variants-content">Содержимое</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-1">Высота по строкам, а не токеном</a>
+    <a class="g-nav__sub" href="#pat-2">Авторост поля с границей</a>
+    <a class="g-nav__sub" href="#pat-3">Ручка ресайза бесполезна на телефоне</a>
+    <a class="g-nav__sub" href="#pat-4">Счётчик символов</a>
+    <a class="g-nav__sub" href="#pat-5">Подпись и подсказка многострочного поля</a>
+    <a class="g-nav__sub" href="#pat-6">Кегль ввода и тач-минимум</a>
+    <a class="g-nav__sub" href="#pat-7">Только для текста длиннее строки</a>
+    <a class="g-nav__sub" href="#pat-8">Открытый вопрос тяжело заполнять</a>
+    <a class="g-nav__sub" href="#pat-9">Автокоррекция мешает свободному тексту</a>
+    <a class="g-nav__sub" href="#pat-10">Свайп при прокрутке текста закрывает шторку</a>
+    <a class="g-nav__sub" href="#pat-11">Многострочное поле под ответ в два слова</a>
+    <a class="g-nav__sub" href="#pat-12">Длинный текст живёт в транзиентной шторке</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#ex-card">Карточка заказа</a>
+    <a class="g-nav__sub" href="#ex-form">Форма оформления</a>
+    <a class="g-nav__sub" href="#ex-sheet">Шторка комментария</a>
+    <a class="g-nav__sub" href="#ex-screen">Экран комментария</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Textarea
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Многострочное поле на мобиле: рамка с минимумом три строки, рост по строкам, подпись в рамке и подсказка под ней. Ниже — из чего состоит поле, все числа, варианты и состояния, паттерны поведения и примеры на экране телефона.</p>
+
+    <!-- ────────────────────────── 1. Когда использовать (скрыт до решения) ────────────────────────── -->
+    <section hidden aria-hidden="true">
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Поле берут там, где ответ не помещается в одну строку: комментарий к заказу, примечание к накладной, адрес доставки целиком. Типичный ответ — две-три фразы, иногда с переносом строки.</p>
+      <ul class="g-rules">
+        <li>Комментарий или примечание: ответ длиннее строки — «позвонить за час до доставки», «код калитки 1234, второй подъезд».</li>
+        <li>Текст, где важен перенос: адрес доставки в две-три строки, описание позиции.</li>
+        <li>Длина ответа ограничена заранее: лимит живёт в подсказке и счётчике, а не всплывает после отправки.</li>
+        <li>Подпись видна всегда; placeholder — пример содержания, а не имя поля.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Короткий ответ в одно слово (имя, город) — однострочное поле.</li>
+        <li>Выбор из списка — Select или Autocomplete; число с шагом — Input number.</li>
+        <li>Долгий текст на несколько экранов — отдельный экран с черновиком, а не шторка.</li>
+      </ul>
+    </section>
+
+    <!-- ────────────────────────── 2. Анатомия и слоты ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Поле собрано из рамки с полем ввода и подписью внутри, строки подсказки под рамкой и двух необязательных слотов иконок. Вокруг иконки лежит невидимый тач-слой: габарит он не меняет, но расширяет область нажатия.</p>
+
+      <pre class="g-tree">textarea.ds-textarea
+├─ div.ds-textarea__input-frame
+│  ├─ span.ds-textarea__element-left
+│  ├─ div.ds-textarea__input-content
+│  │  ├─ label
+│  │  └─ textarea.ds-textarea__field
+│  ├─ span.ds-textarea__element-right
+│  └─ div.ds-textarea__scroll
+└─ div.ds-textarea__support
+   ├─ div.ds-textarea__text
+   └─ div.ds-textarea__hint</pre>
+
+      <div class="pg-anatomy">
+        <div class="pg-anatomy__center" style="width:280px">
+          <span class="ds-textarea ds-textarea--populated" style="width:100%">
+            <span class="ds-textarea__input-frame">
+              <span class="ds-textarea__input-content">
+                <span class="ds-textarea__label">Комментарий</span>
+                <textarea class="ds-textarea__field" rows="2" readonly>Позвонить за час до доставки</textarea>
+              </span>
+            </span>
+          </span>
+          <span class="pg-anatomy__num" style="left:16px">1</span>
+          <span class="pg-anatomy__num" style="left:140px">2</span>
+        </div>
+      </div>
+      <p class="g-note"><b>1</b> — рамка · <b>2</b> — подпись и поле ввода.</p>
+
+      <p class="g-note"><b>Важно:</b> поле ввода — настоящий элемент <code>&lt;textarea&gt;</code> — от него работают перенос строки, отмена ввода и многострочная клавиатура: Enter переносит строку, скрипт не нужен.</p>
+    </section>
+
+    <!-- ────────────────────────── 3. Размеры ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Размеры частей поля на мобиле: образец, что это и сколько занимает.</p>
+
+      <div class="pg-parts">
+        <div class="pg-part">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--empty">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><span class="ds-textarea__label">Комментарий</span></div></div>
+              <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="g-matrix__label">Подсказка</span></div></div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Контейнер</b> — ширина формы; рамка и подсказка связаны через <code>gap</code>.<span class="pg-part__val">Размер: ширина 100 % формы · отступ 4 px</span></div>
+        </div>
+        <div class="pg-part pg-part__frame">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--empty">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><span class="ds-textarea__label">Комментарий</span></div></div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Рамка</b> — три строки по 24 px, два паддинга 16 px, рамка 1 px внутри.<span class="pg-part__val">Размер: 104 px минимум = 3 × 24 px + 16 px + 16 px · радиус 12 px · рамка 1 px</span></div>
+        </div>
+        <div class="pg-part pg-part__pad">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--empty">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><span class="ds-textarea__label">Комментарий</span></div></div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Паддинги рамки</b> — по всем сторонам 15 px = 16 − рамка 1; от внешнего края — 16 px.<span class="pg-part__val">Размер: 15 px по всем сторонам = 16 − рамка 1 px · от внешнего края 16 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content">
+                  <label class="pg-cap" for="sz-field">Комментарий к заказу</label>
+                  <textarea class="ds-textarea__field" id="sz-field" rows="3">Позвонить за час до доставки, код калитки 1234</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Поле ввода</b> — текст 16 / 24 px, минимум три строки, дальше рост по строке.<span class="pg-part__val">Размер: 16 / 24 px · минимум 72 px (3 строки) · рост +24 px за строку · <code>resize: none</code></span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content">
+                  <span class="pg-cap">Комментарий к заказу</span>
+                  <span class="ds-textarea__label">Без лука</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Подпись</b> — 12 / 16 px, обрезается многоточием, не выходит за рамку.<span class="pg-part__val">Размер: 12 / 16 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><label class="pg-cap" for="sz-icon">Комментарий</label><textarea class="ds-textarea__field" id="sz-icon" rows="3">Код калитки 1234</textarea></div>
+                <span class="ds-textarea__element-right"><span class="ds-textarea__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Слоты иконок</b> — иконка в рамке с отступом до текста.<span class="pg-part__val">Размер: 20×20 px · <code>gap</code> 8 px до текста</span></div>
+        </div>
+        <div class="pg-part pg-part__tap">
+          <div class="pg-part__demo">
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><label class="pg-cap" for="sz-tap">Комментарий</label><textarea class="ds-textarea__field" id="sz-tap" rows="3">Код калитки 1234</textarea></div>
+                <span class="ds-textarea__element-right"><span class="ds-textarea__icon"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Тач-цель иконки</b> — область нажатия, не габарит.<span class="pg-part__val">Размер: 48×48 px</span></div>
+        </div>
+        <div class="pg-part pg-part__wide">
+          <div class="pg-part__demo pg-part__demo--wide">
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><label class="pg-cap" for="sz-sup">Комментарий к заказу</label><textarea class="ds-textarea__field" id="sz-sup" rows="3">Позвонить за час до доставки</textarea></div>
+              </div>
+              <div class="ds-textarea__support">
+                <div class="ds-textarea__text"><span class="pg-sup">До 500 символов</span></div>
+                <div class="ds-textarea__hint"><span class="pg-sup">0/500</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Подсказка</b> — текст под рамкой, переносится на 2–3 строки; счётчик — в слоте <code>__hint</code>.<span class="pg-part__val">Размер: 12 / 16 px · паддинг 16 px по бокам</span></div>
+        </div>
+        <div class="pg-part pg-part__wide pg-part__gap">
+          <div class="pg-part__demo pg-part__demo--wide">
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><label class="pg-cap" for="sz-gap">Комментарий</label><textarea class="ds-textarea__field" id="sz-gap" rows="3">Без лука</textarea></div>
+              </div>
+              <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="pg-sup">Подсказка</span></div></div>
+            </div>
+          </div>
+          <div class="pg-part__text"><b>Отступ рамки до подсказки</b> — расстояние между рамкой и подсказкой, <code>gap</code>.<span class="pg-part__val">Размер: 4 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo pg-part__scroll">
+            <div class="ds-scroll ds-scroll--s"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+          </div>
+          <div class="pg-part__text"><b>Полоса прокрутки рамки</b> — в компоненте есть, в мобильном слое не показывается.<span class="pg-part__val">Размер: 8 × 64 px</span></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="size-tokens">Токены размеров</h3>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Textarea, мобильный режим — токены и значения из компонента</caption>
+          <thead>
+            <tr><th scope="col">Описание</th><th scope="col">Токен</th><th scope="col">Значение</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Рамка: минимум</td><td><code>3 × --ds-typography-body-line-height-m</code> + <code>2 × --ds-form-field-m-size-pad-input-top</code></td><td>104 px</td></tr>
+            <tr><td>Паддинг рамки</td><td><code>--ds-form-field-m-size-pad-input-*</code> − <code>--ds-form-field-border-size</code></td><td>15 px</td></tr>
+            <tr><td>Скругление рамки</td><td><code>--ds-form-field-border-radius</code></td><td>12 px</td></tr>
+            <tr><td>Обводка</td><td><code>--ds-form-field-border-size</code></td><td>1 px</td></tr>
+            <tr><td>Поле: минимум (3 строки)</td><td><code>3 × --ds-typography-body-line-height-m</code></td><td>72 px</td></tr>
+            <tr><td>Кегль текста</td><td><code>--ds-font-body-m-16-normal-regular-size</code></td><td>16 px</td></tr>
+            <tr><td>Высота строки текста</td><td><code>--ds-font-body-m-16-normal-regular-line</code></td><td>24 px</td></tr>
+            <tr><td>Отступ до поддержки</td><td><code>--ds-form-field-gap-input-support</code></td><td>4 px</td></tr>
+            <tr><td>Подсказка и счётчик</td><td><code>16 px</code> в текущем CSS — в макете Caption L 12 / 16; расхождение ДС (журнал)</td><td>16 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Полная спецификация Textarea</b> — размеры, отступы, типографика и токены — в спеке компонента: <a href="demo.html">demo.html</a>. Здесь — только то, что нужно, чтобы иметь общее представление о компоненте.</p>
+
+      <table class="g-spec" hidden>
+        <caption>Размеры поля на мобиле: рекомендация и код</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Рекомендация</th><th scope="col">Код</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Высота рамки</td><td>минимум 3 строки — иначе поле не читается как многострочное</td><td><b>104</b> = 3 × 24 + 16 + 16</td></tr>
+          <tr><td>Кегль ввода</td><td><b>16</b>; меньше — авто-зум при фокусе</td><td><b>16 / 24</b></td></tr>
+          <tr><td>Паддинги рамки</td><td><b>16</b> по всем сторонам</td><td><b>15</b> + рамка 1</td></tr>
+          <tr><td>Подпись</td><td><b>12</b>, видна всегда</td><td><b>12 / 16</b></td></tr>
+          <tr><td>Подсказка</td><td><b>12</b>, паддинг <b>16</b>, перенос строк</td><td><b>12 / 16</b>, паддинг 16</td></tr>
+          <tr><td>Иконки</td><td><b>20</b> в тач-зоне 44–48</td><td><b>20 × 20</b>, слой <b>48 × 48</b></td></tr>
+          <tr><td>Ширина</td><td><b>100 %</b> формы</td><td><b>100 %</b>; фиксированной ширины нет</td></tr>
+          <tr><td>Радиус</td><td><b>12</b></td><td><b>12</b></td></tr>
+          <tr><td>Потолок роста</td><td>стандарт — <b>8 строк</b> (рамка 224); варианты 6 и 12 строк пока не решены</td><td>потолка нет: поле растёт по тексту, 24 строки — <b>576</b></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ────────────────────────── 4. Варианты и состояния ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и состояния</h2>
+      <p class="g-cap">У поля одна ось — содержимое: пустое поле с подписью внутри рамки и заполненное, где подпись уходит наверх, а значение занимает рамку. Состояния — ниже.</p>
+
+      <h3 class="g-subtitle" id="variants-content">Содержимое</h3>
+      <div class="g-stage pg-stage--fit">
+        <div class="pg-mx pg-mx--ta">
+          <span class="pg-mx__head">Empty</span><span class="pg-mx__head">Populated</span>
+          <div class="ds-textarea ds-textarea--empty">
+            <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><span class="ds-textarea__label">Комментарий</span></div></div>
+          </div>
+          <div class="ds-textarea ds-textarea--populated">
+            <div class="ds-textarea__input-frame">
+              <div class="ds-textarea__input-content">
+                <span class="pg-cap">Комментарий</span>
+                <span class="ds-textarea__label">Без лука</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="states">Состояния</h3>
+      <p class="g-cap">Пять состояний поля — те, что есть у компонента. Названия — как в Figma: русское и английское.</p>
+      <div class="g-stage">
+        <div class="pg-states">
+          <div>
+            <span class="g-matrix__label">Обычное · Default</span>
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><span class="pg-cap">Комментарий</span><span class="ds-textarea__label">Без лука</span></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Наведение · Hover</span>
+            <div class="ds-textarea ds-textarea--populated pg-hover">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><span class="pg-cap">Комментарий</span><span class="ds-textarea__label">Без лука</span></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Нажатие · Press</span>
+            <div class="ds-textarea ds-textarea--populated pg-press">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><span class="pg-cap">Комментарий</span><span class="ds-textarea__label">Без лука</span></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Фокус · Focus</span>
+            <div class="ds-textarea ds-textarea--populated pg-focus">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><span class="pg-cap">Комментарий</span><span class="ds-textarea__label">Без лука</span></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <span class="g-matrix__label">Недоступное · Disabled</span>
+            <div class="ds-textarea ds-textarea--populated ds-textarea--disabled">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content"><span class="pg-cap">Комментарий</span><textarea class="ds-textarea__field" rows="3" disabled>Поле закрыто после отправки</textarea></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Наведение · Hover</b> — фон на шаг светлее, рамка на шаг темнее; на тач-экране погашено, остаётся для гибридов и мыши. <b>Нажатие · Press</b> — фон темнее, рамка остаётся цветом фокуса, после отпускания поле возвращается в обычное. <b>Фокус · Focus</b> — кольцо 2 px #A8C9FF с отступом 2, рамка при этом акцентная. <b>Недоступное · Disabled</b> — поле серое и не реагирует на палец. Состояния ошибки и загрузки у компонента нет — не рисуются.</p>
+    </section>
+
+    <!-- ────────────────────────── 5. Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения поля на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, тем, что происходит, и тем, что делать.</p>
+
+      <div class="pg-pats">
+        <article class="pg-pat" id="pat-1">
+          <h4 class="pg-pat__title">Высота по строкам, а не токеном</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" placeholder="Комментарий к заказу"></textarea></div></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле в три строки (<code>rows="3"</code>) — короткая заметка; нижняя граница по Carbon — 40 px / 2.5 rem, максимума у платформы нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у многострочного поля нет размера по умолчанию — на десктопе оно 5 строк, и те же 5 строк на телефоне съедают пол-экрана и выталкивают кнопку сохранения.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном ДС два размера — 3 строки для короткой заметки и 6 строк для комментария, при этом поле не ниже 40 px (граница Carbon).</p>
+          <p class="pg-pat__src">Material Design 3 · Text field docs · GOV.UK Design System · Textarea · IBM Carbon · Text input (sizing)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-2">
+          <h4 class="pg-pat__title">Авторост поля с границей</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="6" placeholder="Комментарий к заказу"></textarea></div></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Верхняя граница роста — шесть строк (у Ant Design <code>autoSize</code> ограничивают <code>{ minRows: 2, maxRows: 6 }</code>), дальше текст уходит во внутреннюю прокрутку поля.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле растёт с каждой строкой и на телефоне уползает вместе с кнопкой сохранения: пользователь пишет длинный комментарий и не видит, чем его сохранить.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> авторост разрешаем с жёсткими границами minRows = 3, maxRows = 6, дальше — внутренняя прокрутка; кнопка сохранения при этом остаётся на экране.</p>
+          <p class="pg-pat__src">Angular Material · Input docs · Ant Design · Input · IBM Carbon · Text input (usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-3">
+          <h4 class="pg-pat__title">Ручка ресайза бесполезна на телефоне</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" placeholder="Комментарий к заказу"></textarea></div></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У поля нет ручки ресайза: ширина не меняется никогда (Carbon), высота задаётся числом строк, а лишний текст прокручивается внутри поля.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в разметке остаётся <code>resize: both</code> из десктопа — за уголок поля на телефоне не взяться, зато случайный жест меняет ширину и ломает сетку.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном слое ДС <code>resize</code> выключен совсем (ни вертикального, ни горизонтального), размер задаётся числом строк и авторостом.</p>
+          <p class="pg-pat__src">IBM Carbon · Text input (resize handle) · Ant Design · Input.TextArea</p>
+        </article>
+
+        <article class="pg-pat" id="pat-4">
+          <h4 class="pg-pat__title">Счётчик символов</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Комментарий</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" placeholder="Текст" maxlength="500" data-counter-field></textarea></div></div>
+              <div class="ds-textarea__support"><div class="ds-textarea__text"><span data-counter-text>До 500 символов</span></div><span class="ds-textarea__hint" data-counter>0 / 500</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Лимит показан под полем подсказкой «До 500 символов» (GOV.UK рекомендует формулировку «must be 400 characters or less»), счётчик — строкой 12 px, а не внутри поля.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> ограничение по символам всплывает только при отправке формы — длинный комментарий не влезает, и пользователь теряет написанное.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> счётчик показываем сразу (12 px под полем), при достижении лимита ввод останавливаем и пишем «Не больше 500 символов» — той же формулировкой, что и в подсказке.</p>
+          <p class="pg-pat__src">IBM Carbon · Text input (character counter) · GOV.UK Design System · Textarea</p>
+        </article>
+
+        <article class="pg-pat" id="pat-5">
+          <h4 class="pg-pat__title">Подпись и подсказка многострочного поля</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Комментарий</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" placeholder="Текст"></textarea></div></div>
+              <div class="ds-textarea__support"><span class="ds-textarea__hint">До 500 символов</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись «Комментарий» стоит над полем, подсказка «До 500 символов» — строкой под ним: placeholder исчезает при вводе и подписью быть не может.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в «Комментарии» пишут название блюда, потому что placeholder «Введите текст» ничего не объясняет, а после начала ввода вся подсказка исчезает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подпись над полем всегда, подсказка — строкой под полем и не исчезает во время ввода; placeholder — только пример текста внутри поля.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Textarea · IBM Carbon · Text input (usage) · Material Design 3 · токены Filled text field</p>
+        </article>
+
+        <article class="pg-pat" id="pat-6">
+          <h4 class="pg-pat__title">Кегль ввода и тач-минимум</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea ds-textarea--disabled">
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" placeholder="Текст" disabled>Поле заблокировано</textarea></div></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле в заблокированном виде: кегль 16 px (1 rem у MD3 и Angular), зона нажатия — не меньше 44 pt; недоступное состояние отличается цветом и подписью, а не размером текста.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чтобы втиснуть форму, поле ужимают по кеглю до 13 px — читать собственный текст неудобно, а попасть в поле пальцем неточно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> кегль ввода в textarea на мобиле — 16 px, высота зоны нажатия — не меньше 44 px; уменьшение кегля ради вёрстки в мобильном ДС запрещено.</p>
+          <p class="pg-pat__src">Material Design 3 · токены Filled text field · Material Components Web · Touch target · Angular Material · Input docs · Apple HIG · Text views</p>
+        </article>
+
+        <article class="pg-pat" id="pat-7">
+          <h4 class="pg-pat__title">Только для текста длиннее строки</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Комментарий к заказу</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="6" placeholder="Без лука, разрезать на 8 частей"></textarea></div></div>
+              <div class="ds-textarea__support"><span class="ds-textarea__hint">Многострочное поле — для текста длиннее одной строки</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Textarea стоит там, где текст длиннее строки — в комментарии к заказу; для имени или города остаётся однострочное поле (GOV.UK).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в textarea пишут фамилию или город: на телефоне многострочное поле выше нужного, а перенос строки человек вставляет сам, и значение уезжает с лишним символом.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> textarea ставить только там, где ожидается текст длиннее строки (комментарий, адрес доставки целиком); для одного-двух слов — однострочное поле.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Textarea</p>
+        </article>
+
+        <article class="pg-pat" id="pat-8">
+          <h4 class="pg-pat__title">Открытый вопрос тяжело заполнять</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Комментарий (необязательно)</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" placeholder="Что-то ещё?"></textarea></div></div>
+              <div class="ds-textarea__support"><span class="ds-textarea__hint">Оценка и причины выбраны выше — здесь только свободное пояснение</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Открытый вопрос сведён к необязательному пояснению после выбора вариантов: свободное поле больше не единственный способ ответить (GOV.UK).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> экран оценивает заказ вопросом «Что можно улучшить?» в пустом поле, и на телефоне пользователь либо пишет «всё ок», либо пропускает поле вовсе.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> длинный открытый вопрос дробить на короткие с выбором вариантов (радио, чипсы), а textarea оставлять для свободного пояснения в конце и делать его необязательным.</p>
+          <p class="pg-pat__src">GOV.UK Design System · Textarea</p>
+        </article>
+
+        <article class="pg-pat" id="pat-9">
+          <h4 class="pg-pat__title">Автокоррекция мешает свободному тексту</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Адрес доставки</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" autocorrect="off" spellcheck="false">ул. Ленина 15, кв. 3</textarea></div></div>
+              <div class="ds-textarea__support"><span class="ds-textarea__hint">Автокоррекция выключена</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле адреса с выключенной автокоррекцией: улица и аббревиатуры остаются такими, какими их набрали (Baymard).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> телефон правит комментарий сам — меняет название блюда и аббревиатуры, и в заказе появляется текст, которого никто не писал.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у textarea со свободными данными (комментарий, адрес, имена) ставить <code>autocorrect="off"</code> и <code>spellcheck="false"</code>, оставляя автокоррекцию только для обычного связного текста.</p>
+          <p class="pg-pat__src">Baymard Institute · «Touch Keyboard» Implementations</p>
+        </article>
+
+        <article class="pg-pat" id="pat-10">
+          <h4 class="pg-pat__title">Свайп при прокрутке текста закрывает шторку — комментарий теряется</h4>
+          <div class="pg-pat__stage">
+            <div data-ta-demo>
+              <div class="mob-sheet" data-ta-panel style="width:343px; max-width:100%">
+                <span class="mob-sheet__handle"></span>
+                <div class="mob-sheet__head"><span class="mob-sheet__title">Комментарий к заказу</span><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Закрыть шторку" data-ta-close><span class="ds-btn-icon__icon"><span class="material-icons i-close" aria-hidden="true" data-ds-icon="1"></span></span></button></div>
+                <div class="ds-textarea">
+                  <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="3" style="height:72px">Доставить к 11:00. Позвонить за 15 минут. Пропуск на территории. Соус отдельно, без лука. Позвонить при въезде, шлагбаум слева. Если не отвечаю — оставить у стойки.</textarea></div></div>
+                  <div class="ds-textarea__support"><span class="ds-textarea__hint">Свайп по тексту прокручивает поле — шторку закрывает только крестик</span></div>
+                </div>
+              </div>
+              <p class="pg-sheet-demo__state" data-ta-state hidden>Черновик сохранён<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-ta-open><span class="ds-btn__label">Открыть шторку</span></button></p>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Свайп внутри многострочного поля прокручивает текст, а не закрывает шторку; закрытие — крестиком, черновик при закрытии сохраняется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Многострочный комментарий пишут в шторке; чтобы вернуться к началу текста, пользователь свайпает вниз внутри поля, жест уходит в шторку, она закрывается — введённое пропадает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В шторке с многострочным полем отключить закрытие свайпом (закрывать кнопкой/крестиком) и сохранять черновик при закрытии; прокрутку текста оставить внутри поля.</p>
+          <p class="pg-pat__src">NN/g, статья bottom-sheet (Bottom Sheets); Apple HIG, Text views</p>
+        </article>
+
+        <article class="pg-pat" id="pat-11">
+          <h4 class="pg-pat__title">Многострочное поле под ответ в два слова</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Примечание к позиции</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="1" placeholder="Например, без лука"></textarea></div></div>
+              <div class="ds-textarea__support"><span class="ds-textarea__hint">Короткий ответ — одна строка; многострочное поле растягиваем только под длинный текст</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Примечание в два слова живёт в поле высотой в одну строку: место в форме не съедает треть экрана, кнопка сохранения остаётся видна.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Под «Комментарий к заказу» стоит поле на 5 строк во всю ширину экрана: на телефоне оно предлагает писать сочинение, съедает треть экрана и выталкивает кнопку сохранения, хотя типичный ответ — «без лука».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Короткие примечания — однострочное поле; многострочное — 3 строки и только там, где текст действительно длинный; ширину поля не растягивать «на всю карточку».</p>
+          <p class="pg-pat__src">IBM Carbon, Text input (usage, раздел Text area); Apple HIG, Text views</p>
+        </article>
+
+        <article class="pg-pat" id="pat-12">
+          <h4 class="pg-pat__title">Длинный текст живёт в транзиентной шторке</h4>
+          <div class="pg-pat__stage">
+            <div class="ds-textarea">
+              <span class="ds-textarea__label">Комментарий к заказу</span>
+              <div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><textarea class="ds-textarea__field" rows="6">Доставить к 11:00. Позвонить за 15 минут. Пропуск на территории. Соус отдельно, без лука.</textarea></div></div>
+              <div class="ds-textarea__support"><span class="ds-textarea__hint">Черновик сохраняется: длинный ввод — отдельный экран, а не транзиентная шторка</span></div>
+            </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Длинный комментарий набирают на отдельном экране, где сохраняется черновик: транзиентная шторка для такого ввода не используется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Комментарий на 300 знаков пишут в шторке, которая закрывается при уходе с экрана; пользователь отвлёкся на звонок, вернулся — шторки и текста нет, всё заново.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Долгий ввод (комментарий, описание) — на отдельном экране с сохранением черновика; в шторке оставлять только короткие ответы в 1–2 строки.</p>
+          <p class="pg-pat__src">NN/g, статья bottom-sheet (Bottom Sheets)</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ────────────────────────── 6. Примеры ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Поле в мобильном интерфейсе iiko: карточка заказа, форма оформления, шторка комментария и экран длинного текста. Компоненты настоящие.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-card">Карточка заказа</h3>
+        <p class="g-cap">Комментарий — в карточке, под данными и над действиями: поле на всю ширину карточки, подсказка под рамкой.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-card">
+            <div class="mob-card__head">Заказ № 145 · стол 12</div>
+            <div class="mob-card__body">Гости: 2 · Оплата: карта · 2 480 ₽</div>
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content">
+                  <label class="pg-cap" for="ex-card-field">Комментарий к заказу</label>
+                  <textarea class="ds-textarea__field" id="ex-card-field" rows="3" aria-describedby="ex-card-sup ex-card-hint">Без лука, приборы на 4</textarea>
+                </div>
+              </div>
+              <div class="ds-textarea__support">
+                <div class="ds-textarea__text"><span class="pg-sup" id="ex-card-sup">Виден только сотрудникам</span></div>
+                <div class="ds-textarea__hint"><span class="pg-sup" id="ex-card-hint">22/500</span></div>
+              </div>
+            </div>
+            <div class="mob-card__actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-form">Форма оформления</h3>
+        <p class="g-cap">Экран заказа: комментарий и адрес — два многострочных поля, главное действие — в нижнем баре.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-screen">
+            <div class="mob-bar">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад"><span class="material-icons">arrow_back</span></button>
+              <span class="mob-bar__title">Новый заказ</span>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё"><span class="material-icons">more_vert</span></button>
+            </div>
+            <div class="mob-form">
+              <div class="ds-textarea ds-textarea--populated">
+                <div class="ds-textarea__input-frame">
+                  <div class="ds-textarea__input-content">
+                    <label class="pg-cap" for="ex-form-comment">Комментарий к заказу</label>
+                    <textarea class="ds-textarea__field" id="ex-form-comment" rows="3" aria-describedby="ex-form-comment-sup">Позвонить за час до доставки</textarea>
+                  </div>
+                </div>
+                <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="pg-sup" id="ex-form-comment-sup">До 500 символов</span></div></div>
+              </div>
+              <div class="ds-textarea ds-textarea--empty">
+                <div class="ds-textarea__input-frame">
+                  <div class="ds-textarea__input-content">
+                    <span class="ds-textarea__label">Адрес доставки</span>
+                    <textarea class="ds-textarea__field" id="ex-form-address" rows="3" aria-label="Адрес доставки" aria-describedby="ex-form-address-sup"></textarea>
+                  </div>
+                </div>
+                <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="pg-sup" id="ex-form-address-sup">Адрес целиком, с подъездом и кодом калитки</span></div></div>
+              </div>
+            </div>
+            <div class="ds-bottom-action-bar ds-bottom-action-bar--primary-only">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width"><span class="ds-btn__label">Сохранить заказ</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-sheet">Шторка комментария</h3>
+        <p class="g-cap">Короткий комментарий — в шторке: поле, подсказка и две кнопки; закрытие — крестиком, текст не теряется.</p>
+        <div class="g-stage g-stage--phone pg-phone--flush">
+          <div class="mob-dim">
+            <div class="mob-row"><span class="mob-row__text"><b>Доставка к 11:00</b><span>Ленина 15, офис 3</span></span></div>
+            <div class="mob-row"><span class="mob-row__text"><b>Оплата по счёту</b><span>Оригиналы документов — курьеру</span></span></div>
+          </div>
+          <div class="mob-sheet">
+            <div class="mob-sheet__handle"></div>
+            <div class="mob-sheet__head">
+              <p class="mob-sheet__title">Комментарий</p>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Закрыть"><span class="material-icons">close</span></button>
+            </div>
+            <div class="ds-textarea ds-textarea--populated">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content">
+                  <label class="pg-cap" for="ex-sheet-field">Комментарий к заказу</label>
+                  <textarea class="ds-textarea__field" id="ex-sheet-field" rows="3" aria-describedby="ex-sheet-sup">Позвонить за 15 минут</textarea>
+                </div>
+              </div>
+              <div class="ds-textarea__support"><div class="ds-textarea__text"><span class="pg-sup" id="ex-sheet-sup">До 500 символов</span></div></div>
+            </div>
+            <div class="mob-sheet__actions">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="ex-screen">Экран комментария</h3>
+        <p class="g-cap">Длинный текст — на отдельном экране: поле на всю высоту, черновик сохраняется, главное действие — в баре.</p>
+        <div class="g-stage g-stage--phone">
+          <div class="mob-screen">
+            <div class="mob-bar">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад"><span class="material-icons">arrow_back</span></button>
+              <span class="mob-bar__title">Комментарий к заказу</span>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё"><span class="material-icons">more_vert</span></button>
+            </div>
+            <div class="mob-form">
+              <div class="ds-textarea ds-textarea--populated">
+                <div class="ds-textarea__input-frame">
+                  <div class="ds-textarea__input-content">
+                    <label class="pg-cap" for="ex-screen-field">Комментарий к заказу</label>
+                    <textarea class="ds-textarea__field" id="ex-screen-field" rows="8" aria-describedby="ex-screen-sup ex-screen-hint">Доставить к 11:00. Позвонить за 15 минут. Пропуск на территории. Соус отдельно, без лука. Приборы на 4 персоны. Второй подъезд, код калитки 1234, домофон 45.</textarea>
+                  </div>
+                </div>
+                <div class="ds-textarea__support">
+                  <div class="ds-textarea__text"><span class="pg-sup" id="ex-screen-sup">Черновик сохранён</span></div>
+                  <div class="ds-textarea__hint"><span class="pg-sup" id="ex-screen-hint">168/500</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="ds-bottom-action-bar ds-bottom-action-bar--primary-only">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width"><span class="ds-btn__label">Сохранить</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<script src="../../../components-web/guide/guide.js?v=5"></script>
+<script>
+/* Обвязка страницы, не компонент: подписи колонок переносятся в data-label,
+   чтобы скрытая таблица размеров развернулась в карточки на телефоне. */
+(function () {
+  'use strict';
+  Array.prototype.forEach.call(document.querySelectorAll('main table.g-spec'), function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) {
+      return (th.textContent || '').replace(/\s+/g, ' ').trim();
+    });
+    if (!heads.length) return;
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (cell, i) {
+        if (heads[i]) cell.setAttribute('data-label', heads[i]);
+      });
+    });
+    table.classList.add('pg-cards');
+  });
+})();
+
+/* Паттерн 4 — живой счётчик символов: 0 / 500, на лимите ввод останавливается */
+(function () {
+  var field = document.querySelector('[data-counter-field]');
+  if (!field) return;
+  var counter = document.querySelector('[data-counter]');
+  var text = document.querySelector('[data-counter-text]');
+  var LIMIT = 500;
+  function update() {
+    var n = field.value.length;
+    counter.textContent = n + ' / ' + LIMIT;
+    text.textContent = n >= LIMIT ? 'Не больше ' + LIMIT + ' символов' : 'До ' + LIMIT + ' символов';
+  }
+  field.addEventListener('input', update);
+  update();
+})();
+
+/* Паттерн 10 — шторка с многострочным полем: закрывает только крестик, черновик сохраняется */
+(function () {
+  var panel = document.querySelector('[data-ta-panel]');
+  if (!panel) return;
+  var state = document.querySelector('[data-ta-state]');
+  var open = document.querySelector('[data-ta-open]');
+  document.querySelector('[data-ta-close]').addEventListener('click', function () {
+    panel.hidden = true;
+    state.hidden = false;
+  });
+  open.addEventListener('click', function () {
+    panel.hidden = false;
+    state.hidden = true;
+  });
+})();
+</script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button toggle — гайд компонента ДС</title>
+<!--
+  Гайд компонента Button toggle (страница «Button toggle_DS», 17039:71553).
+  Пара к стенду: demo.html — витрина 12 вариантов и вкладка Examples, эта страница — гайд по применению.
+
+  Источники чисел: Figma (набор 17039:71554 — 12 вариантов; примеры 53553:42223 — 9 групп + 6 UX-сценариев;
+  мобильный набор 62215:10843; рекомендации 62069:2274; сравнение 62092:1251), components-web/tokens.css;
+  Button-Toggle_DS/button-toggle.css; Button_DS/button.css + fixes.css п. 17/17б/17в; Button-Icon_DS/button-icon.css;
+  components-mobile/components/Button-Toggle_DS/button-toggle-mobile.css; fixes.md №8, №121, №164, №274, №299, №307;
+  generator-rules.md § «Button toggle». Полный разбор — .dsh/guides/button-toggle/facts.md и plan.md (26.11.2026).
+
+  Как устроен макет: Type задаёт вид контейнера и вид ВЫБРАННОГО сегмента —
+  Outlined: рамка #E0E0E0 у контейнера, выбранный сегмент Accent Filled (заливка #448AFF, белый текст);
+  Filled: контейнер без рамки, выбранный сегмент Accent Outlined (белый фон, рамка #448AFF, акцентный текст).
+  Сегменты — настоящие Button / Button icon, своего состояния «выбран» у них нет: выбранность на странице
+  держит скрипт-обвязка (меняет классы стиля/типа и aria-pressed). Это записано в «Открытые вопросы».
+
+  demo.html, CSS компонентов, tokens.css и fixes.css не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<!-- ось размера мобильного слоя: действует только внутри [data-mode="mobile"] (modes.css:88) -->
+<link rel="stylesheet" href="../../../components-mobile/modes.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<!-- мобильные сегменты: Button M 44 / Button icon M 40, тач-слой 48 (button-mobile.css:74-131) -->
+<link rel="stylesheet" href="../../../components-mobile/components/Button_DS/button-mobile.css">
+<!-- мобильный слой переключателя: прокрутка корня при переполнении -->
+<link rel="stylesheet" href="../../../components-mobile/components/Button-Toggle_DS/button-toggle-mobile.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ──────────────────────────── */
+  /* матрица вариантов: подпись строки + три размера */
+  .g-mx { display: grid; grid-template-columns: max-content repeat(3, max-content); gap: 20px 32px; align-items: center; justify-items: start; }
+  /* отбивка: примечание не должно прилипать к следующей таблице */
+  .g-note + .g-spec { margin-top: 24px; }
+  .g-links + .g-callout { margin-top: 24px; }
+  /* ряд состояний: клетки переносятся — шесть колонок в 375 не влезают */
+  .g-states { display: flex; flex-wrap: wrap; gap: 24px 32px; }
+  .g-state { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* выбранный сегмент в двух типах: подпись над переключателем */
+  .g-pairs { display: flex; flex-wrap: wrap; gap: 32px 48px; align-items: flex-start; }
+  .g-pair { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  /* размеры: подпись / переключатель */
+  .g-sizes { display: grid; grid-template-columns: max-content max-content; gap: 16px 24px; align-items: center; }
+  /* узкая рамка для мобильного примера: корень прокручивается внутри неё */
+  .g-mobile-box { width: 320px; max-width: 100%; padding: 8px; box-sizing: border-box; border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; }
+  /* таблица «чем отличается»: названия компонентов в одну строку (иначе «Button toggle» рвётся) */
+  .g-vs td:nth-child(2), .g-vs th:nth-child(2) { white-space: nowrap; }
+  /* подпись-проза (обёртка примера): переносится, в отличие от подписи матрицы */
+  .g-cap-sm { margin: 0; max-width: 100%; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); white-space: normal; }
+  .g-cap-sm--mt { margin-top: 12px; }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Button toggle — гайд</span>
+  <span class="g-topbar__note">ДС · веб · компонент ДС</span>
+</header>
+
+<div class="g-page">
+  <nav class="g-nav" aria-label="Содержание страницы">
+    <p class="g-nav__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#when-vs">Чем отличается от соседних</a>
+    <a class="g-nav__h2" href="#anatomy">Анатомия</a>
+    <a class="g-nav__sub" href="#anatomy-chain">Цепочка компонентов</a>
+    <a class="g-nav__sub" href="#anatomy-parts">Части и слоты</a>
+    <a class="g-nav__h2" href="#variants">Варианты и размеры</a>
+    <a class="g-nav__h2" href="#states">Состояния и поведение</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#example-modes">Режим отображения</a>
+    <a class="g-nav__sub" href="#example-period">Выбор периода</a>
+    <a class="g-nav__sub" href="#example-multiple">Множественный выбор</a>
+    <a class="g-nav__sub" href="#example-disable">Заблокированный вариант</a>
+    <a class="g-nav__sub" href="#example-sizes">Размеры</a>
+    <a class="g-nav__sub" href="#example-color">Цветовая семантика</a>
+    <a class="g-nav__h2" href="#texts">Тексты и правила</a>
+    <a class="g-nav__h2" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#mobile">Мобильное поведение</a>
+    <a class="g-nav__h2" href="#links">Ссылки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Button toggle
+      <span class="g-title__date">Обновлён 26.11.2026</span>
+    </h1>
+    <p class="g-lead">Button toggle — кнопка с состоянием «нажата / не нажата», собранная в группу: режим отображения, период,
+      фильтр по статусу, форматирование. На странице — устройство компонента, 12 вариантов набора Figma и живые сценарии
+      (одиночный и множественный выбор, оба Type, три размера, Disable, цветовая семантика), правила подписей и доступности,
+      мобильный слой. Числа — из Figma и токенов ДС; расхождения макета, кода и спеки — в «Открытых вопросах».</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Переключатель нужен там, где пользователь меняет <b>режим одного блока</b>: как показать данные (список,
+        сетка, карта), за какой период, какие строки оставить. Это состояние внутри экрана, а не переход: страница остаётся
+        той же, меняется её содержимое или вид (<code>iiko-ds-spec.md:577</code>).</p>
+      <ul class="g-rules">
+        <li>Один признак — одна группа: режим отображения, период, статус, форматирование (<code>iiko-ds-spec.md:577</code>).</li>
+        <li>В группе — однотипные варианты одного признака; сегменты собираются компонентами <code>Button</code> и <code>Button icon</code>, корень отвечает только за рамку, паддинг 4, зазор 4 и радиус 12 (бриф §2).</li>
+        <li>Выбор виден сразу по акцентному сегменту и не требует кнопки «Применить»: клик переключает состояние (кадр «Нажатие (переключение)» <code>61875:2119</code>).</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Переход на другой раздел или экран — это <code>Tabs</code>, а не toggle: переключатель не меняет адрес и контентную область целиком (бриф §8).</li>
+        <li>Включение одной настройки — <code>Slide toggle</code> (бриф §1).</li>
+        <li>Выбор одного варианта из подписанного списка ответов — <code>Radio button</code> (бриф §1).</li>
+        <li>Разовое действие — <code>Button</code> с подписью; действие одной иконкой — <code>Button icon</code> (бриф §1).</li>
+        <li>Разнородные действия в одной группе («Удалить» рядом с «Список») — ошибка: группа читается как один выбор (бриф §8).</li>
+      </ul>
+
+      <h3 class="g-subtitle" id="when-vs">Чем отличается от соседних</h3>
+      <!-- Семантика соседей — iiko-ds-spec.md:504, 544, 577-578; бриф §1, §8 -->
+      <table class="g-spec g-vs">
+        <caption>Если сомневаетесь, какой компонент взять</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Почему</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Обычное действие с подписью</td><td>Button</td><td>Действие, а не состояние: нажал — произошло</td></tr>
+          <tr><td>Действие одной иконкой</td><td>Button icon</td><td>Разовое действие, состояние не хранит</td></tr>
+          <tr><td>«Нажата / не нажата», режим блока</td><td><b>Button toggle</b></td><td>Состояние живёт в сегменте и держится до следующего клика</td></tr>
+          <tr><td>Сменить раздел или страницу</td><td>Tabs</td><td>Табы переключают контентные области и навигацию, toggle — режим одного блока</td></tr>
+          <tr><td>Один вариант из списка ответов</td><td>Radio button</td><td>Форма с подписями: список вариантов, а не сегменты в ряд</td></tr>
+          <tr><td>Включить настройку</td><td>Slide toggle</td><td>Двухпозиционная настройка «вкл / выкл»</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ── 2. Анатомия ──────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия</h2>
+      <p class="g-cap">Переключатель — это контейнер и <b>три готовых сегмента</b> внутри. Корень не рисует ни кнопок, ни подписей:
+        он задаёт фон <code>#FFFFFF</code>, паддинг 4, зазор 4 и радиус 12, а у <code>Type=Outlined</code> ещё рамку
+        <code>#E0E0E0</code> 1 px. Сегменты — настоящие компоненты ДС: <code>Button</code> для текста и
+        <code>Button icon</code> для иконки, со своими размерами, состояниями и фокусом.</p>
+
+      <h3 class="g-subtitle" id="anatomy-chain">Цепочка компонентов</h3>
+      <ol class="g-chain">
+        <li class="g-step">
+          <span class="g-step__num">1</span>
+          <div>
+            <p class="g-step__title">Button toggle · Figma 17039:71554</p>
+            <p class="g-step__text">12 вариантов: 3 размера × 2 типа × 2 контента. Внутри слот <code>Button container</code> и три инстанса: первый — выбранный, два других — невыбранные. Паддинг 4, зазор 4, радиус 12; у Outlined рамка <code>#E0E0E0</code> 1 px INSIDE, паддинг считается от внешнего края.</p>
+            <p class="g-step__states"><b>Состояния:</b> своих нет — состояния живут у сегментов (Default / Hover / Press / Disable).</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">2</span>
+          <div>
+            <p class="g-step__title">Button 17022:63091 · Button icon 17123:81299</p>
+            <p class="g-step__text">Сегменты: высота 36 / 28 / 24, паддинг 8-12 / 4-8 / 4-6, кегль 14/20 у M и S и 12/16 у XS, иконка 20 (XS — 16). Вид задают классы стиля и типа: невыбранный — <code>Neutral Text</code>, выбранный — <code>Accent Filled</code> (в Outlined-контейнере) или <code>Accent Outlined</code> (в Filled-контейнере).</p>
+            <p class="g-step__states"><b>Состояния:</b> Default / Hover / Press; у нейтральной серии ещё Disable и Loading (Loading переключатель не использует).</p>
+          </div>
+        </li>
+        <li class="g-step">
+          <span class="g-step__num">3</span>
+          <div>
+            <p class="g-step__title">Button toggle_mob · Figma 62215:10843</p>
+            <p class="g-step__text">Мобильный набор, те же 12 вариантов: Text 247×52 с сегментами 44 (паддинг 12/16, кегль 16/20), Icon — как на десктопе (36 / 28 / 24). В коде мобильный слой переключателя размеров не задаёт: высота складывается из сегментов, которые даёт мобильный слой Button.</p>
+            <p class="g-step__states"><b>Состояния:</b> те же, что на десктопе; «выбран» тоже выражен классами сегмента.</p>
+          </div>
+        </li>
+      </ol>
+
+      <pre class="g-tree">div.ds-button-toggle                          <i>высота 44 / 36 / 32 = 4 + сегмент + 4; паддинг 4, зазор 4, радиус 12</i>
+│                                             <i>фон #FFFFFF; у --outlined рамка 1 px #E0E0E0 (входит в габарит)</i>
+├─ button.ds-btn  (Content=Text)               <i>36 / 28 / 24; паддинг 8-12 / 4-8 / 4-6; кегль 14/20 · 12/16</i>
+│  └─ span.ds-btn__label                       <i>«Список», «Сетка», «Карта» — одна строка, без переноса</i>
+└─ button.ds-btn-icon  (Content=Icon)          <i>36×36 / 28×28 / 24×24</i>
+   └─ span.ds-icon-size.ds-icon-size--5x       <i>иконка 20; у XS — --4x, 16</i>
+      └─ span.material-icons                   <i>глиф из icons/&lt;раздел&gt;/&lt;имя&gt;.svg</i></pre>
+
+      <h3 class="g-subtitle" id="anatomy-parts">Части и слоты</h3>
+      <!-- Размеры — Figma 17039:71554 (габариты и паддинги вариантов), tokens.css:668-674, 805-807; css button-toggle.css:1-79 -->
+      <table class="g-spec">
+        <caption>Что входит в вариант и чем задаётся</caption>
+        <thead>
+          <tr><th scope="col">Часть</th><th scope="col">Что это</th><th scope="col">Размер / источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Контейнер</td><td>Фон, рамка, радиус 12, паддинг 4, зазор 4; тянется по содержимому (HUG)</td><td><code>--ds-button-toggle-pad-*</code> = 4, <code>--ds-button-toggle-gap</code> = 4, <code>--ds-button-toggle-border-radius</code> = 12 (<code>tokens.css:668-674</code>); css <code>button-toggle.css:1-11</code></td></tr>
+          <tr><td>Рамка Outlined</td><td>1 px <code>#E0E0E0</code> внутри габарита; паддинг считается от внешнего края</td><td>Figma: stroke 1 INSIDE у шести Outlined-вариантов; <code>--ds-color-button-toggle-outlined-border-color</code>, <code>--ds-button-toggle-outlined-border-size</code> (<code>tokens.css:805-807</code>); правило <code>button-toggle.css:73-79</code></td></tr>
+          <tr><td>Сегмент Text</td><td><code>Button</code> с подписью: 36 / 28 / 24, паддинг 8-12 / 4-8 / 4-6, кегль 14/20 (XS 12/16)</td><td>Figma: инстансы <code>Button</code> 69×36 / 61×28 / 51×24; css <code>button.css</code> + <code>fixes.css:370-412</code></td></tr>
+          <tr><td>Сегмент Icon</td><td><code>Button icon</code>: 36×36 / 28×28 / 24×24, иконка 20 / 20 / 16</td><td>Figma: инстансы <code>Button icon</code> 36×36 / 28×28 / 24×24; css <code>button-icon.css</code></td></tr>
+          <tr><td>Выбранный сегмент</td><td>Не отдельное состояние, а пара стиля и типа: <code>Accent Filled</code> (Outlined-контейнер) или <code>Accent Outlined</code> (Filled-контейнер)</td><td>Figma: componentId сегментов в <code>figma-deep.json</code>; классы <code>ds-btn--accent ds-btn--filled</code> / <code>ds-btn--accent ds-btn--outlined</code></td></tr>
+          <tr><td>Заблокированный сегмент</td><td><code>Style=Disable</code> в макете; в коде — атрибут <code>disabled</code> (или класс <code>--disabled</code>)</td><td>Figma <code>61875:96792</code>, <code>61875:96896</code>; css <code>button.css:32-35, 264-268</code>; токен <code>--ds-color-text-disable</code></td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Важно про разметку:</b> корень <code>.ds-button-toggle</code> не интерактивен — у него нет ни роли, ни фокуса,
+        и это правильно: роль и имя задаёт разметка группы (<code>role="group"</code> + <code>aria-label</code>). Классы
+        <code>ds-button-toggle__label</code> и <code>ds-button-toggle__icon</code> в наборе не используются: подпись и иконка живут
+        внутри сегментов. В спеке они описаны как слоты контейнера — это мёртвые классы (P2 аудита, <code>fixes.md</code> №307).</p>
+    </section>
+
+    <!-- ── 3. Варианты и размеры ────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и размеры</h2>
+      <p class="g-cap">В Figma один набор с тремя осями: <code>Size</code> = M / S / XS, <code>Type</code> = Filled / Outlined,
+        <code>Content</code> = Text / Icon — 12 вариантов. <b>Type меняет две вещи:</b> рамку контейнера и вид выбранного сегмента.
+        Outlined — у контейнера рамка <code>#E0E0E0</code>, выбранный сегмент залит акцентом (<code>Accent Filled</code>: фон
+        <code>#448AFF</code>, белая подпись). Filled — контейнер без рамки, выбранный сегмент «акцентный контент»
+        (<code>Accent Outlined</code>: белый фон, рамка <code>#448AFF</code>, акцентная подпись).</p>
+
+      <!-- Варианты и состав — Figma 17039:71554; габариты и сегменты из figma-deep.json (facts §3) -->
+      <table class="g-spec">
+        <caption>12 вариантов: габариты и состав</caption>
+        <thead>
+          <tr><th scope="col">Size · Type</th><th scope="col">Text: контейнер / сегмент</th><th scope="col">Icon: контейнер / сегмент</th><th scope="col">Выбранный сегмент</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>M · Filled</b></td><td>223×44 / 69×36 ×3</td><td>124×44 / 36×36 ×3</td><td>Accent Outlined</td></tr>
+          <tr><td><b>M · Outlined</b></td><td>223×44 / 69×36 ×3</td><td>124×44 / 36×36 ×3</td><td>Accent Filled</td></tr>
+          <tr><td><b>S · Filled</b></td><td>199×36 / 61×28 ×3</td><td>100×36 / 28×28 ×3</td><td>Accent Outlined</td></tr>
+          <tr><td><b>S · Outlined</b></td><td>199×36 / 61×28 ×3</td><td>100×36 / 28×28 ×3</td><td>Accent Filled</td></tr>
+          <tr><td><b>XS · Filled</b></td><td>169×32 / 51×24 ×3</td><td>88×32 / 24×24 ×3</td><td>Accent Outlined</td></tr>
+          <tr><td><b>XS · Outlined</b></td><td>169×32 / 51×24 ×3</td><td>88×32 / 24×24 ×3</td><td>Accent Filled</td></tr>
+        </tbody>
+      </table>
+
+      <!-- 12 живых переключателей: 4 строки (тип × контент) × 3 размера. Клик работает (single). -->
+      <div class="g-stage">
+        <div class="g-mx">
+          <span class="g-matrix__label"></span>
+          <span class="g-matrix__label">M — 44</span>
+          <span class="g-matrix__label">S — 36</span>
+          <span class="g-matrix__label">XS — 32</span>
+
+          <span class="g-matrix__label">Filled · Text</span>
+          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Filled Text M" data-toggle data-type="filled">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Filled Text S" data-toggle data-type="filled">
+            <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--outlined" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+            <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Filled Text XS" data-toggle data-type="filled">
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--accent ds-btn--outlined" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
+          </div>
+
+          <span class="g-matrix__label">Outlined · Text</span>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Outlined Text M" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Outlined Text S" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+            <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Outlined Text XS" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
+          </div>
+
+          <span class="g-matrix__label">Filled · Icon</span>
+          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--icon" role="group" aria-label="Filled Icon M" data-toggle data-type="filled">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--filled ds-button-toggle--icon" role="group" aria-label="Filled Icon S" data-toggle data-type="filled">
+            <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--accent ds-btn-icon--outlined" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--filled ds-button-toggle--icon" role="group" aria-label="Filled Icon XS" data-toggle data-type="filled">
+            <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--accent ds-btn-icon--outlined" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+
+          <span class="g-matrix__label">Outlined · Icon</span>
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" role="group" aria-label="Outlined Icon M" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--outlined ds-button-toggle--icon" role="group" aria-label="Outlined Icon S" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--accent ds-btn-icon--filled" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+          <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--outlined ds-button-toggle--icon" role="group" aria-label="Outlined Icon XS" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--accent ds-btn-icon--filled" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в матрице:</b> все 12 вариантов набора — четыре строки (тип × контент) и три столбца размеров;
+        клик переключает выбор. Габариты в таблице — из Figma для подписи «Button»: контейнер HUG, поэтому с другой подписью
+        ширина другая, а высота остаётся 44 / 36 / 32. Иконки — из библиотеки ДС по смыслу подписи (<code>list</code>,
+        <code>grid_view</code>, <code>map</code>); в наборе Figma у иконок стоит заглушка <code>add</code>, реальных глифов
+        режимов в макете нет. На узком экране матрица прокручивается внутри площадки — страница не переполняется.</p>
+
+      <!-- Размеры — Figma 17039:71554, tokens.css:668-674, button.css + fixes.css:370-412 (facts §4) -->
+      <table class="g-spec">
+        <caption>Размеры</caption>
+        <thead>
+          <tr><th scope="col">Размер</th><th scope="col">Контейнер</th><th scope="col">Сегмент</th><th scope="col">Кегль сегмента</th><th scope="col">Иконка</th><th scope="col">Радиусы</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>M</b></td><td>44 (4 + 36 + 4)</td><td>36, паддинг 8 / 12</td><td>Body S 14/20 Medium</td><td>20</td><td>контейнер 12, сегмент 8</td></tr>
+          <tr><td><b>S</b></td><td>36 (4 + 28 + 4)</td><td>28, паддинг 4 / 8</td><td>Body S 14/20 Medium</td><td>20</td><td>контейнер 12, сегмент 8</td></tr>
+          <tr><td><b>XS</b></td><td>32 (4 + 24 + 4)</td><td>24, паддинг 4 / 6</td><td>Caption L 12/16</td><td>16</td><td>контейнер 12, сегмент 8</td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Как выбрать:</b> M — формы и обычные панели; S — плотные панели и блоки; XS — строки таблиц и ячейки
+        (<code>iiko-ds-spec.md:583</code>). Высота контейнера не задана числом: это паддинг 4 + сегмент + 4, поэтому при правке
+        Button переключатель пересчитывается сам. Рамка Outlined входит в габарит: паддинг <code>calc(4 − 1)</code>, ширина
+        <code>border-width</code> из токена — иначе M был бы 46, а не 44 (<code>fixes.md</code> №307, правило в
+        <code>button-toggle.css:73-79</code>).</p>
+    </section>
+
+    <!-- ── 4. Состояния и поведение ─────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния и поведение</h2>
+      <p class="g-cap">У переключателя нет своих состояний — они у сегментов: Default, Hover, Press, Disable. В Figma Hover
+        нарисован на невыбранном сегменте (фон <code>#FAFAFA</code>, кадр <code>61875:2056</code>), Press у сегмента живой
+        (<code>:active</code>), а кадр «Нажатие (переключение)» <code>61875:2119</code> показывает не «нажатый вид», а
+        <b>результат</b> переключения: акцент переезжает на новый сегмент. Focus в наборе нет, но фокус-кольцо у сегмента есть —
+        оно приходит от Button.</p>
+
+      <!-- Живой ряд: Hover и Press настоящие (:hover/:active), Disable — атрибут disabled,
+           выбранный — классы стиля/типа (в макете это Accent Filled / Accent Outlined). -->
+      <div class="g-stage">
+        <div class="g-states">
+          <div class="g-state"><span class="g-matrix__label">Невыбранный</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Невыбранный сегмент" data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сегмент</span></button>
+            </div>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Hover — наведите</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Hover на сегменте" data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сегмент</span></button>
+            </div>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Press — нажмите</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Press на сегменте" data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сегмент</span></button>
+            </div>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Disable</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Заблокированный сегмент">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" disabled><span class="ds-btn__label">Сегмент</span></button>
+            </div>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Выбранный · Outlined</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Выбранный в Outlined" data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Сегмент</span></button>
+            </div>
+          </div>
+          <div class="g-state"><span class="g-matrix__label">Выбранный · Filled</span>
+            <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Выбранный в Filled" data-type="filled">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined" data-seg aria-pressed="true"><span class="ds-btn__label">Сегмент</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Что в ряду:</b> Hover и Press живые — наведите курсор и нажмите; у невыбранного сегмента фон меняется
+        на <code>#FAFAFA</code> и <code>#EBEBEB</code>. Disable — атрибут <code>disabled</code>: подпись <code>#9E9E9E</code>,
+        hover вид не меняет, из табуляции сегмент выпадает. Две последние клетки — не состояния, а <b>разные виды выбранного</b>:
+        в Outlined-контейнере сегмент залит акцентом (белая подпись), в Filled-контейнере он белый с акцентной рамкой и подписью.
+        Отдельного состояния «выбран» в ДС нет — это комбинация <code>Style=Accent</code> и <code>Type</code> у Button
+        (см. «Открытые вопросы»).</p>
+
+      <!-- Живой ряд «Type → выбранный сегмент»: те же три сегмента в двух контейнерах -->
+      <div class="g-stage g-stage--muted">
+        <div class="g-pairs">
+          <div class="g-pair">
+            <span class="g-cap-sm">Outlined: контейнер с рамкой, выбранный — Accent Filled</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Тип Outlined" data-toggle data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">День</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Неделя</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Месяц</span></button>
+            </div>
+          </div>
+          <div class="g-pair">
+            <span class="g-cap-sm">Filled: контейнер без рамки, выбранный — Accent Outlined</span>
+            <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Тип Filled" data-toggle data-type="filled">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined" data-seg aria-pressed="true"><span class="ds-btn__label">День</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Неделя</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Месяц</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Про Type:</b> оба вида — полноценные переключатели, разница только в рамке контейнера и в типе выбранного
+        сегмента. Спека (<code>iiko-ds-spec.md:581</code>) называет Filled «активным», а Outlined «невыбранным» — это не сходится
+        с набором Figma, где у каждого типа есть и выбранный, и невыбранные сегменты (расхождение — в «Открытых вопросах»).</p>
+
+      <!-- Состояния — Figma 61875:1996 / 2056 / 2119 / 96792 / 96896; token-ы tokens.css:673, 805-807,
+           button.css:131-144, 170-175, 264-268, 27-30; facts §5-6 -->
+      <table class="g-spec">
+        <caption>Состояние → в Figma → что меняется → токен / класс</caption>
+        <thead>
+          <tr><th scope="col">Состояние</th><th scope="col">В Figma</th><th scope="col">Что меняется</th><th scope="col">Токен / класс</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Default</td><td>да</td><td>Контейнер <code>#FFFFFF</code>; невыбранные сегменты без фона: подпись <code>#333333</code>, иконка <code>#616161</code></td><td><code>--ds-color-button-toggle-filled/outlined-background</code>; <code>ds-btn--neutral ds-btn--text</code></td></tr>
+          <tr><td>Selected</td><td>да, но не как состояние: <code>Accent Filled</code> / <code>Accent Outlined</code></td><td>Заливка акцентом (Outlined-тип) или белый фон + рамка акцентом (Filled-тип)</td><td><code>ds-btn--accent ds-btn--filled</code> / <code>ds-btn--accent ds-btn--outlined</code>; токены <code>--ds-color-button-accent-*</code></td></tr>
+          <tr><td>Hover</td><td>да: <code>61875:2056</code></td><td>Фон невыбранного <code>#FAFAFA</code>; у выбранного Filled-типа <code>#F5F9FF</code>, у Accent Filled — <code>#3969D5</code></td><td><code>--ds-color-button-neutral-hover</code> и <code>…-accent-lite-hover</code>; <code>:hover</code></td></tr>
+          <tr><td>Press</td><td>отдельного вида нет (кадр «Нажатие» — результат переключения)</td><td>Фон <code>#EBEBEB</code> / <code>#E8F0FF</code> / <code>#2651B5</code> в момент нажатия</td><td><code>--ds-color-button-neutral-press</code> и <code>…-press</code>; <code>:active</code></td></tr>
+          <tr><td>Disable</td><td>да: <code>61875:96792</code>, <code>61875:96896</code></td><td>Подпись и иконка <code>#9E9E9E</code>, фон прозрачный; hover не меняет вид</td><td><code>--ds-color-text-disable</code>; <code>:disabled</code> / <code>--disabled</code> (<code>button.css:264-268</code>)</td></tr>
+          <tr><td>Focus</td><td><b>нет</b> варианта</td><td>Кольцо 2 px <code>accent-300</code> с offset 2 вокруг сегмента — от Button</td><td><code>button.css:27-30</code>; у контейнера фокуса нет</td></tr>
+          <tr><td>Loading</td><td><b>нет</b></td><td>У переключателя загрузки нет: действие мгновенное</td><td>— (у Button есть <code>ds-btn--loading</code>, но к toggle не применяется)</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="g-subtitle" id="behavior">Поведение</h3>
+      <ul class="g-rules">
+        <li>Клик срабатывает сразу: выбранный сегмент становится акцентным, предыдущий возвращается в нейтральный. Кнопки «Применить» нет (кадр <code>61875:2119</code> и пояснение <code>61875:2174</code>).</li>
+        <li><b>Одиночный выбор:</b> выбран ровно один; клик по другому сегменту переключает выбор, клик по выбранному ничего не меняет — снять выбор полностью нельзя (сценарий «режим отображения»: «один из вариантов всегда выбран»).</li>
+        <li><b>Флоу «ответ не выбран»:</b> в Figma есть кадр «Не выбрано» <code>61875:96960</code> — пока пользователь не ответил, оба сегмента нейтральные. Это отдельная бизнес-задача (вопрос без ответа), а не второй режим того же переключателя.</li>
+        <li><b>Множественный выбор:</b> клик ставит и снимает независимо, выбрано может быть несколько (кадры «Один выбран» <code>61875:96635</code>, «Два выбраны» <code>61875:96682</code>, «Все выбраны» <code>61875:96733</code>; «повторный клик снимает выделение» <code>61875:96788</code>).</li>
+        <li>Клавиатура: Tab проходит по каждому сегменту (общего roving tabindex в ДС нет), Space и Enter нажимают; заблокированный сегмент из табуляции выпадает.</li>
+        <li>Раскладка — только ряд: вертикального варианта нет, переноса тоже; на мобиле корень прокручивается по горизонтали (§8).</li>
+      </ul>
+      <p class="g-note"><b>Честно про выбранность:</b> в ДС нет ни класса, ни состояния «выбран» — ни у Button toggle, ни у Button.
+        На этой странице выбор держит скрипт-обвязка: он меняет у сегмента классы стиля и типа и ставит <code>aria-pressed</code>.
+        В продукте то же самое делает код страницы. Нужно ли это состояние компоненту — вынесено в «Открытые вопросы»; в журнале
+        у этого пункта уже есть запись (аудит 25.11, P1: «выбранный сегмент Filled без рамки», «доступное имя icon-only сегментов»,
+        «<code>aria-pressed</code>/роль группы», «кольцо фокуса» — <code>fixes.md</code> №307).</p>
+    </section>
+
+    <!-- ── 5. Примеры ───────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Шесть живых сценариев с подписями и текстами из Figma. Все переключатели — настоящие компоненты
+        (<code>Button</code> / <code>Button icon</code> внутри <code>.ds-button-toggle</code>); выбранность переключает скрипт
+        страницы, поэтому примеры кликаются как в продукте.</p>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-modes">Режим отображения</h3>
+        <p class="g-cap">Список, сетка и карта — три сегмента-иконки в Outlined-контейнере. Выбран один, клик переключает и не
+          снимает выбор: один из режимов всегда активен.</p>
+        <!-- Тексты дословно: кадр «Переключение режима отображения», 61875:1996; иконки — библиотека ДС (в макете заглушка add) -->
+        <div class="g-stage">
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" role="group" aria-label="Режим отображения" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Карта" title="Карта"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">map</span></span></button>
+          </div>
+        </div>
+        <p class="g-note">Габарит M Icon — 124×44: 4 + (36×3 + 4×2) + 4. У каждой иконки есть доступное имя
+          (<code>aria-label</code> + <code>title</code>), потому что видимого текста нет. В Figma у сегментов стоит заглушка
+          <code>add</code>; глифы <code>list</code>, <code>grid_view</code>, <code>map</code> — из библиотеки ДС.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-period">Выбор периода</h3>
+        <p class="g-cap">«День · Неделя · Месяц» в двух Type: слева Outlined (выбранный залит акцентом), справа Filled
+          (выбранный — белый с акцентной рамкой). В макете выбран третий сегмент — так и оставлено.</p>
+        <!-- Тексты дословно: кадр «Выбор периода в аналитике», 61875:2178; выбран третий сегмент, как в макете -->
+        <div class="g-stage">
+          <div class="g-pairs">
+            <div class="g-pair">
+              <span class="g-matrix__label">Outlined · Text · M</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Период, Outlined" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">День</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Неделя</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Месяц</span></button>
+              </div>
+            </div>
+            <div class="g-pair">
+              <span class="g-matrix__label">Filled · Text · M</span>
+              <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Период, Filled" data-toggle data-type="filled">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">День</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Неделя</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined" data-seg aria-pressed="true"><span class="ds-btn__label">Месяц</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Ширина контейнера HUG: у Figma с подписью «Button» это 223, здесь — по фактическим подписям, высота
+          остаётся 44. В Filled-типе у выбранного сегмента рамка <code>#448AFF</code> 1 px входит в габарит
+          (паддинг <code>calc(−1px)</code>), поэтому сегмент не вырастает.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-multiple">Множественный выбор</h3>
+        <p class="g-cap">Три метки, выбрано две: клик ставит и снимает независимо, повторный клик по выбранной снимает
+          выделение. Это единственный случай, когда выбранных может быть несколько.</p>
+        <!-- Тексты дословно: кадр «Множественный выбор параметров», 61875:96635 / 96682 -->
+        <div class="g-stage">
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Метки задачи" data-toggle data-type="outlined" data-multi>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Срочные</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Важные</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Обычные</span></button>
+          </div>
+        </div>
+        <p class="g-note">В макете у множественного выбора тот же вид: выбранный сегмент — <code>Accent Filled</code>. Подписи
+          не меняются на «выбрано»: состояние передаёт акцент. Доступность — <code>aria-pressed</code> у каждого сегмента,
+          в multiple их может быть несколько <code>true</code>.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-disable">Заблокированный вариант</h3>
+        <p class="g-cap">Слева один сегмент заблокирован («Архив»), справа заблокирована вся группа. Заблокированный сегмент
+          виден, но не нажимается, не получает hover и выпадает из табуляции.</p>
+        <!-- Кадры: «Один вариант заблокирован» 61875:96792, «Полностью заблокирован» 61875:96896 -->
+        <div class="g-stage">
+          <div class="g-pairs">
+            <div class="g-pair">
+              <span class="g-matrix__label">Один вариант заблокирован</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Просмотр, один вариант заблокирован" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Карта</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Список</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" disabled><span class="ds-btn__label">Архив</span></button>
+              </div>
+            </div>
+            <div class="g-pair">
+              <span class="g-matrix__label">Полностью заблокирован</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Полностью заблокированная группа">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" disabled><span class="ds-btn__label">Карта</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" disabled><span class="ds-btn__label">Список</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" disabled><span class="ds-btn__label">Архив</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">В макете заблокированный сегмент — <code>Style=Disable, State=Disable</code>; в коде это атрибут
+          <code>disabled</code> (подпись <code>#9E9E9E</code>, фон прозрачный). Класс <code>--disabled</code> без атрибута
+          только снимает указатель: сегмент остаётся в табуляции и нажимается с клавиатуры — так выключать нельзя.</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-sizes">Размеры</h3>
+        <p class="g-cap">M, S и XS в ряд: контейнер 44 / 36 / 32, сегменты 36 / 28 / 24, иконка 20 / 20 / 16. XS — единственный
+          размер с кеглем 12/16 вместо 14/20.</p>
+        <div class="g-stage">
+          <div class="g-sizes">
+            <span class="g-matrix__label">M — контейнер 44, сегмент 36</span>
+            <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Размер M" data-toggle data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            </div>
+
+            <span class="g-matrix__label">S — контейнер 36, сегмент 28</span>
+            <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Размер S" data-toggle data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+              <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            </div>
+
+            <span class="g-matrix__label">XS — контейнер 32, сегмент 24</span>
+            <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Размер XS" data-toggle data-type="outlined">
+              <button type="button" class="ds-btn ds-btn--xs ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+              <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Высота — паддинг контейнера + сегмент: 4 + 36, 4 + 28, 4 + 24. Размер сегмента задаёт Button, поэтому
+          при правке кнопки высоты пересчитываются сами; в <code>button-toggle.css</code> размеров нет (кроме слота иконки,
+          который в наборе не используется).</p>
+      </article>
+
+      <article class="g-example">
+        <h3 class="g-subtitle" id="example-color">Цветовая семантика</h3>
+        <p class="g-cap">Цвет выбранного сегмента передаёт смысл: Positive — подтверждение, Warning — внимание, Negative —
+          отклонение. Слева «Да / Нет» в трёх состояниях (не выбрано, положительный, отрицательный ответ), справа уровень
+          приоритета.</p>
+        <!-- Кадры: «Не выбрано» 61875:96960, «Положительный ответ» 61875:97002, «Отрицательный» 61875:97046,
+             «Низкий» 61875:97095, «Средний» 61875:97146, «Высокий» 61875:97203. data-color — цвет выбранного сегмента. -->
+        <div class="g-stage">
+          <div class="g-pairs">
+            <div class="g-pair">
+              <span class="g-cap-sm">Ответ не выбран — оба сегмента нейтральные</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Ответ на вопрос" data-toggle data-type="outlined" data-allow-none>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="positive" aria-pressed="false"><span class="ds-btn__label">Да</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="negative" aria-pressed="false"><span class="ds-btn__label">Нет</span></button>
+              </div>
+            </div>
+            <div class="g-pair">
+              <span class="g-cap-sm">Положительный ответ — Positive Filled</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Положительный ответ" data-toggle data-type="outlined" data-allow-none>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-seg data-color="positive" aria-pressed="true"><span class="ds-btn__label">Да</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="negative" aria-pressed="false"><span class="ds-btn__label">Нет</span></button>
+              </div>
+            </div>
+            <div class="g-pair">
+              <span class="g-cap-sm">Отрицательный ответ — Negative Filled</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Отрицательный ответ" data-toggle data-type="outlined" data-allow-none>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="positive" aria-pressed="false"><span class="ds-btn__label">Да</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-seg data-color="negative" aria-pressed="true"><span class="ds-btn__label">Нет</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="g-pairs" style="margin-top:32px">
+            <div class="g-pair">
+              <span class="g-cap-sm">Низкий — Positive Filled</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Приоритет: низкий" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--positive ds-btn--filled" data-seg data-color="positive" aria-pressed="true"><span class="ds-btn__label">Низкий</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="warning" aria-pressed="false"><span class="ds-btn__label">Средний</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="negative" aria-pressed="false"><span class="ds-btn__label">Высокий</span></button>
+              </div>
+            </div>
+            <div class="g-pair">
+              <span class="g-cap-sm">Средний — Warning Filled</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Приоритет: средний" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="positive" aria-pressed="false"><span class="ds-btn__label">Низкий</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--warning ds-btn--filled" data-seg data-color="warning" aria-pressed="true"><span class="ds-btn__label">Средний</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="negative" aria-pressed="false"><span class="ds-btn__label">Высокий</span></button>
+              </div>
+            </div>
+            <div class="g-pair">
+              <span class="g-cap-sm">Высокий — Negative Filled</span>
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Приоритет: высокий" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="positive" aria-pressed="false"><span class="ds-btn__label">Низкий</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg data-color="warning" aria-pressed="false"><span class="ds-btn__label">Средний</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-seg data-color="negative" aria-pressed="true"><span class="ds-btn__label">Высокий</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="g-note">Цвет выбранного — это стиль сегмента (<code>Positive</code> / <code>Warning</code> / <code>Negative</code>
+          + <code>Filled</code>), а не модификатор контейнера: у <code>.ds-button-toggle</code> цветных классов нет. Первая группа
+          с «ответом не выбранным» — отдельный флоу из макета (кадр «Не выбрано»): до ответа оба сегмента нейтральные, поэтому
+          здесь клик по выбранному снимает выбор. Контраст цветных заливок с белой подписью — 1,88:1 (Warning), 2,73:1
+          (Positive), 3,19:1 (Negative): ниже 4,5:1, вопрос вынесен в «Открытые вопросы».</p>
+      </article>
+    </section>
+
+    <!-- ── 6. Тексты и правила ──────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись сегмента — короткая, одно-два слова, без точки: пользователь читает её вместе с соседними и
+        сравнивает варианты, а не читает по одной. В макете подписи уже такие: «Список · Сетка · Карта», «День · Неделя · Месяц»,
+        «Все · Активные · Завершённые», «Срочные · Важные · Обычные», «Низкий · Средний · Высокий», «Да · Нет».</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>«Список · Сетка · Карта» — три существительных в именительном падеже, одинаковой длины, без слова «режим»: группа
+            уже названа в <code>aria-label</code>.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>«Показать списком · Сетка · Показать карту» — разные части речи и длина, группа читается как набор разных действий.
+            «Списки» вместо «Список» — разное число в одной группе.</p>
+        </div>
+      </div>
+
+      <!-- Правила — iiko-ds-spec.md:575-583, 546; бриф §5; AGENTS.md (однотипность формулировок) -->
+      <table class="g-spec">
+        <caption>Правила</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Подпись</td><td>1–2 слова, без точки, одна строка</td><td>«Список», «День», «Высокий»</td><td><code>iiko-ds-spec.md:582</code>; бриф §5</td></tr>
+          <tr><td>Однотипность</td><td>В группе — одна часть речи и одно число: все существительные или все прилагательные</td><td>«Все · Активные · Завершённые»</td><td>макет <code>61875:2351</code>; бриф §5</td></tr>
+          <tr><td>Иконка без текста</td><td><code>Content=Icon</code> — только если смысл однозначен; иначе текст. Имени нет в тексте — оно обязано быть в <code>aria-label</code> и тултипе</td><td><code>aria-label="Режим: список"</code> + <code>title</code></td><td><code>iiko-ds-spec.md:546, 582</code></td></tr>
+          <tr><td>Дубли слов</td><td>Не повторять в подписях слово «режим»/«вид», если группа названа</td><td>«Режим отображения» — в <code>aria-label</code>, а не в каждой подписи</td><td>бриф §5</td></tr>
+          <tr><td>Disable</td><td>Причину блокировки в подпись не добавлять — места нет; объяснение — рядом с группой</td><td>«Архив» заблокирован, причина в тексте вокруг</td><td>бриф §5; макет <code>61875:96792</code></td></tr>
+          <tr><td>Multiple</td><td>Подписи не меняются на «выбрано»: состояние передаёт акцентный сегмент</td><td>«Срочные · Важные · Обычные»</td><td>макет <code>61875:96682</code></td></tr>
+        </tbody>
+      </table>
+      <p class="g-note"><b>Откуда тексты:</b> подписи в примерах страницы — дословно из UX-кадров Figma (список в
+        <code>facts.md</code> §8.2). В самом наборе Figma подписи — заглушка «Button»: это не продуктовые строки, а место под текст.</p>
+    </section>
+
+    <!-- ── 7. Доступность ───────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <!-- Семантика и имена — бриф §6, iiko-ds-spec.md:546; фокус — button.css:27-30; disabled — button.css:32-35, 264-268;
+           тач-слой — button-mobile.css:74-89; контраст — расчёт 26.11.2026 (facts §5) -->
+      <ul class="g-rules">
+        <li>Сегмент — настоящий <code>&lt;button type="button"&gt;</code>: браузер сам даёт роль, фокус и нажатие с клавиатуры.</li>
+        <li>Группа получает <code>role="group"</code> и <code>aria-label</code> («Режим отображения»): без имени скринридер читает сегменты подряд, без контекста, к чему они относятся.</li>
+        <li>Состояние — <code>aria-pressed="true|false"</code> у каждого сегмента: в одиночном выборе ровно один <code>true</code>, в множественном — сколько выбрано. Без этого «нажатость» видна только по цвету.</li>
+        <li>У сегмента-иконки нет видимого текста: <code>aria-label</code> = название действия, глиф декоративный (<code>aria-hidden="true"</code>). <code>title</code> повторяет имя слово в слово — правило Button icon (<code>iiko-ds-spec.md:546</code>).</li>
+        <li>Клавиатура: Tab проходит по каждому сегменту (общего roving tabindex в ДС нет), Space и Enter нажимают; фокус-кольцо у сегмента — 2 px <code>accent-300</code> с offset 2 (<code>button.css:27-30</code>). У контейнера фокуса нет — он не интерактивен.</li>
+        <li>Атрибут <code>disabled</code> убирает сегмент из табуляции и блокирует нажатие; класс <code>--disabled</code> без атрибута только снимает указатель — сегмент остаётся фокусируемым и нажимается пробелом.</li>
+        <li>Второй признак выбранности: в Outlined-типе это заливка (сильное изменение формы и контраста), в Filled-типе — только цвет (рамка и текст). Нецветового признака (галочки, веса шрифта) в ДС нет — это открытый вопрос, а не то, что можно добавить на странице.</li>
+      </ul>
+      <p class="g-note"><b>Контраст — честно</b> (расчёт по формуле WCAG 2.x, 26.11.2026): подпись невыбранного <code>#333333</code>
+        на белом — 12,63:1, проходит. Подпись выбранного: белый на <code>#448AFF</code> — 3,32:1 и <code>#448AFF</code> на белом —
+        3,32:1, ниже 4,5:1 для текста 14 px Medium. Disable <code>#9E9E9E</code> на белом — 2,68:1 (WCAG выводит Disabled из
+        требований). Рамка контейнера <code>#E0E0E0</code> на белом — 1,32:1 (ниже 3:1 для границы контроля). Цветные заливки с
+        белой подписью: Positive 2,73:1, Negative 3,19:1, Warning 1,88:1. Это свойство палитры ДС, а не вёрстки: на странице
+        цвета не правятся, вопрос вынесен в «Открытые вопросы».</p>
+    </section>
+
+    <!-- ── 8. Мобильное поведение ───────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="mobile">Мобильное поведение</h2>
+      <p class="g-cap">В коде у переключателя нет своих мобильных размеров: он контейнер, а растут сегменты — по правилам
+        мобильного слоя Button (M 44, иконка-кнопка M 40). Мобильный слой переключателя добавляет только поведение при
+        переполнении: корень прокручивается по горизонтали, страница при этом не едет.</p>
+
+      <!-- data-mode="mobile" — ось размера мобильного слоя (modes.css:88); прокрутка — button-toggle-mobile.css -->
+      <div class="g-stage g-stage--muted">
+        <div class="g-mobile-box" data-mode="mobile">
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Период на мобиле" data-toggle data-type="outlined">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">День</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Неделя</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Месяц</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Квартал</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Год</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Период</span></button>
+          </div>
+        </div>
+        <p class="g-cap-sm g-cap-sm--mt">Шесть сегментов в 320 px: корень прокручивается внутри себя, скроллбар скрыт</p>
+
+        <div class="g-row" style="margin-top:24px; gap:32px">
+          <div class="g-pair">
+            <span class="g-matrix__label">M Text на мобиле — 44 (12 + 20 + 12)</span>
+            <div data-mode="mobile">
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Мобильный M Text" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Список</span></button>
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Сетка</span></button>
+              </div>
+            </div>
+          </div>
+          <div class="g-pair">
+            <span class="g-matrix__label">M Icon на мобиле — 40 (10 + 20 + 10)</span>
+            <div data-mode="mobile">
+              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" role="group" aria-label="Мобильный M Icon" data-toggle data-type="outlined">
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg aria-pressed="true" aria-label="Список" title="Список"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">list</span></span></button>
+                <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false" aria-label="Сетка" title="Сетка"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">grid_view</span></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Живой мобильный пример:</b> блок <code>[data-mode="mobile"]</code> — та же разметка, что на десктопе,
+        размеры приходят из мобильного слоя. M Text становится 44, M Icon — 40, S и XS не меняются; тач-слой 48 невидим,
+        он только расширяет область нажатия.</p>
+
+      <!-- Мобильный слой — button-toggle-mobile.css; размеры — button-mobile.css:97-131, modes.css:95-104 -->
+      <table class="g-spec">
+        <caption>Что меняется на мобиле (по коду)</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Десктоп</th><th scope="col">Мобильный</th><th scope="col">Источник</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>M Text: сегмент</td><td>36 (паддинг 8/12)</td><td><b>44</b> (паддинг 12/16), кегль 14/20 не меняется</td><td><code>modes.css:95-99</code>; <code>button-mobile.css</code></td></tr>
+          <tr><td>M Icon: сегмент</td><td>36×36 (паддинг 8)</td><td><b>40×40</b> (паддинг 10)</td><td><code>modes.css:128-131</code>; <code>button-mobile.css:112-116</code></td></tr>
+          <tr><td>S и XS</td><td>28 и 24</td><td><b>28 и 24</b> — не меняются</td><td><code>modes.css:104-109</code></td></tr>
+          <tr><td>Тач-слой</td><td>—</td><td><b>48×48</b> через <code>::after</code>, габарит не меняется</td><td><code>button-mobile.css:74-89</code></td></tr>
+          <tr><td>Переполнение</td><td>контейнер растёт, сжатия нет (<code>fixes.md</code> №8)</td><td><b>горизонтальная прокрутка</b> корня, <code>scrollbar-width: none</code>, <code>overscroll-behavior-x: contain</code></td><td><code>button-toggle-mobile.css</code></td></tr>
+          <tr><td>Сегменты в потоке</td><td>по содержимому</td><td><b><code>flex: 0 0 auto</code></b> — не сжимаются и не переносятся</td><td><code>button-toggle-mobile.css</code></td></tr>
+        </tbody>
+      </table>
+
+      <!-- Figma: Button toggle_mob 62215:10843 (габариты из figma-deep.json), сравнение 62092:1251 -->
+      <table class="g-spec">
+        <caption>Figma «Button toggle_mob» против кода</caption>
+        <thead>
+          <tr><th scope="col">Что</th><th scope="col">Figma <code>62215:10843</code></th><th scope="col">Код</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Text: контейнер</td><td>247×52 у всех трёх размеров</td><td>44 / 36 / 32 — как на десктопе, мобильный слой размеров не задаёт</td></tr>
+          <tr><td>Text: сегмент</td><td>77×44 (паддинг 12/16), кегль 16/20</td><td>M 44; S 28 и XS 24 остаются десктопными; кегль 14/20</td></tr>
+          <tr><td>Icon: сегмент</td><td>M 36, S 28, XS 24 — как на десктопе</td><td>M 40; S 28, XS 24</td></tr>
+          <tr><td>Ширина</td><td>343 фикс в сравнении <code>62092:1251</code></td><td>HUG (<code>width: fit-content</code>), на мобиле <code>max-width: 100%</code></td></tr>
+          <tr><td>«Выбран»</td><td>классы сегмента (Accent Filled / Accent Outlined)</td><td>то же: классы сегмента, отдельного состояния нет</td></tr>
+        </tbody>
+      </table>
+
+      <aside class="g-callout g-callout--warning" aria-label="Рекомендации по мобильной адаптации">
+        <b>Рекомендации, а не утверждённое поведение ДС.</b> В Figma лежат два аналитических кадра: «📱 Mobile Recommendations: Button toggle»
+        (<code>62069:2274</code>) и «Comparison: Button toggle_mob vs MD3 vs iOS» (<code>62092:1251</code>). Ключевое из них:
+        единый мобильный переключатель 52 px и сегменты 44 px (вместо 44/36/32 и 36/28/24), паддинг сегмента 12/16, кегль 16,
+        full-width как дефолт, Focus Ring 2 px, Press заметнее, Loading не нужен; 4–5 сегментов → scrollable tabs или chips,
+        6+ → dropdown/bottom sheet, плюс swipe и haptic. Для сверки: MD3 — контейнер 40 dp, сегмент минимум 48×40, радиус 20 dp
+        (pill), зазор 0; iOS — 32 pt, сегмент ~28 pt, радиус 9 pt, паддинг 2 pt. В компоненте и токенах этих значений нет:
+        страница показывает то, что есть в коде, а рекомендации остаются предложением.
+      </aside>
+    </section>
+
+    <!-- ── 9. Ссылки ────────────────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="links">Ссылки</h2>
+      <ul class="g-links">
+        <li><b>Figma, страница:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=17039-71553">Button toggle_DS (17039:71553)</a></li>
+        <li><b>Figma, наборы:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=17039-71554">Button toggle 17039:71554</a> (12) · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=62215-10843">Button toggle_mob 62215:10843</a> (12)</li>
+        <li><b>Figma, примеры:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=53553-42223">Button toggle (Examples) 53553:42223</a> — 9 групп и 6 UX-сценариев</li>
+        <li><b>Figma, анализ:</b> <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=62069-2274">рекомендации 62069:2274</a> · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/?node-id=62092-1251">сравнение с MD3 и iOS 62092:1251</a></li>
+        <li><b>Стенд вариантов:</b> <a href="./demo.html">demo.html</a> — 3 вкладки, не изменяется</li>
+        <li><b>Спека:</b> <a href="../../iiko-ds-spec.md">iiko-ds-spec.md</a> — карточка Button toggle (575)</li>
+        <li><b>CSS компонента:</b> <a href="./button-toggle.css">button-toggle.css</a> · сегменты — <a href="../Button_DS/button.css">button.css</a>, <a href="../Button-Icon_DS/button-icon.css">button-icon.css</a> · правки поверх генерации — <a href="../../fixes.css">fixes.css</a></li>
+        <li><b>Мобильный слой:</b> <a href="../../../components-mobile/components/Button-Toggle_DS/button-toggle-mobile.css">button-toggle-mobile.css</a> · <a href="../../../components-mobile/modes.css">modes.css</a></li>
+        <li><b>Журнал пробелов:</b> <a href="../../../fixes.md">fixes.md</a> — №8, №121, №164, №274, №299, №307</li>
+        <li><b>Правила конвертера:</b> <a href="../../generator-rules.md">generator-rules.md</a> — раздел «Button toggle (2026-11-25)»</li>
+      </ul>
+
+      <!-- 10 подтверждённых расхождений и нерешённых мест; это содержание страницы, не статус ревью.
+           Источники: facts §11; fixes.md №8, №121, №307; расчёт контраста 26.11.2026. -->
+      <aside class="g-callout g-callout--warning" aria-label="Открытые вопросы">
+        <b>Открытые вопросы.</b> Что расходится между макетом, кодом и спекой — по фактам 26.11.2026.
+        <ol>
+          <li><b>Состояния «выбран» нет ни у Button toggle, ни у Button.</b> В макете выбор — комбинация <code>Style=Accent</code> и <code>Type</code> у сегмента, в коде — те же классы; переключение делает продукт. Нужен ли компоненту класс <code>--selected</code> (или стили под <code>aria-pressed</code>)?</li>
+          <li><b>Спека против набора.</b> <code>iiko-ds-spec.md:581</code> называет Filled «активным», Outlined — «невыбранным»; в наборе это два вида контейнера (рамка / без рамки) с разным типом выбранного сегмента. Что считать верным?</li>
+          <li><b>Стенд ≠ макет.</b> В <code>demo.html</code> выбранный сегмент Filled — только цвет текста (класс <code>snap-seg-sel</code>), а в наборе у него ещё рамка <code>#448AFF</code> (<code>Style=Accent, Type=Outlined</code>). Приводить стенд к макету?</li>
+          <li><b><code>aria-pressed</code> и роль группы.</b> В разметке компонента нет ни <code>role="group"</code>, ни имени группы; каждый сегмент — просто <code>button</code>. Закреплять паттерн (group + <code>aria-label</code> + <code>aria-pressed</code>) в спеке и на стенде?</li>
+          <li><b>Focus-вариант.</b> Кольцо у сегмента есть от Button (2 px <code>accent-300</code>, offset 2), но в наборе состояния Focus нет вовсе. Нужен ли вариант набора?</li>
+          <li><b>Переполнение (№8).</b> Ряд не сжимается и не переносится: на мобиле корень прокручивается, на десктопе — нет. Нужны <code>min-width</code>/сжатие сегментов или перенос?</li>
+          <li><b>Мобильные значения расходятся.</b> Figma <code>_mob</code> поднимает все Text-сегменты до 44 и кегль до 16; код — только M (44) и кегль 14. Icon M в макете 36, в коде 40. Что источник правды?</li>
+          <li><b>Контраст.</b> Подпись выбранного сегмента 3,32:1 в обе стороны (белый на <code>#448AFF</code> и наоборот), рамка контейнера 1,32:1, Disable 2,68:1, цветные Filled 1,88–3,19:1. Ниже 4,5:1 для текста и 3:1 для графики — решение по палитре за дизайном.</li>
+          <li><b>Мёртвые классы.</b> <code>ds-button-toggle__label</code> и <code>ds-button-toggle__icon</code> описаны в спеке, но в наборе не используются (подпись и иконка живут в сегментах). Удалить или переиспользовать?</li>
+          <li><b>Группа «???».</b> Кадр <code>57844:3987</code> без названия: полоса действий над таблицей, внутри — чужой <code>Input</code> и растянутый toggle 223×48 (паддинг 6/4/6/4). Нужен ли сценарий или кадр удалить?</li>
+        </ol>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/guide.js"></script>
+<script>
+  /* Обвязка примеров, а не компонент: в ДС нет состояния «выбран» — ни у Button toggle, ни у Button.
+     Скрипт меняет у сегмента классы стиля и типа по логике макета и ставит aria-pressed:
+       · невыбранный сегмент — Neutral + Text;
+       · выбранный с акцентом в Outlined-контейнере — Accent + Filled (заливка, белая подпись);
+       · выбранный с акцентом в Filled-контейнере — Accent + Outlined (белый фон, акцентная рамка и подпись);
+       · выбранный с цветом (положительный/предупреждение/отрицательный) — Color + Filled.
+     Корень: data-toggle + data-type="outlined|filled", data-multi (множественный), data-allow-none (снять выбор можно). */
+  (function () {
+    'use strict';
+    var STYLES = ['neutral', 'accent', 'positive', 'warning', 'negative'];
+    var TYPES = ['filled', 'outlined', 'text'];
+
+    function prefixOf(seg) {
+      return seg.classList.contains('ds-btn-icon') ? 'ds-btn-icon' : 'ds-btn';
+    }
+
+    function apply(seg, on, type) {
+      var p = prefixOf(seg);
+      var i;
+      for (i = 0; i < STYLES.length; i++) seg.classList.remove(p + '--' + STYLES[i]);
+      for (i = 0; i < TYPES.length; i++) seg.classList.remove(p + '--' + TYPES[i]);
+      if (on) {
+        var color = seg.getAttribute('data-color') || 'accent';
+        var kind = (color === 'accent' && type === 'filled') ? 'outlined' : 'filled';
+        seg.classList.add(p + '--' + color);
+        seg.classList.add(p + '--' + kind);
+      } else {
+        seg.classList.add(p + '--neutral');
+        seg.classList.add(p + '--text');
+      }
+      seg.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    function isOn(seg) {
+      return seg.getAttribute('aria-pressed') === 'true';
+    }
+
+    function init(root) {
+      var type = root.getAttribute('data-type') === 'filled' ? 'filled' : 'outlined';
+      var multi = root.hasAttribute('data-multi');
+      var allowNone = root.hasAttribute('data-allow-none');
+      root.addEventListener('click', function (event) {
+        var seg = event.target.closest ? event.target.closest('[data-seg]') : null;
+        if (!seg || !root.contains(seg) || seg.disabled) return;
+        var on = isOn(seg);
+        if (multi) { apply(seg, !on, type); return; }
+        if (on) { if (allowNone) apply(seg, false, type); return; }
+        var all = root.querySelectorAll('[data-seg]');
+        for (var i = 0; i < all.length; i++) if (all[i] !== seg) apply(all[i], false, type);
+        apply(seg, true, type);
+      });
+    }
+
+    var roots = document.querySelectorAll('[data-toggle]');
+    for (var i = 0; i < roots.length; i++) init(roots[i]);
+  })();
+</script>
+</body>
+</html>
+
+
+
+
+

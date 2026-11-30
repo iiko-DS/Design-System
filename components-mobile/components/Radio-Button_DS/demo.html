@@ -3,51 +3,56 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Radio Button — мобильная версия</title>
+<title>Radio Button — демо стенд компонента</title>
 <!--
-  Демо стенд компонента Radio Button (страница «Radio-Button_DS», 54063:309). Папка: DS/components-mobile/components/Radio-Button_DS/.
+  Демо стенд компонента Radio-Button (страница «Radio-Button_DS», 54063:309). Папка: DS/components-web/components/Radio-Button_DS/.
   Источник — Figma «Iiko Web DS (New)»: «Radio button» (54095:4263; 14 вариантов:
   Normal/Error × Deselected/Selected × Default/Hover/Press + Disable × Deselected/Selected),
-  «Radio button label» (54095:4306; 6 вариантов; в варианте оба слота left/right, поддержка «Support/Error text»)
-  и «Radio button group» (54095:4392; 2 варианта: Vertical/Horizontal).
-  Мобильного набора (Radio*_mob) и фрейма «📱 Мобильные рекомендации — Radio» в Figma НЕТ — сверено 25.11.2026
-  по /component_sets: в файле 138 наборов, из них 26 _mob, ни одного Radio.
-  Реализация в css: настоящий input + .ds-radio__box; иконки радио — SVG data-URI из radio-icons.css
-  (видимый круг 16,67 = путь 24-сетки 2…22, как VECTOR 16,67 в Figma внутри слота 20). Подложка состояний
-  Hover/Press (State 28×28) — radio.css (перенесена из fixes п. 50, 25.11.2026); на витрине ряды Hover/Press
-  заморожены классами st-hover/st-press.
-  Мобильный слой — components-mobile/components/Radio-Button_DS/radio-touch.css (строка 48 у .ds-radio и у
-  строки «Radio button label», подпись переносится, горизонтальная группа переносится, hover гасится только
-  при hover: none и не во время нажатия; press остаётся).
-  Отличия Radio от Checkbox — ТОЛЬКО форма маркера (круг 16,67 в слоте 20 против квадрата 15 в слоте 20);
-  строка 48, gap 8, подпись 14/20, support 12/16 с индентом 28, подложка State 28×28, набор состояний,
-  фокус и правила группы — те же.
-  Замер и правки — 25.11.2026 (см. вкладку «Desktop / Mobile», блок «Проверено 25.11.2026»).
-  Журнал DS/fixes.md №120, №161, №309.
+  «Radio button label» (54095:4306; 6 вариантов; в варианте оба слота left/right; текст компонента «Цвет и палитра»,
+  поддержка «Support/Error text») и «Radio button group» (54095:4392; 2 варианта: Vertical/Horizontal).
+  Блок примеров «Radio button (Examples)» (58346:3220) на стенде НЕ воспроизводим — компонент динамический,
+  в «Basic example» — только живой переключатель (§4).
+  ⚠ В css лейбла класс текста называется `.ds-radio-button-label__цвет-и-палитра` — артефакт генератора (русское имя),
+  класс используется как есть; ему нужен сброс фона — fixes п. 28. Иконки radio — SVG data-URI из radio-icons.css.
+  Обойдено: fixes п. 28 (фон текста лейбла + цвета иконок в label). Журнал DS/fixes.md №120, №161.
 -->
 <link rel="stylesheet" href="../../../components-web/font.css">
 <link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
 <link rel="stylesheet" href="../../modes.css">
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
-<!-- radio.css / radio-icons.css в components/index.css не подключены (журнал №108) —
-     подключаем явно, как это делают connect.js и страницы прототипов -->
 <link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
 <link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="./radio-touch.css">
+<link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
+<link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<!-- radio.css / radio-icons.css в components/index.css не подключены (журнал №108) —
+     подключаем явно, как это делают connect.js и страницы прототипов -->
 <style>
   /* каркас демо-стенда — как у других стендов */
   html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
-  .demo-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 13px; }
-  .demo-bar__title { font-weight: 500; margin-right: 8px; }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view { padding: 24px; }
   .view .ds-tabs { margin-bottom: 24px; }
-  .panel { width: fit-content; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .panel { width: 100%; max-width: 1920px; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }   /* широкие витрины прокручиваются внутри панели, страница не разъезжается */
   .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
   .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
   .snap-sect { margin: 0 0 40px; }
   .snap-sect:last-child { margin-bottom: 0; }
-  .snap-sect__title { font-weight: 500; margin: 0 0 12px; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .tap-zone { position: relative; display: inline-flex; }
+  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
   .snap-grid { display: grid; gap: 12px 40px; align-items: start; }
   /* матрица компонента — как в эталонных стендах (голые заголовки столбцов + метки строк) */
   .snap-grid--matrix { column-gap: 32px; row-gap: 12px; align-items: center; justify-items: start; }
@@ -57,64 +62,180 @@
   .snap-row { display: flex; gap: 48px; align-items: flex-start; flex-wrap: wrap; }
   .snap-item-gap { display: flex; flex-direction: column; gap: 8px; }
   .snap-groupbox { display: flex; flex-direction: column; }
-  /* горизонтальная группа не должна схлопываться в колонку от .snap-groupbox */
+  /* горизонтальная группа не должна схлопываться в колонку от .snap-groupbox (как в Checkbox) */
   .ds-radio-group--horizontal.snap-groupbox { flex-direction: row; flex-wrap: wrap; align-items: center; row-gap: 8px; }
-  /* подпись поддержки/ошибки в горизонтальной группе — отдельной строкой (Support up / Support down) */
+  /* подпись поддержки/ошибки в горизонтальной группе — отдельной строкой */
   .ds-radio-group--horizontal.snap-groupbox > .ds-radio__support { flex: 0 0 100%; }
-  /* Витрина: заморозка Hover/Press — подложка State 28×28 (radio.css, токены компонента) */
-  .panel .st-hover .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-deselected-hover-background, #ebebeb); }
-  .panel .st-hover .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-selected-hover-background, #e8f0ff); }
-  .panel .st-hover.ds-radio--error .ds-radio__box::after,
-  .panel .st-hover.ds-radio--error .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-error-deselected-hover-background, #ffe5e5); }
-  .panel .st-press .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-deselected-press-background, #e0e0e0); }
-  .panel .st-press .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-normal-selected-press-background, #ccdfff); }
-  .panel .st-press.ds-radio--error .ds-radio__box::after,
-  .panel .st-press.ds-radio--error .ds-radio__input:checked + .ds-radio__box::after { background-color: var(--ds-color-radio-button-error-deselected-press-background, #ffcccc); }
-  /* -- таблица замеров и режимы (как в стендах Checkbox / Button / Button toggle) -- */
-  .demo-bar { flex-wrap: wrap; }
-  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
-  .modes-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
-  .modes-measure th, .modes-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
-  .modes-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
-  .modes-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
-  .modes-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
-  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  /* Узкий экран: блоки друг под другом — иначе подпись в тесной колонке переносится и высота читается неверно */
-  @media (max-width: 720px) { .stage { grid-template-columns: 1fr; } }
-  .mode { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; padding: 16px; min-width: 0; }
-  .mode__tag { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
-  .mode .snap-col { gap: 12px; }
-  .snap-frame375 { width: 375px; max-width: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--ds-color-stroke-default, #E0E0E0); }
-  /* панели не растягивают страницу — широкие ряды скроллятся внутри себя */
-  .panel { max-width: 100%; }
-  .snap-sect { max-width: 100%; overflow-x: auto; }
+
+  /* таблица замеров и режимы (обвязка страницы) */
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; min-width: 640px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; white-space: nowrap; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  @media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
+  /* ── список компонентов слева (переход между стендами) ───────────────── */
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+  }
+  @media (max-width: 900px) {
+    .demo-bar { flex-wrap: wrap; }
+  }</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }
+  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
 </style>
-  <link rel="stylesheet" href="../../../icons/icons.css">
-  <script src="../../../icons/icons.js" defer></script>
+<style id="ds-stand-shell">
+  /* стенд на той же оболочке, что гайд: .g-page + .g-nav + .g-main из guide.css */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .g-main .view { padding: 0; }
+  @media (max-width: 900px) {
+    .demo-bar { padding: 0 16px; }
+    .g-main .view { padding: 0 16px; }
+  }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #rd-measure { min-width: 0 !important; } }</style>
 </head>
 <body>
+
 <div class="demo-bar">
-  <h1 class="demo-bar__title">Radio Button — мобильная версия</h1>
-  <span>Замер: 25.11.2026</span>
-  <span>
-    Figma:
-    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4263" target="_blank" rel="noopener">Radio button (54095:4263)</a> ·
-    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4306" target="_blank" rel="noopener">Radio button label (54095:4306)</a> ·
-    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4392" target="_blank" rel="noopener">Radio button group (54095:4392)</a> ·
-    <a href="../../../components-mobile/components/index.css" target="_blank" rel="noopener">индекс компонентов</a>
-  </span>
-</div>
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <h1 class="demo-bar__title">Radio button — мобильная версия</h1>
+  <span>Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54095-4263" target="_blank" rel="noopener">Radio button</a></span>
+  
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="preview.html"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Radio-Button_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+  </div>
+  <div class="g-page">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html" aria-current="page">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Radio button</h1>
+  
+  
 <div class="view">
   <div class="ds-tabs" role="tablist" aria-label="Radio Button">
     <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="radio-button">Radio button</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="radio-button-label">Radio button label</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="radio-button-group">Radio button group</button>
-    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="modes">Desktop / Mobile</button>
+      <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
   </div>
 
   <!-- 2. Radio button (компонент 54095:4263, 14 вариантов) -->
-  <div class="panel" data-mode="mobile" data-vpanel="radio-button" role="tabpanel" hidden>
+  <div class="panel" data-vpanel="radio-button" role="tabpanel" hidden>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Radio button — 14 вариантов</div>
 
@@ -125,11 +246,11 @@
         <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-n1"><span class="ds-radio__box"></span></label>
         <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-n1" checked><span class="ds-radio__box"></span></label>
         <span class="snap-cap">Hover</span>
-        <label class="ds-radio st-hover"><input class="ds-radio__input" type="radio" name="rb-n2"><span class="ds-radio__box"></span></label>
-        <label class="ds-radio st-hover"><input class="ds-radio__input" type="radio" name="rb-n2" checked><span class="ds-radio__box"></span></label>
+        <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-n2"><span class="ds-radio__box"></span></label>
+        <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-n2" checked><span class="ds-radio__box"></span></label>
         <span class="snap-cap">Press</span>
-        <label class="ds-radio st-press"><input class="ds-radio__input" type="radio" name="rb-n3"><span class="ds-radio__box"></span></label>
-        <label class="ds-radio st-press"><input class="ds-radio__input" type="radio" name="rb-n3" checked><span class="ds-radio__box"></span></label>
+        <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-n3"><span class="ds-radio__box"></span></label>
+        <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-n3" checked><span class="ds-radio__box"></span></label>
       </div>
 
       <div class="snap-h3">Error</div>
@@ -139,11 +260,11 @@
         <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-e1"><span class="ds-radio__box"></span></label>
         <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-e1" checked><span class="ds-radio__box"></span></label>
         <span class="snap-cap">Hover</span>
-        <label class="ds-radio ds-radio--error st-hover"><input class="ds-radio__input" type="radio" name="rb-e2"><span class="ds-radio__box"></span></label>
-        <label class="ds-radio ds-radio--error st-hover"><input class="ds-radio__input" type="radio" name="rb-e2" checked><span class="ds-radio__box"></span></label>
+        <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-e2"><span class="ds-radio__box"></span></label>
+        <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-e2" checked><span class="ds-radio__box"></span></label>
         <span class="snap-cap">Press</span>
-        <label class="ds-radio ds-radio--error st-press"><input class="ds-radio__input" type="radio" name="rb-e3"><span class="ds-radio__box"></span></label>
-        <label class="ds-radio ds-radio--error st-press"><input class="ds-radio__input" type="radio" name="rb-e3" checked><span class="ds-radio__box"></span></label>
+        <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-e3"><span class="ds-radio__box"></span></label>
+        <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-e3" checked><span class="ds-radio__box"></span></label>
       </div>
 
       <div class="snap-h3">Disable</div>
@@ -154,32 +275,30 @@
         <label class="ds-radio ds-radio--disabled"><input class="ds-radio__input" type="radio" name="rb-d1" checked disabled><span class="ds-radio__box"></span></label>
       </div>
     </div>
-    <p class="snap-note">Пометки для ревью: (а) 14 вариантов: Normal/Error × Default/Hover/Press × Deselected/Selected + Disable (Default); у State=Hover/Press — подложка State 28×28 (круг, центр = центр иконки 20×20, сдвиг −4), реализована в radio.css `::after` у `.ds-radio__box` (токены `--ds-color-radio-button-*`); на витрине ряды Hover/Press заморожены (st-hover/st-press); (б) иконки — SVG data-URI из radio-icons.css: Selected — кольцо + точка; видимый круг 16,67 в слоте 20 (в Figma VECTOR 16,67); (в) Disable — #9E9E9E через токены, подложки нет; клетки живые — клик переключает выбор в паре. Журнал №120, №161, №309.</p>
   </div>
 
   <!-- 3. Radio button label (компонент 54095:4306, 6 вариантов) -->
-  <div class="panel" data-mode="mobile" data-vpanel="radio-button-label" role="tabpanel" hidden>
+  <div class="panel" data-vpanel="radio-button-label" role="tabpanel" hidden>
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Radio button label — 6 вариантов</div>
       <div class="snap-grid snap-grid--matrix" style="grid-template-columns: max-content max-content max-content;">
         <span class="snap-cap"></span><span class="snap-cap">Deselected</span><span class="snap-cap">Selected</span>
         <span class="snap-cap">Normal</span>
-        <div class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--deselected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
-        <div class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--selected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
+        <div class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--deselected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Цвет и палитра</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
+        <div class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--selected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Цвет и палитра</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
         <span class="snap-cap">Error</span>
-        <div class="ds-radio-button-label ds-radio-button-label--error ds-radio-button-label--deselected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
-        <div class="ds-radio-button-label ds-radio-button-label--error ds-radio-button-label--selected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
+        <div class="ds-radio-button-label ds-radio-button-label--error ds-radio-button-label--deselected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Цвет и палитра</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
+        <div class="ds-radio-button-label ds-radio-button-label--error ds-radio-button-label--selected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Цвет и палитра</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
         <span class="snap-cap">Disable</span>
-        <div class="ds-radio-button-label ds-radio-button-label--disable ds-radio-button-label--deselected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
-        <div class="ds-radio-button-label ds-radio-button-label--disable ds-radio-button-label--selected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Radio button label</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
+        <div class="ds-radio-button-label ds-radio-button-label--disable ds-radio-button-label--deselected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Цвет и палитра</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
+        <div class="ds-radio-button-label ds-radio-button-label--disable ds-radio-button-label--selected"><div class="ds-radio-button-label__form"><span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-radio-button-label__цвет-и-палитра">Цвет и палитра</span><span class="ds-radio-button-label__right"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div><div class="ds-radio-button-label__support"><span class="ds-radio-button-label__support-text">Support/Error text</span></div></div>
       </div>
     </div>
-    <p class="snap-note">Пометки для ревью: (а) 6 вариантов: Normal/Error/Disable × Deselected/Selected; в варианте оба слота left/right (по свойствам компонента: Icon left / Icon right / Label / Support) + поддержка «Support/Error text»; иконки — в собственных слотах `__icon` (20, как слот Icon size в Figma); (б) текст — «Radio button label» (символы слоя в Figma); класс текста `.ds-radio-button-label__цвет-и-палитра` — артефакт генератора (русское имя из имени слоя), в нём протекал фон = цвет текста — обойдено fixes п. 28, класс оставлен как есть; в веб-стенде подписи осталось имя слоя «Цвет и палитра» — там не правилось (веб-слой вне этой задачи); (в) на мобиле строка формы — 48 (radio-touch.css), подпись переносится. Журнал №120, №161.</p>
   </div>
 
   <!-- 4. Radio button group (компонент 54095:4392, 2 варианта) -->
-  <div class="panel" data-mode="mobile" data-vpanel="radio-button-group" role="tabpanel" hidden>
-    <div class="snap-sect" id="group-sect">
+  <div class="panel" data-vpanel="radio-button-group" role="tabpanel" hidden>
+    <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Radio button group — 2 варианта</div>
       <div class="snap-row">
         <div class="snap-col">
@@ -204,12 +323,10 @@
         </div>
       </div>
     </div>
-
-    <p class="snap-note">Пометки для ревью: (а) 2 варианта: Vertical (зазор 8) и Horizontal (зазор 32) — подписи поддержки «Support/Error text» сверху и снизу; (б) выбор переключается внутри группы (нативные radio с общим именем), повторный клик по выбранному не снимает выбор; (в) на мобиле горизонтальная группа переносится (flex-wrap, row-gap 8), а не сжимает пункты: ниже та же группа в контейнере 375 (в панели на 375 он ужимается до 261, поэтому перенос виден сразу). Журнал №120, №161.</p>
   </div>
 
-  <!-- 1. Basic example: живой переключатель -->
-  <div class="panel" data-mode="mobile" data-vpanel="basic" role="tabpanel">
+  <!-- 1. Basic example: живой Radio button (§4 — только работающий компонент) -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
     <div class="snap-sect">
       <div class="snap-cap snap-sect__title">Basic example — живой переключатель</div>
       <div class="snap-col" style="margin-top: 12px; align-items: flex-start;">
@@ -223,50 +340,53 @@
         </div>
       </div>
     </div>
-    <p class="snap-note">Пометки для ревью: (а) живой переключатель: группа из трёх пунктов с подписью поддержки — клик выбирает, выбор переключается внутри группы; (б) клетки состояний (Hover/Press/Disable) — в витрине «Radio button»; (в) мобильные компоненты — вне веба; кадры примеров «Radio button (Examples)» (58346:3220) в веб-стенде сняты 09.10.2026, на мобильном стенде не воспроизводятся. Журнал №120, №161.</p>
   </div>
 
-  <!-- 5. Desktop / Mobile -->
-  <div class="panel" data-mode="mobile" data-vpanel="modes" role="tabpanel" hidden>
+  <!-- 5. Desktop / Mobile: таблица замеров первой, потом пример в двух режимах и тач-зона -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
     <div class="snap-sect">
-      <table class="modes-measure" id="modes-measure"></table>
-      <p class="snap-cap" style="margin-top: 12px;">Строка: десктоп 20 — ok, мобильного набора в Figma нет, решение слоя — 48 (тач-минимум).</p>
-      <p class="snap-cap">Паддинги 0 — высота от min-height, паддинги не добавляются.</p>
-      <p class="snap-cap">Кегль, строка, слот иконки (20) и gap совпадают с макетом; видимый круг маркера 16,67 — путь 24-сетки 2…22, как VECTOR 16,67 в Figma.</p>
-    </div>
-    <div class="snap-sect">
-      <p class="snap-cap snap-sect__title">Проверено 25.11.2026 (375×812, mobile, touch-эмуляция)</p>
-      <p class="snap-cap">— Тач-цель: строка с подписью 145×48, маркер без подписи 20×48; тап по подписи и по маркеру выбирает пункт; повторный тап по выбранному выбор не снимает (нативное radio).</p>
-      <p class="snap-cap">— «Radio button label» (композит): строка формы — 48, корень 173×68 (48 + 4 + 16 support) — как «Checkbox label» у чекбокса.</p>
-      <p class="snap-cap">— WCAG 2.5.8: маркер 20×48 проходит по исключению о зазорах — 24-кружок выходит за маркер на 2 px по бокам и целиком лежит внутри 48, нужен зазор ≥ 4 px; фактически 8 px по вертикали (шаг 56) и 32 px в горизонтальной группе, круги не пересекаются.</p>
-      <p class="snap-cap">— Hover на тач-экране погашен (подложка прозрачная), press остаётся: #E0E0E0 (normal deselected) / #CCDFFF (selected) / #FFCCCC (error); при hover: hover hover работает как раньше.</p>
-      <p class="snap-cap">— Фокус с клавиатуры: Tab до маркера — кольцо 2 px #448AFF, offset 2 (:focus-visible, radio.css); стрелки переключают выбор внутри группы (нативное поведение radio).</p>
-      <p class="snap-cap">— Длинная подпись: переносится без обрезки (`white-space: normal` у `.ds-radio__label` и у формы лейбла). Было: nowrap-текст 386 px в контейнере 200 — вылет за габарит; после — 200 px, 5 строк. Строка растёт: 375 → 60, 320 → 100, 430 → 48.</p>
-      <p class="snap-cap">— Группа: горизонтальная в контейнере 343 (чистая, без обвязки стенда) переносится — 2 пункта в первом ряду и 1 во втором, шаг 56, row-gap 8; до правки пункты сжимались до 93 px и подпись рвалась на 3 строки, а ряд оставался один.</p>
-      <p class="snap-cap">— Страница по горизонтали не едет: 320 / 375 / 430 = ширина вьюпорта, переполнения панелей 0, ошибок в консоли 0, 404 нет.</p>
-    </div>
-    <div class="snap-sect">
-      <div class="stage">
-        <section class="mode" data-mode="desktop" id="mode-desktop"></section>
-        <section class="mode" data-mode="mobile" id="mode-mobile"></section>
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Radio button — маркер 20, строка 20 → 48</div>
+      <p class="snap-mob"><span>Макет: <b>строка 48</b>, маркер <b>20</b></span><span>Рекомендация: <b>≥ 44</b> (HIG), <b>48</b> (M3)</span><span>Код: строка <b>48</b>, маркер <b>20×20</b>, подпись 14/20</span><span>Figma — позже: мобильного набора <code>Radio button_mob</code> нет — значения кода</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="rd-measure"></table></div>
+      <p class="snap-note" id="rd-verify"></p>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Radio button · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="rd-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop" (дефолт)</p>
+          <p class="snap-mode__diff">H 20</p>
+          <label class="ds-radio" data-msize="m"><input class="ds-radio__input" type="radio" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Картой</span></label>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="rd-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">H 20 → 48</p>
+          <label class="ds-radio" data-msize="m"><input class="ds-radio__input" type="radio" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Картой</span></label>
+        </div>
       </div>
     </div>
     <div class="snap-sect">
-      <p class="snap-cap snap-sect__title">Отличия Radio от Checkbox</p>
-      <p class="snap-cap">— Только маркер: у Radio — круг (видимый 16,67 в слоте 20×20), у Checkbox — квадратный глиф 15 в слоте 20×20. Форма и её размер — единственное, чем компоненты отличаются визуально.</p>
-      <p class="snap-cap">— Всё остальное — та же строка и состояния: строка 48 (min-height), gap 8, подпись 14/20 400 #333333, support 12/16 #616161 с индентом 28 и зазором 4, подложка State 28×28 (Hover #EBEBEB / #E8F0FF, Press #E0E0E0 / #CCDFFF; Error #FFE5E5 → #FFCCCC), набор состояний Normal/Error/Disable × Deselected/Selected (+ Default/Hover/Press), фокус 2 px #448AFF offset 2, поведение press/hover на таче, группа 8 (vertical) / 32 (horizontal) с переносом.</p>
-      <p class="snap-cap">— Различий в разметке два: у Radio нет состояния indeterminate (нет третьей иконки и класса), и у Radio нет обёртки `.ds-radio-wrap` — support кладётся в группу (`.ds-radio__support`) или в композит `.ds-radio-button-label`.</p>
+      <div class="snap-cap snap-sect__title">Radio button · тач-зона — 48 на 48, вся строка</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item">
+          <p class="snap-cap">Как выглядит: строка 48</p>
+          <label class="ds-radio"><input class="ds-radio__input" type="radio" name="tap1" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Картой</span></label>
+        </div>
+        <div class="snap-touch-pair__item">
+          <p class="snap-cap">Тач-зона: 48, вся строка (пунктир)</p>
+          <span class="tap-zone" style="--tap: 48px"><label class="ds-radio"><input class="ds-radio__input" type="radio" name="tap2" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Картой</span></label></span>
+        </div>
+      </div>
+      <p class="snap-note">Маркер остаётся 20×20 — до 48 по высоте дорастает вся строка с подписью, она же и нажимается.</p>
     </div>
     <div class="snap-sect">
-      <p class="snap-cap">Рекомендаций по мобильной адаптации Radio в Figma НЕТ (фрейм «📱 Мобильные рекомендации — Radio» отсутствует, сверено 25.11.2026). Мобильные значения задаёт слой, ориентиры ниже — платформенные:</p>
-      <p class="snap-cap">— Тач-цель 48: принято — строка `.ds-radio` и строка формы «Radio button label» по 48 (Material Web: `touch-target='wrapper'` = 48, margin (48 − icon-size) / 2; Angular Material `radio-touch-target-size: 48px`; Apple HIG: хит-регион ≥ 44×44 pt).</p>
-      <p class="snap-cap">— Маркер 20 остаётся: Material Web `icon-size: 20px` (M3); в Figma слот 20 и VECTOR 16,67 внутри — код совпадает с макетом. Увеличение видимого круга до 20 — решение дизайна (не делалось).</p>
-      <p class="snap-cap">— Подложка State 28×28 — значение ДС (в Figma State 28; M3 state layer 40dp, Angular 40px): не увеличивалась, это свойство токенов и вида компонента, а не мобильного слоя.</p>
-      <p class="snap-cap">— Подпись 14/20: тело подписи selection control в M3/Angular — body-medium 14/20; 16 нужен только полям ввода (авто-зум Safari), кнопку/радио это не касается.</p>
-      <p class="snap-cap">— Hover «убрать»: отклонено — терминалы с мышью остаются; hover закрыт `@media (hover: none)`, press перенесён на `:active` и остаётся видимым на таче (HIG: «always include a press state»).</p>
-      <p class="snap-cap">— Haptic: не применимо — в мобильном вебе нет Vibration API. Контраст Disable — свойство токенов (WCAG 1.4.11 исключает неактивные элементы).</p>
-      <p class="snap-cap">CSS: <code>components-mobile/components/Radio-Button_DS/radio-touch.css</code> (мобильный слой) + <code>components-web/components/Radio-Button_DS/radio.css</code>, <code>radio-icons.css</code>, <code>radio-button-label.css</code> (база) + <code>components-web/fixes.css</code> п. 28 (цвета иконок и текста в лейбле).</p>
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-note">Маркер 18–20 (M3): в ДС 20 с глифом 15 — без изменений.<br>
+      Строка: 48 минимум (Material, Angular), ≥ 44 (HIG) — принято.<br>
+      Подпись 14/20 — без изменений.<br>
+      Подложка состояния: M3 40, в ДС 28 — решение ДС.<br>
+      Support: 12/16, без сдвига вправо — отступ 4 px сверху от компонента, как в вебе.<br>
+      Group: столбик 8; горизонтальный ряд при сжатии переносится — 8 по вертикали, 32 по горизонтали.</p>
     </div>
+    <p class="snap-cap">components-mobile/components/Radio-Button_DS/ · components-web/components/Radio-Button_DS/</p>
   </div>
 </div>
 
@@ -282,122 +402,57 @@
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
       panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'platform' && window.__rdMeasure) setTimeout(window.__rdMeasure, 0);
     });
   });
 </script>
 
 <script>
-(function () {
-  'use strict';
-
-  /* та же горизонтальная группа в контейнере 375 — где она переносится */
-  var groupSect = document.getElementById('group-sect');
-  if (groupSect) {
-    var horiz = groupSect.querySelector('.ds-radio-group--horizontal');
-    if (horiz) {
-      var frame = document.createElement('div');
-      frame.className = 'snap-frame375';
-      frame.style.marginTop = '16px';
-      frame.appendChild(horiz.cloneNode(true));
-      groupSect.appendChild(frame);
+  /* таблица замеров Desktop / Mobile — значения из браузера */
+  (function () {
+    function read(root) {
+      var row = root.querySelector('[data-msize="m"]');
+      if (!row) return null;
+      var box = row.querySelector('.ds-radio__box');
+      var label = row.querySelector('.ds-radio__label');
+      var rs = getComputedStyle(row), ls = label ? getComputedStyle(label) : null, bs = getComputedStyle(box);
+      var r = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+      return {
+        height: Math.round(r.height * 10) / 10,
+        padTop: rs.paddingTop, padRight: rs.paddingRight, padBottom: rs.paddingBottom, padLeft: rs.paddingLeft,
+        font: ls ? ls.fontSize + ' / ' + ls.fontWeight : '—',
+        line: ls ? ls.lineHeight : '—',
+        icon: Math.round(b.width) + '×' + Math.round(b.height),
+        radius: bs.borderTopLeftRadius === '0px' ? '—' : bs.borderTopLeftRadius,
+        gap: rs.columnGap && rs.columnGap !== 'normal' ? rs.columnGap : '—'
+      };
     }
-  }
-
-  /* блоки desktop и mobile — один и тот же код */
-  var LONG = 'Согласен с условиями обработки персональных данных';
-  function block(mode) {
-    var root = document.getElementById('mode-' + mode);
-    if (!root) return;
-    root.innerHTML = '<p class="mode__tag">data-mode="' + mode + '"</p>' +
-      '<div class="snap-col">' +
-      '<label class="ds-radio"><input class="ds-radio__input" type="radio" name="blk-' + mode + '"><span class="ds-radio__box"></span><span class="ds-radio__label">Radio button label</span></label>' +
-      '<label class="ds-radio"><input class="ds-radio__input" type="radio" name="blk-' + mode + '" checked><span class="ds-radio__box"></span><span class="ds-radio__label">' + LONG + '</span></label>' +
-      '<div class="snap-label-slot"></div>' +
-      '</div>';
-    var slot = root.querySelector('.snap-label-slot');
-    var src = document.querySelector('[data-vpanel="radio-button-label"] .ds-radio-button-label');
-    if (slot && src) slot.appendChild(src.cloneNode(true));
-  }
-  block('desktop');
-  block('mobile');
-
-  /* замеры из браузера */
-  var ROWS = [
-    { key: 'height', label: 'height (строка)' },
-    { key: 'padTop', label: 'padding-top' },
-    { key: 'padRight', label: 'padding-right' },
-    { key: 'padBottom', label: 'padding-bottom' },
-    { key: 'padLeft', label: 'padding-left' },
-    { key: 'font', label: 'font-size / font-weight', tok: '--ds-typography-font-size-3-5x' },
-    { key: 'line', label: 'line-height', tok: '--ds-typography-line-height-5x' },
-    { key: 'icon', label: 'icon-size (слот)', tok: '--ds-size-5x' },
-    { key: 'stateLayer', label: 'state layer (hover/press)' },
-    { key: 'focus', label: 'focus ring' },
-    { key: 'gap', label: 'gap', tok: '--ds-space-2x' },
-    { key: 'supportIndent', label: 'support indent (Form)', tok: '--ds-radio-button-label-pad-left-support-7x' },
-    { key: 'labelRow', label: 'строка «Radio button label» (Form)' },
-    { key: 'touch', label: 'touch-target' }
-  ];
-
-  function read(mode) {
-    var root = document.querySelector('#mode-' + mode + ' .ds-radio');
-    if (!root) return null;
-    var box = root.querySelector('.ds-radio__box');
-    var lab = root.querySelector('.ds-radio__label');
-    var sup = document.querySelector('#mode-' + mode + ' .ds-radio-button-label__support');
-    var form = document.querySelector('#mode-' + mode + ' .ds-radio-button-label__form');
-    var cs = getComputedStyle(root), bs = getComputedStyle(box), ls = getComputedStyle(lab);
-    var px = function (v) { return Math.round(parseFloat(v)); };
-    var gap = cs.columnGap && cs.columnGap !== 'normal' && parseFloat(cs.columnGap) > 0
-      ? px(cs.columnGap)
-      : Math.round(lab.getBoundingClientRect().left - box.getBoundingClientRect().right);
-    return {
-      height: Math.round(root.getBoundingClientRect().height),
-      padTop: px(cs.paddingTop), padRight: px(cs.paddingRight),
-      padBottom: px(cs.paddingBottom), padLeft: px(cs.paddingLeft),
-      font: px(ls.fontSize), weight: ls.fontWeight, line: px(ls.lineHeight),
-      icon: Math.round(box.getBoundingClientRect().width),
-      stateLayer: px(getComputedStyle(box, '::after').width) + '×' + px(getComputedStyle(box, '::after').height),
-      focus: '2 px #448AFF · offset 2',
-      gap: gap,
-      supportIndent: sup ? px(getComputedStyle(sup).paddingLeft) : '—',
-      labelRow: form ? Math.round(form.getBoundingClientRect().height) : '—',
-      touch: mode === 'mobile' ? 'строка 48 (min-height)' : null
-    };
-  }
-
-  function cell(rec, row) {
-    if (!rec) return '<td>—</td>';
-    var v;
-    if (row.key === 'font') v = rec.font + ' · ' + rec.weight;
-    else if (row.key === 'touch') v = rec.touch || '—';
-    else v = rec[row.key] == null ? '—' : rec[row.key];
-    return '<td>' + v + (row.tok && v !== '—' ? '<span class="tok">' + row.tok + '</span>' : '') + '</td>';
-  }
-
-  function fill() {
-    var table = document.getElementById('modes-measure');
-    var panel = document.querySelector('[data-vpanel="modes"]');
-    if (!table || !panel || panel.hidden) return;
-    var head = '<colgroup><col style="width: 150px;"><col><col></colgroup>' +
-      '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">M</th></tr>' +
-      '<tr><th>Desktop</th><th>Mobile</th></tr></thead>';
-    var d = read('desktop'), m = read('mobile');
-    var body = ROWS.map(function (row) {
-      return '<tr><th scope="row">' + row.label + '</th>' + cell(d, row) + cell(m, row) + '</tr>';
-    }).join('');
-    table.innerHTML = head + '<tbody>' + body + '</tbody>';
-  }
-
-  window.__radioMeasure = function () { fill(); };
-
-  /* пересчёт при открытии вкладки Desktop / Mobile */
-  var modesTab = document.querySelector('.ds-tab[data-vtab="modes"]');
-  if (modesTab) modesTab.addEventListener('click', function () { setTimeout(fill, 0); });
-  /* панель уже показана (прогон замеров/скриншотов раскрывает вкладки скриптом) — заполнить сразу */
-  var modesPanel = document.querySelector('[data-vpanel="modes"]');
-  if (modesPanel && !modesPanel.hidden) fill();
-})();
+    function build() {
+      var table = document.getElementById('rd-measure');
+      var d = document.getElementById('rd-mode-desktop');
+      var m = document.getElementById('rd-mode-mobile');
+      if (!table || !d || !m) return;
+      var a = read(d), b = read(m);
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">M</th></tr><tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
+      function row(label, key) {
+        return '<tr><th scope="row">' + label + '</th><td>' + (a ? a[key] : '—') + '</td><td class="col-mobile">' + (b ? b[key] : '—') + '</td></tr>';
+      }
+      table.innerHTML = head + '<tbody>' +
+        row('height', 'height') + row('padding-top', 'padTop') + row('padding-right', 'padRight') +
+        row('padding-bottom', 'padBottom') + row('padding-left', 'padLeft') +
+        row('font-size / font-weight', 'font') + row('line-height', 'line') +
+        row('icon-size', 'icon') + row('border-radius', 'radius') + row('gap', 'gap') +
+        '<tr><th scope="row">touch-target</th><td>—</td><td class="col-mobile">вся строка, 48</td></tr></tbody>';
+      var verify = document.getElementById('rd-verify');
+      if (verify) {
+        verify.innerHTML = 'Figma: мобильного набора <b>Radio button_mob</b> пока нет — сверяем значения кода: строка <b>' + (b ? b.height : '—') + '</b>, маркер <b>' + (b ? b.icon : '—') + '</b>, подпись 14/20. Маркер и подпись на мобиле не меняются, растёт только строка: 20 → 48.';
+      }
+    }
+    window.__rdMeasure = build;
+    if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+  })();
 </script>
+  </main>
+</div>
 </body>
 </html>

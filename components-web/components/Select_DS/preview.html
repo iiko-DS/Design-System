@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Select — гайд компонента ДС</title>
+<!--
+  Страница компонента Select (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры из интерфейса iiko.
+  Все элементы — компоненты ДС (Select form, Select (Сontainer), Select item, Select cell);
+  свои классы — только обвязка окна примера (раскладка, ширины, позиции списков).
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окна, ширины, позиции списков.
+     Типографику и цвета не задаём: внутри — компоненты ДС и токены. */
+  .ex-pad { padding: 16px; }
+  #main [hidden] { display: none !important; }
+
+  /* читаемость правил */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — живой пример» */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4x, 16px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+
+  /* поле выбора: корень держит позицию списка */
+  .ex-sel { position: relative; }
+  .ex-sel .ds-select-form { width: 250px; max-width: 100%; }
+  /* фокус поля показываем акцентной рамкой компонента — UA-обводку снимаем */
+  .ex-sel .ds-select-form:focus,
+  .ex-sel .ds-select-form:focus-visible { outline: none; }
+  .ex-sel .ds-select-form .ds-input { width: 100%; }
+  .ex-sel .ds-input__field { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-sel--w240 { width: 240px; }
+  .ex-sel--w240 .ds-select-form { width: 240px; }
+  .ex-sel--w320 { width: 320px; }
+  .ex-sel--w320 .ds-select-form { width: 320px; }
+  /* список идёт слоем поверх содержимого и вёрстку не сдвигает */
+  .ex-sel__pop { position: absolute; left: 0; top: calc(100% + 2px); z-index: 40; width: 100%; min-width: 240px; }
+  /* витрина состава списка: список в потоке, всегда открыт */
+  .ex-sel--flow .ex-sel__pop { position: static; margin-top: 2px; }
+  .ex-sel--flow .ds-select-container { width: 100%; }
+  .ex-sel__pop .ds-select-item { cursor: pointer; }
+  .ex-sel__pop .ds-select-item__label { white-space: normal; }
+  .ex-sel__pop .ds-search { width: 100%; }
+  .ex-sel__pop .ds-select-item.is-kb { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+  /* открытое поле: рамка и подпись акцентные; пустое — подпись поднята, значение скрыто */
+  .ex-sel.is-open .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .ex-sel.is-open .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+  .ex-sel.is-open .ds-input--m.ds-input--empty .ds-input__field { visibility: hidden; }
+  .ex-sel__empty { color: var(--ds-color-text-secondary, #616161); }
+  .ex-sel__static { width: 250px; max-width: 100%; }
+
+  /* ряд полей в правилах */
+  .ex-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+  .ex-col { display: flex; flex-direction: column; gap: 8px; }
+  .ex-cap { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* мини-таблица на родных строках и ячейках ДС: раскладка — обвязка */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; }
+  .ex-tha + .ex-tbl { margin-top: 16px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl__name { flex: 1 1 auto; min-width: 150px; }
+  .ex-tbl__rest { flex: 1.4 1 auto; min-width: 200px; }
+  .ex-tbl__num { flex: 0 0 120px; }
+  .ex-tbl__menu { flex: 1.2 1 auto; min-width: 180px; }
+  .ex-tbl__int { flex: 0 0 150px; }
+  .ex-tha { flex-wrap: wrap; row-gap: 8px; }
+  .ex-tha .tha__right { flex-wrap: wrap; row-gap: 8px; }
+
+  /* ячейка таблицы: атом Select cell держит паддинг и состояния, список — выпадашкой под ячейкой */
+  .ex-tbl__int { position: relative; padding: 0; }
+  .ex-tbl__int .ds-select-cell { width: 100%; cursor: pointer; }
+  .ex-tbl__int .ds-select-cell__icon { margin-left: auto; color: var(--ds-color-icon-primary, #616161); }
+  .ex-tbl__int .ds-select-cell__label { white-space: nowrap; }
+  .ex-tbl__int-pop { position: absolute; top: 100%; left: 0; min-width: 168px; width: 100%; z-index: 40; }
+  .ex-tbl__int-pop .ds-select-item { cursor: pointer; }
+  .ex-status { margin: 12px 0 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* шапка раздела в окне примера: заголовок слева, поле ресторана справа */
+  .ex-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .ex-head__title { display: flex; align-items: center; min-width: 0; }
+
+  /* узкие экраны: колонки мини-таблиц ужимаются, текст переносится — без горизонтального скролла */
+  @media (max-width: 640px) {
+    .ex-tbl__name { flex: 1 1 96px; min-width: 96px; }
+    .ex-tbl__rest, .ex-tbl__menu { min-width: 0; }
+    .ex-tbl__num { flex: 0 0 64px; }
+    .ex-tbl__int { flex: 0 0 116px; }
+    .ex-tbl .ds-table-header-cell__label,
+    .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+    .ex-sel--w240 .ds-select-form { width: 100%; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Select — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Select_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Select_DS/preview.html" aria-current="page">Select</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#list">Список и поиск</a>
+    <a class="g-nav__sub" href="#selected">Выбранное состояние</a>
+    <a class="g-nav__sub" href="#table-variant">Вариант в таблице</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-header">Select ресторана в шапке раздела</a>
+    <a class="g-nav__sub" href="#ex-filter">Select в полосе фильтров над таблицей: какие рестораны показывать</a>
+    <a class="g-nav__sub" href="#ex-cell">Select в строке таблицы: интервал показа баннера</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Select</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Select — выбор значения из готового набора: ресторан, склад, поставщик, тип оплаты.
+      Пользователь раскрывает список и отмечает значение, а поле показывает выбранное. Сверху — правила
+      применения, ниже — живые примеры из интерфейса iiko: выбор ресторана в шапке раздела, фильтр
+      по ресторанам над таблицей групп акций и интервал показа прямо в строке.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Список выбора ставят там, где варианты известны заранее, а в поле остаётся одно
+        выбранное значение — или несколько отмеченных, если это список с чекбоксами.</p>
+      <ul class="g-rules">
+        <li>Значение выбирают из готового набора: ресторан, склад, поставщик, тип оплаты.</li>
+        <li>Несколько значений одного признака — тот же список с чекбоксами в пунктах.</li>
+        <li>Длинный справочник получает поиск в списке, а поле в форме занимает одну строку.</li>
+        <li>Пока значение не выбрано, поле показывает плейсхолдер: первый пункт не подставляется сам.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Пара-тройка вариантов, которые видно сразу, — Radio button: выбор без раскрытия списка.</li>
+        <li>Значение, которого нет в списке, — Input: его печатают с клавиатуры.</li>
+        <li>Действие, а не значение, — Menu: пункт меню запускает команду.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Список выбирает значение из готового набора. Свободный текст, несколько значений
+        с подписями и команды делают соседние компоненты — подменять ими список не нужно.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Input</td>
+              <td>
+                <p class="g-vs__task">Ввести значение, которого нет в списке</p>
+                <p class="g-vs__why">Текст набирают с клавиатуры, набор не задан</p>
+              </td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>Chips input</td>
+              <td>
+                <p class="g-vs__task">Выбрать несколько значений и видеть их сразу</p>
+                <p class="g-vs__why">Выбранное превращается в чипы, можно добавить своё</p>
+              </td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>Menu</td>
+              <td>
+                <p class="g-vs__task">Выполнить действие</p>
+                <p class="g-vs__why">Пункт меню запускает команду, а не выбирает значение</p>
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Размер выбирают по месту: чем плотнее интерфейс, тем меньше поле.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Размер и высота</th>
+              <th scope="col">Где использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>M — 48 px</td>
+              <td>Формы, диалоги, фильтры над таблицей</td>
+              <td>
+                <div class="g-vs__demo">
+                  <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан"> <div class="ds-select-form ds-select-form--m ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан, размер M" data-sel-field> <div class="ds-input ds-input--m ds-input--empty"> <div class="ds-input__frame"> <div class="ds-input__content"> <span class="ds-input__label" data-sel-label hidden>Ресторан</span> <span class="ds-input__field" data-sel-value>Выберите ресторан</span> </div> <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span> </div> </div> </div> <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden> <div class="ds-select-container__content"> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12348"><span class="ds-select-item__label">Ресторан в Санкт-Петербурге</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12350"><span class="ds-select-item__label">Ресторан в Казани</span></div> </div> </div> </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>S — 36 px</td>
+              <td>Плотные панели и полосы</td>
+              <td>
+                <div class="g-vs__demo">
+                  <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан"> <div class="ds-select-form ds-select-form--s ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан, размер S" data-sel-field> <div class="ds-input ds-input--s ds-input--empty"> <div class="ds-input__frame"> <div class="ds-input__content"> <span class="ds-input__field" data-sel-value>Выберите ресторан</span> </div> <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span> </div> </div> </div> <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden> <div class="ds-select-container__content"> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12350"><span class="ds-select-item__label">Ресторан в Казани</span></div> </div> </div> </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>XS — 28 px</td>
+              <td>Тулбар и плотная панель</td>
+              <td>
+                <div class="g-vs__demo">
+                  <div class="ex-sel" data-sel data-mode="single" data-placeholder="Ресторан"> <div class="ds-select-form ds-select-form--xs ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан, размер XS" data-sel-field> <div class="ds-input ds-input--xs ds-input--empty"> <div class="ds-input__frame"> <div class="ds-input__content"> <span class="ds-input__field" data-sel-value>Ресторан</span> </div> <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span> </div> </div> </div> <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden> <div class="ds-select-container__content"> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12348"><span class="ds-select-item__label">Ресторан в Санкт-Петербурге</span></div> <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12350"><span class="ds-select-item__label">Ресторан в Казани</span></div> </div> </div> </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>У S и XS подписи внутри нет</b> — название поля даёт плейсхолдер или соседняя
+        колонка. В ячейку таблицы это поле не ставят: там работает отдельный компонент Select cell.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="list">Список и поиск</h2>
+      <p class="g-cap">Список раскрывается под полем и собирается из пунктов Select item внутри контейнера
+        Select (Сontainer). У длинного справочника сверху появляется поиск, первым пунктом идёт «Все»,
+        под ним — разделитель.</p>
+      <ul class="g-rules">
+        <li>«Все» — отдельный пункт с чекбоксом первым в списке; под ним Divider, дальше значения по одному в строке.</li>
+        <li>Пункт «Все» отмечает и снимает весь список; когда отмечена часть, он показывает промежуточное состояние.</li>
+        <li>Поиск в списке появляется, когда значений больше двенадцати; короткий список читается целиком.</li>
+        <li>Длинное значение переносится на следующую строку, а не обрезается многоточием.</li>
+      </ul>
+      <div class="g-stage">
+        <div class="ex-sel ex-sel--flow ex-sel--w320" data-sel data-mode="multi" data-open="1" data-persist="1" data-count-label="Категории" data-all-label="Все категории" data-placeholder="Выберите категории">
+          <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="true" aria-label="Категория меню" data-sel-field>
+            <div class="ds-input ds-input--m ds-input--populated">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label" data-sel-label>Категория меню</span>
+                  <span class="ds-input__field" data-sel-value>Категории: 2</span>
+                </div>
+                <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down hidden>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up>arrow_drop_up</span></span></span>
+              </div>
+            </div>
+          </div>
+          <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-multiselectable="true" aria-label="Категория меню" data-sel-pop>
+            <div class="ds-select-container__search">
+              <div class="ds-search ds-search--s">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+                <input class="ds-search__label" type="text" placeholder="Поиск" aria-label="Поиск по категориям" data-sel-search>
+              </div>
+            </div>
+            <div class="ds-divider"></div>
+            <div class="ds-select-container__content">
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-sel-all>
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Все категории</span>
+              </div>
+              <div class="ds-divider" data-sel-all-divider></div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Бургеры">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Бургеры</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Роллы">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Роллы</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Напитки">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Напитки</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Капучино">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Капучино</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Салаты">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Салаты</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Супы">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Супы</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Пицца">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Пицца</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Паста">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Паста</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Десерты">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Десерты</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Гриль">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Гриль</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Завтраки">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Завтраки</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Бизнес-ланч">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Бизнес-ланч</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Детское меню">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Детское меню</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Банкеты">
+                <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                <span class="ds-select-item__label">Банкеты</span>
+              </div>
+              <div class="ds-select-item ds-select-item--false ex-sel__empty" data-sel-empty hidden><span class="ds-select-item__label">Ничего не найдено</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="ex-cap ds-text-caption-l-12-normal-regular">Отмечены «Бургеры» и «Роллы» — пункт «Все категории» показывает промежуточное состояние; поле поиска фильтрует пункты</p>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="selected">Выбранное состояние</h2>
+      <p class="g-cap">Поле помнит выбранное: пустое показывает плейсхолдер, после выбора — значение,
+        а в списке выбранный пункт остаётся отмеченным.</p>
+      <ul class="g-rules">
+        <li>Empty — значение не выбрано: в поле плейсхолдер, список при открытии показывает все пункты.</li>
+        <li>Populated — значение выбрано: в поле значение, подпись поля остаётся над ним.</li>
+        <li>Выбранный пункт остаётся в списке с подсветкой: при повторном открытии видно, что уже выбрано.</li>
+        <li>В мультивыборе поле показывает «Все …», единственное значение или количество выбранных.</li>
+      </ul>
+      <div class="g-stage">
+        <div class="ex-row">
+          <div class="ex-col">
+            <span class="ds-text-caption-l-12-normal-regular">Empty — плейсхолдер</span>
+            <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан">
+              <div class="ds-select-form ds-select-form--m ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан" data-sel-field>
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <span class="ds-input__label" data-sel-label hidden>Ресторан</span>
+                      <span class="ds-input__field" data-sel-value>Выберите ресторан</span>
+                    </div>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden>
+                <div class="ds-select-container__content">
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ex-col">
+            <span class="ds-text-caption-l-12-normal-regular">Populated — выбранное отмечено в списке</span>
+            <div class="ex-sel ex-sel--flow" data-sel data-mode="single" data-open="1" data-persist="1" data-placeholder="Выберите ресторан">
+              <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="true" aria-label="Ресторан" data-sel-field>
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <span class="ds-input__label" data-sel-label>Ресторан</span>
+                      <span class="ds-input__field" data-sel-value>Ресторан на Арбате</span>
+                    </div>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down hidden>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up>arrow_drop_up</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop>
+                <div class="ds-select-container__content">
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345" aria-selected="true"><span class="ds-select-item__label">Ресторан на Арбате</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12348"><span class="ds-select-item__label">Ресторан в Санкт-Петербурге</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12350"><span class="ds-select-item__label">Ресторан в Казани</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="table-variant">Вариант в таблице</h2>
+      <p class="g-cap">В ячейке таблицы значение выбирают отдельным компонентом ДС — Select cell.
+        Нажатие раскрывает список у самой ячейки, выбранное остаётся в строке, а таблица не сдвигается.</p>
+      <ul class="g-rules">
+        <li>Ячейка таблицы — Select cell; форма, диалог и фильтр — Select form; вне таблицы Select cell не берут.</li>
+        <li>В покое ячейка выглядит как текст строки, без рамки и подписи; у поля формы есть рамка и подпись.</li>
+        <li>Наведение даёт фон, фокус — обводку; ошибка показывается красным текстом и стрелкой, обводка — только в фокусе.</li>
+        <li>Список раскрывается под ячейкой, и выбранное значение заменяет прежнее прямо в строке.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния</h2>
+      <p class="g-cap">У поля выбора семь состояний из набора компонента: обычное, наведение, фокус,
+        фокус со значением, ошибка, ошибка с наведением и недоступное. Состояния различаются рамкой,
+        цветом подписи и стрелки, а размеры поля не меняются.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Состояние → как выглядит → когда</caption>
+          <thead>
+            <tr><th scope="col">Состояние</th><th scope="col">Как выглядит</th><th scope="col">Когда</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Default</td><td>рамка <code>#E0E0E0</code>, подпись серая</td><td>поле пустое, фокуса нет</td></tr>
+            <tr><td>Hover</td><td>рамка темнее, размеры те же</td><td>курсор над полем</td></tr>
+            <tr><td>Focus</td><td>рамка 2 px акцентного цвета, подпись акцентная</td><td>фокус в поле или список раскрыт</td></tr>
+            <tr><td>Focus + Value</td><td>то же и выбранное значение в поле</td><td>значение выбрано, фокус остался</td></tr>
+            <tr><td>Error</td><td>рамка и подпись красные, под полем текст ошибки</td><td>значение не выбрано там, где оно обязательно</td></tr>
+            <tr><td>Error + Hover</td><td>красная рамка сохраняется</td><td>курсор над полем с ошибкой</td></tr>
+            <tr><td>Disable</td><td>текст <code>#9E9E9E</code>, поле не реагирует</td><td>выбор недоступен в этом состоянии экрана</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="g-rules">
+        <li>Ошибка не показывается до первой попытки отправить форму — поле в покое остаётся в Default.</li>
+        <li>Недоступное поле остаётся в разметке и читается скринридером, но не выбирается.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись называет, что выбирают, плейсхолдер подсказывает действие, пункт списка —
+        само значение. Выбранное значение подпись не дублирует.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Подпись</td><td>Что выбирают, коротко и существительным</td><td>«Ресторан», «Тип оплаты»</td></tr>
+            <tr><td>Плейсхолдер</td><td>Подсказка действия, пока значение не выбрано</td><td>«Выберите ресторан»</td></tr>
+            <tr><td>Пункт «Все»</td><td>По смыслу набора, а не «Выбрать все»</td><td>«Все рестораны», «Все категории»</td></tr>
+            <tr><td>Нет совпадений</td><td>Текст в списке, когда поиск ничего не нашёл</td><td>«Ничего не найдено»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Список раскрывается по клику и с клавиатуры, выбор закрывает его и возвращает фокус
+        в поле. Esc и клик вне закрывают список без изменения значения.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Клик по полю, Enter или стрелка вниз раскрывают список под полем, стрелка в поле разворачивается вверх.
+            Повторный клик по полю закрывает список.</p>
+          <div class="g-pair__demo">
+            <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан">
+              <div class="ds-select-form ds-select-form--m ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан" data-sel-field>
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <span class="ds-input__label" data-sel-label hidden>Ресторан</span>
+                      <span class="ds-input__field" data-sel-value>Выберите ресторан</span>
+                    </div>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden>
+                <div class="ds-select-container__content">
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Клик по пункту или Enter выбирает значение: список закрывается, фокус возвращается в поле,
+            а в поле появляется выбранное.</p>
+          <div class="g-pair__demo">
+            <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан">
+              <div class="ds-select-form ds-select-form--m ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан" data-sel-field>
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <span class="ds-input__label" data-sel-label hidden>Ресторан</span>
+                      <span class="ds-input__field" data-sel-value>Выберите ресторан</span>
+                    </div>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden>
+                <div class="ds-select-container__content">
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Стрелки двигают подсветку по пунктам, Home и End переводят её к первому и последнему;
+            Enter выбирает подсвеченный пункт.</p>
+          <div class="g-pair__demo">
+            <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан">
+              <div class="ds-select-form ds-select-form--m ds-select-form--empty" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан" data-sel-field>
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <span class="ds-input__label" data-sel-label hidden>Ресторан</span>
+                      <span class="ds-input__field" data-sel-value>Выберите ресторан</span>
+                    </div>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden>
+                <div class="ds-select-container__content">
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346"><span class="ds-select-item__label">Ресторан на Тверской</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Esc и клик вне закрывают список без изменения значения: поле оставляет прежний выбор,
+            а повторное открытие показывает его отмеченным.</p>
+          <div class="g-pair__demo">
+            <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан">
+              <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан" data-sel-field>
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame">
+                    <div class="ds-input__content">
+                      <span class="ds-input__label" data-sel-label>Ресторан</span>
+                      <span class="ds-input__field" data-sel-value>Ресторан на Тверской</span>
+                    </div>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden>
+                <div class="ds-select-container__content">
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345"><span class="ds-select-item__label">Ресторан на Арбате</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346" aria-selected="true"><span class="ds-select-item__label">Ресторан на Тверской</span></div>
+                  <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347"><span class="ds-select-item__label">Ресторан в Сокольниках</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Если список не загрузился, в контейнере показывается текст ошибки, а не пустой список:
+            пользователь видит причину и может повторить попытку.</p>
+          <div class="g-pair__demo">
+            <div class="ds-select-container ds-select-container--container ex-sel__static" role="listbox" aria-label="Список с ошибкой">
+              <div class="ds-select-item ds-select-item--false ds-select-item--error" role="option" aria-disabled="true"><span class="ds-select-item__label">Не удалось загрузить список</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Поле — <code>role="combobox"</code> с <code>aria-expanded</code> и <code>aria-controls</code>:
+          скринридер сообщает, что список раскрывается и открыт ли он.</li>
+        <li>Список — <code>role="listbox"</code>, пункты — <code>role="option"</code>; выбранный пункт
+          помечен <code>aria-selected="true"</code>.</li>
+        <li>Пункт «Все» с промежуточным состоянием отдаёт <code>aria-checked="mixed"</code>.</li>
+        <li>Tab ставит фокус в поле; Enter, Space и стрелка вниз открывают список, стрелки и Home с End
+          двигают подсветку, Enter выбирает, Esc закрывает без изменения.</li>
+        <li>После выбора фокус возвращается в поле; фокус виден — акцентная рамка у поля и подсветка у пункта.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Select в интерфейсе iiko: выбор ресторана в шапке раздела, фильтр по ресторанам над таблицей
+        групп акций и интервал показа в строке таблицы. Всё живое: список раскрывается,
+        «Все рестораны» отмечает список, «Применить» фильтрует таблицу, интервал меняется
+        прямо в строке.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-header">Select ресторана в шапке раздела</h3>
+        <p class="snap-cap">Права доступа: справа в шапке раздела — поле ресторана в размере S. Нажатие
+          раскрывает список ресторанов сети, выбранный подставляется в поле и меняет данные раздела.
+          Подписи внутри поля нет: роль ясна из контекста, а значение всегда видно.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-head">
+              <span class="ex-head__title ds-text-header-s-20-normal-medium">Права доступа</span>
+              <div class="ex-sel" data-sel data-mode="single" data-placeholder="Выберите ресторан">
+                <div class="ds-select-form ds-select-form--s ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Ресторан" data-sel-field>
+                  <div class="ds-input ds-input--s ds-input--populated">
+                    <div class="ds-input__frame">
+                      <div class="ds-input__content">
+                        <span class="ds-input__field" data-sel-value>SIT Restaurant&amp;Bar</span>
+                      </div>
+                      <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-label="Ресторан" data-sel-pop hidden>
+                  <div class="ds-select-container__content">
+                    <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="all"><span class="ds-select-item__label">Все рестораны</span></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="sit" aria-selected="true"><span class="ds-select-item__label">SIT Restaurant&amp;Bar</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-filter">Select в полосе фильтров над таблицей: какие рестораны показывать</h3>
+        <p class="snap-cap">Группы акций: над таблицей стоит фильтр «Рестораны». «Все рестораны» отмечает
+          и снимает весь список, а при частичном выборе показывает промежуточное состояние. «Применить»
+          оставляет в таблице строки выбранных ресторанов, «Сбросить» возвращает все. В поле видно
+          «Все рестораны», единственное значение или количество выбранных.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="tha ex-tha">
+              <div class="tha__left"><span class="tha__title">Группы акций</span></div>
+              <div class="tha__right">
+                <div class="ex-sel ex-sel--w240" data-sel data-mode="multi" data-commit="apply" data-count-label="Рестораны" data-all-label="Все рестораны" data-placeholder="Выберите рестораны" data-filter>
+                  <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Рестораны" data-sel-field>
+                    <div class="ds-input ds-input--m ds-input--populated">
+                      <div class="ds-input__frame">
+                        <div class="ds-input__content">
+                          <span class="ds-input__label" data-sel-label>Рестораны</span>
+                          <span class="ds-input__field" data-sel-value>Все рестораны</span>
+                        </div>
+                        <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-sel-arrow-down>arrow_drop_down</span><span class="material-icons" data-sel-arrow-up hidden>arrow_drop_up</span></span></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ds-select-container ds-select-container--container ex-sel__pop" role="listbox" aria-multiselectable="true" aria-label="Рестораны" data-sel-pop hidden>
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-sel-all>
+                        <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"><span class="ds-checkbox__box"></span></label></span>
+                        <span class="ds-select-item__label">Все рестораны</span>
+                      </div>
+                      <div class="ds-divider" data-sel-all-divider></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12345">
+                        <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                        <span class="ds-select-item__label">Ресторан на Арбате</span>
+                      </div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12346">
+                        <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                        <span class="ds-select-item__label">Ресторан на Тверской</span>
+                      </div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12347">
+                        <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                        <span class="ds-select-item__label">Ресторан в Сокольниках</span>
+                      </div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12348">
+                        <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                        <span class="ds-select-item__label">Ресторан в Санкт-Петербурге</span>
+                      </div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="12350">
+                        <span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" checked><span class="ds-checkbox__box"></span></label></span>
+                        <span class="ds-select-item__label">Ресторан в Казани</span>
+                      </div>
+                      <div class="ds-select-item ds-select-item--false ex-sel__empty" data-sel-empty hidden><span class="ds-select-item__label">Ничего не найдено</span></div>
+                    </div>
+                    <div class="ds-divider"></div>
+                    <div class="ds-select-container__button-group">
+                      <div class="ds-btn-group ds-btn-group--horizontal">
+                        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-sel-reset><span class="ds-btn__label">Сбросить</span></button>
+                        <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-sel-apply><span class="ds-btn__label">Применить</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="ex-tbl" role="table" aria-label="Группы акций">
+              <div class="ds-table-header-row" role="row">
+                <div class="ds-table-header-cell ex-tbl__name" role="columnheader"><span class="ds-table-header-cell__label">Название</span></div>
+                <div class="ds-table-header-cell ex-tbl__rest" role="columnheader"><span class="ds-table-header-cell__label">Рестораны</span></div>
+                <div class="ds-table-header-cell ex-tbl__num" role="columnheader"><span class="ds-table-header-cell__label">Баннеров</span></div>
+              </div>
+              <div class="ds-table-content-row" role="row" data-rest="12345 12346">
+                <div class="ds-table-content-cell ex-tbl__name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Баннеров-1</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__rest" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Ресторан на Арбате, Ресторан на Тверской</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__num" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">2</span></div></div>
+              </div>
+              <div class="ds-table-content-row" role="row" data-rest="12345 12348">
+                <div class="ds-table-content-cell ex-tbl__name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Осенняя акция</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__rest" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Ресторан на Арбате, Ресторан в Санкт-Петербурге</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__num" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">1</span></div></div>
+              </div>
+              <div class="ds-table-content-row" role="row" data-rest="12347">
+                <div class="ds-table-content-cell ex-tbl__name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Аллергены сети</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__rest" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Ресторан в Сокольниках</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__num" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">2</span></div></div>
+              </div>
+            </div>
+            <p class="ex-status ds-text-body-s-14-normal-regular" data-filter-status hidden>Нет групп для выбранных ресторанов</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-cell">Select в строке таблицы: интервал показа баннера</h3>
+        <p class="snap-cap">Группа «Баннеров-1»: интервал показа меняют прямо в строке. Ячейка раскрывает
+          список под собой, выбранное значение сразу остаётся в строке, а таблица не сдвигается.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Баннеры группы">
+              <div class="ds-table-header-row" role="row">
+                <div class="ds-table-header-cell ex-tbl__name" role="columnheader"><span class="ds-table-header-cell__label">Баннер</span></div>
+                <div class="ds-table-header-cell ex-tbl__menu" role="columnheader"><span class="ds-table-header-cell__label">Внешнее меню</span></div>
+                <div class="ds-table-header-cell ex-tbl__int" role="columnheader"><span class="ds-table-header-cell__label">Интервал</span></div>
+              </div>
+              <div class="ds-table-content-row" role="row">
+                <div class="ds-table-content-cell ex-tbl__name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">bb2</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__menu" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Delivery: Основное меню · v1</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__int" role="cell" data-cell>
+                  <div class="ds-select-cell" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Интервал показа, bb2">
+                    <div class="ds-select-cell__input">
+                      <div class="ds-select-cell__input-frame">
+                        <span class="ds-select-cell__label" data-cell-value>30 секунд</span>
+                        <span class="ds-select-cell__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-cell-arrow-down>arrow_drop_down</span><span class="material-icons" data-cell-arrow-up hidden>arrow_drop_up</span></span></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ds-select-container ds-select-container--container ex-tbl__int-pop" role="listbox" aria-label="Интервал показа" data-cell-pop hidden>
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">15 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" aria-selected="true"><span class="ds-select-item__label">30 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">45 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">60 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">90 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">120 секунд</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-table-content-row" role="row">
+                <div class="ds-table-content-cell ex-tbl__name" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Новая</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__menu" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Основное · v12, Новое меню · v2</span></div></div>
+                <div class="ds-table-content-cell ex-tbl__int" role="cell" data-cell>
+                  <div class="ds-select-cell" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Интервал показа, Новая">
+                    <div class="ds-select-cell__input">
+                      <div class="ds-select-cell__input-frame">
+                        <span class="ds-select-cell__label" data-cell-value>30 секунд</span>
+                        <span class="ds-select-cell__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-cell-arrow-down>arrow_drop_down</span><span class="material-icons" data-cell-arrow-up hidden>arrow_drop_up</span></span></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ds-select-container ds-select-container--container ex-tbl__int-pop" role="listbox" aria-label="Интервал показа" data-cell-pop hidden>
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">15 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" aria-selected="true"><span class="ds-select-item__label">30 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">45 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">60 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">90 секунд</span></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">120 секунд</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+      </section>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: раскрытие списка, выбор пункта, «Все» с промежуточным
+     состоянием, поиск, клавиатура и применение фильтра живут здесь. Компонент даёт поле,
+     подложку списка, пункты и состояния; поведение собирает страница. */
+  (function () {
+    'use strict';
+    function qs(s, r) { return (r || document).querySelector(s); }
+    function qsa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+    var uid = 0;
+    var closers = [];
+
+    function closeOthers(except) {
+      closers.forEach(function (fn) { if (fn !== except) fn(); });
+    }
+
+    function initSelect(root) {
+      var field = qs('[data-sel-field]', root);
+      var pop = qs('[data-sel-pop]', root);
+      if (!field || !pop) return;
+      var mode = root.getAttribute('data-mode') || 'single';
+      var commit = root.getAttribute('data-commit') === 'apply';
+      var persist = root.getAttribute('data-persist') === '1';
+      var valueEl = qs('[data-sel-value]', root);
+      var labelEl = qs('[data-sel-label]', root);
+      var arrowDown = qs('[data-sel-arrow-down]', root);
+      var arrowUp = qs('[data-sel-arrow-up]', root);
+      var search = qs('[data-sel-search]', root);
+      var emptyRow = qs('[data-sel-empty]', root);
+      var allItem = qs('[data-sel-all]', root);
+      var allDivider = allItem ? qs('[data-sel-all-divider]', pop) : null;
+      var allBox = allItem ? qs('input', allItem) : null;
+      var applyBtn = qs('[data-sel-apply]', root);
+      var resetBtn = qs('[data-sel-reset]', root);
+      var placeholder = root.getAttribute('data-placeholder') || '';
+      var allLabel = root.getAttribute('data-all-label') || '';
+      var countLabel = root.getAttribute('data-count-label') || 'Выбрано';
+      var items = qsa('.ds-select-item[role="option"]', pop).filter(function (n) { return n !== allItem; });
+      var activeItem = null;
+      var applied = [];
+      var singleValue = null;
+
+      if (!pop.id) pop.id = 'sel-pop-' + (++uid);
+      field.setAttribute('aria-controls', pop.id);
+      items.forEach(function (it, i) { if (!it.id) it.id = pop.id + '-opt-' + i; });
+
+      function boxOf(it) { return qs('input', it); }
+      function nameOf(it) { var b = qs('.ds-select-item__label', it); return b ? b.textContent.trim() : ''; }
+      function valueOf(it) { return it.getAttribute('data-value') || nameOf(it); }
+      function visibleItems() { return items.filter(function (it) { return !it.hidden; }); }
+      function checkedItems() { return items.filter(function (it) { var b = boxOf(it); return b && b.checked; }); }
+
+      function syncAllState() {
+        if (!allBox) return;
+        var total = items.length;
+        var n = checkedItems().length;
+        allBox.checked = total > 0 && n === total;
+        allBox.indeterminate = n > 0 && n < total;
+        allItem.setAttribute('aria-checked', allBox.indeterminate ? 'mixed' : String(allBox.checked));
+      }
+
+      function render() {
+        var filled, text;
+        if (mode === 'single') {
+          var selItem = items.filter(function (it) { return valueOf(it) === singleValue; })[0];
+          filled = !!selItem;
+          text = filled ? nameOf(selItem) : placeholder;
+          items.forEach(function (it) {
+            var on = it === selItem;
+            it.classList.toggle('ds-select-item--back-selected', on);
+            it.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+        } else {
+          var picked = commit
+            ? items.filter(function (it) { return applied.indexOf(valueOf(it)) >= 0; })
+            : checkedItems();
+          filled = picked.length > 0;
+          if (!filled) text = placeholder;
+          else if (picked.length === items.length) text = allLabel || placeholder;
+          else if (picked.length === 1) text = nameOf(picked[0]);
+          else text = countLabel + ': ' + picked.length;
+        }
+        if (valueEl) valueEl.textContent = text;
+        if (labelEl) labelEl.hidden = !(filled || root.classList.contains('is-open'));
+        var form = qs('.ds-select-form', root);
+        if (form) {
+          form.classList.toggle('ds-select-form--empty', !filled);
+          form.classList.toggle('ds-select-form--populated', filled);
+        }
+        var input = qs('.ds-input', root);
+        if (input) {
+          input.classList.toggle('ds-input--empty', !filled);
+          input.classList.toggle('ds-input--populated', filled);
+        }
+      }
+
+      function notify() {
+        var values = mode === 'single'
+          ? (singleValue ? [singleValue] : [])
+          : checkedItems().map(valueOf);
+        root.dispatchEvent(new CustomEvent('sel:change', { bubbles: true, detail: { values: values, mode: mode } }));
+      }
+
+      function setArrow(open) {
+        if (arrowDown) arrowDown.hidden = open;
+        if (arrowUp) arrowUp.hidden = !open;
+      }
+
+      function clearKb() {
+        if (activeItem) activeItem.classList.remove('is-kb');
+        activeItem = null;
+        field.removeAttribute('aria-activedescendant');
+      }
+
+      function setActive(it) {
+        if (activeItem) activeItem.classList.remove('is-kb');
+        activeItem = it || null;
+        if (activeItem) {
+          activeItem.classList.add('is-kb');
+          field.setAttribute('aria-activedescendant', activeItem.id);
+        } else {
+          field.removeAttribute('aria-activedescendant');
+        }
+      }
+
+      function moveActive(step) {
+        var list = visibleItems();
+        if (!list.length) return;
+        var i = list.indexOf(activeItem);
+        var n = list.length;
+        var next = i < 0 ? (step > 0 ? 0 : n - 1) : (i + step + n) % n;
+        setActive(list[next]);
+      }
+
+      function applySearch(q) {
+        q = (q || '').trim().toLowerCase();
+        var shown = 0;
+        items.forEach(function (it) {
+          var hit = !q || nameOf(it).toLowerCase().indexOf(q) >= 0;
+          it.hidden = !hit;
+          if (hit) shown++;
+        });
+        if (allItem) allItem.hidden = !!q;
+        if (allDivider) allDivider.hidden = !!q;
+        if (emptyRow) emptyRow.hidden = !(q && shown === 0);
+        if (activeItem && activeItem.hidden) clearKb();
+      }
+
+      function restoreApplied() {
+        if (mode !== 'multi' || !commit) return;
+        items.forEach(function (it) {
+          var b = boxOf(it);
+          if (b) b.checked = applied.indexOf(valueOf(it)) >= 0;
+        });
+        syncAllState();
+      }
+
+      function open() {
+        closeOthers(close);
+        applied = commit ? checkedItems().map(valueOf) : applied;
+        pop.hidden = false;
+        root.classList.add('is-open');
+        field.setAttribute('aria-expanded', 'true');
+        setArrow(true);
+        clearKb();
+        if (search) search.value = '';
+        applySearch('');
+        render();
+        if (!persist) {
+          document.addEventListener('click', onDoc);
+          document.addEventListener('keydown', onKeyDoc);
+        }
+      }
+
+      function close() {
+        pop.hidden = true;
+        root.classList.remove('is-open');
+        field.setAttribute('aria-expanded', 'false');
+        setArrow(false);
+        document.removeEventListener('click', onDoc);
+        document.removeEventListener('keydown', onKeyDoc);
+        if (search) search.value = '';
+        applySearch('');
+        clearKb();
+        restoreApplied();
+        render();
+      }
+
+      function onDoc(e) { if (!root.contains(e.target)) close(); }
+      function onKeyDoc(e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(); field.focus(); }
+      }
+
+      function pick(it) {
+        if (!it || it.hidden) return;
+        if (mode === 'single') {
+          singleValue = valueOf(it);
+          render();
+          notify();
+          close();
+          field.focus();
+        } else {
+          var b = boxOf(it);
+          if (b) b.checked = !b.checked;
+          syncAllState();
+          if (!commit) { render(); notify(); }
+        }
+      }
+
+      function setAll(on) {
+        items.forEach(function (it) { var b = boxOf(it); if (b) b.checked = on; });
+        syncAllState();
+        if (!commit) { render(); notify(); }
+      }
+
+      field.addEventListener('click', function (e) {
+        e.stopPropagation();
+        root.classList.contains('is-open') ? close() : open();
+      });
+
+      field.addEventListener('keydown', function (e) {
+        var isOpen = root.classList.contains('is-open');
+        if (!isOpen) {
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            open();
+            if (e.key === 'ArrowDown') moveActive(1);
+            if (e.key === 'ArrowUp') moveActive(-1);
+          }
+          return;
+        }
+        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key === 'Tab') { close(); return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); return; }
+        if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); return; }
+        if (e.key === 'Home') { e.preventDefault(); var l1 = visibleItems(); if (l1.length) setActive(l1[0]); return; }
+        if (e.key === 'End') { e.preventDefault(); var l2 = visibleItems(); if (l2.length) setActive(l2[l2.length - 1]); return; }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          pick(activeItem && !activeItem.hidden ? activeItem : visibleItems()[0]);
+        }
+      });
+
+      items.forEach(function (it) {
+        it.addEventListener('click', function (e) {
+          if (e.target.closest('.ds-checkbox')) return;
+          e.stopPropagation();
+          pick(it);
+        });
+        var b = boxOf(it);
+        if (b) b.addEventListener('change', function () {
+          syncAllState();
+          if (!commit) { render(); notify(); }
+        });
+      });
+
+      if (allItem) {
+        allItem.addEventListener('click', function (e) {
+          if (e.target.closest('.ds-checkbox')) return;
+          e.stopPropagation();
+          setAll(!(allBox && allBox.checked));
+        });
+        if (allBox) allBox.addEventListener('change', function () { setAll(allBox.checked); });
+      }
+
+      if (search) {
+        search.addEventListener('input', function () { applySearch(search.value); });
+        search.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { e.preventDefault(); close(); field.focus(); return; }
+          if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); return; }
+          if (e.key === 'Enter') { e.preventDefault(); var list = visibleItems(); if (list.length) pick(activeItem || list[0]); }
+        });
+      }
+
+      if (applyBtn) applyBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        applied = checkedItems().map(valueOf);
+        render();
+        notify();
+        close();
+        field.focus();
+      });
+
+      if (resetBtn) resetBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setAll(true);
+        if (commit) applied = items.map(valueOf);
+        render();
+        notify();
+        close();
+        field.focus();
+      });
+
+      if (!persist) closers.push(close);
+
+      if (mode === 'multi') {
+        syncAllState();
+        applied = checkedItems().map(valueOf);
+      } else {
+        var sel = items.filter(function (it) { return it.getAttribute('aria-selected') === 'true' || it.classList.contains('ds-select-item--back-selected'); })[0];
+        singleValue = sel ? valueOf(sel) : null;
+      }
+      render();
+
+      if (root.getAttribute('data-open') === '1') open();
+    }
+
+    function initCell(cell) {
+      var pop = qs('[data-cell-pop]', cell);
+      var val = qs('[data-cell-value]', cell);
+      if (!pop || !val) return;
+      var atom = qs('.ds-select-cell', cell) || cell;
+      var down = qs('[data-cell-arrow-down]', cell);
+      var up = qs('[data-cell-arrow-up]', cell);
+      var items = qsa('.ds-select-item', pop);
+
+      function close() {
+        pop.hidden = true;
+        atom.setAttribute('aria-expanded', 'false');
+        if (down) down.hidden = false;
+        if (up) up.hidden = true;
+      }
+      function open() {
+        closeOthers(close);
+        pop.hidden = false;
+        atom.setAttribute('aria-expanded', 'true');
+        if (down) down.hidden = true;
+        if (up) up.hidden = false;
+      }
+      closers.push(close);
+
+      items.forEach(function (it, i) {
+        if (!it.id) it.id = (cell.id || (cell.id = 'cell-' + (++uid))) + '-opt-' + i;
+        it.addEventListener('click', function (e) {
+          e.stopPropagation();
+          val.textContent = it.textContent.trim();
+          items.forEach(function (x) {
+            x.classList.toggle('ds-select-item--back-selected', x === it);
+            x.setAttribute('aria-selected', x === it ? 'true' : 'false');
+          });
+          close();
+          atom.focus();
+        });
+      });
+
+      cell.addEventListener('click', function (e) {
+        if (e.target.closest('.ds-select-item')) return;
+        e.stopPropagation();
+        pop.hidden ? open() : close();
+      });
+
+      cell.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pop.hidden ? open() : close(); return; }
+        if (e.key === 'Escape') { close(); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (pop.hidden) open(); }
+      });
+
+      document.addEventListener('click', function (e) { if (!cell.contains(e.target)) close(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    }
+
+    qsa('[data-sel]').forEach(initSelect);
+    qsa('[data-cell]').forEach(initCell);
+
+    /* фильтр по ресторанам: «Применить» оставляет строки выбранных ресторанов */
+    qsa('[data-filter]').forEach(function (root) {
+      var rows = qsa('[data-rest]');
+      var status = qs('[data-filter-status]');
+      root.addEventListener('sel:change', function (e) {
+        var values = (e.detail && e.detail.values) || [];
+        var shown = 0;
+        rows.forEach(function (row) {
+          var rests = (row.getAttribute('data-rest') || '').split(' ');
+          var ok = rests.some(function (r) { return values.indexOf(r) >= 0; });
+          row.hidden = !ok;
+          if (ok) shown++;
+        });
+        if (status) status.hidden = shown > 0;
+      });
+    });
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>

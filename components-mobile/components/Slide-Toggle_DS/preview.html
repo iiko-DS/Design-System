@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slide toggle — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд Slide toggle. Состав — по mobile-pages-chain/00-model.md:
+  скрытый «Когда использовать» → анатомия и слоты → размеры → варианты и состояния →
+  паттерны поведения → примеры. Числа — reports/mobile/Slide-toggle.md (замеры 25.11.2026).
+  Паттерны — дословно из components-mobile/prototypes/recommendations-lab/slide-toggle.html.
+  Пара к стенду demo.html.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/components/Slide-Toggle_DS/slide-toggle.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=4">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* образцы частей (обвязка страницы) */
+  .pg-parts { display: flex; flex-direction: column; gap: 12px; margin: 0 0 20px; max-width: 860px; }
+  .pg-part { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .pg-part__demo { flex: 0 0 200px; display: flex; align-items: center; justify-content: flex-start; min-height: 48px; }
+  .pg-part__text { flex: 1 1 240px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-part__text b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-part__val { display: block; margin-top: 2px; color: var(--ds-color-text-primary, #333333); }
+
+  /* визуальная анатомия: схема слотов без размеров (обвязка страницы) */
+  .pg-anatomy {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 860px;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 64px 16px 40px;
+    border: 1px dashed var(--ds-palette-accent-200, #ccdfff);
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-anatomy__center { position: relative; display: inline-flex; }
+  .pg-anatomy__num {
+    position: absolute;
+    top: -44px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ds-color-icon-accent, #448aff);
+    color: #fff;
+    font-size: 12px;
+    line-height: 24px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .pg-anatomy__num::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    width: 1px;
+    height: 20px;
+    /* штрихи строятся от элемента вверх — последний штрих всегда касается детали */
+    background: repeating-linear-gradient(to top, var(--ds-color-icon-accent, #448aff) 0 3px, transparent 3px 6px);
+  }
+  .g-main .g-tree { max-width: 860px; box-sizing: border-box; }
+  .pg-part--wide .pg-part__demo { flex: 1 1 100%; justify-content: flex-start; }
+  .pg-part__box { display: flex; flex-direction: column; gap: 0; width: 100%; padding: 8px 10px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-part__tap .ds-slide-toggle__row { outline: 1px dashed var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
+  .pg-stack { display: flex; flex-direction: column; gap: 0; align-items: stretch; max-width: 360px; }
+
+  /* матрицы (обвязка страницы) */
+  .pg-mx { display: grid; align-items: center; gap: 12px 20px; justify-items: start; }
+  .pg-mx--st { grid-template-columns: 132px max-content max-content; }
+  .pg-mx__head { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); justify-self: center; text-align: center; }
+  .pg-mx__label { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-stage--fit { width: fit-content; max-width: 100%; }
+  .g-stage { box-sizing: border-box; max-width: 100%; }
+  @media (max-width: 600px) { .g-stage { overflow-x: auto; } .g-stage--fit { width: auto; max-width: 100%; } }
+
+  /* состояния (обвязка страницы): заморожены на токенах ДС */
+  .pg-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+  .pg-row > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pg-states .ds-slide-toggle { pointer-events: none; }
+  .pg-states .pg-hover .ds-slide-toggle__track { background-color: var(--ds-color-slide-toggle-off-hover-track-color, #757575); }
+  .pg-states .pg-hover .ds-slide-toggle__input:checked + .ds-slide-toggle__track { background-color: var(--ds-color-slide-toggle-on-hover-track-color, #3969d5); }
+  .pg-states .pg-press .ds-slide-toggle__track { background-color: var(--ds-color-slide-toggle-off-hover-track-color, #757575); }
+  .pg-states .pg-press .ds-slide-toggle__input:checked + .ds-slide-toggle__track { background-color: var(--ds-color-slide-toggle-on-hover-track-color, #3969d5); }
+  .pg-states .pg-focus .ds-slide-toggle__track { outline: 2px solid var(--ds-palette-accent-300, #A8C9FF); outline-offset: 2px; border-radius: 9999px; }
+
+  /* паттерны (обвязка страницы) */
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; background: #fff; }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  .pg-pat__stage { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 10px 12px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); max-width: 100%; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; overflow-wrap: anywhere; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__freeze .ds-slide-toggle { pointer-events: none; }
+  .pg-pat__freeze .st-hover .ds-slide-toggle__track { background-color: var(--ds-color-slide-toggle-off-hover-track-color, #757575); }
+  .pg-pat__freeze .st-hover .ds-slide-toggle__input:checked + .ds-slide-toggle__track { background-color: var(--ds-color-slide-toggle-on-hover-track-color, #3969d5); }
+  .pg-pat__indent { margin-left: 24px; }
+  @media (max-width: 600px) { .pg-pats { max-width: none; } }
+
+  /* примеры (обвязка страницы) */
+  .g-stage--phone { width: 100%; max-width: 375px; box-sizing: border-box; margin: 0; padding: 12px; border-radius: 24px; background: var(--ds-color-surface-default-variant, #F8F9FC); box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0); overflow: hidden; }
+  .g-stage--phone > * { min-width: 0; width: 100%; box-sizing: border-box; }
+  .mob-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-bar__title { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .mob-card { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-card__head { font-size: 16px; line-height: 22px; font-weight: 500; margin-bottom: 4px; }
+  .mob-sheet { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); box-sizing: border-box; max-width: 100%; }
+  /* Паттерн 17 — живая шторка: свитч применяется сразу, есть «Отменить» и свайп-закрытие */
+  [data-sheet-demo] { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  [data-sheet-panel] { touch-action: pan-y; transition: transform 160ms ease, opacity 160ms ease; cursor: grab; }
+  [data-sheet-panel][hidden] { display: none; }
+  [data-sheet-panel].is-dragging { transition: none; cursor: grabbing; }
+  [data-sheet-panel].is-closing { transform: translateY(24px); opacity: 0; }
+  .pg-sheet-demo__state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-sheet-demo__state .ds-btn { flex: 0 0 auto; }
+  .mob-sheet__handle { width: 32px; height: 4px; margin: 4px auto 2px; border-radius: 999px; background: var(--ds-palette-neutral-200, #E0E0E0); }
+  .mob-sheet__title { font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Чуть меньше воздуха перед заголовками разделов (мобильные гайды) */
+  .g-main .g-sect-title { margin-top: 40px; }
+
+  /* Таблица токенов размеров (как в гайде Button) */
+  .pg-tokens-wrap { max-width: 860px; margin: 0 0 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); background: #fff; overflow-x: auto; }
+  .pg-tokens-wrap + .g-note { margin-top: 12px; }
+  .pg-tokens { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+  .pg-tokens caption { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-tokens th { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); background: var(--ds-palette-neutral-50, #f5f5f5); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); white-space: nowrap; }
+  .pg-tokens td { padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); vertical-align: top; }
+  .pg-tokens tbody tr:last-child td { border-bottom: 0; }
+  .pg-tokens code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; }
+  .pg-tokens td:nth-child(3) { white-space: nowrap; }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
+<link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <span class="g-topbar__title">Slide toggle — гайд</span>
+
+  
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52887-2592" target="_blank" rel="noopener">Slide toggle</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Slide-Toggle_DS/preview.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды и содержание страницы">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Form-Field-Input_DS/preview.html">Input</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html" aria-current="page">Slide toggle</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__sub" href="#size-tokens">Токены размеров</a>
+    <a class="g-nav__h2" href="#variants">Варианты и состояния</a>
+    <a class="g-nav__sub" href="#variants-row">Строка настройки</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-1">Трек свитча меньше пальца</a>
+    <a class="g-nav__sub" href="#pat-2">Свитч вне строки списка</a>
+    <a class="g-nav__sub" href="#pat-3">Свитч применяет сразу, чекбокс — по кнопке</a>
+    <a class="g-nav__sub" href="#pat-4">Подпись строки и доступное имя свитча</a>
+    <a class="g-nav__sub" href="#pat-5">Плотность не уменьшает свитч</a>
+    <a class="g-nav__sub" href="#pat-6">Свитч живёт в строке списка</a>
+    <a class="g-nav__sub" href="#pat-7">Вне списка — кнопка, а не свитч</a>
+    <a class="g-nav__sub" href="#pat-8">Чекбокс не заменяем свитчем</a>
+    <a class="g-nav__sub" href="#pat-9">Включение действует сразу</a>
+    <a class="g-nav__sub" href="#pat-10">Свитч без эффекта — провал</a>
+    <a class="g-nav__sub" href="#pat-11">Мгновенная видимая реакция</a>
+    <a class="g-nav__sub" href="#pat-12">Свитч не в форму с «Сохранить»</a>
+    <a class="g-nav__sub" href="#pat-13">Свитч сразу, чекбокс — по кнопке</a>
+    <a class="g-nav__sub" href="#pat-14">Подпись строки вместо лейбла свитча</a>
+    <a class="g-nav__sub" href="#pat-15">Свитч «выключен», пока грузятся настройки</a>
+    <a class="g-nav__sub" href="#pat-16">Главная настройка и подчинённые одного веса</a>
+    <a class="g-nav__sub" href="#pat-17">Переключил — не знаешь, сохранилось ли</a>
+    <a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#ex-list">Список настроек</a>
+    <a class="g-nav__sub" href="#ex-card">Карточка с подсказкой</a>
+    <a class="g-nav__sub" href="#ex-sheet">Шторка настроек</a>
+      <a class="g-nav__sub" href="#ex-narrow">Узкий экран 320 px</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Slide toggle
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+
+<p class="g-lead">Свитч на мобиле: трек 52×32 px, кружок 24 px, строка 48 px, подпись 14 / 20 px, подсказка 12 / 16 px с отступом 4 px от строки. Ниже — из чего состоит, все числа, варианты и состояния, паттерны поведения из лаборатории и примеры в мобильном интерфейсе.</p>
+
+    <section hidden aria-hidden="true">
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Свитч включает и выключает одну настройку, и она применяется сразу. Это не выбор варианта и не согласие.</p>
+      <ul class="g-rules">
+        <li><b>Мгновенная настройка:</b> «Звук новых заказов», «Печатать чек».</li>
+        <li><b>Строка списка настроек</b> с подписью рядом.</li>
+        <li><b>Результат виден сразу</b> — после переключения что-то меняется.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Выбор одного из нескольких — Radio.</li>
+        <li>Несколько вариантов в форме с «Сохранить» — Checkbox.</li>
+        <li>Включение режима в шапке — иконочная кнопка с aria-pressed.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Свитч — это строка с настоящим чекбоксом внутри, треком-переключателем и текстом настройки. Состояние отдаёт нативный чекбокс с ролью <code>switch</code>: отдельного <code>aria-checked</code> не нужно.</p>
+
+      <pre class="g-tree">div.ds-slide-toggle
+├─ label.ds-slide-toggle__row
+│  ├─ input.ds-slide-toggle__input  <i>type=checkbox, role=switch</i>
+│  ├─ span.ds-slide-toggle__track
+│  ├─ span.ds-slide-toggle__title
+│  └─ span.ds-slide-toggle__icon    <i>слот, необязательный</i>
+└─ span.ds-slide-toggle__support</pre>
+
+      <div class="pg-anatomy">
+        <div class="pg-anatomy__center">
+          <span class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></span>
+          <span class="pg-anatomy__num" style="left:26px; top:-36px">1</span>
+          <span class="pg-anatomy__num" style="left:107px; top:-30px">2</span>
+        </div>
+      </div>
+      <p class="g-note"><b>1</b> — трек · <b>2</b> — подпись.</p>
+
+      <p class="g-note"><b>Важно:</b> тап по строке переключает настройку — переключать нужно строку, а не трек. Трек 52×32 px — рисунок, тач-цель даёт строка 48 px. У свитча без текста имя задаётся в <code>aria-label</code>, иначе в скринридере он безымянный. Подсказка (<code>__support</code>) лежит внутри того же <code>label</code>, поэтому попадает и в имя, и в зону нажатия.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Размеры частей свитча на мобиле: образец, что это и сколько занимает.</p>
+
+      <div class="pg-parts">
+        <div class="pg-part">
+          <div class="pg-part__demo"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Трек"><span class="ds-slide-toggle__track"></span></label></div></div>
+          <div class="pg-part__text"><b>Трек</b> — фон переключателя.<span class="pg-part__val">Размер: 52×32 px · радиус 16 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked aria-label="Кружок"><span class="ds-slide-toggle__track"></span></label></div></div>
+          <div class="pg-part__text"><b>Кружок</b> — ручка внутри трека.<span class="pg-part__val">Размер: 24×24 px · отступ 4 px · сдвиг при включении 20 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div></div>
+          <div class="pg-part__text"><b>Строка</b> — трек и подпись вместе.<span class="pg-part__val">Размер: 48 px минимум</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div></div>
+          <div class="pg-part__text"><b>Отступ трека до подписи</b> — отступ <code>gap</code> строки.<span class="pg-part__val">Размер: 8 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div></div>
+          <div class="pg-part__text"><b>Подпись</b> — текст настройки, связан с input.<span class="pg-part__val">Размер: 14 / 20 px · цвет #333333</span></div>
+        </div>
+        <div class="pg-part pg-part__tap">
+          <div class="pg-part__demo"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Строка целиком</span></label></div></div>
+          <div class="pg-part__text"><b>Тач-цель</b> — нажимается вся строка.<span class="pg-part__val">Размер: 48 px по высоте · трек остаётся 32 px</span></div>
+        </div>
+        <div class="pg-part pg-part--wide">
+          <div class="pg-part__demo"><div class="pg-part__box"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label><span class="ds-slide-toggle__support">Чек печатается на кухне сразу после оплаты</span></div></div></div>
+          <div class="pg-part__text"><b>Подсказка</b> — строка под настройкой, без сдвига вправо.<span class="pg-part__val">Размер: 12 / 16 px · отступ от компонента 4 px · строка с подсказкой 68 px = 48 + 4 + 16</span></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="size-tokens">Токены размеров</h3>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Slide toggle, мобильный режим — токены и значения из компонента</caption>
+          <thead>
+            <tr><th scope="col">Описание</th><th scope="col">Токен</th><th scope="col">Значение</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Трек: ширина и высота</td><td><code>calc()</code> из <code>--ds-slide-toggle-selected-pad-left</code>, <code>-selected-pad-right</code>, <code>-pad-top</code>, <code>-pad-bottom</code>, <code>-knob-width</code>, <code>-knob-height</code></td><td>52 × 32 px</td></tr>
+            <tr><td>Кружок</td><td><code>--ds-slide-toggle-knob-width</code><br><code>--ds-slide-toggle-knob-height</code></td><td>24 px</td></tr>
+            <tr><td>Паддинг трека вверх/вниз</td><td><code>--ds-slide-toggle-pad-top</code><br><code>--ds-slide-toggle-pad-bottom</code></td><td>4 px</td></tr>
+            <tr><td>Скругление трека</td><td><code>--ds-slide-toggle-border-radius</code></td><td>16 px</td></tr>
+            <tr><td>Отступ трек → Title</td><td><code>--ds-slide-toggle-gap</code></td><td>8 px</td></tr>
+            <tr><td>Отступ до подсказки</td><td><code>--ds-slide-toggle-gap-support</code></td><td>4 px</td></tr>
+            <tr><td>Строка (тач-цель)</td><td><code>min-height: 48</code> в <code>slide-toggle-touch.css</code> — токена нет</td><td>48 px</td></tr>
+            <tr><td>Кегль Title</td><td><code>--ds-slide-toggle-text-size</code></td><td>14 px</td></tr>
+            <tr><td>Высота строки Title</td><td><code>--ds-typography-body-line-height-s</code></td><td>20 px</td></tr>
+            <tr><td>Вес Title</td><td><code>--ds-slide-toggle-text-weight</code></td><td>400</td></tr>
+            <tr><td>Подсказка: кегль и строка</td><td><code>--ds-slide-toggle-text-support-size</code> · <code>--ds-typography-caption-line-height-l</code></td><td>12 / 16 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Полная спецификация свитча</b> — размеры, отступы, типографика и токены — в спеке компонента: <a href="demo.html">demo.html</a>. Здесь — только то, что нужно, чтобы иметь общее представление о компоненте.</p>
+
+      <table class="g-spec" hidden>
+        <caption>Размеры свитча на мобиле: рекомендация и код</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Рекомендация</th><th scope="col">Код (mobile)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Трек</td><td>52×32 (M3, Angular)</td><td><b>52×32</b>, радиус <b>16</b></td></tr>
+          <tr><td>Кружок</td><td>24 для выбранного (M3), 28 — нажатие</td><td><b>24×24</b>, отступ <b>4</b>, сдвиг <b>20</b></td></tr>
+          <tr><td>Строка / тач-цель</td><td>48 (M3, Angular), ≥ 44 (HIG)</td><td><b>48</b> <code>min-height</code></td></tr>
+          <tr><td>Отступ трек → подпись</td><td>8–12</td><td><code>gap</code> <b>8</b></td></tr>
+          <tr><td>Подпись</td><td>body-medium 14 / 20</td><td><b>14 / 20</b>, <b>#333333</b></td></tr>
+          <tr><td>Подсказка</td><td>12 / 16</td><td><b>12 / 16</b>, без сдвига вправо, отступ <b>4</b></td></tr>
+          <tr><td>Иконка в слоте</td><td>20</td><td><b>20×20</b></td></tr>
+          <tr><td>Фокус</td><td>кольцо 2 px, offset 2</td><td><b>2 px #448AFF</b>, offset 2</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и состояния</h2>
+      <p class="g-cap">Два положения — выключен и включён — и три состояния: обычное, наведение, недоступное. Колонки — положения, строки — состояния.</p>
+
+      <h3 class="g-subtitle" id="variants-row">Строка настройки</h3>
+      <p class="g-cap">Свитч с подписью: трек, текст и при необходимости иконка в слоте.</p>
+      <div class="g-stage pg-stage--fit">
+        <div class="pg-mx pg-mx--st">
+          <span class="pg-mx__label"></span><span class="pg-mx__head">Off</span><span class="pg-mx__head">On</span>
+          <span class="pg-mx__label">Default</span>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div>
+          <span class="pg-mx__label">С иконкой</span>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span><span class="ds-slide-toggle__icon" aria-hidden="true"><span class="material-icons">info</span></span></label></div>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span><span class="ds-slide-toggle__icon" aria-hidden="true"><span class="material-icons">info</span></span></label></div>
+          <span class="pg-mx__label">Disable</span>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="states">Состояния</h3>
+      <p class="g-cap">Пять состояний — загрузки у свитча нет. Названия как в Figma: русское и английское.</p>
+      <div class="g-stage">
+        <div class="pg-row pg-states">
+          <div><span class="g-matrix__label">Обычное · Default</span><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать</span></label></div></div>
+          <div><span class="g-matrix__label">Наведение · Hover</span><div class="ds-slide-toggle pg-hover"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать</span></label></div></div>
+          <div><span class="g-matrix__label">Нажатие · Press</span><div class="ds-slide-toggle pg-press"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать</span></label></div></div>
+          <div><span class="g-matrix__label">Фокус · Focus</span><div class="ds-slide-toggle pg-focus"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать</span></label></div></div>
+          <div><span class="g-matrix__label">Недоступное · Disabled</span><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать</span></label></div></div>
+        </div>
+      </div>
+      <p class="g-note"><b>Наведение · Hover</b> — трек темнеет на шаг; на тач-экране погашено, на устройстве с мышью работает. <b>Нажатие · Press</b> — трек в цвете наведения до отпускания. <b>Фокус · Focus</b> — кольцо 2 px #448AFF с отступом 2, видно только с клавиатуры. <b>Недоступное · Disabled</b> — трек #E0E0E0, подпись #9E9E9E, нажатие не принимается и цвета наведения не появляются.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения свитча на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-1">
+          <h3 class="pg-pat__title">Трек свитча меньше пальца</h3>
+          <div class="pg-pat__stage"><div class="pg-part__tap"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук новых заказов</span></label></div></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Трек 52 × 32 px с ручкой 24 px, а нажатие — по всей строке высотой 48 px: палец попадает в строку настройки, а не в трек.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч на телефоне мелкий, а промах включает не ту настройку: MD3 фиксирует трек 52 × 32 dp, ручку 16 / 24 / 28 dp, state layer 40 dp и touch target 48 dp, Angular повторяет те же числа (track-height 32 px, track-width 52 px, touch target 48 px), а NN/g по исследованию Parhi, Karlson и Bederson даёт минимум «1cm × 1cm (0.4in x 0.4in)».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС трек 52 × 32 px с ручкой 24 px, а нажатие — по всей строке настройки высотой 48–60 px; отдельной «кнопки-свитча» на мобиле не делаем, тач-зону не убираем даже в компактном режиме.</p>
+          <p class="pg-pat__src">Источники: MD3-токены switch (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-switch.scss) · Angular Material · _m3-slide-toggle.scss (raw.githubusercontent.com/angular/components/main/src/material/slide-toggle/_m3-slide-toggle.scss) · Nielsen Norman Group · Touch Targets on Touchscreens (nngroup.com/articles/touch-target-size) · Apple HIG · Accessibility (developer.apple.com/design/human-interface-guidelines/accessibility)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-2">
+          <h3 class="pg-pat__title">Свитч вне строки списка</h3>
+          <div class="pg-pat__stage"><div class="mob-bar" style="width:100%"><span class="mob-bar__title">Настройки</span><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Звук"><span class="ds-slide-toggle__track"></span></label></div></div><p class="pg-pat__hint">В шапке — иконочная кнопка, свитч — в строке списка</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Свитч стоит в строке списка (72 px) и связан с её текстом; для шапки и карточек берём иконочную кнопку-переключатель, а не slide-toggle.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч ставят в шапку экрана, в плитку или в тулбар, и он теряет смысл: Apple — «Use the switch toggle style only in a list row» и «Outside of a list, use a button that behaves like a toggle, not a switch».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в iiko DS свитч живёт только в строках настроек и списках (в том числе в шторке настроек); для шапки и карточек используем иконочную кнопку-переключатель, а не slide-toggle.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toggles (developer.apple.com/design/human-interface-guidelines/toggles)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-3">
+          <h3 class="pg-pat__title">Свитч применяет сразу, чекбокс — по кнопке</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек — сразу</span></label></div><p class="pg-pat__hint">Чекбокс в форме ждёт «Сохранить»</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Свитч применяет настройку мгновенно и без кнопки, чекбокс — только вместе с отправкой формы «Сохранить»: у свитча ни «Отмены», ни подтверждения нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч и чекбокс путают по смыслу, и человек ждёт от свитча сохранения по кнопке: Ant Design — «Switch will trigger a state change directly when you toggle it, while Checkbox is generally used for state marking, which should work in conjunction with submit operation».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> свитч — только для настроек, которые применяются мгновенно (без кнопки «Сохранить»), и в ДС рядом с ним нет отмены; для выбора внутри формы с подтверждением используем checkbox, а «частично включено» у свитча не делаем.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Switch (raw.githubusercontent.com/ant-design/ant-design/master/components/switch/index.en-US.md) · Apple HIG · Toggles (developer.apple.com/design/human-interface-guidelines/toggles) · Angular Material · _m3-slide-toggle.scss (raw.githubusercontent.com/angular/components/main/src/material/slide-toggle/_m3-slide-toggle.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-4">
+          <h3 class="pg-pat__title">Подпись строки и доступное имя свитча</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Звук новых заказов"><span class="ds-slide-toggle__track"></span></label></div><p class="pg-pat__hint">Второй — только трек, имя в aria-label</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись строки 14 / 20 px связана с input и объясняет настройку; там, где текст описан отдельно и в строке остаётся только трек, у свитча явный aria-label.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч без подписи на мобиле ничего не сообщает, а скринридер читает его без имени: Material Web требует aria-label — «Add an aria-label attribute to switches without labels or switches whose labels need to be more descriptive» — и предупреждает, что свитчи не подписываются элементом &lt;label&gt; автоматически.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в разметке ДС у каждой строки есть видимый текст настройки (14 / 20 px), связанный с input, и, если текст описан отдельно (иконка-строка), — явный aria-label; недоступный свитч остаётся видимым и объяснимым (приглушённый, с пояснением).</p>
+          <p class="pg-pat__src">Источники: Material Web · Switch (raw.githubusercontent.com/material-components/material-web/main/docs/components/switch.md) · Apple HIG · Toggles (developer.apple.com/design/human-interface-guidelines/toggles)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-5">
+          <h3 class="pg-pat__title">Плотность не уменьшает свитч</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row" style="min-height:40px"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title" style="font-size:12px;line-height:16px">Печать</span></label></div><p class="pg-pat__hint">Строка 40, трек и ручка — те же</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Компактный режим сжимает строку и подписи, но не свитч: трек 52 × 32 px, ручка 24 px и тач-зона 48 px остаются теми же — отдельного «маленького» размера у свитча нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в компактном режиме свитч пытаются уменьшить, но платформа этого не позволяет: в Angular плотность меняет только видимость тач-таргета (slide-toggle-touch-target-display: block, block, none, none), а размеры трека и ручки фиксированы; в MD3 шкалы размеров у свитча нет вовсе.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> компактный режим в ДС не трогает трек и ручку — он только сжимает строку и её подписи; на мобиле увеличенную тач-зону 48 px не отключаем, а «маленький свитч» как отдельный размер не вводим.</p>
+          <p class="pg-pat__src">Источники: Angular Material · _m3-slide-toggle.scss (raw.githubusercontent.com/angular/components/main/src/material/slide-toggle/_m3-slide-toggle.scss) · MD3-токены switch (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-switch.scss) · Ant Design · Switch (raw.githubusercontent.com/ant-design/ant-design/master/components/switch/index.en-US.md) · Apple HIG · Toggles (developer.apple.com/design/human-interface-guidelines/toggles)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-6">
+          <h3 class="pg-pat__title">Свитч живёт в строке списка</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук новых заказов</span></label></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Свитч стоит строкой настройки с подписью «Звук новых заказов»: в шапке ему места нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч ставят в шапку или на плитку без подписи, и на 375 px он выглядит украшением, а не настройкой.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> свитч — только в строке настройки или списка (в том числе в шторке) с подписью рядом; для шапки есть иконочная кнопка-переключатель.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toggles (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/toggles.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-7">
+          <h3 class="pg-pat__title">Вне списка — кнопка, а не свитч</h3>
+          <div class="pg-pat__stage"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-pressed="true" aria-label="Режим фильтра"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">filter_list</span></span></span></button><p class="pg-pat__hint">Режим в шапке — кнопка с aria-pressed</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Режим вне списка включают кнопкой с aria-pressed: иконочной в шапке и с подписью на карточке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в шапке и на карточке режим переключают свитчем, но он не связан ни с какой строкой и выглядит элементом без подписи.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> вне списка включаем иконочную кнопку-переключатель с aria-pressed или кнопку с подписью, а slide-toggle оставляем строке списка.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toggles (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/toggles.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-8">
+          <h3 class="pg-pat__title">Чекбокс не заменяем свитчем</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек — сразу</span></label></div><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Отправить копию на почту — по «Сохранить»</span></label></div>
+          <p class="pg-pat__note"><i>Пример:</i> Настройка — свитчем, выбор из нескольких — чекбоксами: свитч применяется сразу, чекбоксы уходят с «Сохранить».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в форме множественного выбора ставят свитчи, и человек не понимает, применяется настройка сразу или ждёт «Сохранить».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> множественный выбор — чекбоксами с кнопкой сохранения, мгновенная настройка — свитчем; один и тот же пункт не показываем обоими компонентами.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toggles (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/toggles.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-9">
+          <h3 class="pg-pat__title">Включение действует сразу</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук новых заказов</span></label><span class="ds-slide-toggle__support">Включено — звук сработает на следующем заказе</span></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Свитч без кнопки «Сохранить»: настройка вступает в силу в момент переключения.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч переключили, но ничего не произошло: настройка ждёт кнопки «Сохранить» где-то ниже по форме.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> свитч в ДС применяется сразу и без кнопки сохранения; если результат не мгновенный, берём чекбокс с подтверждением.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Alita Joyce, Toggle-Switch Guidelines (https://www.nngroup.com/articles/toggle-switch-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-10">
+          <h3 class="pg-pat__title">Свитч без эффекта — провал</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label><span class="ds-slide-toggle__support">Чек печатается на кухне сразу после оплаты</span></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Под свитчем видно, что изменилось: «Чек печатается на кухне» — иначе непонятно, сработало ли переключение.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> переключатель меняет только свой цвет, на экране ничего не происходит, и человек щёлкает его второй раз.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у каждого свитча рядом видимый результат (строка состояния, появившийся блок) или объяснение, что настройка уже работает; молчаливых свитчей в ДС нет.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Toggle-Switch Guidelines, кейс United Airlines для iOS (https://www.nngroup.com/articles/toggle-switch-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-11">
+          <h3 class="pg-pat__title">Мгновенная видимая реакция</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать чеков</span><span class="ds-slide-toggle__icon" aria-hidden="true"><span class="material-icons">print</span></span></label></div><span class="g-matrix__label">Печатает чеки — видно сразу в строке</span></div>
+          <p class="pg-pat__note"><i>Пример:</i> Результат виден сразу в той же строке — «Печатает чеки», как иконка самолёта вместо шкалы связи в iOS.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> настройка применяется, но подтверждения нет — пользователь не уверен, что переключение дошло до системы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> переключение сразу отражается на экране — значком, строкой состояния или обновлённым списком, а не только цветом самого трека.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Toggle-Switch Guidelines, кейс iOS и режима полёта (https://www.nngroup.com/articles/toggle-switch-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-12">
+          <h3 class="pg-pat__title">Свитч не в форму с «Сохранить»</h3>
+          <div class="pg-pat__stage"><p class="pg-pat__hint">Список настроек — свитчи без кнопки</p><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать пречек</span></label></div><p class="pg-pat__hint">Форма — чекбоксы и «Сохранить»</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Свитч вынесен из формы с «Сохранить»: в форме остаются только поля, которые применяются по кнопке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в длинной форме есть и свитчи, и обычные поля, и кнопка «Сохранить» — человек не знает, какие настройки уже применились.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> свитчи держим отдельно от форм с кнопкой сохранения — в списке настроек или шторке настроек; в форме всё, что меняется, идёт через чекбоксы и «Сохранить».</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Toggle-Switch Guidelines (https://www.nngroup.com/articles/toggle-switch-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-13">
+          <h3 class="pg-pat__title">Свитч сразу, чекбокс — по кнопке</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук — применяется сразу</span></label></div><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Копия на почту — по кнопке</span></label><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
+          <p class="pg-pat__note"><i>Пример:</i> Свитч меняет состояние сразу, чекбокс только помечает выбор до «Сохранить»: подписи это объясняют.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свитч и чекбокс ставят рядом как взаимозаменяемые, и ожидание пользователя расходится с поведением: от свитча ждут сохранения по кнопке.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> свитч — мгновенные настройки без кнопки, чекбокс — пометка выбора с подтверждением; в подписи видно, что рядом они означают разное.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Switch (https://raw.githubusercontent.com/ant-design/ant-design/master/components/switch/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-14">
+          <h3 class="pg-pat__title">Подпись строки вместо лейбла свитча</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук новых заказов</span></label></div><p class="pg-pat__hint">Отдельной подписи у трека нет</p></div>
+          <p class="pg-pat__note"><i>Пример:</i> Имя настройки даёт текст строки списка, у свитча только aria-label: отдельной подписи рядом нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у свитча в строке есть и текст строки, и отдельная подпись рядом — на 375 px это дублирование и лишняя ширина.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в строке списка имя настройки даёт текст строки, а сам свитч остаётся без подписи (в разметке только aria-label); отдельную подпись рядом не рисуем.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toggles (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/toggles.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-15">
+          <h3 class="pg-pat__title">Свитч «выключен», пока грузятся настройки</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row" style="opacity:.5"><input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Значение загружается…</span></label></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Пока значение не приехало, строка со свитчем недоступна и подписана «Значение загружается»: «выключено» по умолчанию не показываем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при открытии настроек строки рисуются сразу, значения приезжают позже; человек успевает выключить свитч, который на самом деле был включён, — и меняет настройку в обратную сторону.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> до загрузки значения строка со свитчем стоит в состоянии skeleton и не нажимается; после ответа показываем реальное положение, а не «выключено» по умолчанию.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Toggle (Behaviors. States) (https://carbondesignsystem.com/components/toggle/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-16">
+          <h3 class="pg-pat__title">Главная настройка и подчинённые одного веса</h3>
+          <div class="pg-pat__stage"><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печать чеков</span></label></div><div class="ds-slide-toggle pg-pat__indent"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать пречек</span></label></div><div class="ds-slide-toggle pg-pat__indent"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" disabled><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Копия на кухню</span></label></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Главная настройка идёт первой, подчинённые — с отступом 24 px и той же высотой строки: вес виден, при выключении главной они не исчезают.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в группе «Печать» пять одинаковых свитчей; не видно, что «Печать чеков» управляет остальными, а при её выключении четыре подчинённых просто исчезают из списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> главная настройка — обычным свитчем, подчинённые — мини-свитчами с отступом и одинаковой высотой строки; при выключении главной подчинённые не исчезают, а становятся недоступными с пояснением.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toggles (Switches) (https://developer.apple.com/design/human-interface-guidelines/toggles)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-17">
+          <h3 class="pg-pat__title">Переключил — не знаешь, сохранилось ли</h3>
+          <div class="pg-pat__stage"><div data-sheet-demo><div class="mob-sheet" data-sheet-panel style="width:100%"><span class="mob-sheet__handle"></span><span class="mob-sheet__title">Настройки звука</span><div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked data-sheet-switch><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук новых заказов</span></label></div></div><p class="pg-sheet-demo__state" data-sheet-state hidden><span data-sheet-state-text>Звук включён</span><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-sheet-undo><span class="ds-btn__label">Отменить</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-sheet-open><span class="ds-btn__label">Открыть шторку</span></button></p></div></div>
+          <p class="pg-pat__note"><i>Пример:</i> Мгновенное переключение подтверждается снекбаром с текстом изменения и действием «Отменить»: видно, что настройка применилась.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> настройку меняют в шторке; свитч щёлкает мгновенно, шторку закрывают свайпом, и через минуту человек не может проверить, применилось ли изменение.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> мгновенное применение всегда сопровождаем обратной связью — снекбар с текстом изменения и действием «Отменить»; свитч не ставим в одну форму с кнопкой «Сохранить», а в шторке закрытие с изменениями подтверждаем.</p>
+          <p class="pg-pat__src">Источники: Alita Kendrick · Nielsen Norman Group · Toggle-Switch Guidelines (https://www.nngroup.com/articles/toggle-switch-guidelines/)</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Где свитч живёт в мобильном интерфейсе: список настроек, карточка с объяснением, шторка и узкий экран.</p>
+
+      <h3 class="g-subtitle" id="ex-list">Список настроек</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-card">
+          <span class="mob-card__head">Уведомления</span>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Звук новых заказов</span></label></div>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Вибрация</span></label></div>
+        </div>
+      </div>
+      <p class="g-note">Две строки настроек, каждая 48 px по высоте; настройка применяется сразу, кнопки «Сохранить» нет.</p>
+
+      <h3 class="g-subtitle" id="ex-card">Карточка с подсказкой</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-card">
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label>
+            <span class="ds-slide-toggle__support">Чек печатается на кухне сразу после оплаты</span>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Строка 48 px и подсказка под ней: с подсказкой высота 68 px = 48 + 4 + 16, отступ текста 4 px сверху, без сдвига вправо.</p>
+
+      <h3 class="g-subtitle" id="ex-sheet">Шторка настроек</h3>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-sheet">
+          <span class="mob-sheet__handle"></span>
+          <span class="mob-sheet__title">Печать на кухне</span>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать пречек</span></label></div>
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Дублировать на бар</span></label></div>
+        </div>
+      </div>
+      <p class="g-note">Шторка настроек: переключения применяются сразу, закрытие свайпом не меняет выбор молча.</p>
+
+      <h3 class="g-subtitle" id="ex-narrow">Узкий экран 320 px</h3>
+      <div class="g-stage g-stage--phone" style="max-width:320px">
+        <div class="mob-card">
+          <div class="ds-slide-toggle"><label class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" role="switch" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Печатать чек</span></label></div>
+        </div>
+      </div>
+      <p class="g-note">На 320 px трек не уменьшается: сжимается только строка, тач-цель остаётся 48 px.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* иконки в слоте — только рисунок, нажатие принимает строка (обвязка страницы) */
+  document.querySelectorAll('.ds-slide-toggle__icon').forEach(function (el) { el.setAttribute('aria-hidden', 'true'); });
+
+  /* Паттерн 17 — живая шторка: свитч применяется сразу, «Отменить» возвращает, свайп вниз закрывает */
+  (function () {
+    var demo = document.querySelector('[data-sheet-demo]');
+    if (!demo) return;
+    var panel = demo.querySelector('[data-sheet-panel]');
+    var sw = demo.querySelector('[data-sheet-switch]');
+    var state = demo.querySelector('[data-sheet-state]');
+    var stateText = demo.querySelector('[data-sheet-state-text]');
+    var openBtn = demo.querySelector('[data-sheet-open]');
+    var applied = sw.checked;
+    var prev = applied;
+
+    function textFor(v) { return v ? 'Звук включён' : 'Звук выключен'; }
+    function show(msg) { stateText.textContent = msg; state.hidden = false; }
+
+    sw.addEventListener('change', function () {
+      prev = applied;
+      applied = sw.checked;
+      show(textFor(applied));
+    });
+    demo.querySelector('[data-sheet-undo]').addEventListener('click', function () {
+      var t = applied; applied = prev; prev = t;
+      sw.checked = applied;
+      show('Возвращено: ' + textFor(applied));
+    });
+    openBtn.addEventListener('click', function () {
+      panel.hidden = false;
+      panel.classList.remove('is-closing');
+      panel.style.transform = '';
+      state.hidden = true;
+      openBtn.hidden = true;
+    });
+
+    var startY = null, dy = 0, dragging = false;
+    panel.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button, input, label')) return;
+      startY = e.clientY; dy = 0; dragging = true;
+      panel.classList.add('is-dragging');
+      try { if (panel.setPointerCapture) panel.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    panel.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      dy = Math.max(0, e.clientY - startY);
+      panel.style.transform = 'translateY(' + dy + 'px)';
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      panel.classList.remove('is-dragging');
+      panel.style.transform = '';
+      if (dy > 48) {
+        panel.classList.add('is-closing');
+        window.setTimeout(function () { panel.hidden = true; openBtn.hidden = false; }, 160);
+        show(textFor(applied));
+      }
+      startY = null; dy = 0;
+    }
+    panel.addEventListener('pointerup', endDrag);
+    panel.addEventListener('pointercancel', endDrag);
+  })();
+</script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

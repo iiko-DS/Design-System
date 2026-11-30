@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search — гайд компонента ДС</title>
+<!--
+  Страница компонента Search (веб). Процесс: .ai/process-component-page.md.
+  Сверху правила применения, снизу живые примеры. Все элементы — компоненты ДС;
+  свои классы — только обвязка окна примера (ширины, отступы, раскладка).
+  Состав и размеры сверены со стендом Search_DS/demo.html и css компонента.
+  demo.html, css ДС, токены и organisms не менялись.
+-->
+
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../Select_DS/arrow-select.css">
+<link rel="stylesheet" href="../Select_DS/select-form.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Search_DS/search.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../Autocomplete_DS/autocomplete-form.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — ширины, позиции попапа.
+     Типографику и цвета не задаём: внутри — компоненты ДС и токены. */
+  #main [hidden] { display: none !important; }
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+  .ex-pad { padding: 16px; }
+  .ex-stack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* окно примера — та же рамка, что у таблиц и кнопок; меню выходит поверх */
+  .example-window { overflow: visible; }
+
+  /* шапка раздела: заголовок слева, действия справа; высота 56 px как у кнопок */
+  .ex-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2x, 8px); height: 56px; padding: 0 var(--ds-space-4x, 16px); box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-bar__title { min-width: 0; flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-bar__actions { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+
+  /* поле поиска: M — 48 px высотой, ширина по месту (в шапке тянется) */
+  .ex-srch { height: 48px; box-sizing: border-box; flex: none; }
+  .ex-srch--grow { flex: 1 1 auto; width: auto; min-width: 0; max-width: none; }
+  .ex-srch .ds-search__icon { flex: none; }
+  .ex-srch .ds-search__label { flex: 1 0 0; min-width: 1px; }
+  /* разделитель тянется по строке: в css компонента height: 100% схлопывался */
+  .ex-srch .ds-search__right-icon { align-self: stretch; height: auto; }
+  .ex-srch .ds-search__right-icon > .ds-divider { width: 1px; height: auto; align-self: stretch; flex: none; }
+  /* правый блок в M: пусто — иконка 20, есть значение — крестик и иконка 24 */
+  .ex-srch.is-filled .ex-off { width: var(--ds-size-6x, 24px); height: var(--ds-size-6x, 24px); }
+
+  /* таблицы примеров: полосы компонентов ДС растягиваются по окну */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row { width: 100%; background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+
+  .ex-c-name { flex: 1 1 auto; }
+  .ex-c-reach { flex: 0 0 110px; }
+  .ex-c-sent { flex: 0 0 120px; }
+  .ex-c-status { flex: 0 0 140px; }
+
+  .ex-c-art { flex: 0 0 110px; }
+  .ex-c-type { flex: 0 0 110px; }
+  .ex-c-cat { flex: 0 0 140px; }
+
+  /* пустой результат поиска: иконка, подпись, подсказка и действие */
+  .ex-empty { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-2x, 8px); padding: 24px var(--ds-space-4x, 16px) 32px; text-align: center; }
+  .ex-empty__icon { color: var(--ds-color-icon-secondary, #9e9e9e); }
+  .ex-empty__text { color: var(--ds-color-text-secondary, #616161); margin: 0 0 var(--ds-space-2x, 8px); }
+
+  /* поле-триггер меню: ширина по месту */
+  .ex-fld { width: 320px; max-width: 100%; }
+  .ex-fld .ds-input__field { color: var(--ds-color-text-primary, #333333); }
+
+  /* меню под полем: показывается слоем, вёрстку не сдвигает */
+  .ex-anchor { position: relative; display: inline-flex; }
+  .ex-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; width: 300px; min-height: 0; }
+  .ex-pop .ds-select-container__search { padding: 0 var(--ds-space-2x, 8px) var(--ds-space-2x, 8px); }
+  .ex-pop .ds-select-container__search .ex-srch--s { width: 100%; }
+  .ex-pop .ds-select-item { width: 100%; box-sizing: border-box; border: 0; cursor: pointer; }
+  .ex-pop .ds-select-item__content { flex: 1 1 auto; min-width: 0; }
+  .ex-pop .ds-select-item__label { white-space: normal; }
+  .ex-pop .ds-select-item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .ex-pop .ds-select-item.is-hov { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+  .ex-pop .ds-select-item__label { color: var(--ds-color-text-primary, #333333); }
+  .ex-opt--all .ds-select-item__label { font-weight: var(--ds-font-body-s-14-normal-medium-weight, 500); }
+  .ex-opt--empty { cursor: default; }
+  .ex-opt--empty .ds-select-item__label { color: var(--ds-color-text-disable, #9e9e9e); }
+
+  /* список меню с полосой прокрутки Scroll: высота ограничена, полоса справа */
+  .ex-popwrap { display: flex; align-items: stretch; padding: 0 var(--ds-space-1x, 4px) var(--ds-space-2x, 8px); }
+  .ex-poplist { flex: 1 1 auto; min-width: 0; max-height: 320px; overflow-y: auto; scrollbar-width: none; }
+  .ex-poplist::-webkit-scrollbar { display: none; }
+  .ex-popscroll { flex: none; }
+
+  /* полоса над таблицей: раскрытое поле поиска на всю ширину */
+  .ex-tbar { display: flex; align-items: center; justify-content: flex-end; gap: var(--ds-space-2x, 8px); min-height: 48px; }
+  .ex-tbar .ex-srch--s { width: 100%; }
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: flex-start; min-height: 52px; box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pairs + .g-rules { margin-top: 24px; }
+
+  /* читаемость: длина строки в правилах */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-icon-accent, #448aff); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-platform, .g-switch { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Search — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54453-1620" target="_blank" rel="noopener">Search</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Search_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Search_DS/preview.html" aria-current="page">Search</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#color">Значение цвета</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-header">Поиск в шапке раздела: список рассылок</a>
+    <a class="g-nav__sub" href="#ex-table">Поиск над таблицей номенклатуры: очистка запроса</a>
+    <a class="g-nav__sub" href="#ex-menu">Поиск блюд в меню выбора: баннер для киоска</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Search</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="g-lead">Поле поиска фильтрует список или таблицу по строке: товар, накладную, сотрудника.
+      Сверху — правила применения, ниже — живые примеры из интерфейса iiko: как поиск раскрывается
+      в шапке, как очищается запрос над таблицей и как работает внутри меню.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Поиск ставится над списком или таблицей, которую он фильтрует: результаты
+        показываются по мере ввода, а не по кнопке. Крестик справа очищает запрос.</p>
+      <ul class="g-rules">
+        <li>Фильтрация списка или таблицы по строке — товар, накладная, сотрудник: поиск стоит над тем, что фильтрует.</li>
+        <li>Результаты появляются по мере ввода: кнопки «Найти» нет, Enter для запуска не нужен.</li>
+        <li>Крестик справа очищает запрос и возвращает полный список.</li>
+        <li>Раскрытый поиск сворачивается: иконка «закрыть поиск» справа в поле или Esc.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Ввести значение, которое сохранится в форме, — Input.</li>
+        <li>Выбрать значение из готового списка — Select.</li>
+        <li>Подсказать значение при вводе в поле — Autocomplete.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Поиск фильтрует то, что уже есть на экране. Значение формы, выбор из списка
+        и подсказки при вводе — задачи соседних компонентов.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Input (Form field input)</td>
+              <td>
+                <p class="g-vs__task">Ввести значение, которое сохранится в форме</p>
+                <p class="g-vs__why">Поле принимает и хранит значение; поиск его не сохраняет, а фильтрует список под собой</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label">Название</label><input class="ds-input__field" type="text" value="Смена" aria-label="Название"></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Select</td>
+              <td>
+                <p class="g-vs__task">Выбрать одно или несколько значений из готового списка</p>
+                <p class="g-vs__why">Выбор задаёт значение; поиск лишь сужает список внутри меню, когда значений много</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-select-form ds-select-form--m ds-select-form--populated" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Склад"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Склад</span><span class="ds-input__field">Основной</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Autocomplete</td>
+              <td>
+                <p class="g-vs__task">Подсказать значение при вводе в поле</p>
+                <p class="g-vs__why">Autocomplete подставляет варианты в поле; поиск варианты не подставляет, он оставляет только совпавшие строки списка</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Начните вводить</span></div></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Размер выбирают по месту: чем плотнее интерфейс, тем меньше поле.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Размер и высота</th>
+              <th scope="col">Где использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>M — 48 px</td>
+              <td>Основной размер: поиск в шапке раздела и над таблицей</td>
+              <td>
+                <div class="g-vs__demo">
+                  <span class="ds-search ex-srch" style="width: 100%;"> <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span> <span class="ds-search__label">Поиск</span> </span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>S — 36 px</td>
+              <td>Панели и шапки блоков, поле внутри меню и Select</td>
+              <td>
+                <div class="g-vs__demo">
+                  <span class="ds-search ds-search--s" style="width: 100%;"> <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span> <span class="ds-search__label">Поиск</span> </span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>XS — 36 px</td>
+              <td>Строки таблиц и плотные панели; в шапке — иконка, раскрывающая поле</td>
+              <td>
+                <div class="g-vs__demo">
+                  <span class="ds-search ds-search--xs" style="width: 36px;"> <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span> </span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>В шапке и над таблицей поле тянется по месту</b> — ширину задаёт контекст, а не содержимое.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="color">Значение цвета</h2>
+      <p class="g-cap">Цвет рамки и текста говорит о состоянии поля. Свои цвета на месте
+        не задаются — по всему продукту они одинаковые.</p>
+      <ul class="g-rules">
+        <li><b>Серый</b> — поле в покое: серая рамка, светлый фон, тёмный текст.</li>
+        <li><b>Тёмнее</b> — курсор над полем: рамка становится заметнее.</li>
+        <li><b>Синий</b> — поле в фокусе: акцентная рамка, введённое значение тёмное.</li>
+        <li><b>Тёмный</b> — значение уже введено: рамка и текст темнее, чем в покое.</li>
+        <li><b>Приглушённый</b> — поле недоступно: фон, текст и иконка гаснут.</li>
+        <li><b>XS</b> — подложка без рамки: фон светлый, при наведении темнее.</li>
+      </ul>
+      <div class="g-stage">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px;">
+          <div style="display: flex; flex-direction: column; gap: 8px; width: 243px; max-width: 100%;">
+            <span class="ds-text-caption-l-12-normal-regular">Default — пусто</span>
+            <span class="ds-search ex-srch" style="width: 100%;">
+              <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              <span class="ds-search__label">Поиск</span>
+            </span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; width: 243px; max-width: 100%;">
+            <span class="ds-text-caption-l-12-normal-regular">Completed — есть значение</span>
+            <span class="ds-search ex-srch" style="width: 100%;">
+              <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              <span class="ds-search__label" style="color: var(--ds-color-search-completed-text-color, #333333);">Томат</span>
+              <span class="ds-search__right-icon">
+                <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                <span class="ds-divider"></span>
+                <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </span>
+            </span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; width: 243px; max-width: 100%;">
+            <span class="ds-text-caption-l-12-normal-regular">Disable — поиск недоступен</span>
+            <span class="ds-search ds-search--disabled ex-srch" style="width: 100%;">
+              <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              <span class="ds-search__label">Поиск</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Плейсхолдер называет, что ищем: «Название баннера», «Поиск по блюдам», «Введите…».
+        Название короткое и лаконичное — длинная фраза не помещается в поле.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Плейсхолдер</td><td>Что ищем — коротко и по делу</td><td>«Название баннера», «Поиск по блюдам»</td></tr>
+            <tr><td>Кнопка поиска</td><td>Кнопки «Найти» нет: поиск идёт по мере ввода</td><td>—</td></tr>
+            <tr><td>Пустой результат</td><td>Сообщение и действие сброса</td><td>«Ничего не найдено», «Сбросить поиск»</td></tr>
+            <tr><td>Очистка</td><td>Крестик очищает запрос, поле и фокус остаются</td><td>«Очистить»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Поиск раскрывается из иконки, фильтрует по мере ввода и очищается крестиком.
+        Пустой результат — не ошибка: список просто не нашёл совпадений.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Свёрнутый поиск — круглая иконка в шапке. Клик или Enter на иконке раскрывает поле
+            и ставит курсор внутрь; Esc сворачивает поле обратно и очищает запрос.</p>
+          <div class="g-pair__demo">
+            <span class="ex-anchor" data-hdr>
+              <span class="ds-search ds-search--xs ex-hs-icon" role="button" tabindex="0" aria-label="Поиск" data-hdr-icon style="width: 36px;">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </span>
+              <span class="ds-search ex-srch" data-hdr-box hidden style="width: 243px; max-width: 100%;">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <input class="ds-search__label" type="text" placeholder="Поиск" aria-label="Поиск" data-hdr-input>
+                <span class="ds-search__right-icon">
+                  <button type="button" class="ds-search__clear" hidden aria-label="Очистить" data-hdr-clear><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+                  <span class="ds-divider"></span>
+                  <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-off" role="button" tabindex="0" aria-label="Закрыть поиск" data-hdr-off><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                </span>
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Крестик очистки появляется, когда в поле есть значение, и очищает запрос: фокус
+            остаётся в поле, список возвращается к полному.</p>
+          <div class="g-pair__demo">
+            <span class="ex-anchor" data-clr>
+              <span class="ds-search ex-srch" style="width: 243px; max-width: 100%;">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <input class="ds-search__label" type="text" placeholder="Поиск" aria-label="Поиск по блюдам" value="Томат" data-clr-input>
+                <span class="ds-search__right-icon">
+                  <button type="button" class="ds-search__clear" aria-label="Очистить" data-clr-clear><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+                  <span class="ds-divider"></span>
+                  <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state ex-off"><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                </span>
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Результаты — по мере ввода, без кнопки «Найти» и без Enter.</li>
+        <li>Пока список пересобирается, показывайте состояние «Загрузка»: поле при этом остаётся доступным.</li>
+        <li>Пустой результат — не ошибка: покажите «Ничего не найдено» и действие «Сбросить поиск».</li>
+        <li>Поиск ищет в пределах активного раздела или вкладки: на вкладке «Блюда» он ищет только среди блюд.</li>
+        <li>Клик мимо раскрытого поля в шапке сворачивает поиск — так же, как Esc.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Поле — настоящий <code>&lt;input&gt;</code>; имя даёт <code>aria-label</code>, плейсхолдер остаётся подсказкой.</li>
+        <li>Свёрнутый поиск — кнопка с именем «Поиск» или «Раскрыть поиск»; Enter и Space раскрывают поле.</li>
+        <li>Esc сворачивает поиск и очищает запрос; фокус возвращается на иконку.</li>
+        <li>Крестик очистки — кнопка с именем «Очистить»; работает с клавиатуры.</li>
+        <li>Фокус виден: рамка 1 px акцентным цветом; у иконок-кнопок — кольцо 2 px.</li>
+        <li>Пока список фильтруется, число результатов объявляйте вежливо (<code>aria-live="polite"</code>), чтобы скринридер сообщал об изменении.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Поиск в интерфейсе iiko: шапка раздела с раскрывающимся полем, поле поиска над таблицей
+        номенклатуры и меню выбора блюд с поиском. Все элементы — компоненты дизайн-системы,
+        поведение живое: раскрывайте поле, вводите текст, очищайте запрос.</p>
+
+      <!-- A. Шапка раздела: иконка XS раскрывается в поле M, запрос фильтрует список -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-header">Поиск в шапке раздела: список рассылок</h3>
+        <p class="snap-cap">Справа в шапке — круглая иконка поиска. Клик раскрывает поле: запрос
+          фильтрует список по мере ввода, «Хэл» оставляет одну строку, а несовпадение показывает
+          «Ничего не найдено» с кнопкой «Сбросить поиск». Крестик очищает запрос, иконка «закрыть
+          поиск», Esc и клик мимо сворачивают поле.</p>
+        <div class="example-window">
+          <div class="ex-bar" data-hs-bar>
+            <span class="ds-text-header-s-20-normal-medium ex-bar__title">Отчеты по рассылкам</span>
+            <div class="ex-bar__actions">
+              <span class="ds-search ds-search--xs ex-hs-icon" role="button" tabindex="0" aria-label="Поиск по рассылкам" data-hs-icon style="width: 36px;">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </span>
+              <span class="ds-search ex-srch ex-srch--grow" data-hs-box hidden>
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <input class="ds-search__label" type="text" placeholder="Поиск" aria-label="Поиск по рассылкам" data-hs-input>
+                <span class="ds-search__right-icon">
+                  <button type="button" class="ds-search__clear" hidden aria-label="Очистить" data-hs-clear><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+                  <span class="ds-divider"></span>
+                  <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-off" role="button" tabindex="0" aria-label="Закрыть поиск" data-hs-off><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                </span>
+              </span>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><span class="ds-btn__label">Создать рассылку</span></button>
+            </div>
+          </div>
+          <div class="ex-pad">
+            <div class="ex-tbl" data-hs-table>
+              <div class="ds-table-header-row">
+                <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Название</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-reach"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Охват</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-sent"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Отправлено</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-status"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Статус</span></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-hs-row data-name="Повышение ранга">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Повышение ранга</span><span class="ds-text-ui__label-down">Бессрочно</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-reach"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">12 100</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-sent"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">12 056</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-status"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Черновик</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-hs-row data-name="Хэллуин 2026">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Хэллуин 2026</span><span class="ds-text-ui__label-down">01.10.2026 — 31.10.2026</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-reach"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">0</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-sent"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">0</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-status"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Запланирована</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-hs-row data-name="Потеряшки">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Потеряшки</span><span class="ds-text-ui__label-down">Бессрочно</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-reach"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">0</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-sent"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">0</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-status"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Активна</span></div></div></div></div></div>
+              </div>
+            </div>
+            <div class="ex-empty" data-hs-empty hidden>
+              <span class="ds-icon-size ds-icon-size--6x ex-empty__icon"><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              <span class="ds-text-body-m-16-normal-medium ex-empty__title">Ничего не найдено</span>
+              <span class="ds-text-body-s-14-normal-regular ex-empty__text">Измените условия поиска или сбросьте фильтры.</span>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-hs-reset><span class="ds-btn__label">Сбросить поиск</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B. Меню выбора блюд: поиск S внутри выпадающего списка -->
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-table">Поиск над таблицей номенклатуры: очистка запроса</h3>
+        <p class="snap-cap">Над таблицей — раскрытое поле на всю ширину: запрос «Томат» оставляет
+          совпавшие строки, крестик очищает поле и возвращает весь список, фокус остаётся в поле.
+          Иконка «закрыть поиск» сворачивает поле в круглую иконку — клик по ней раскрывает поиск снова.</p>
+        <div class="example-window">
+          <div class="ex-pad ex-stack">
+            <div class="ex-tbar" data-ts-bar>
+              <span class="ds-search ex-srch ex-srch--grow" data-ts-box>
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                <input class="ds-search__label" type="text" placeholder="Поиск" aria-label="Поиск по номенклатуре" value="Томат" data-ts-input>
+                <span class="ds-search__right-icon">
+                  <button type="button" class="ds-search__clear" aria-label="Очистить" data-ts-clear><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+                  <span class="ds-divider"></span>
+                  <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state ex-off" role="button" tabindex="0" aria-label="Закрыть поиск" data-ts-off><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                </span>
+              </span>
+              <span class="ds-search ds-search--xs ex-hs-icon" role="button" tabindex="0" aria-label="Поиск по номенклатуре" data-ts-icon hidden style="width: 36px;">
+                <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </span>
+            </div>
+            <div class="ex-tbl" data-ts-table>
+              <div class="ds-table-header-row">
+                <div class="ds-table-header-cell ex-c-name"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Название</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-art"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Артикул</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-type"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Тип</span></div></div></div></div>
+                <div class="ds-table-header-cell ex-c-cat"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Категория</span></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-ts-row data-name="Овощи">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Овощи</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-art"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Группа</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Офигенная</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-ts-row data-name="Томаты">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Томаты</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-art"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Группа</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Офигенная</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-ts-row data-name="Томат обычный">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Томат обычный</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-art"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Группа</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Офигенная</span></div></div></div></div></div>
+              </div>
+              <div class="ds-table-content-row" data-ts-row data-name="Томат жёлтый">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Томат жёлтый</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-art"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">987654</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Группа</span></div></div></div></div></div>
+                <div class="ds-table-content-cell ex-c-cat"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Офигенная</span></div></div></div></div></div>
+              </div>
+            </div>
+            <div class="ex-empty" data-ts-empty hidden>
+              <span class="ds-icon-size ds-icon-size--6x ex-empty__icon"><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              <span class="ds-text-body-m-16-normal-medium ex-empty__title">Ничего не найдено</span>
+              <span class="ds-text-body-s-14-normal-regular ex-empty__text">Измените условия поиска или сбросьте фильтры.</span>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-ts-reset><span class="ds-btn__label">Сбросить поиск</span></button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="g-subtitle" id="ex-menu">Поиск блюд в меню выбора: баннер для киоска</h3>
+        <p class="snap-cap">Поле «Блюда для деактивации» открывает меню с поиском: блюд много, поэтому
+          сверху стоит поле «Введите…». Запрос сужает список, «Выбрать все» отмечает найденное и
+          показывает промежуточное состояние при частичном выборе; несовпадение оставляет в списке
+          «Ничего не найдено». Выбранные блюда видны в поле меню; крестик очищает запрос.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <span class="ex-anchor" data-dp>
+              <span class="ds-select-form ds-select-form--m ds-select-form--empty ex-fld" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Блюда для деактивации" data-dp-trigger>
+                <span class="ds-input ds-input--m ds-input--empty">
+                  <span class="ds-input__frame">
+                    <span class="ds-input__content">
+                      <span class="ds-input__field" data-dp-value>Выберите блюда</span>
+                    </span>
+                    <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                  </span>
+                </span>
+              </span>
+              <span class="ds-select-container ex-pop" role="listbox" aria-multiselectable="true" aria-label="Выберите блюда" data-dp-popup hidden>
+                <span class="ds-select-container__search">
+                  <span class="ds-search ds-search--s ex-srch--s">
+                    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                    <input class="ds-search__label" type="text" placeholder="Введите…" aria-label="Поиск по блюдам" data-dp-search>
+                    <span class="ds-search__right-icon">
+                      <button type="button" class="ds-search__clear" hidden aria-label="Очистить" data-dp-clear><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+                      <span class="ds-divider"></span>
+                      <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0" aria-label="Сбросить поиск" data-dp-off><svg class="i-search_off" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                    </span>
+                  </span>
+                </span>
+                <span class="ds-divider"></span>
+                <span class="ex-popwrap">
+                  <span class="ex-poplist" data-dp-list>
+                    <span class="ds-select-item ex-opt ex-opt--all" role="option" tabindex="0" aria-selected="false" data-dp-all>
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" data-dp-all-check><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Выбрать все (<span data-dp-count>0</span> из 16)</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="2104 Пара Биг Хит">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">2104 Пара Биг Хит</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="2105 Биг Хит">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">2105 Биг Хит</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="2106 Чизбургер">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">2106 Чизбургер</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="2000 Гамбургер">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">2000 Гамбургер</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="2001 Чикен Бургер">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">2001 Чикен Бургер</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Капучино 300 мл">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Капучино 300 мл</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Латте 300 мл">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Латте 300 мл</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Американо 250 мл">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Американо 250 мл</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Чай чёрный 400 мл">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Чай чёрный 400 мл</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Том Ям 350 г">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Том Ям 350 г</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Борщ 350 г">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Борщ 350 г</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Пепперони 30 см">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Пепперони 30 см</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Маргарита 30 см">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Маргарита 30 см</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Карбонара 320 г">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Карбонара 320 г</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Чизкейк 120 г">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Чизкейк 120 г</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt" role="option" tabindex="0" aria-selected="false" data-dp-item data-name="Тирамису 110 г">
+                      <span class="ds-select-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true"><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Тирамису 110 г</span></span>
+                    </span>
+                    <span class="ds-select-item ex-opt ex-opt--empty" role="option" aria-disabled="true" data-dp-empty hidden>
+                      <span class="ds-select-item__content"><span class="ds-select-item__label">Ничего не найдено</span></span>
+                    </span>
+                  </span>
+                  <span class="ds-scroll ds-scroll--v ds-scroll--middle ex-popscroll" aria-hidden="true" data-dp-scroll hidden>
+                    <span class="ds-scroll__background"><span class="ds-scroll__knob"></span></span>
+                  </span>
+                </span>
+              </span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- C. Поиск над таблицей: раскрытое поле M, очистка запроса и сворачивание в иконку -->
+      <section class="panel">
+
+      </section>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script>
+  /* Обвязка страницы: раскрытие поиска, фильтрация списков, очистка и клавиатура.
+     Сам компонент ничего не хранит — поведение задаёт сценарий страницы. */
+  (function () {
+    'use strict';
+
+    function syncClear(box, clear, input) {
+      var filled = !!input.value;
+      if (clear) clear.hidden = !filled;
+      if (box) box.classList.toggle('is-filled', filled);
+    }
+
+    function byKey(root, key) { return root.querySelector('[data-' + key + ']'); }
+
+    /* ── 0. Живые демо в правилах: раскрытие по иконке и очистка крестиком ── */
+    (function () {
+      var root = byKey(document, 'hdr');
+      if (root) {
+        var icon = byKey(root, 'hdr-icon');
+        var box = byKey(root, 'hdr-box');
+        var input = byKey(root, 'hdr-input');
+        var clear = byKey(root, 'hdr-clear');
+        var off = byKey(root, 'hdr-off');
+        function openHdr() {
+          if (!box.hidden) return;
+          icon.hidden = true;
+          box.hidden = false;
+          input.focus();
+          syncClear(box, clear, input);
+        }
+        function closeHdr() {
+          if (box.hidden) return;
+          box.hidden = true;
+          icon.hidden = false;
+          input.value = '';
+          syncClear(box, clear, input);
+          icon.focus();
+        }
+        icon.addEventListener('click', openHdr);
+        icon.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHdr(); }
+        });
+        input.addEventListener('input', function () { syncClear(box, clear, input); });
+        input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeHdr(); } });
+        clear.addEventListener('click', function () { input.value = ''; syncClear(box, clear, input); input.focus(); });
+        off.addEventListener('click', closeHdr);
+        off.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeHdr(); }
+        });
+      }
+      var clr = byKey(document, 'clr');
+      if (clr) {
+        var cInput = byKey(clr, 'clr-input');
+        var cClear = byKey(clr, 'clr-clear');
+        var cBox = cInput.closest('.ds-search');
+        syncClear(cBox, cClear, cInput);
+        cInput.addEventListener('input', function () { syncClear(cBox, cClear, cInput); });
+        cClear.addEventListener('click', function () { cInput.value = ''; syncClear(cBox, cClear, cInput); cInput.focus(); });
+      }
+    })();
+
+    /* ── A. Шапка раздела: иконка раскрывается в поле, запрос фильтрует строки ── */
+    (function () {
+      var bar = byKey(document, 'hs-bar');
+      if (!bar) return;
+      var icon = byKey(bar, 'hs-icon');
+      var box = byKey(bar, 'hs-box');
+      var input = byKey(bar, 'hs-input');
+      var clear = byKey(bar, 'hs-clear');
+      var off = byKey(bar, 'hs-off');
+      var empty = byKey(document, 'hs-empty');
+      var reset = byKey(document, 'hs-reset');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('[data-hs-row]'));
+
+      function filter() {
+        var q = input.value.trim().toLowerCase();
+        var shown = 0;
+        rows.forEach(function (r) {
+          var hit = !q || r.getAttribute('data-name').toLowerCase().indexOf(q) > -1;
+          r.hidden = !hit;
+          if (hit) shown++;
+        });
+        empty.hidden = !(q && !shown);
+      }
+      function open() {
+        if (!box.hidden) return;
+        icon.hidden = true;
+        box.hidden = false;
+        input.focus();
+        syncClear(box, clear, input);
+      }
+      function close(refocus) {
+        if (box.hidden) return;
+        box.hidden = true;
+        icon.hidden = false;
+        input.value = '';
+        syncClear(box, clear, input);
+        filter();
+        if (refocus !== false) icon.focus();
+      }
+
+      icon.addEventListener('click', open);
+      icon.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+      input.addEventListener('input', function () { syncClear(box, clear, input); filter(); });
+      clear.addEventListener('click', function () { input.value = ''; syncClear(box, clear, input); filter(); input.focus(); });
+      off.addEventListener('click', function () { close(true); });
+      off.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(true); }
+      });
+      reset.addEventListener('click', function () { input.value = ''; syncClear(box, clear, input); filter(); input.focus(); });
+      bar.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); close(true); }
+      });
+      var scope = bar.closest('.example-window') || bar;
+      document.addEventListener('click', function (e) {
+        if (!box.hidden && !scope.contains(e.target)) close(false);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      });
+      syncClear(box, clear, input);
+      filter();
+    })();
+
+    /* ── B. Меню выбора блюд: поиск внутри списка, выбор и «Выбрать все» ── */
+    (function () {
+      var root = byKey(document, 'dp');
+      if (!root) return;
+      var trigger = byKey(root, 'dp-trigger');
+      var popup = byKey(root, 'dp-popup');
+      var valueEl = byKey(root, 'dp-value');
+      var search = byKey(root, 'dp-search');
+      var clear = byKey(root, 'dp-clear');
+      var off = byKey(root, 'dp-off');
+      var list = byKey(root, 'dp-list');
+      var all = byKey(root, 'dp-all');
+      var allCheck = byKey(root, 'dp-all-check');
+      var countEl = byKey(root, 'dp-count');
+      var emptyItem = byKey(root, 'dp-empty');
+      var scroll = byKey(root, 'dp-scroll');
+      var items = Array.prototype.slice.call(root.querySelectorAll('[data-dp-item]'));
+
+      function syncScroll() {
+        if (!scroll) return;
+        var track = scroll.querySelector('.ds-scroll__background');
+        var knob = scroll.querySelector('.ds-scroll__knob');
+        if (!track || !knob) return;
+        var can = list.scrollHeight > list.clientHeight + 1;
+        scroll.hidden = !can;
+        if (!can) return;
+        var trackH = track.clientHeight;
+        var knobH = Math.max(24, Math.round(trackH * list.clientHeight / list.scrollHeight));
+        var maxTop = trackH - knobH;
+        var ratio = list.scrollTop / (list.scrollHeight - list.clientHeight);
+        knob.style.height = knobH + 'px';
+        knob.style.marginTop = Math.round(maxTop * ratio) + 'px';
+      }
+      function selected() { return items.filter(function (it) { return it.getAttribute('aria-selected') === 'true'; }); }
+      function syncAll() {
+        var n = selected().length;
+        countEl.textContent = String(n);
+        allCheck.checked = n > 0 && n === items.length;
+        allCheck.indeterminate = n > 0 && n < items.length;
+        all.setAttribute('aria-selected', allCheck.checked ? 'true' : 'false');
+        valueEl.textContent = n ? 'Выбрано: ' + n : 'Выберите блюда';
+      }
+      function setItem(it, on) {
+        it.setAttribute('aria-selected', on ? 'true' : 'false');
+        var cb = it.querySelector('.ds-checkbox__input');
+        if (cb) cb.checked = on;
+      }
+      function filter() {
+        var q = search.value.trim().toLowerCase();
+        var shown = 0;
+        items.forEach(function (it) {
+          var hit = !q || it.getAttribute('data-name').toLowerCase().indexOf(q) > -1;
+          it.hidden = !hit;
+          if (hit) shown++;
+        });
+        emptyItem.hidden = shown > 0;
+        syncClear(popup, clear, search);
+        list.scrollTop = 0;
+        syncScroll();
+      }
+      function open() {
+        popup.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        search.value = '';
+        filter();
+        search.focus();
+      }
+      function close(refocus) {
+        popup.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (refocus !== false) trigger.focus();
+      }
+
+      trigger.addEventListener('click', function () {
+        if (popup.hidden) open(); else close(true);
+      });
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (popup.hidden) open(); else close(true); }
+      });
+      search.addEventListener('input', filter);
+      clear.addEventListener('click', function () { search.value = ''; filter(); search.focus(); });
+      off.addEventListener('click', function () { search.value = ''; filter(); search.focus(); });
+      off.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); search.value = ''; filter(); search.focus(); }
+      });
+      items.forEach(function (it) {
+        it.addEventListener('click', function () {
+          setItem(it, it.getAttribute('aria-selected') !== 'true');
+          syncAll();
+        });
+        it.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setItem(it, it.getAttribute('aria-selected') !== 'true');
+            syncAll();
+          }
+        });
+      });
+      all.addEventListener('click', function () {
+        var on = !allCheck.checked;
+        items.forEach(function (it) { setItem(it, on); });
+        syncAll();
+      });
+      all.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          var on = !allCheck.checked;
+          items.forEach(function (it) { setItem(it, on); });
+          syncAll();
+        }
+      });
+      list.addEventListener('scroll', syncScroll);
+      scroll.addEventListener('wheel', function (e) {
+        list.scrollTop += e.deltaY;
+        syncScroll();
+        e.preventDefault();
+      }, { passive: false });
+      var knobEl = scroll.querySelector('.ds-scroll__knob');
+      var trackEl = scroll.querySelector('.ds-scroll__background');
+      if (knobEl && trackEl) {
+        knobEl.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          var startY = e.clientY;
+          var startTop = list.scrollTop;
+          var range = trackEl.clientHeight - knobEl.offsetHeight;
+          var max = list.scrollHeight - list.clientHeight;
+          function move(ev) {
+            list.scrollTop = startTop + (ev.clientY - startY) * max / Math.max(1, range);
+            syncScroll();
+          }
+          function up() {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+          }
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        });
+      }
+      popup.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      });
+      document.addEventListener('click', function (e) {
+        if (!popup.hidden && !root.contains(e.target)) close(false);
+      });
+      syncAll();
+    })();
+
+    /* ── C. Поиск над таблицей: фильтрация, очистка и сворачивание в иконку ── */
+    (function () {
+      var bar = byKey(document, 'ts-bar');
+      if (!bar) return;
+      var box = byKey(bar, 'ts-box');
+      var input = byKey(bar, 'ts-input');
+      var clear = byKey(bar, 'ts-clear');
+      var off = byKey(bar, 'ts-off');
+      var icon = byKey(bar, 'ts-icon');
+      var empty = byKey(document, 'ts-empty');
+      var reset = byKey(document, 'ts-reset');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('[data-ts-row]'));
+
+      function filter() {
+        var q = input.value.trim().toLowerCase();
+        var shown = 0;
+        rows.forEach(function (r) {
+          var hit = !q || r.getAttribute('data-name').toLowerCase().indexOf(q) > -1;
+          r.hidden = !hit;
+          if (hit) shown++;
+        });
+        empty.hidden = !(q && !shown);
+      }
+      function collapse() {
+        input.value = '';
+        syncClear(box, clear, input);
+        filter();
+        box.hidden = true;
+        icon.hidden = false;
+        icon.focus();
+      }
+      function expand() {
+        icon.hidden = true;
+        box.hidden = false;
+        syncClear(box, clear, input);
+        filter();
+        input.focus();
+      }
+
+      input.addEventListener('input', function () { syncClear(box, clear, input); filter(); });
+      clear.addEventListener('click', function () { input.value = ''; syncClear(box, clear, input); filter(); input.focus(); });
+      off.addEventListener('click', collapse);
+      off.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); collapse(); }
+      });
+      icon.addEventListener('click', expand);
+      icon.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); expand(); }
+      });
+      reset.addEventListener('click', function () { input.value = ''; syncClear(box, clear, input); filter(); input.focus(); });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); collapse(); }
+      });
+      syncClear(box, clear, input);
+      filter();
+    })();
+  })();
+</script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+</body>
+</html>
+

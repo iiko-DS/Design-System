@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hint — гайд компонента ДС</title>
+<!--
+  Страница компонента Hint (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры. Данные примеров — из реальных экранов iiko:
+  настройка «Указывать вес продукта» в карточке товара, поле «Код» в форме элемента,
+  значение «Себестоимость» в контроле ценообразования, сортировка в шапке таблицы,
+  группа дерева номенклатуры с проблемными элементами.
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Hint-Tooltip_DS/hint-content.css">
+<link rel="stylesheet" href="../Hint-Tooltip_DS/hint-container.css">
+<link rel="stylesheet" href="../Snackbar_DS/snackbar.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+  /* у подсказки свой display: flex — атрибут hidden без этого правила не срабатывает;
+     правило на всю страницу: подсказки живут и в правилах, и в примерах */
+  [hidden] { display: none !important; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — живой пример»: текст, под ним площадка с компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4x, 16px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; }
+  .g-pair__cap { width: 100%; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* триггер подсказки — иконка Icon size 20 с подложкой состояния, без своей типографики */
+  .ex-anchor { position: relative; display: inline-flex; align-items: center; }
+  .ex-info { color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .ex-info:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; border-radius: 50%; }
+
+  /* подсказка — слой поверх содержимого: окно примера не скроллится, вёрстка не сдвигается;
+     хвостик по центру подсказки смотрит на иконку, поэтому подсказка центрируется по триггеру */
+  .ex-pop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 30; }
+  .ex-pop--above { top: auto; bottom: calc(100% + 8px); }
+  .ex-pop--side { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
+  .ex-hint-close { cursor: pointer; }
+  .ex-hint-close:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
+
+  /* карточка товара: фрагмент блока «Основная информация» */
+  .ex-cardfrag { width: 420px; max-width: 100%; }
+  .ex-setting { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-setting .ds-slide-toggle { cursor: pointer; }
+
+  /* поле формы: подпись и иконка пояснения в одной строке */
+  .ex-field { width: 360px; max-width: 100%; }
+  .ex-label-row { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-1x, 4px); }
+
+  /* таблицы примеров */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch; }
+  /* шапка — своя строка без overflow: подсказка из шапки выходит выше и не обрезается */
+  .ex-tbl__row--head { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-tbl__row--cost { grid-template-columns: minmax(0, 1fr) 200px 200px; }
+  .ex-tbl__row--sort { grid-template-columns: minmax(0, 1fr) 160px; }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-cell-val { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-sort-btn { color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .ex-tbl--narrow { max-width: 660px; }
+  .ex-tbl--sort { max-width: 560px; }
+  .ex-sort-th { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2x, 8px); width: 100%; }
+
+  /* дерево номенклатуры: строка группы с пометкой проблемы */
+  .ex-tree { display: flex; flex-direction: column; width: 100%; }
+  .ex-tree__row { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-height: 40px; padding: 0 12px;
+    border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-tree__row:last-child { border-bottom: 0; }
+  .ex-tree__row--child { padding-left: 32px; }
+  .ex-tree__mark { color: var(--ds-color-icon-warning, #f2a600); }
+
+  /* окна примеров выше, чем содержимое: открытая подсказка остаётся внутри окна */
+  .ex-tall { min-height: 260px; }
+  .ex-tall--sm { min-height: 220px; }
+
+  @media (max-width: 900px) {
+    .ex-tbl__row--cost { grid-template-columns: minmax(0, 1fr) 120px 120px; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Hint — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Hint-Tooltip_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html" aria-current="page">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#view">Выбор типа</a>
+    <a class="g-nav__sub" href="#color">Цвет заголовка</a>
+    <a class="g-nav__sub" href="#arrow">Положение хвостика</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-sort">Подсказка у сортировки в шапке таблицы: как упорядочены строки</a>
+    <a class="g-nav__sub" href="#ex-table">Подсказка на значении в таблице: почему себестоимость не посчитана</a>
+    <a class="g-nav__sub" href="#ex-toggle">Подсказка у тумблера в карточке: что включает настройка</a>
+    <a class="g-nav__sub" href="#ex-field">Подсказка у поля формы: чем поможет значение</a>
+    <a class="g-nav__sub" href="#ex-tree">Подсказка у группы в дереве: почему группа помечена</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Hint</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Hint — тёмная подсказка рядом с элементом: она объясняет, что делает кнопка-иконка,
+      что включает настройка и почему значение не посчитано. Появляется по наведению и по фокусу,
+      исчезает сама и не занимает места в раскладке. Сверху — правила, ниже — живые примеры
+      из интерфейса iiko: наводите курсор на пояснение.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Подсказку ставят там, где элемент требует пояснения, а места на постоянный текст рядом
+        нет. Она дополняет интерфейс, но не заменяет обязательных сведений: задача должна решаться и без неё.</p>
+      <ul class="g-rules">
+        <li>Пояснение к элементу: что делает кнопка-иконка, что включает настройка, как заполнять поле.</li>
+        <li>Расшифровка значения: почему сумма не посчитана, откуда взялся статус, что значит пометка в строке,
+          и полная версия обрезанного значения — сама подсказка при этом не обрезается.</li>
+        <li>Короткий текст — одна-две строки. Длинное объяснение выносится в документацию, а не в подсказку.</li>
+        <li>Критичное — не в подсказке: обязательность поля и ошибку проверки показывают постоянным текстом
+          у поля, иначе их пропустят, потому что подсказка исчезает.</li>
+        <li>Действий, без которых нельзя выполнить задачу, в подсказке нет: их место — на экране.
+          Подвал подсказки — только продолжение пояснения, а не основной сценарий.</li>
+        <li>Подсказка ставится только на интерактивный элемент — иконку-кнопку, кнопку или поле;
+          у недоступного (disabled) элемента подсказки нет.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Подсказка появляется по наведению и исчезает — поэтому она годится для пояснений,
+        но не для того, что пользователь обязан прочитать. Если сведения нужны всегда, их место —
+        на самой странице.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Form field: support text под полем</td>
+              <td>
+                <p class="g-vs__task">Показать правило заполнения или ошибку поля</p>
+                <p class="g-vs__why">Текст виден всегда; подсказку легко пропустить</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" placeholder="Название" aria-label="Название"></div></div><div class="ds-input__support"><span class="ds-input__support">Правило заполнения поля</span></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Snackbar</td>
+              <td>
+                <p class="g-vs__task">Сообщить об итоге операции: сохранено, удалено</p>
+                <p class="g-vs__why">Сообщение относится к странице, а не к одному элементу</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-snackbar ds-snackbar--single ds-snackbar--dark"><div class="ds-snackbar__body"><div class="ds-snackbar__content"><span class="ds-snackbar__label">Сохранено</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Dialog</td>
+              <td>
+                <p class="g-vs__task">Потребовать решения: удаление, потеря данных</p>
+                <p class="g-vs__why">Подсказка не блокирует действие и исчезает сама</p>
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="view">Выбор типа</h2>
+      <p class="g-cap">Single — одна строка без заголовка: короткая расшифровка. Group — текст в две строки,
+        когда одной мало. Complex — заголовок, текст и подвал: тема, пояснение и продолжение.
+        Ширину подсказка держит одну, высота зависит от текста и состава.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Вид → высота → состав</caption>
+          <thead>
+            <tr><th scope="col">Вид</th><th scope="col">Высота</th><th scope="col">Состав</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Single</td><td>36 px</td><td>текст в одну строку и крестик закрытия</td></tr>
+            <tr><td>Group</td><td>52 px</td><td>иконка пояснения и текст в две строки</td></tr>
+            <tr><td>Complex</td><td>от 120 px</td><td>заголовок 32 px, текст в одну строку и подвал 56 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Single — строка с крестиком: короткая расшифровка
+            элемента, ширина 250 px, текст 12 px с межстрочным 16 px.</p>
+          <div class="g-pair__demo">
+            <div class="ds-hint-container ds-hint-container--default">
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-content ds-hint-content--single">
+                  <span class="ds-hint-content__text">Цена на кассе</span>
+                  <span class="ds-hint-content__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+                </div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Single · 250 × 36 px</p>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Group — две строки: иконка пояснения стоит по верхней
+            строке, текст идёт следом. Так читается причина и что сделать.</p>
+          <div class="g-pair__demo">
+            <div class="ds-hint-container ds-hint-container--default">
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-content ds-hint-content--group">
+                  <span class="ds-hint-content__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+                  <span class="ds-hint-content__block">
+                    <span class="ds-hint-content__text">Ошибка сохранения цен</span>
+                    <span class="ds-hint-content__text">Попробуйте ещё раз позже</span>
+                  </span>
+                  <span class="ds-hint-content__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+                </div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Group · 250 × 52 px</p>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Complex — заголовок, текст и подвал с кнопками:
+            шаги пояснения. Заголовок называет тему, «1 из 4» показывает место шага, «Далее» ведёт к следующему.</p>
+          <div class="g-pair__demo">
+            <div class="ds-hint-container ds-hint-container--default">
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-header ds-hint-header--neutral">
+                  <span class="ds-hint-header__icon ds-hint-header__icon--info"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+                  <span class="ds-hint-header__title">Цена на кассе</span>
+                  <span class="ds-hint-header__icon ds-hint-header__icon--clear"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+                </div>
+                <div class="ds-hint-content ds-hint-content--text"><span class="ds-hint-content__text">Может использоваться для поиска на кассе</span></div>
+                <div class="ds-hint-footer">
+                  <span class="ds-hint-footer__title" data-step-label>1 из 4</span>
+                  <span class="ds-hint-footer__group">
+                    <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-step-next><span class="ds-btn__label">Далее</span></button>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <p class="g-pair__cap ds-text-caption-l-12-normal-regular">Complex · заголовок 32 px, текст и подвал 56 px</p>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Высота растёт с текстом: каждая следующая строка добавляет 16 px. Подвал ставится
+        только когда есть продолжение: следующие шаги или ссылка «Подробнее». Без продолжения подсказка
+        остаётся Single или Group. Заголовок, содержимое и подвал — части самой подсказки: отдельно
+        на экран их не ставят, они собираются внутри контейнера.</p>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="color">Цвет заголовка</h2>
+      <p class="g-cap">Цвет выбирают по характеру сообщения, а не для украшения: обычное пояснение —
+        нейтральное, предупреждение — оранжевое, ошибка — красное. Красится только иконка заголовка:
+        текст и крестик остаются белыми.</p>
+      <div class="g-pair__demo g-pair__demo--col">
+        <div class="ds-hint-header ds-hint-header--neutral">
+          <span class="ds-hint-header__icon ds-hint-header__icon--info"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+          <span class="ds-hint-header__title">Пояснение к настройке</span>
+          <span class="ds-hint-header__icon ds-hint-header__icon--clear"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+        </div>
+        <div class="ds-hint-header ds-hint-header--primary">
+          <span class="ds-hint-header__icon ds-hint-header__icon--info"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+          <span class="ds-hint-header__title">Новая возможность</span>
+          <span class="ds-hint-header__icon ds-hint-header__icon--clear"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+        </div>
+        <div class="ds-hint-header ds-hint-header--secondary">
+          <span class="ds-hint-header__icon ds-hint-header__icon--info"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+          <span class="ds-hint-header__title">Всё в порядке</span>
+          <span class="ds-hint-header__icon ds-hint-header__icon--clear"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+        </div>
+        <div class="ds-hint-header ds-hint-header--warning">
+          <span class="ds-hint-header__icon ds-hint-header__icon--info"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+          <span class="ds-hint-header__title">Стоит проверить</span>
+          <span class="ds-hint-header__icon ds-hint-header__icon--clear"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+        </div>
+        <div class="ds-hint-header ds-hint-header--error">
+          <span class="ds-hint-header__icon ds-hint-header__icon--info"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+          <span class="ds-hint-header__title">Ошибка сохранения</span>
+          <span class="ds-hint-header__icon ds-hint-header__icon--clear"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span></span>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li><b>Neutral</b> — обычное пояснение: что делает элемент, что включает настройка.</li>
+        <li><b>Primary</b> — акцентная подсказка о новом; <b>Secondary</b> — подтверждение успешного результата.</li>
+        <li><b>Warning</b> — требует внимания, но действие обратимо; <b>Error</b> — сообщение о проблеме.</li>
+        <li>Цвет не заменяет текст: сообщение должно быть понятно и без цвета — в том числе тем, кто не различает оттенки.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="arrow">Положение хвостика</h2>
+      <p class="g-cap">Хвостик показывает, к какому элементу относится подсказка: сверху — элемент выше
+        подсказки, снизу — ниже, слева и справа — элемент сбоку. Размер хвостика один: 8 × 4 px
+        у горизонтальной подсказки и 4 × 8 px у подсказки сбоку.</p>
+      <div class="g-pair__demo g-pair__demo--col">
+        <div class="ds-hint-container ds-hint-container--up">
+          <span class="ds-hint-container__arrow ds-hint-container__arrow--up"></span>
+          <div class="ds-hint-container__body">
+            <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Хвостик сверху: элемент выше</span></div>
+          </div>
+        </div>
+        <div class="ds-hint-container ds-hint-container--down">
+          <div class="ds-hint-container__body">
+            <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Хвостик снизу: элемент ниже</span></div>
+          </div>
+          <span class="ds-hint-container__arrow ds-hint-container__arrow--down"></span>
+        </div>
+        <div class="ds-hint-container ds-hint-container--left">
+          <span class="ds-hint-container__arrow ds-hint-container__arrow--left"></span>
+          <div class="ds-hint-container__body">
+            <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Хвостик слева: элемент слева</span></div>
+          </div>
+        </div>
+        <div class="ds-hint-container ds-hint-container--right">
+          <div class="ds-hint-container__body">
+            <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Хвостик справа: элемент справа</span></div>
+          </div>
+          <span class="ds-hint-container__arrow ds-hint-container__arrow--right"></span>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Хвостик смотрит на свой элемент и не указывает в пустоту: подсказка стоит той стороной, где ей хватает места.</li>
+        <li>У края экрана сторона меняется: подсказка не уходит за границу и не перекрывает сам элемент.</li>
+        <li>Подсказка не накрывает значение, к которому относится: хвостик ставится так, чтобы текст оставался виден.</li>
+        <li><b>Default</b> — без хвостика: подсказка не показывает, с какой стороны стоит элемент.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Текст подсказки — короткое пояснение своими словами, в терминах продукта.
+        Он отвечает на вопрос «что это значит», а не пересказывает элемент.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Пояснение отвечает, зачем поле нужно и что с ним можно сделать.</p>
+          <div class="g-pair__demo">
+            <div class="ds-hint-container ds-hint-container--default">
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Может использоваться для поиска на кассе</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Подсказка повторяет подпись или отправляет читать инструкцию вместо ответа.</p>
+          <div class="g-pair__demo">
+            <div class="ds-hint-container ds-hint-container--default">
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Код</span></div>
+              </div>
+            </div>
+            <div class="ds-hint-container ds-hint-container--default">
+              <div class="ds-hint-container__body">
+                <div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Подробнее в инструкции</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Объём</td><td>Одна-две строки; длинное объяснение — в документацию</td><td>«Попробуйте пересохранить карточку элемента»</td></tr>
+            <tr><td>Заголовок</td><td>Называет тему сообщения и не повторяет текст</td><td>«Ошибка сохранения цен»</td></tr>
+            <tr><td>Тон</td><td>Своими словами и в терминах продукта; без «здесь» и «нажмите»</td><td>«Может использоваться для поиска на кассе»</td></tr>
+            <tr><td>Подвал</td><td>Только когда есть продолжение; основное действие не выносим</td><td>«1 из 4» и «Далее»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Подсказка — пояснение, а не контрол: она открывается по наведению и фокусу,
+        закрывается сама и никогда не сдвигает раскладку. Наведите курсор на иконку и отведите его.</p>
+      <ul class="g-rules">
+        <li>Открывается по наведению на иконку пояснения и по фокусу с клавиатуры.</li>
+        <li>Закрывается, когда курсор ушёл, по Esc, а у закрываемых — по крестику.</li>
+        <li>Открыта одна подсказка: новая закрывает предыдущую.</li>
+        <li>Идёт слоем поверх содержимого: соседние элементы остаются на месте.</li>
+        <li>Кнопки подвала живые: «Далее» переводит к следующему шагу, крестик закрывает подсказку.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Наведите курсор на иконку — подсказка откроется
+            рядом, отведите — закроется. С клавиатуры то же даёт Tab: иконка получает фокус и подсказка
+            показывается; Esc её закрывает.</p>
+          <div class="g-pair__demo">
+            <span class="ex-anchor">
+              <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-info" role="button" tabindex="0"
+                    aria-label="Пояснение к настройке" aria-describedby="hint-behavior" data-hint="hint-behavior">
+                <span class="material-icons">info</span>
+              </span>
+              <div class="ds-hint-container ds-hint-container--left ex-pop ex-pop--side" id="hint-behavior" role="tooltip">
+                <span class="ds-hint-container__arrow ds-hint-container__arrow--left"></span>
+                <div class="ds-hint-container__body">
+                  <div class="ds-hint-content ds-hint-content--single">
+                    <span class="ds-hint-content__text">Может использоваться для поиска на кассе</span>
+                  </div>
+                </div>
+              </div>
+            </span>
+            <span class="ds-text-body-s-14-normal-regular">Указывать вес продукта</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <p class="g-cap">Подсказку читают и глазом, и скринридером: она связана со своим элементом,
+        закрывается с клавиатуры и не отнимает фокус у работы.</p>
+      <ul class="g-rules">
+        <li>Иконка пояснения — кнопка с именем: <code>aria-label</code> называет тему, а не иконку.</li>
+        <li>Подсказка помечена <code>role="tooltip"</code> и связана с иконкой через <code>aria-describedby</code>:
+          скринридер читает её вместе с элементом.</li>
+        <li>В обход по Tab подсказка не попадает; фокус получают только кнопки подвала, если они есть.</li>
+        <li>Esc закрывает подсказку, фокус остаётся на иконке пояснения.</li>
+        <li>Белый текст на тёмном фоне читается, а кегль подсказки — 12 px: текст не мельче соседних подписей.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где подсказка работает в интерфейсе iiko: сортировка в шапке таблицы, значение
+        в таблице, настройка в карточке товара, поле формы и группа в дереве. Все элементы —
+        компоненты дизайн-системы; поведение живое — наводите курсор на иконку пояснения.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-sort">Подсказка у сортировки в шапке таблицы: как упорядочены строки</h3>
+        <p class="snap-cap">Шапка таблицы «Номенклатура»: у колонки «Название» стоит иконка сортировки.
+          По наведению подсказка объясняет, что строки показаны в порядке по умолчанию. Подсказка
+          не перекрывает названия строк: она открывается над шапкой.</p>
+        <div class="example-window ex-tall--sm">
+          <div class="ex-pad">
+            <div class="ex-tbl ex-tbl--sort" role="table" aria-label="Номенклатура">
+              <div class="ex-tbl__row ex-tbl__row--sort ex-tbl__row--head" role="row">
+                <div class="ds-table-header-cell" role="columnheader">
+                  <span class="ex-sort-th">
+                    <span class="ds-table-header-cell__label">Название</span>
+                    <span class="ex-anchor">
+                      <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-sort-btn" role="button" tabindex="0"
+                            aria-label="Пояснение к сортировке" aria-describedby="hint-sort" data-hint="hint-sort">
+                        <span class="material-icons">arrow_upward</span>
+                      </span>
+                      <div class="ds-hint-container ds-hint-container--down ex-pop ex-pop--above" id="hint-sort" role="tooltip" data-hint-open>
+                        <div class="ds-hint-container__body">
+                          <div class="ds-hint-content ds-hint-content--single">
+                            <span class="ds-hint-content__text">Сортировка по умолчанию</span>
+                          </div>
+                        </div>
+                        <span class="ds-hint-container__arrow ds-hint-container__arrow--down"></span>
+                      </div>
+                    </span>
+                  </span>
+                </div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Категория</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--sort" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Томаты</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Овощи</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--sort" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Сыр Моцарелла</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Молочные продукты</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-table">Подсказка на значении в таблице: почему себестоимость не посчитана</h3>
+        <p class="snap-cap">«Контроль ценообразования»: в колонках «Себестоимость» и «Фудкост» вместо значения
+          стоит иконка пояснения. По наведению подсказка объясняет причину и что сделать — пересохранить
+          карточку элемента. Строки не сдвигаются: подсказка идёт поверх таблицы.</p>
+        <div class="example-window ex-tall">
+          <div class="ex-pad">
+            <div class="ex-tbl ex-tbl--narrow" role="table" aria-label="Контроль ценообразования">
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--cost" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Блюдо</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Себестоимость</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Фудкост</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--cost" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Сыр Моцарелла</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">120,00 ₽</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">32,00 %</span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--cost" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Томаты сладкие 500 г</span></div></div>
+                <div class="ds-table-content-cell" role="cell">
+                  <div class="ds-table-content-cell__element">
+                    <span class="ex-cell-val">
+                      <span class="ex-anchor">
+                        <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-info" role="button" tabindex="0"
+                              aria-label="Почему не посчитана себестоимость" aria-describedby="hint-cost" data-hint="hint-cost">
+                          <span class="material-icons">info</span>
+                        </span>
+                        <div class="ds-hint-container ds-hint-container--up ex-pop" id="hint-cost" role="tooltip" data-hint-open>
+                          <span class="ds-hint-container__arrow ds-hint-container__arrow--up"></span>
+                          <div class="ds-hint-container__body">
+                            <div class="ds-hint-content ds-hint-content--group">
+                              <span class="ds-hint-content__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+                              <span class="ds-hint-content__block">
+                                <span class="ds-hint-content__text">Не удалось отобразить корректную себестоимость</span>
+                                <span class="ds-hint-content__text">Попробуйте пересохранить карточку элемента</span>
+                              </span>
+                              <span class="ds-hint-content__icon ex-hint-close" role="button" tabindex="0" aria-label="Закрыть подсказку" data-hint-close="hint-cost">
+                                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                <div class="ds-table-content-cell" role="cell">
+                  <div class="ds-table-content-cell__element">
+                    <span class="ex-cell-val">
+                      <span class="ex-anchor">
+                        <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-info" role="button" tabindex="0"
+                              aria-label="Почему не посчитан фудкост" aria-describedby="hint-food" data-hint="hint-food">
+                          <span class="material-icons">info</span>
+                        </span>
+                        <div class="ds-hint-container ds-hint-container--down ex-pop ex-pop--above" id="hint-food" role="tooltip">
+                          <div class="ds-hint-container__body">
+                            <div class="ds-hint-content ds-hint-content--group">
+                              <span class="ds-hint-content__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+                              <span class="ds-hint-content__block">
+                                <span class="ds-hint-content__text">Не удалось отобразить корректный фудкост</span>
+                                <span class="ds-hint-content__text">Попробуйте пересохранить карточку элемента</span>
+                              </span>
+                              <span class="ds-hint-content__icon ex-hint-close" role="button" tabindex="0" aria-label="Закрыть подсказку" data-hint-close="hint-food">
+                                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span>
+                              </span>
+                            </div>
+                          </div>
+                          <span class="ds-hint-container__arrow ds-hint-container__arrow--down"></span>
+                        </div>
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-toggle">Подсказка у тумблера в карточке: что включает настройка</h3>
+        <p class="snap-cap">Карточка товара, блок «Основная информация»: у настройки «Указывать вес продукта»
+          стоит иконка пояснения. Наведите на неё — подсказка объяснит, что изменится при включении.
+          Курсор ушёл — подсказка закрылась, карточка осталась на месте.</p>
+        <div class="example-window ex-tall">
+          <div class="ex-pad">
+            <div class="ds-card ds-card--outlined ex-cardfrag">
+              <div class="ds-card__header"><p class="ds-card__title">Основная информация</p></div>
+              <div class="ds-card__content">
+                <div class="ex-setting">
+                  <label class="ds-slide-toggle">
+                    <span class="ds-slide-toggle__row">
+                      <input class="ds-slide-toggle__input" type="checkbox">
+                      <span class="ds-slide-toggle__track"></span>
+                      <span class="ds-slide-toggle__title">Указывать вес продукта</span>
+                    </span>
+                  </label>
+                  <span class="ex-anchor">
+                    <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-info" role="button" tabindex="0"
+                          aria-label="Пояснение к настройке «Указывать вес продукта»" aria-describedby="hint-toggle" data-hint="hint-toggle">
+                      <span class="material-icons">info</span>
+                    </span>
+                    <div class="ds-hint-container ds-hint-container--up ex-pop" id="hint-toggle" role="tooltip" data-hint-open>
+                      <span class="ds-hint-container__arrow ds-hint-container__arrow--up"></span>
+                      <div class="ds-hint-container__body">
+                        <div class="ds-hint-content ds-hint-content--group">
+                          <span class="ds-hint-content__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">info</span></span></span>
+                          <span class="ds-hint-content__block">
+                            <span class="ds-hint-content__text">Если включено, то во время продажи можно будет указывать вес проданного продукта</span>
+                          </span>
+                          <span class="ds-hint-content__icon ex-hint-close" role="button" tabindex="0" aria-label="Закрыть подсказку" data-hint-close="hint-toggle">
+                            <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">close</span></span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-field">Подсказка у поля формы: чем поможет значение</h3>
+        <p class="snap-cap">Форма нового элемента: у поля «Код» иконка пояснения стоит в строке с подписью
+          поля. По наведению подсказка открывается справа от поля и не перекрывает ни подпись, ни
+          значение; поле остаётся редактируемым. Подсказка говорит, зачем значение нужно, а не
+          пересказывает подпись поля.</p>
+        <div class="example-window ex-tall--sm">
+          <div class="ex-pad">
+            <div class="ds-input ds-input--m ds-input--populated ex-field">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ex-label-row">
+                    <span class="ds-input__label">Код</span>
+                    <span class="ex-anchor">
+                      <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state ex-info" role="button" tabindex="0"
+                            aria-label="Пояснение к полю «Код»" aria-describedby="hint-field" data-hint="hint-field">
+                        <span class="material-icons">info</span>
+                      </span>
+                      <div class="ds-hint-container ds-hint-container--left ex-pop ex-pop--side" id="hint-field" role="tooltip" data-hint-open>
+                        <span class="ds-hint-container__arrow ds-hint-container__arrow--left"></span>
+                        <div class="ds-hint-container__body">
+                          <div class="ds-hint-content ds-hint-content--single">
+                            <span class="ds-hint-content__text">Может использоваться для поиска на кассе</span>
+                          </div>
+                        </div>
+                      </div>
+                    </span>
+                  </span>
+                  <input class="ds-input__field" type="text" value="TOMATO-01">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-tree">Подсказка у группы в дереве: почему группа помечена</h3>
+        <p class="snap-cap">Дерево номенклатуры: группа «Томаты» помечена значком проблемы. Наведите на значок —
+          подсказка объяснит, что внутри есть элементы с проблемой. Подсказка открывается сбоку
+          и не перекрывает названия строк.</p>
+        <div class="example-window ex-tall--sm">
+          <div class="ex-pad">
+            <div class="ex-tree" role="tree" aria-label="Номенклатура">
+              <div class="ex-tree__row" role="treeitem" aria-expanded="true">
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">keyboard_arrow_down</span></span>
+                <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">folder</span></span>
+                <span class="ds-table-content-cell__label">Томаты</span>
+                <span class="ex-anchor ex-tree__mark">
+                  <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state" role="button" tabindex="0"
+                        aria-label="Что не так с группой «Томаты»" aria-describedby="hint-tree" data-hint="hint-tree">
+                    <span class="material-icons">error</span>
+                  </span>
+                  <div class="ds-hint-container ds-hint-container--left ex-pop ex-pop--side" id="hint-tree" role="tooltip" data-hint-open>
+                    <span class="ds-hint-container__arrow ds-hint-container__arrow--left"></span>
+                    <div class="ds-hint-container__body">
+                      <div class="ds-hint-content ds-hint-content--single">
+                        <span class="ds-hint-content__text">В группе есть элементы с проблемой</span>
+                      </div>
+                    </div>
+                  </div>
+                </span>
+              </div>
+              <div class="ex-tree__row ex-tree__row--child" role="treeitem">
+                <span class="ds-table-content-cell__label">Томат обычный</span>
+              </div>
+              <div class="ex-tree__row ex-tree__row--child" role="treeitem">
+                <span class="ds-table-content-cell__label">Томат 1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: открытие подсказки по наведению и фокусу,
+     закрытие по крестику и Esc, шаги в подвале. Сам Hint ничего не запоминает. */
+  (function () {
+    'use strict';
+
+    var triggers = Array.prototype.slice.call(document.querySelectorAll('[data-hint]'));
+
+    function popupOf(trigger) {
+      return document.getElementById(trigger.getAttribute('data-hint'));
+    }
+
+    var skipFocus = null;
+
+    function hide(trigger) {
+      var popup = popupOf(trigger);
+      if (popup) { popup.hidden = true; }
+    }
+
+    function show(trigger) {
+      if (skipFocus === trigger) { skipFocus = null; return; }
+      triggers.forEach(function (other) { if (other !== trigger) { hide(other); } });
+      var popup = popupOf(trigger);
+      if (popup) { popup.hidden = false; }
+    }
+
+    triggers.forEach(function (trigger) {
+      /* в покое подсказка закрыта; открытыми остаются только витрины примеров */
+      var initial = popupOf(trigger);
+      if (initial && !initial.hasAttribute('data-hint-open')) { initial.hidden = true; }
+      trigger.addEventListener('mouseenter', function () { show(trigger); });
+      trigger.addEventListener('mouseleave', function () { hide(trigger); });
+      trigger.addEventListener('focus', function () { show(trigger); });
+      trigger.addEventListener('blur', function () { hide(trigger); });
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { hide(trigger); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(trigger); }
+      });
+    });
+
+    /* крестик закрывает свою подсказку и возвращает фокус на иконку пояснения */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hint-close]'), function (btn) {
+      function close() {
+        var popup = document.getElementById(btn.getAttribute('data-hint-close'));
+        if (popup) { popup.hidden = true; }
+        var trigger = document.querySelector('[data-hint="' + btn.getAttribute('data-hint-close') + '"]');
+        if (trigger) { skipFocus = trigger; trigger.focus(); }
+      }
+      btn.addEventListener('click', close);
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(); }
+      });
+    });
+
+    /* шаги в подвале подсказки: «Далее» ведёт к следующему шагу и возвращается к первому */
+    var stepLabel = document.querySelector('[data-step-label]');
+    var stepNext = document.querySelector('[data-step-next]');
+    if (stepLabel && stepNext) {
+      var step = 1;
+      stepNext.addEventListener('click', function () {
+        step = step === 4 ? 1 : step + 1;
+        stepLabel.textContent = step + ' из 4';
+      });
+    }
+
+    /* на странице открыта одна подсказка: клик мимо закрывает открытую */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { triggers.forEach(hide); }
+    });
+
+    /* в примерах подсказка показана открытой — как в момент наведения */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hint-open]'), function (popup) {
+      popup.hidden = false;
+    });
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

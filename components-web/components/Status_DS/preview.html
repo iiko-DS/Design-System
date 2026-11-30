@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Status — гайд компонента ДС</title>
+<!--
+  Страница компонента Status (веб). Процесс: .ai/process-component-page.md,
+  ТЗ — .ai/sent/01-status-page.md. Сверху разделы правил, снизу живые примеры.
+  Данные примеров — из реальных экранов iiko: документы и накладные, заказы поставщику,
+  входящие заказы, персонал, кассовые смены. demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="status.css">
+<link rel="stylesheet" href="../Snackbar_DS/snackbar.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../Chips_DS/chips.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .ex-pad { padding: 16px; }
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .g-pair__demo--dark { background: var(--ds-palette-neutral-950, #212121); }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* ── таблицы примеров ───────────────────────────────────────────── */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%;
+    --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl__row { display: grid; width: 100%; align-items: stretch; }
+  .ex-tbl__row--inv { grid-template-columns: minmax(0, 24%) minmax(0, 38%) minmax(0, 38%); }
+  .ex-tbl__row--mini { grid-template-columns: minmax(0, 34%) minmax(0, 40%) minmax(0, 26%); }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { width: 100%; box-sizing: border-box; }
+  .ex-tbl .ds-table-content-cell { align-items: flex-start; }
+  .ex-tbl .ds-table-content-cell__element { width: 100%; min-width: 0; }
+  .ex-tbl .ds-table-content-cell__label { white-space: normal; }
+  .ex-tbl:not(.ex-mini) .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-mini { max-width: 560px; }
+
+  /* ── пример 2 — статус в шапке документа ─────────────────────────── */
+  .ex-titles { display: flex; flex-direction: column; gap: var(--ds-space-6x, 24px); }
+  .ex-title-row { display: flex; align-items: center; gap: var(--ds-space-4x, 16px); }
+
+  /* ── пример 3 — карточка заказа ─────────────────────────────────── */
+  .ex-order { width: 360px; max-width: 100%; }
+  .ex-order__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+
+  /* ── пример 4 — список сотрудников ──────────────────────────────── */
+  /* width 258 и min-height 257 у контейнера, min-height 68 у строки — артбордные (пробел ДС №45) */
+  .ex-staff { width: 360px; max-width: 100%; min-height: 0; }
+  .ex-staff .ds-list-item { width: 100%; min-height: 0; }
+  .ex-staff .ds-list-item__content { gap: var(--ds-space-0-5x, 2px); }
+
+  /* ── пример 5 — статусы с иконками ──────────────────────────────── */
+  .ex-icons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+
+  /* ── пример 6 — статусы на тёмной карточке ──────────────────────── */
+  .ex-dark { width: 400px; max-width: 100%; box-sizing: border-box; padding: var(--ds-space-5x, 20px);
+    border-radius: var(--ds-radius-2x, 8px); background: var(--ds-palette-neutral-950, #212121); }
+  .ex-dark__title { margin: 0 0 var(--ds-space-3x, 12px); color: var(--ds-color-brand-neutral-default, #ffffff); }
+  .ex-dark__row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Status — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58218-5097" target="_blank" rel="noopener">Status</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/index.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html" aria-current="page">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#kind">Выбор типа</a>
+    <a class="g-nav__sub" href="#style">Значение цвета</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-title">Статус в шапке документа</a>
+    <a class="g-nav__sub" href="#ex-table">Статусы в таблице накладных</a>
+    <a class="g-nav__sub" href="#ex-order">Статус в шапке карточки заказа</a>
+    <a class="g-nav__sub" href="#ex-staff">Статусы в списке сотрудников</a>
+    <a class="g-nav__sub" href="#ex-dark">Статусы на тёмной карточке: контрастные стили</a>
+    <a class="g-nav__sub" href="#ex-icons">Статусы с иконками</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Status</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Status показывает состояние объекта одной короткой пометкой: накладная в черновике,
+      бизнес-день открыт, заказ получен. Сверху — правила применения, ниже — живые примеры
+      из интерфейса iiko: они показывают, где пометка стоит и как читается.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Статус ставят рядом с объектом, когда состояние нужно прочитать мгновенно: в строке
+        таблицы, в шапке документа, в шапке карточки, в строке списка. Пометка короткая — одно-два
+        слова, — и описывает состояние, а не действие.</p>
+      <ul class="g-rules">
+        <li>Строка таблицы: статус в отдельной колонке — этап обработки, ошибка или завершение.</li>
+        <li>Шапка документа или раздела: статус сразу после названия — текущий этап объекта.</li>
+        <li>Шапка карточки: плашка в шапке карточки — этап заказа или доступность позиции.</li>
+        <li>Строка списка: статус у правого края, рядом с именем и должностью.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>Сообщить о результате действия — <b>Snackbar</b>: сообщение живёт отдельно от объекта.</li>
+        <li>Отметить категорию или фильтр — <b>Chips</b>: это выбор, а не состояние.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Статус отвечает за состояние объекта. Результат действия, ошибку ввода и выбор
+        категории показывают другие компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Snackbar</td>
+              <td>
+                <p class="g-vs__task">Сообщить о результате действия</p>
+                <p class="g-vs__why">Сообщение живёт отдельно от объекта</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-snackbar ds-snackbar--single ds-snackbar--dark"><div class="ds-snackbar__body"><div class="ds-snackbar__content"><span class="ds-snackbar__label">Сохранено</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Сообщение ошибки у поля</td>
+              <td>
+                <p class="g-vs__task">Предупредить об ошибке в форме</p>
+                <p class="g-vs__why">Относится к вводу, а не к объекту</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--error"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" placeholder="Название" aria-label="Название" aria-invalid="true"></div></div><div class="ds-input__support"><span class="ds-input__support">Название не заполнено</span></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Chips</td>
+              <td>
+                <p class="g-vs__task">Отметить категорию или фильтр</p>
+                <p class="g-vs__why">Интерактивный выбор</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><span class="ds-chips ds-chips--outlined"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">Молочные товары</span></span></span></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="kind">Выбор типа</h2>
+      <p class="g-cap">Тип статуса выбирается по месту: в плотной строке таблицы плашка перегружает строку,
+        в шапке — наоборот, помогает найти состояние взглядом. Значение Style выбирается по состоянию
+        объекта, а не по красоте.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Text — для строк таблицы и списков: цветным остаётся только текст,
+            высота строки не растёт и плашка не спорит с соседними ячейками.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--accent ds-status--text"><span class="ds-status__label">Открыт</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Filled — для шапок и карточек: плашка с фоном высотой 24 px читается рядом
+            с крупным названием и отделяет состояние от текста.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__label">Открыт</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Contrast-1…4 — только на тёмных поверхностях: на светлом фоне эти стили
+            не читаются, а основные стили не читаются на тёмном.</p>
+          <div class="g-pair__demo g-pair__demo--dark">
+            <span class="ds-status ds-status--contrast-1 ds-status--filled"><span class="ds-status__label">Принят</span></span>
+            <span class="ds-status ds-status--contrast-2 ds-status--filled"><span class="ds-status__label">Ожидает</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Иконка в слоте Element left или Element right уточняет состояние, а не украшает:
+            значок ставят, когда он добавляет смысл, и не ставят в каждый статус.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">check</span></span></span></span></span><span class="ds-status__label">Принят</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="style">Значение цвета</h2>
+      <p class="g-cap">Значение Style выбирается по состоянию объекта, а не по красоте. Одно и то же
+        состояние на всех экранах выглядит одинаково; свои цвета не подставляются.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Accent — активное состояние, действие сейчас выполняется.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__label">Открыт</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Positive — успех, подтверждение.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__label">Принят</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Warning — требуется внимание, просрочено.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__label">Черновик</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Negative — ошибка, блокирующее состояние.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__label">Ошибка</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Neutral — нейтральное, без акцента.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__label">Проведён</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Contrast-1…4 — дополнительные цвета, когда основных недостаточно.</p>
+          <div class="g-pair__demo g-pair__demo--dark">
+            <span class="ds-status ds-status--contrast-1 ds-status--filled"><span class="ds-status__label">Принят</span></span>
+            <span class="ds-status ds-status--contrast-2 ds-status--filled"><span class="ds-status__label">Ожидает</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись статуса — одно-два слова о состоянии: с заглавной буквы, без точки и без
+        приставки «Статус».</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Подпись</td><td>Одно-два слова с заглавной буквы, без точки в конце</td><td>«Открыт», «Проведён»</td></tr>
+            <tr><td>Без приставки</td><td>Не писать «Статус:» перед значением</td><td>«Открыт», а не «Статус: открыт»</td></tr>
+            <tr><td>Формулировка и тон</td><td>Без кодов и технического жаргона («Ошибка», а не «Ошибка 503»), нейтрально, без обвинений</td><td>«Просрочено», а не «Вы не оплатили»</td></tr>
+            <tr><td>Единообразие</td><td>Одинаковые состояния — одинаковый стиль на всех экранах</td><td>«Ошибка» везде Negative</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Статус — справочная пометка: он ничего не делает, а только описывает состояние.
+        Нажмите на пометку в примерах ниже — не произойдёт ничего: действие есть у кнопки и ссылки,
+        у статуса его нет.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Статус не кликабельный и не открывает меню: это не кнопка и не ссылка.
+            Нажатие не меняет ни состояние объекта, ни страницу. Чтобы перевести объект в другое состояние,
+            рядом ставят кнопку или пункт меню, а не нажимают на статус.</p>
+          <div class="g-pair__demo">
+            <span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__label">Открыт</span></span>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">В таблице статус живёт в ячейке и не ломает высоту строки: высоту задаёт
+            ячейка, а пометка только вписывается в неё. Строка со статусом и строка без него — одной высоты.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ex-tbl ex-mini" role="table" aria-label="Строка со статусом и без">
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--mini" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">212-002-2025</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Муравьиная Ферма</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--mini" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">212-002-2024</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Супермаркет «Продукты»</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">—</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Цвет означает смысл и не меняется ради украшения: плашка и текст одного стиля —
+            одного цвета, а сам цвет выбирается по значению, а не по красоте.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__label">Ошибка</span></span>
+            <span class="ds-status ds-status--negative ds-status--text"><span class="ds-status__label">Ошибка</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Статус не входит в Tab-порядок: это текст, а не элемент управления, — фокус на пометке
+          не останавливается, клавиши её не меняют.</li>
+        <li>Смысл не передаётся только цветом: рядом всегда стоит текст — «Черновик», «Открыт»,
+          — а не одна цветная плашка.</li>
+        <li>Контраст подписи к плашке задан в компоненте: пары «стиль + тип» берут цвет из токенов,
+          свои цвета не подставляются.</li>
+        <li>На тёмном фоне используют Contrast-стили: основные цвета на тёмной поверхности не читаются.</li>
+        <li>Скринридер читает статус как обычный текст рядом с объектом: отдельной роли у пометки нет,
+          значение понятно из самого слова.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где статус работает в интерфейсе iiko: шапка документа, таблица накладных, шапка
+        карточки заказа, список сотрудников, тёмная карточка и пометки с иконками. Все элементы —
+        компоненты дизайн-системы; пометки не реагируют на наведение и нажатие — действие им не нужно.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-title">Статус в шапке документа</h3>
+        <p class="snap-cap">Шапка документа и раздела: статус стоит сразу после названия и называет текущий
+          этап — «Черновик» у заказа поставщику, «Открыт» у бизнес-дня. Между названием и статусом
+          gap 16 px, плашка Filled высотой 24 px.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-titles">
+              <div class="ex-title-row">
+                <span class="ds-text-header-m-24-normal-medium">Заказ 20210-003-3013</span>
+                <span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__label">Черновик</span></span>
+              </div>
+              <div class="ex-title-row">
+                <span class="ds-text-header-m-24-normal-medium">Бизнес-день 26.03.2023</span>
+                <span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__label">Открыт</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-table">Статусы в таблице накладных</h3>
+        <p class="snap-cap">Таблица накладных на поставку: в колонке «Статус» текстовая пометка называет
+          этап обработки — «Черновик» или «Проведён». Строка с любой пометкой одной высоты: статус
+          вписывается в ячейку и не растягивает её.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-tbl" role="table" aria-label="Накладные на поставку">
+              <div class="ds-table-header-row ex-tbl__row ex-tbl__row--inv" role="row">
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Накладная</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Поставщик</span></div>
+                <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Статус</span></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--inv" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">212-002-2025</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Муравьиная Ферма</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--inv" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">20210-003-3013</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Супермаркет «Продукты»</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Проведён</span></span></div></div>
+              </div>
+              <div class="ds-table-content-row ex-tbl__row ex-tbl__row--inv" role="row">
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">212-002-2024</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Муравьиная Ферма</span></div></div>
+                <div class="ds-table-content-cell" role="cell"><div class="ds-table-content-cell__element"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Черновик</span></span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-order">Статус в шапке карточки заказа</h3>
+        <p class="snap-cap">Карточка входящего заказа шириной 360 px: статус стоит в шапке рядом с названием
+          и называет текущий этап — «Получен». Пометка читается как часть шапки карточки, отдельной
+          колонки или кнопки у неё нет.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-card ds-card--outlined ex-order">
+              <div class="ds-card__header">
+                <p class="ds-card__title">Входящий заказ 20220-003-4268</p>
+              </div>
+              <div class="ds-card__content">
+                <div class="ex-order__meta">
+                  <span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__label">Получен</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-staff">Статусы в списке сотрудников</h3>
+        <p class="snap-cap">Список сотрудников: текстовый статус стоит у правого края строки — «На смене»,
+          «Перерыв», «Отсутствует». Имя и должность — слева; колонки разделены gap 8 px компонента списка.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-list-container ex-staff" role="list" aria-label="Сотрудники">
+              <div class="ds-list-item" role="listitem">
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__text">Иванов А.С.</span>
+                  <span class="ds-list-item__label-down">Повар</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">На смене</span></span></span>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-list-item" role="listitem">
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__text">Петрова М.В.</span>
+                  <span class="ds-list-item__label-down">Официант</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Перерыв</span></span></span>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-list-item" role="listitem">
+                <div class="ds-list-item__content">
+                  <span class="ds-list-item__text">Сидоров К.Д.</span>
+                  <span class="ds-list-item__label-down">Бармен</span>
+                </div>
+                <span class="ds-list-item__element-right"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">Отсутствует</span></span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+
+        <h3 class="g-subtitle" id="ex-dark">Статусы на тёмной карточке: контрастные стили</h3>
+        <p class="snap-cap">Тёмная карточка бизнес-дня: статусы Contrast-1 и Contrast-2 показывают
+          состояние «Открыт» и «Закрыт» — эти стили рассчитаны на тёмные поверхности, где основные
+          цвета не читаются.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-dark">
+              <p class="ds-text-header-s-20-normal-medium ex-dark__title">Бизнес-день 26.03.2023</p>
+              <div class="ex-dark__row">
+                <span class="ds-status ds-status--contrast-1 ds-status--filled"><span class="ds-status__label">Открыт</span></span>
+                <span class="ds-status ds-status--contrast-2 ds-status--filled"><span class="ds-status__label">Закрыт</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="snap-note">На светлых фонах Contrast-стили не показывают: там работают Neutral, Accent,
+          Positive, Warning и Negative.</p>
+
+        <h3 class="g-subtitle" id="ex-icons">Статусы с иконками</h3>
+        <p class="snap-cap">Статусы с иконками: у «Свободен» иконка стоит слева, у «Не оплачен» — справа,
+          у «Архив» — с двух сторон. Иконка 16 px внутри слота <code>ds-status__icon</code>, gap между
+          иконкой и подписью 4 px.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-icons">
+              <span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">info</span></span></span></span></span><span class="ds-status__label">Свободен</span></span>
+              <span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__label">Не оплачен</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">info</span></span></span></span></span></span>
+              <span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">info</span></span></span></span></span><span class="ds-status__label">Архив</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons">info</span></span></span></span></span></span>
+            </div>
+          </div>
+        </div>
+        <p class="snap-note">Слоты включаются по одному: слева — <code>ds-status__element-left</code>, справа —
+          <code>ds-status__element-right</code>, оба сразу — для пометок вроде «активен и подтверждён».
+          Иконка слота во всех стилях одна — Icon/Primary, цвет подписи берётся из стиля.</p>
+      </section>
+
+      <section class="panel">
+
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

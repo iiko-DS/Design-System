@@ -17,10 +17,13 @@
 -->
 <link rel="stylesheet" href="../../../components-web/font.css">
 <link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
 <link rel="stylesheet" href="../../modes.css">
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
 <style>
   /* каркас демо-стенда */
   html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
@@ -29,8 +32,6 @@
   .view { padding: 24px; }
   .view .ds-tabs { margin-bottom: 24px; }
   .panel { width: fit-content; max-width: 1920px; box-sizing: border-box; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
-  /* страница не скроллится на 320/375: панель не шире контентной зоны */
-  .panel { max-width: 100%; }
   .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
   .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
   .snap-sect { margin: 0 0 40px; }
@@ -59,66 +60,218 @@
   .snap-btex__note { margin: 18px 0 0; max-width: 340px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
   .snap-btex__note p { margin: 0; }
   .snap-btex__note ul { margin: 4px 0 0; padding: 0; list-style: none; }
-  /* Примеры: широкие ряды не растягивают страницу — горизонтальный скролл внутри блока */
-  .panel[data-vpanel="examples"] { max-width: 100%; min-width: 0; }
-  [data-vpanel="examples"] .snap-row,
-  [data-vpanel="examples"] .snap-btex__states { max-width: 100%; overflow-x: auto; }
   /* замороженный ховер сегмента (кадр «Hover»); у заблокированного сегмента отклика нет — правило ДС */
   .ds-btn.snap-seg-hover:not(.ds-btn--disabled), .ds-btn-icon.snap-seg-hover:not(.ds-btn-icon--disabled) { background: var(--ds-color-button-neutral-text-hover-background, #fafafa); }
-  /* «Multiple selection»: форма как в компоненте (радиус корня 12, сегмента 8) */
-
-  /* -- мобильные добавки стенда ---------------------------------- */
-  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
-  .demo-bar__title { margin: 0; font-size: 13px; line-height: 18px; flex-wrap: wrap; }
-  .modes-measure { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 12px; line-height: 16px; }
-  /* на 375 таблица из 7 колонок нечитаема (токены рвутся по буквам, заголовки наезжают):
-     не сжимаем ниже 640, а прокручиваем внутри панели */
-  .modes-scroll { max-width: 100%; overflow-x: auto; }
-  .modes-measure { min-width: 640px; }
-  .modes-measure th, .modes-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
-  .modes-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
-  .modes-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
-  .modes-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
-  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  /* «экран» для проверки переполнения: 343 = 375 − поля 16, чтобы пример переполнялся и на десктопе */
-  .bt-screen { width: 343px; max-width: 100%; outline: 1px dashed var(--ds-color-stroke-default, #E0E0E0); }
-  /* на узком экране две колонки по 125 px: наборы (198 px) вылезают за рамки и наезжают
-     друг на друга — сравниваем столбиком, а не боком */
-  @media (max-width: 720px) { .stage { grid-template-columns: 1fr; } }
-  .mode { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); box-sizing: border-box; padding: 16px; min-width: 0; }
-  .mode__tag { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
-  .mode .snap-col + .snap-col { margin-top: 16px; }
+  /* «Multiple selection» на канве нарисован капсулой */
+  .snap-btex__pill,
+  .snap-btex__pill > .ds-btn:first-child, .snap-btex__pill > .ds-btn:last-child,
+  .snap-btex__pill > .ds-btn-icon:first-child, .snap-btex__pill > .ds-btn-icon:last-child { border-radius: 999px; }
 </style>
-  <link rel="stylesheet" href="../../../icons/icons.css">
-  <script src="../../../icons/icons.js" defer></script>
+<style>
+/* Общий каркас мобильного демо-стенда (формат R49, оболочка R60).
+
+   Один набор на все стенды: шапка, оболочка гайда, панель, секции, полоса
+   «Макет / Рекомендация / Код», таблица замеров, два режима, тач-пара.
+   Раньше эти же правила копировались в каждый стенд (и дублировались при
+   повторных прогонах) — теперь живут здесь; компонентные добавки — в parts/<компонент>/style.css.
+   Подключает tools/stands/stand.js; порядок: этот набор → стили компонента → веб-стили страницы. */
+
+/* 1. Страница, шапка, вкладки */
+html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+.demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+.demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+.view { padding: 40px 0 24px; }
+.view .ds-tabs { margin-bottom: 24px; }
+.g-main .view { padding: 0; }
+
+/* 2. Панель — по ширине экрана, а не по содержимому: широкие витрины
+   прокручиваются внутри панели, страница не разъезжается (R49). */
+.panel { width: 100%; max-width: 1920px; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+
+/* 3. Секции и подписи */
+.snap-sect { margin: 0 0 40px; }
+.snap-sect:last-child { margin-bottom: 0; }
+.snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+.snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+
+/* 4. Полоса «Макет / Рекомендация / Код / Figma» */
+.snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+.snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+/* 5. Таблица замеров: двухстрочная шапка, колонка Mobile подсвечена, токен — мелкой строкой */
+.snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+.snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+.snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
+.snap-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+.snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+.snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+.snap-measure td.col-figma, .snap-measure th.col-figma { background: #F5F5F5; }
+.snap-measure .ok { color: var(--ds-color-button-positive-press, #0F852C); font-weight: 500; }
+.snap-measure .warn { color: var(--ds-color-button-warning-press, #EA7806); font-weight: 500; }
+.snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+/* 6. Один и тот же код в двух режимах */
+.snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+.snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+.snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+@media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
+
+/* 7. Тач-зона: пара «как выглядит / где зона», пунктир поверх компонента */
+.snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+.snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.snap-touch-pair .snap-cap { margin: 0; }
+.tap-zone { position: relative; display: inline-flex; }
+.tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+
+/* 8. Оболочка гайда (R60): .g-page + .g-nav + .g-main из guide.css;
+   в шапке — переключатель разделов, на телефоне подпись и ссылки Figma скрываются. */
+.g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+.g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+.g-branch .ds-btn, .g-switch .ds-btn { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--ds-button-border-radius, 8px); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; }
+.g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+@media (max-width: 900px) {
+  .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+  .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+  .g-branch { margin: 0 0 0 auto; }
+  .g-main .view { padding: 0 16px; }
+}
+</style>
+<style>
+/* Button toggle — стендовые добавки к общему набору R49 (parts/shared/kit.css). */
+
+/* Примеры: широкие ряды не растягивают страницу — горизонтальный скролл внутри блока */
+[data-vpanel="examples"] .snap-row,
+[data-vpanel="examples"] .snap-btex__states { max-width: 100%; overflow-x: auto; }
+
+/* «Экран» для проверки переполнения: 343 = 375 − поля 16 */
+.bt-screen { width: 343px; max-width: 100%; outline: 1px dashed var(--ds-color-stroke-default, #E0E0E0); }
+
+/* Замеры: 7 колонок (M/S/XS × Desktop/Mobile) — фиксированная раскладка, не уже 640,
+   на телефоне прокручивается внутри .snap-measure-wrap */
+#toggle-measure { table-layout: fixed; min-width: 640px; }
+
+/* В блоках режимов наборы Text/Icon идут столбиком с шагом 16 */
+.snap-mode .snap-col + .snap-col { margin-top: 16px; }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<style>
+  /* один и тот же код в двух режимах — две колонки, как в общем каркасе */
+  .stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+  .mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+</style>
+<style id="stand-shell-fix">
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<style id="ds-nav-css">
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }
+  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-platform + .g-branch { margin-left: 0; }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #modes-measure { min-width: 520px !important; } }</style>
 </head>
 <body>
+
 <div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
   <h1 class="demo-bar__title">Button toggle — мобильная версия</h1>
-  <span>
-    Figma:
-    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17039-71554" target="_blank" rel="noopener">Button toggle (17039:71554)</a> ·
-    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62215-10843" target="_blank" rel="noopener">Button toggle_mob (62215:10843)</a> ·
-    <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62069-2274" target="_blank" rel="noopener">Рекомендации (62069:2274)</a> ·
-    <a href="https://iiko.atlassian.net/browse/PB-7986" target="_blank" rel="noopener">эпик PB-7986</a>
-  </span>
-</div>
+  <span>Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17039-71554" target="_blank" rel="noopener">Button toggle (17039:71554)</a></span>
+  
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="preview.html"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Button-Toggle_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+  </div>
+  <div class="g-page">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html" aria-current="page">Button toggle</a>
+    <a href="../Card_DS/demo.html">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Button toggle</h1>
+
 <div class="view">
   <div class="ds-tabs" role="tablist" aria-label="Button Toggle">
     <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="button-toggle">Button toggle</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="examples">Button toggle (Examples)</button>
-    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="modes">Desktop / Mobile</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
   </div>
 
   <!-- 2. Button toggle (набор 17039:71554, 12 вариантов) -->
   <div class="panel" data-vpanel="button-toggle" role="tabpanel" hidden>
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title">Button toggle — 12 вариантов; клик переключает выбор</div>
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Button toggle — 12 вариантов; клик переключает выбор</div>
+      <p class="snap-mob"><span>Макет: корень <b>52</b> (Text) / <b>48</b> (Icon), сегмент <b>44</b>, pad 4, gap 4, радиус 12</span><span>Рекомендация: сегмент <b>≥ 44</b> (HIG), M3 48</span><span>Код: сегмент <b>44 = 12 + 20 + 12</b>, корень pad 4, gap 4, радиус 12</span><span>Figma: <code>Button toggle_mob</code></span></p>
 
       <div class="snap-row" style="margin-top: 8px; gap: 96px; align-items: flex-start;">
         <div class="snap-col">
-        <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
+        <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg aria-pressed="true"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
@@ -140,7 +293,7 @@
         </div>
         </div>
         <div class="snap-col">
-        <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--filled ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
+        <div class="ds-button-toggle ds-button-toggle--s ds-button-toggle--outlined ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
             <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text snap-seg-sel" data-seg aria-pressed="true"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
@@ -162,7 +315,7 @@
         </div>
         </div>
         <div class="snap-col">
-        <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--filled ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
+        <div class="ds-button-toggle ds-button-toggle--xs ds-button-toggle--outlined ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
             <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text snap-seg-sel" data-seg aria-pressed="true"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--xs ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
@@ -186,7 +339,6 @@
       </div>
     </div>
 
-    <p class="snap-note">Пометки для ревью: (а) витрина = 12 вариантов — раскладка снята по метаданным Figma (узел 17039:71554): три зоны по размерам В РЯД (M | S | XS), в каждой зоне столбиком Filled-Text, Outlined-Text, Filled-Icon, Outlined-Icon; логика зафиксирована с канвы: Type=Filled — фон контейнера и сегментов белый, выбранный сегмент показан АКЦЕНТНЫМ КОНТЕНТОМ (надпись/иконка); Type=Outlined — контейнер с рамкой, выбранный сегмент с акцентной заливкой; в css у `.ds-button-toggle--filled` базовый цвет надписи уже акцентный — уточнить, это ли имелось в виду (решить в ДС); (б) сегменты — реальные Button/Button icon (ds-btn / ds-btn-icon), клик переключает выбор (одиночный); (в) размеры сегментов M 36 / S 28 / XS 24 (у XS иконка 16); (г) у Filled-набора сегменты белые без рамок — фон = контейнер; д) состояния сегментов (hover/press) живые из Button. Журнал №121, №164.</p>
   </div>
 
   <!-- 1. Basic example: живой переключатель в рамке 375 -->
@@ -195,7 +347,7 @@
       <div class="snap-cap snap-sect__title">Basic example — живой переключатель: клик по сегменту переключает выбор</div>
       <div>
         <p class="snap-ex-caption">Text · Filled · M</p>
-          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled" role="group" aria-label="Режим отображения">
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="filled" role="group" aria-label="Режим отображения">
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Список</span></button>
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg aria-pressed="true"><span class="ds-btn__label">Сетка</span></button>
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Карта</span></button>
@@ -262,7 +414,7 @@
           <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--icon" data-bt="outlined" role="group" aria-label="Button toggle">
             <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" data-seg aria-pressed="true"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
           </div>
-          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg aria-pressed="true"><span class="ds-btn__label">Button</span></button>
           </div>
           <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--icon" data-bt="filled" role="group" aria-label="Button toggle">
@@ -290,7 +442,7 @@
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
           </div>
-          <div class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
+          <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="filled" role="group" aria-label="Button toggle">
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text snap-seg-sel" data-seg aria-pressed="true"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Button</span></button>
             <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" data-seg aria-pressed="false"><span class="ds-btn-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
@@ -563,19 +715,6 @@
             </div>
             <div class="snap-btex__state">
               <p class="snap-btex__statecap">Высокий приоритет</p>
-              <div class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" data-bt="outlined" data-bt-static role="group" aria-label="Button toggle">
-                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Низкий</span></button>
-                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-seg aria-pressed="false"><span class="ds-btn__label">Средний</span></button>
-                <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-seg aria-pressed="true"><span class="ds-btn__label">Высокий</span></button>
-              </div>
-            </div>
-            <div class="snap-btex__note">
-              <p>Цвет выбранной кнопки передаёт смысл:</p>
-              <ul>
-                <li>• Positive (зелёный) — подтверждение, низкая опасность</li>
-                <li>• Warning (жёлтый) — предупреждение, внимание</li>
-                <li>• Negative (красный) — отклонение, высокая опасность</li>
-              </ul>
             </div>
           </div>
         </div>
@@ -583,15 +722,26 @@
       </div>
     </div>
 
-    <p class="snap-note">Пометки для ревью: (а) вкладка повторяет кадр 53553:42223 (9 групп набора) и кадр UX-примеров 61875:1992 (6 сценариев); тексты заголовков, описаний и подписей состояний перенесены дословно с канвы; (б) состояния Default / Hover / Нажатие и блок «Множественный выбор» — это замороженные кадры (data-bt-static + snap-seg-hover), клик в них не переключает выбор: живые переключатели — в «Basic example» и на вкладке «Button toggle»; (в) «Hover на заблокированном» намеренно без визуального отклика — по правилу канвы заблокированный сегмент не реагирует на наведение (курсор default), поэтому класс snap-seg-hover на нём не даёт фона; (г) группа «???» в кадре набора не подписана (внутри «Title actions table» + переключатель + строка с Button toggle и Input — поле ввода другого компонента), оставлена как на канве; (д) в выбранном сегменте цветовые версии используют Positive/Warning/Negative-заливки Button, а не акцент.</p>
   </div>
+
+  <!-- 4. Desktop / Mobile: таблица замеров, пример в двух режимах, тач-зона -->
+
   <!-- 4. Desktop / Mobile -->
-  <div class="panel" data-vpanel="modes" role="tabpanel" hidden>
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
     <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Button toggle — замеры Desktop / Mobile</div>
+      <p class="snap-mob"><span>Макет: корень <b>52</b> (Text) / <b>48</b> (Icon), сегмент <b>44</b></span><span>Рекомендация: сегмент <b>≥ 44</b> (HIG)</span><span>Код: pad 4, gap 4, радиус 12, текст 14/20 · 500</span><span>Figma: <code>Button toggle_mob</code></span></p>
       <div class="modes-scroll"><table class="modes-measure" id="modes-measure"></table></div>
-      <p class="snap-cap" style="margin-top: 12px;">Icon-сегмент — высота 40, паддинг 10, иконка 20; XS — паддинг 12, иконка 16.</p>
-      <p class="snap-cap">Переключатель — pad 4, gap 4, радиус 12; высота 52 (Text) / 48 (Icon).</p>
-      <p class="snap-cap">Переполнение (6 сегментов, 375 px): корень прокручивается внутри себя — overflow-x: auto, overscroll-behavior-x: contain; страница по горизонтали не едет. touch-action: pan-x не применён: по замеру он забирает вертикальный скролл страницы (pageY +0 против +337 при auto) и ничего не даёт — горизонтальный свайп работает сам.</p>
+      <p class="snap-cap" style="margin-top: 12px;">Icon-сегмент — высота 40, паддинг 10, иконка 20; XS — паддинг 12, иконка 16. Переключатель — pad 4, gap 4, радиус 12; высота 52 (Text) / 48 (Icon).</p>
+      <p class="snap-note" style="margin-top:12px"><b>Figma (Button toggle_mob):</b> корень 52 / 48 ✓, сегмент 44 ✓, pad 4 ✓, gap 4 ✓, радиус 12 ✓ — код совпадает с набором.</p>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Button toggle · тач-зона — 48 на 48, слой ::after</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item"><p class="snap-cap">Как выглядит: сегмент 44</p><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Button</span></button></div>
+        <div class="snap-touch-pair__item"><p class="snap-cap">Тач-зона: 48, слой ::after (пунктир)</p><span class="tap-zone" style="--tap: 48px"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Button</span></button></span></div>
+      </div>
+      <p class="snap-note">Сегмент остаётся 44, слой ::after расширяет область нажатия до 48×48 (пунктир).</p>
     </div>
     <div class="snap-sect">
       <div class="stage">
@@ -613,28 +763,44 @@
   </div>
 </div>
 
-<!-- иконка add: путь из экспорта Figma (20×20), для XS — 16×16 -->
-
+  </main>
+  </div>
 
 <script>
-  /* табы стенда */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
-  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
-  tabs.forEach(function (btn) {
-    btn.addEventListener('click', function () {
+  /* Вкладки стенда: переключение панелей, стрелки в табах и хук замеров.
+     Скрипты компонента выставляют window.__standMeasure — он вызывается после
+     переключения (замеры снимаются только с видимой панели). */
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+    function show(btn) {
       tabs.forEach(function (b) {
         var on = b === btn;
         b.classList.toggle('ds-tab--active', on);
         b.setAttribute('aria-selected', on ? 'true' : 'false');
       });
       panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (window.__standMeasure) setTimeout(window.__standMeasure, 0);
+    }
+    tabs.forEach(function (btn, i) {
+      btn.addEventListener('click', function () { show(btn); });
+      btn.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+        if (!d) return;
+        e.preventDefault();
+        var next = tabs[(i + d + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+      });
     });
-  });
-  /* переключение сегментов: filled — акцентный контент, outlined — акцентная заливка.
-     Состояние живёт в aria-pressed: в разметке примера он проставлен, а клик его меняет. */
+  })();
+</script>
+
+﻿<script>
+  /* выбор сегментов — как на веб-стенде (applySel + data-bt) */
+/* переключение сегментов: filled — акцентный контент, outlined — акцентная заливка */
   function applySel(seg, on, style) {
     var isIcon = seg.classList.contains('ds-btn-icon');
-    seg.setAttribute('aria-pressed', on ? 'true' : 'false');
     if (style === 'outlined') {
       if (isIcon) {
         seg.classList.toggle('ds-btn-icon--accent', on);
@@ -657,7 +823,9 @@
     root.addEventListener('click', function (e) {
       var seg = e.target.closest('[data-seg]');
       if (!seg || seg.disabled || root.hasAttribute('data-bt-static')) return;
-      var wasSel = seg.getAttribute('aria-pressed') === 'true';
+      var wasSel = (style === 'outlined')
+        ? seg.classList.contains('ds-btn-icon--accent') || seg.classList.contains('ds-btn--accent')
+        : seg.classList.contains('snap-seg-sel');
       if (!multi) {
         root.querySelectorAll('[data-seg]').forEach(function (s) { if (s !== seg) applySel(s, false, style); });
       }
@@ -743,7 +911,8 @@
     ['desktop', 'mobile'].forEach(function (mode) {
       var root = document.getElementById('mode-' + mode);
       if (!root) return;
-      var html = '<p class="mode__tag">data-mode="' + mode + '"</p>';
+      var html = '<p class="mode__tag">data-mode="' + mode + '"</p>' +
+        '<p class="snap-mode__diff mode__diff" data-mode-diff></p>';
       SIZES.forEach(function (size) {
         html += '<div class="snap-col">' +
           '<p class="snap-cap">Text · ' + size.toUpperCase() + '</p>' + toggle(size, 'text') +
@@ -838,9 +1007,16 @@
   }
 
   function measure() {
-    var panel = document.querySelector('[data-vpanel="modes"]');
+    var panel = document.querySelector('[data-vpanel="platform"]');
     if (!panel || panel.hidden) return;
     fillTable();
+    /* подписи отличий режимов — по живым замерам высоты корня */
+    var d = SIZES.map(function (s) { var r = read('desktop', s, 'text'); return r ? r.rootHeight : '—'; });
+    var m = SIZES.map(function (s) { var r = read('mobile', s, 'text'); return r ? r.rootHeight : '—'; });
+    var dd = document.querySelector('#mode-desktop [data-mode-diff]');
+    var dm = document.querySelector('#mode-mobile [data-mode-diff]');
+    if (dd) dd.textContent = 'H ' + d[0] + ' · ' + d[1] + ' · ' + d[2] + ' (M · S · XS)';
+    if (dm) dm.textContent = 'H ' + d[0] + ' → ' + m[0] + ' · ' + d[1] + ' → ' + m[1] + ' · ' + d[2] + ' → ' + m[2] + ' (M · S · XS)';
   }
 
   buildModes();
@@ -851,11 +1027,11 @@
   window.addEventListener('resize', fillOverflow);
   tabs.forEach(function (t) {
     t.addEventListener('click', function () {
-      if (t.getAttribute('data-vtab') === 'modes') measure();
+      if (t.getAttribute('data-vtab') === 'platform') measure();
       fillOverflow();
     });
   });
-  window.__measure = function () { measure(); };
+  window.__standMeasure = measure;
 })();
 </script>
 </body>

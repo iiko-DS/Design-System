@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Textarea — гайд компонента ДС</title>
+<!--
+  Страница компонента Textarea (веб). Процесс: .ai/process-component-page.md.
+  Сверху восемь разделов правил, ниже два живых примера. Все элементы — компоненты ДС;
+  свои классы — только обвязка окна примера (ширины, отступы, раскладка).
+  Состав и размеры сверены со стендом Textarea_DS/demo.html и css компонента;
+  места — из прототипов: карточка стикера и группы баннеров.
+  demo.html, css ДС, токены и organisms не менялись.
+-->
+
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../Input-Number_DS/input-number.css">
+<link rel="stylesheet" href="../Input-Number_DS/input-number-but-icon.css">
+<link rel="stylesheet" href="../Chips_DS/chips.css">
+<link rel="stylesheet" href="../Chips-Input_DS/chips-input.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции диалога.
+     Типографику и цвета не задаём: внутри — компоненты ДС и токены. */
+  #main [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; min-height: 52px; box-sizing: border-box;
+    padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .g-pair__demo--col .ex-form { align-self: stretch; }
+  .g-do .g-pair__demo, .g-dont .g-pair__demo { margin: 0 0 12px; width: 100%; }
+
+  /* ── Textarea в живых примерах ────────────────────────────────────────
+     Пробел ДС №125: в css компонента нет рабочего поля ввода, подписи 12/16
+     над значением и цветов Error — обвязка повторяет анатомию стенда
+     Textarea_DS/demo.html. Значения — только токенами ДС. */
+  .ex-ta { width: 100%; min-width: 0; min-height: 0; }
+  .ex-ta .ds-textarea__input-frame { width: 100%; box-sizing: border-box; position: relative; height: auto; min-height: 76px; }
+  .ex-ta .ds-textarea__input-content { flex: 1 1 auto; min-width: 0; padding-right: var(--ds-space-3x, 12px); }
+  .ex-ta .ds-textarea__text { flex: 1 1 0; min-width: 0; height: auto; min-height: var(--ds-size-4x, 16px); }
+  .ex-ta .ds-textarea__hint { flex: 0 0 auto; height: auto; min-height: var(--ds-size-4x, 16px); }
+  .ex-ta__caption {
+    font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px);
+    line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px);
+    letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, 0.5px);
+    color: var(--ds-color-form-field-filled-default-label-text-color, #616161);
+  }
+  .ex-ta__field {
+    display: block; width: 100%; min-width: 0; box-sizing: border-box;
+    min-height: var(--ds-size-6x, 24px); max-height: 96px;
+    border: 0; outline: 0; background: transparent; resize: none;
+    overflow-y: auto; scrollbar-width: none;
+    font-family: inherit;
+    font-size: var(--ds-font-body-m-16-normal-regular-size, 16px);
+    line-height: var(--ds-font-body-m-16-normal-regular-line, 24px);
+    letter-spacing: var(--ds-font-body-m-16-normal-regular-spacing, 0.5px);
+    color: var(--ds-color-form-field-filled-default-input-text-color, #333333);
+  }
+  .ex-ta__field::-webkit-scrollbar { display: none; }
+  .ex-ta__field::placeholder { color: var(--ds-color-form-field-input-label-text-color, #616161); opacity: 1; }
+  /* пробел ДС №125: :hover у компонента красит корень, а не рамку — состояние переносим на рамку */
+  .ex-ta:hover { background: transparent; border: 0; }
+  .ex-ta:hover .ds-textarea__input-frame {
+    background: var(--ds-color-form-field-filled-hover-input-background-hover, #f5f5f5);
+    border-color: var(--ds-color-form-field-filled-hover-border-color, #9e9e9e);
+  }
+  .ex-ta:focus-within .ds-textarea__input-frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .ex-ta:focus-within .ex-ta__caption { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+  .ex-ta.is-error .ds-textarea__input-frame { border-color: var(--ds-color-form-field-filled-error-border-color, #ff5252); }
+  .ex-ta.is-error .ex-ta__caption { color: var(--ds-color-text-negative, #ff5252); }
+  .ex-ta.is-error .ex-ta__support { color: var(--ds-color-text-negative, #ff5252); }
+  .ex-ta__support { color: var(--ds-color-form-field-filled-default-support-text-color, #616161); }
+  .ex-ta__hint { color: var(--ds-color-form-field-filled-default-label-text-color, #616161); }
+  /* инстанс Scroll в рамке: 8 px у правого края, ползунок 24 px */
+  .ex-ta__scroll { position: absolute; top: 5px; bottom: 6px; right: 0; width: var(--ds-size-2x, 8px); }
+  .ex-ta__scroll .ds-scroll__background { flex: 1 1 auto; }
+  .ex-ta__scroll .ds-scroll__knob { height: var(--ds-size-6x, 24px); }
+  /* счётчик знаков — под полем справа */
+  .ex-ta-count { display: block; align-self: stretch; margin-top: var(--ds-space-0-5x, 2px); text-align: right;
+    color: var(--ds-color-text-secondary, #616161); }
+  .ex-ta-count.is-error { color: var(--ds-color-text-negative, #ff5252); }
+
+  /* пример 1 — карточка: поле и подвал формы */
+  .ex-form { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); max-width: 360px; }
+  .ex-form__foot { display: flex; justify-content: flex-end; }
+  .ex-status { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  /* поле в правилах — шириной формы, а не на всю площадку */
+  .ex-demo-field { display: flex; flex-direction: column; width: 360px; max-width: 100%; }
+
+  /* пример 2 — диалог */
+  .ex-dlgwin { position: relative; min-height: 420px; }
+  .ex-dlg-layer { position: absolute; inset: 0; z-index: 1; }
+  .ex-dlg-scrim { position: absolute; inset: 0; opacity: .2; cursor: pointer; }
+  .ex-dlg-stage { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .ex-dlg { max-width: 100%; }
+  .ex-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px); padding: var(--ds-dialog-header-pad-top, 24px) var(--ds-dialog-header-pad-right, 24px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 24px); }
+  .ex-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; white-space: normal; }
+  .ex-dlg-close { border: 0; background: none; padding: 0; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .ex-dlg-slot { flex: 1 0 0; min-width: 1px; display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 24px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 24px); }
+  .ex-dlg-actions { height: auto; flex-direction: row; justify-content: flex-end; gap: var(--ds-space-2x, 8px); }
+  .ex-codes-status { margin: 12px 0 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<link rel="stylesheet" href="../Textarea_DS/textarea.css">
+<style>
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <span class="g-topbar__title">Textarea — гайд</span>
+
+  
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Textarea_DS/preview.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html" aria-current="page">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#limit">Счётчик и лимит</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-card">Поле описания в карточке стикера</a>
+    <a class="g-nav__sub" href="#ex-codes">Поле кодов в диалоге: рестораны</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Textarea</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Многострочное поле для связного текста: описания, комментарии, списки кодов и адресов.
+      Сверху — правила применения, ниже — живые примеры из интерфейса iiko: где поле стоит
+      и что происходит при вводе.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Поле ставят там, где ответ длиннее одной строки: текст переносится по словам,
+        рамка растёт по содержимому, и в поле видно несколько строк сразу.</p>
+      <ul class="g-rules">
+        <li>Описания и комментарии: текст, который не помещается в одну строку.</li>
+        <li>Списки кодов, адресов или телефонов — по значению в строке или через запятую.</li>
+        <li>Длинные ответы в формах и диалогах, когда пользователь должен видеть весь текст до отправки.</li>
+        <li>Только простой текст: начертания, списки и ссылки не поддерживаются — для форматирования
+          нужен отдельный редактор, такого компонента в системе нет.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Многострочное поле берут под длинный текст. Для короткого ввода, чисел
+        и выбора из списка есть свои компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Input</td>
+              <td>
+                <p class="g-vs__task">Ввести строку: имя, дату, короткую заметку</p>
+                <p class="g-vs__why">Текст не переносится, высота постоянная</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label">Название</label><input class="ds-input__field" type="text" value="Смена" aria-label="Название"></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Input number</td>
+              <td>
+                <p class="g-vs__task">Ввести число с шагом и ограничением</p>
+                <p class="g-vs__why">Значение меняют стрелками, а не печатают</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input-number-but-icon"><div class="ds-input-number-but-icon__container"><button type="button" class="ds-input-number-but-icon__button" aria-label="Уменьшить"><span class="ds-input-number-but-icon__icon"><span class="material-icons" aria-hidden="true">remove</span></span></button><div class="ds-input ds-input--s"><div class="ds-input__frame"><div class="ds-input__content"><input class="ds-input__field" type="text" value="12" aria-label="Количество"></div></div></div><button type="button" class="ds-input-number-but-icon__button" aria-label="Увеличить"><span class="ds-input-number-but-icon__icon"><span class="material-icons" aria-hidden="true">add</span></span></button></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Chips Input</td>
+              <td>
+                <p class="g-vs__task">Выбрать несколько коротких значений из списка</p>
+                <p class="g-vs__why">Значения выбирают из подсказок, а не печатают текстом</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-chips-input"><div class="ds-chips-input__frame"><div class="ds-chips-input__content"><span class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">#хэштег</span></span><span class="ds-chips__close" role="button" tabindex="0" aria-label="Удалить «#хэштег»"><span class="ds-chips__icon"><span class="ds-icon-size ds-icon-size--4x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span></span><input class="g-vs__field ds-text-body-m-16-normal-regular" type="text" placeholder="Добавить" aria-label="Добавить значение"></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">У поля постоянная ширина рамки и переменная высота: она зависит от текста.
+        Размеры заданы токенами, поэтому поле одинаково выглядит во всех формах.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → значение</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Значение</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Рамка поля</td><td>250 × 76 px в покое; ширина тянется по контейнеру</td></tr>
+            <tr><td>Padding</td><td>4 px сверху, 12 px по бокам и снизу; у пустого поля сверху 12 px</td></tr>
+            <tr><td>Скругление</td><td>12 px</td></tr>
+            <tr><td>Рост и прокрутка</td><td>до 96 px — четыре строки; дальше прокрутка внутри, полоса 8 px справа</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="limit">Счётчик и лимит</h2>
+      <p class="g-cap">Если у поля есть предел длины, под рамкой справа стоит счётчик: сколько знаков
+        введено и сколько допустимо. Пока текст в пределах лимита, счётчик нейтральный; за пределом поле
+        уходит в Error и подсказывает, что сделать. Без лимита счётчик не показывают.</p>
+      <div class="g-pair__demo g-pair__demo--col">
+        <div class="ex-demo-field">
+          <div class="ds-textarea ds-textarea--empty ex-ta" data-limit-ta>
+            <div class="ds-textarea__input-frame">
+              <div class="ds-textarea__input-content">
+                <label class="ex-ta__caption" for="limit-desc" hidden>Комментарий к заказу</label>
+                <textarea class="ex-ta__field" id="limit-desc" placeholder="Комментарий к заказу" aria-label="Комментарий к заказу" aria-describedby="limit-support"></textarea>
+              </div>
+              <div class="ds-scroll ds-scroll--s ex-ta__scroll" aria-hidden="true">
+                <div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div>
+              </div>
+            </div>
+            <div class="ds-textarea__support" data-limit-support hidden>
+              <div class="ds-textarea__text"><span class="ds-text-caption-l-12-normal-regular ex-ta__support" id="limit-support" data-limit-err></span></div>
+            </div>
+          </div>
+          <span class="ds-text-caption-l-12-normal-regular ex-ta-count" data-limit-count>0/256</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись всегда есть и остаётся видимой: плейсхолдер её не заменяет. Поддержка
+        объясняет требование, подсказка — формат ввода, ошибка — что сделать.</p>
+
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <div class="g-pair__demo">
+            <div class="ds-textarea ds-textarea--empty ex-ta">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content">
+                  <label class="ex-ta__caption" for="good-desc" hidden>Описание</label>
+                  <textarea class="ex-ta__field" id="good-desc" placeholder="Описание" aria-label="Описание">Стикер для акции выходного дня</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Подпись называет поле и остаётся на месте, когда текст набран.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <div class="g-pair__demo">
+            <div class="ds-textarea ds-textarea--empty ex-ta">
+              <div class="ds-textarea__input-frame">
+                <div class="ds-textarea__input-content">
+                  <textarea class="ex-ta__field" placeholder="Введите текст…" aria-label="Введите текст">Стикер для акции выходного дня</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Подписи нет: после ввода пользователь не видит, что это за поле.</p>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Подпись</td><td>Короткая, в одну строку, видна всегда; плейсхолдер её не заменяет</td><td>«Описание»</td></tr>
+            <tr><td>Поддержка</td><td>Что требуется от поля; стоит под полем слева</td><td>«До 256 знаков»</td></tr>
+            <tr><td>Подсказка</td><td>Формат ввода; стоит под полем справа</td><td>«Коды через запятую»</td></tr>
+            <tr><td>Ошибка</td><td>Что сделать, чтобы исправить; заменяет поддержку, а не дописывается к ней</td><td>«Заполните описание»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния</h2>
+      <p class="g-cap">Состояний пять: Default, Hover, Focus, Error и Disable. Меняются рамка, фон,
+        подпись и текст поддержки; размеры поля и положение текста не меняются.</p>
+      <ul class="g-rules">
+        <li><b>Default</b> — рамка серая, фон светлый.</li>
+        <li><b>Hover</b> — фон темнеет, рамка заметнее.</li>
+        <li><b>Focus</b> — рамка и подпись акцентные.</li>
+        <li><b>Error и Error + Hover</b> — рамка, подпись и текст поддержки красные.</li>
+        <li><b>Disable</b> — фон и рамка приглушены, текст серый, ввод заблокирован.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Поле ведёт себя как обычная многострочная область ввода: Enter переносит строку,
+        а не отправляет форму, а ошибка снимается, как только текст исправлен.</p>
+      <ul class="g-rules">
+        <li>Фокус — по клику и Tab; после фокуса поле сразу принимает ввод.</li>
+        <li>Ошибка снимается при исправлении текста, без повторного нажатия «Сохранить».</li>
+        <li>Disable — поле не фокусируется, не принимает ввод и пропускается при Tab.</li>
+        <li>Прокрутка внутри появляется только после четырёх строк; до этого рамка растёт по тексту.</li>
+      </ul>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Enter внутри поля переносит строку —
+            счётчик отправок не меняется; отправляет только кнопка.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <form class="ex-form" data-beh-form>
+              <div class="ds-textarea ds-textarea--empty ex-ta" data-beh-ta>
+                <div class="ds-textarea__input-frame">
+                  <div class="ds-textarea__input-content">
+                    <label class="ex-ta__caption" for="beh-desc" hidden>Комментарий</label>
+                    <textarea class="ex-ta__field" id="beh-desc" placeholder="Комментарий" aria-label="Комментарий"></textarea>
+                  </div>
+                  <div class="ds-scroll ds-scroll--s ex-ta__scroll" aria-hidden="true">
+                    <div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="ex-form__foot">
+                <button type="submit" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отправить</span></button>
+              </div>
+            </form>
+            <p class="ds-text-body-s-14-normal-regular ex-status">Отправок формы: <span data-beh-count>0</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt;textarea&gt;</code>: подпись связана с полем через
+          <code>label for</code>, пока видна, и дублируется в <code>aria-label</code> в пустом состоянии.</li>
+        <li>Поддержка и подсказка связаны с полем через <code>aria-describedby</code> — их читает
+          скринридер при входе в поле.</li>
+        <li>В состоянии Error — <code>aria-invalid="true"</code> и текст ошибки в том же
+          <code>aria-describedby</code>.</li>
+        <li>Enter переносит строку, Tab уводит из поля, стрелки двигают каретку.</li>
+        <li>Disable — нативный <code>disabled</code>: поле пропускается при Tab и не принимает ввод.</li>
+        <li>Фокус видим: рамка 1 px акцентным цветом и подпись тем же акцентом.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где многострочное поле работает в интерфейсе iiko: карточка стикера
+        и диалог добавления ресторанов по кодам. Все элементы — компоненты дизайн-системы, поведение
+        живое: наведите и нажмите, чтобы увидеть результат.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-card">Поле описания в карточке стикера</h3>
+        <p class="snap-cap">Карточка стикера: поле «Описание» принимает до 256 знаков, под ним — счётчик.
+          Пока описание пустое, «Сохранить» показывает ошибку «Заполните описание»: красная рамка,
+          красная подпись и текст под полем. После ввода ошибка снимается, а «Сохранить» пишет,
+          что изменения сохранены. Enter переносит строку, поле растёт до четырёх строк, дальше
+          прокручивается.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-form">
+              <div class="ds-textarea ds-textarea--empty ex-ta" data-card-ta>
+                <div class="ds-textarea__input-frame">
+                  <div class="ds-textarea__input-content">
+                    <label class="ex-ta__caption" for="card-desc" data-card-caption hidden>Описание</label>
+                    <textarea class="ex-ta__field" id="card-desc" maxlength="256" placeholder="Описание" aria-label="Описание" aria-describedby="card-support"></textarea>
+                  </div>
+                  <div class="ds-scroll ds-scroll--s ex-ta__scroll" aria-hidden="true">
+                    <div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div>
+                  </div>
+                </div>
+                <div class="ds-textarea__support" data-card-support hidden>
+                  <div class="ds-textarea__text"><span class="ds-text-caption-l-12-normal-regular ex-ta__support" id="card-support" data-card-err></span></div>
+                </div>
+              </div>
+              <span class="ds-text-caption-l-12-normal-regular ex-ta-count" data-card-count>0/256</span>
+              <div class="ex-form__foot">
+                <div class="ds-btn-group ds-btn-group--horizontal">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-card-cancel><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-card-save><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+              <p class="ds-text-body-s-14-normal-regular ex-status" data-card-status hidden>Изменения сохранены</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-codes">Поле кодов в диалоге: добавление ресторанов</h3>
+        <p class="snap-cap">Группа баннеров: рестораны добавляют списком кодов. В диалоге «Добавить
+          рестораны по кодам» коды набирают через запятую, подсказка под полем напоминает формат.
+          Если в списке есть нечисловое значение, поле уходит в Error и называет проблемный код;
+          «Добавить» закрывает диалог и показывает добавленные коды, «Отмена», крестик, Esc
+          и клик по затемнению закрывают без изменений.</p>
+        <div class="example-window ex-dlgwin">
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">Исключенные рестораны</span></div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-codes-open><span class="ds-btn__label">Добавить по кодам</span></button>
+              </div>
+            </div>
+            <p class="ds-text-body-s-14-normal-regular ex-codes-status" data-codes-status hidden>Добавлены коды: <span data-codes-done></span></p>
+          </div>
+          <div class="ex-dlg-layer" data-codes-layer hidden>
+            <div class="ds-backdrop ex-dlg-scrim"></div>
+            <div class="ex-dlg-stage">
+              <div class="ds-dialog-view ex-dlg" data-codes-dlg role="dialog" aria-modal="true" aria-label="Добавить рестораны по кодам">
+                <div class="ds-dialog-header">
+                  <div class="ex-dlg-head">
+                    <div class="ds-dialog-header__title-container">
+                      <span class="ds-dialog-header__label">Добавить рестораны по кодам</span>
+                      <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-codes-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons">close</span></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-content">
+                  <div class="ex-dlg-slot">
+                    <div class="ds-textarea ds-textarea--empty ex-ta" data-codes-ta>
+                      <div class="ds-textarea__input-frame">
+                        <div class="ds-textarea__input-content">
+                          <label class="ex-ta__caption" for="codes-desc" hidden>Коды ресторанов</label>
+                          <textarea class="ex-ta__field" id="codes-desc" placeholder="Коды ресторанов" aria-label="Коды ресторанов" aria-describedby="codes-support codes-hint"></textarea>
+                        </div>
+                        <div class="ds-scroll ds-scroll--s ex-ta__scroll" aria-hidden="true">
+                          <div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div>
+                        </div>
+                      </div>
+                      <div class="ds-textarea__support">
+                        <div class="ds-textarea__text"><span class="ds-text-caption-l-12-normal-regular ex-ta__support" id="codes-support" data-codes-err hidden></span></div>
+                        <div class="ds-textarea__hint"><span class="ds-text-caption-l-12-normal-regular ex-ta__hint" id="codes-hint">Коды через запятую</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-view__footer">
+                  <div class="ds-dialog-view__action ex-dlg-actions">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-codes-cancel><span class="ds-btn__label">Отмена</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-codes-add disabled><span class="ds-btn__label">Добавить</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: авто-высота поля, полоса прокрутки, счётчики,
+     снятие ошибки и диалог живут здесь. Компонент даёт рамку, подпись и слоты поддержки. */
+  (function () {
+    'use strict';
+    var qsa = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+    /* Textarea: подпись 12/16 появляется по фокусу и вводу, рамка растёт до 96 px,
+       дальше текст прокручивается, ползунок пропорционален тексту. */
+    function taSetup(root) {
+      var input = root.querySelector('.ex-ta__field');
+      var caption = root.querySelector('.ex-ta__caption');
+      var scroll = root.querySelector('.ex-ta__scroll');
+      var knob = scroll ? scroll.querySelector('.ds-scroll__knob') : null;
+
+      function syncScroll() {
+        if (!scroll || !knob) return;
+        var max = input.scrollHeight - input.clientHeight;
+        var need = max > 1;
+        scroll.hidden = !need;
+        if (!need) return;
+        var track = scroll.clientHeight - 4;
+        var knobH = Math.max(24, Math.round(track * input.clientHeight / input.scrollHeight));
+        var top = Math.round((track - knobH) * (input.scrollTop / max));
+        knob.style.height = knobH + 'px';
+        knob.style.marginTop = top + 'px';
+      }
+      function autosize() {
+        input.style.height = '24px';
+        input.style.height = Math.max(24, Math.min(96, input.scrollHeight)) + 'px';
+        syncScroll();
+      }
+      var placeholder = input.getAttribute('placeholder') || '';
+      function syncState() {
+        var up = input.value.length > 0 || document.activeElement === input;
+        root.classList.toggle('ds-textarea--empty', !up);
+        root.classList.toggle('ds-textarea--populated', up);
+        if (caption) {
+          caption.hidden = !up;
+          /* подпись уехала наверх — плейсхолдер больше не нужен, иначе текст идёт дважды */
+          input.setAttribute('placeholder', up ? '' : placeholder);
+        }
+      }
+      function sync() { syncState(); autosize(); }
+
+      input.addEventListener('input', sync);
+      input.addEventListener('focus', syncState);
+      input.addEventListener('blur', sync);
+      input.addEventListener('scroll', syncScroll);
+      window.addEventListener('resize', syncScroll);
+      sync();
+      return { input: input, sync: sync };
+    }
+
+    qsa('.ex-ta').forEach(function (root) { root.__ta = taSetup(root); });
+
+    /* ── 1. Карточка стикера: счётчик и ошибка обязательного поля ───── */
+    var card = document.querySelector('[data-card-ta]');
+    if (card) {
+      var cardTa = card.__ta;
+      var cardSupport = document.querySelector('[data-card-support]');
+      var cardErr = document.querySelector('[data-card-err]');
+      var cardCount = document.querySelector('[data-card-count]');
+      var cardSave = document.querySelector('[data-card-save]');
+      var cardCancel = document.querySelector('[data-card-cancel]');
+      var cardStatus = document.querySelector('[data-card-status]');
+
+      function cardError(on) {
+        card.classList.toggle('is-error', on);
+        cardSupport.hidden = !on;
+        cardErr.textContent = on ? 'Заполните описание' : '';
+        cardTa.input.setAttribute('aria-invalid', on ? 'true' : 'false');
+      }
+      cardTa.input.addEventListener('input', function () {
+        cardCount.textContent = cardTa.input.value.length + '/256';
+        cardStatus.hidden = true;
+        if (cardErr.textContent) cardError(false);
+      });
+      cardSave.addEventListener('click', function () {
+        if (!cardTa.input.value.trim()) { cardError(true); cardTa.input.focus(); return; }
+        cardError(false);
+        cardStatus.hidden = false;
+      });
+      if (cardCancel) cardCancel.addEventListener('click', function () {
+        cardTa.input.value = '';
+        cardCount.textContent = '0/256';
+        cardError(false);
+        cardStatus.hidden = true;
+        cardTa.sync();
+      });
+      cardError(false);
+    }
+
+    /* ── 2. Диалог кодов: ошибка нечислового кода, «Добавить» и «Отмена» ── */
+    var codes = document.querySelector('[data-codes-ta]');
+    if (codes) {
+      var codesTa = codes.__ta;
+      var layer = document.querySelector('[data-codes-layer]');
+      var openBtn = document.querySelector('[data-codes-open]');
+      var closeBtn = document.querySelector('[data-codes-close]');
+      var cancelBtn = document.querySelector('[data-codes-cancel]');
+      var addBtn = document.querySelector('[data-codes-add]');
+      var codesErr = document.querySelector('[data-codes-err]');
+      var codesStatus = document.querySelector('[data-codes-status]');
+      var codesDone = document.querySelector('[data-codes-done]');
+
+      function codesError(on, msg) {
+        codes.classList.toggle('is-error', on);
+        codesErr.hidden = !on;
+        codesErr.textContent = on ? msg : '';
+        codesTa.input.setAttribute('aria-invalid', on ? 'true' : 'false');
+      }
+      function setOpen(open) {
+        layer.hidden = !open;
+        if (open) {
+          codesTa.input.focus();
+        } else {
+          /* диалог открывается с чистым полем: набранное не переносится в следующий раз */
+          codesTa.input.blur();
+          codesTa.input.value = '';
+          addBtn.disabled = true;
+          codesError(false);
+          codesTa.sync();
+        }
+      }
+      openBtn.addEventListener('click', function () { setOpen(true); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+      if (cancelBtn) cancelBtn.addEventListener('click', function () { setOpen(false); });
+      layer.addEventListener('click', function (e) {
+        if (!e.target.closest('.ds-dialog-view')) setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !layer.hidden) setOpen(false);
+      });
+      codesTa.input.addEventListener('input', function () {
+        addBtn.disabled = !codesTa.input.value.trim();
+        if (codesErr.textContent) codesError(false);
+      });
+      addBtn.addEventListener('click', function () {
+        var list = String(codesTa.input.value).split(/[,\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!list.length) { codesError(true, 'Введите хотя бы один код'); return; }
+        var bad = list.filter(function (c) { return !/^\d{3,6}$/.test(c); });
+        if (bad.length) {
+          codesError(true, 'Код ресторана — это цифры. Проверьте: ' + bad[0]);
+          codesTa.input.focus();
+          return;
+        }
+        codesError(false);
+        codesDone.textContent = list.join(', ');
+        codesStatus.hidden = false;
+        codesTa.input.value = '';
+        addBtn.disabled = true;
+        codesTa.sync();
+        setOpen(false);
+      });
+    }
+
+    /* ── 3. Поведение: Enter переносит строку, форму отправляет кнопка ── */
+    var behForm = document.querySelector('[data-beh-form]');
+    if (behForm) {
+      var behTa = document.querySelector('[data-beh-ta]').__ta;
+      var behOut = document.querySelector('[data-beh-count]');
+      var sends = 0;
+      behForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        sends++;
+        behOut.textContent = sends;
+        behTa.input.value = '';
+        behTa.sync();
+      });
+    }
+
+    /* ── 4. Счётчик и лимит: за пределом — Error ────────────────────── */
+    var lim = document.querySelector('[data-limit-ta]');
+    if (lim) {
+      var limTa = lim.__ta;
+      var limSupport = document.querySelector('[data-limit-support]');
+      var limErr = document.querySelector('[data-limit-err]');
+      var limCount = document.querySelector('[data-limit-count]');
+      var LIMIT = 256;
+      function limSync() {
+        var n = limTa.input.value.length;
+        var over = n > LIMIT;
+        limCount.textContent = n + '/' + LIMIT;
+        limCount.classList.toggle('is-error', over);
+        lim.classList.toggle('is-error', over);
+        limSupport.hidden = !over;
+        limErr.textContent = over ? 'Лимит — 256 знаков, сократите текст' : '';
+        limTa.input.setAttribute('aria-invalid', over ? 'true' : 'false');
+      }
+      limTa.input.addEventListener('input', limSync);
+      limSync();
+    }
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

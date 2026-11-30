@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dialog — гайд компонента ДС</title>
+<!--
+  Страница компонента Dialog (веб). Процесс: .ai/process-component-page.md.
+  Сверху разделы правил, снизу живые примеры: подтверждение удаления, форма, выбор из списка, импорт файла.
+  demo.html, CSS ДС, organisms и components-mobile не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="dialog-view.css">
+<link rel="stylesheet" href="dialog-header.css">
+<link rel="stylesheet" href="dialog-content.css">
+<link rel="stylesheet" href="dialog-footer.css">
+<link rel="stylesheet" href="../Dialog_DS/dialog-header.css">
+<link rel="stylesheet" href="../Dialog_DS/dialog-view.css">
+<link rel="stylesheet" href="../Button_DS/button.css">
+<link rel="stylesheet" href="../Hint-Tooltip_DS/hint-container.css">
+<link rel="stylesheet" href="../Hint-Tooltip_DS/hint-content.css">
+<link rel="stylesheet" href="../Snackbar_DS/snackbar.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .example-window [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+
+  /* правила читаются в колонку */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* площадка правила: текст правила, под ним живой компонент */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-4x, 16px); min-height: 52px;
+    box-sizing: border-box; padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__cap { width: 100%; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  /* ряд статичных диалогов на площадке правила */
+  .ex-flow { display: grid; grid-template-columns: 1fr; gap: var(--ds-space-6x, 24px); width: 100%; }
+  .ex-stage { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .ex-stage__box { width: 100%; display: flex; justify-content: center; padding: 16px; box-sizing: border-box;
+    border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .ex-stage__cap { margin: 0; color: var(--ds-color-text-secondary, #616161); text-align: center; }
+  .ex-stage .ds-dialog-view { max-width: 100%; }
+  .ex-stage--narrow .ex-stage__box { max-width: 320px; margin: 0 auto; }
+
+  /* шапка и подвал диалога — те же слоты, что на стенде: паддинги токенами */
+  .ex-dlg { max-width: 100%; }
+  .ex-dlg--fluid { width: 100%; max-width: 500px; }
+  /* пробел ДС: у шапки и контента в css жёстко 500 px — при узком окне ширина по родителю */
+  .ex-dlg .ds-dialog-header, .ex-dlg .ds-dialog-content,
+  .ex-stage__box .ds-dialog-header, .ex-stage__box .ds-dialog-content { width: auto; min-width: 0; }
+  .ex-dlg .ds-dialog-header__description, .ex-stage__box .ds-dialog-header__description { min-width: 0; }
+  .ex-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px); padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px); }
+  .ex-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; }
+  .ex-dlg-close { border: 0; background: none; padding: 0; cursor: pointer; display: inline-flex; color: var(--ds-color-icon-primary, #616161); }
+  .ex-dlg-close:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
+  .ex-dlg-slot { flex: 1 0 0; min-width: 1px; display: flex; flex-direction: column; gap: var(--ds-dialog-content-gap, 16px); padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 16px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 16px); }
+  .ex-dlg-actions { flex-direction: row; justify-content: flex-end; gap: 8px; }
+  .ex-dlg-slot--scroll { max-height: 204px; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+  .ex-dlg-slot--scroll::-webkit-scrollbar { width: 0; height: 0; }
+
+  /* окно примера с диалогом: затемнение и диалог живут внутри окна, страница не скроллится */
+  .ex-dlgwin { position: relative; min-height: 480px; }
+  .ex-dlg-layer { position: absolute; inset: 0; z-index: 5; }
+  .ex-dlg-scrim { position: absolute; inset: 0; opacity: .2; cursor: pointer; }
+  .ex-dlg-stage { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; pointer-events: none; }
+  .ex-dlg-stage .ds-dialog-view { margin: auto; pointer-events: auto; }
+
+  /* поиск в диалоге: рабочее поле — input в слоте Search (пробел ДС №9) */
+  .ex-dlg-search { width: 100%; }
+  .ex-dlg-search .ds-search__label { flex: 1 0 0; min-width: 1px; }
+  .ex-dlg-search .ds-icon-size { color: var(--ds-color-icon-primary, #616161); } /* пробел ДС: цвет иконки Search в css не задан */
+  .ex-search-input { border: 0; outline: 0; background: transparent; padding: 0; width: 100%; color: var(--ds-color-search-focusvalue-text-color, #333333); }
+  .ex-search-input::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
+  .ex-dlg-search:focus-within { border: 1px solid var(--ds-color-search-focus-border-color, #448aff); }
+
+  /* строки диалога выбора: клик по строке выбирает её */
+  .ex-pick { cursor: pointer; }
+  .ex-pick[aria-selected="true"] { background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-pick:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+
+  /* таблицы примеров: родные строки ДС, ширины колонок — обвязка */
+  .ex-tbl { display: flex; flex-direction: column; width: 100%; --ds-table-cell-pad-left: 12px; --ds-table-cell-pad-right: 12px; }
+  .ex-tbl .ds-table-header-row, .ex-tbl .ds-table-content-row { width: 100%; }
+  .ex-tbl .ds-table-header-row { background: var(--ds-palette-accent-50, #f0f5ff); }
+  .ex-tbl .ds-table-header-cell, .ex-tbl .ds-table-content-cell { min-width: 0; align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
+  .ex-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .ex-tbl .ds-element-cell { background: transparent; }
+  .ex-tbl .ds-text-ui__list-item { white-space: nowrap; }
+  .ex-tbl .ex-c-check { flex: 0 0 44px; }
+  .ex-tbl .ex-c-num { flex: 0 0 120px; }
+  .ex-tbl .ex-c-holder { flex: 0 0 200px; }
+  .ex-tbl .ex-c-name { flex: 0 0 260px; }
+  .ex-tbl .ex-c-type { flex: 0 0 160px; }
+  .ex-tbl .ex-c-group { flex: 0 0 200px; }
+  .ex-tbl .ex-c-cashback { flex: 0 0 120px; }
+  .ex-tbl .ex-cell-check { display: flex; align-items: flex-start; min-height: 20px; }
+
+  /* зона загрузки файла: компонента Dropzone в ДС нет — обвязка на токенах (журнал ДС) */
+  .ex-drop { width: 100%; box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px; border-radius: 8px; border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-drop__title { color: var(--ds-color-text-primary, #333333); }
+  .ex-drop__link { color: var(--ds-color-text-accent, #448aff); cursor: pointer; }
+  .ex-drop__hint { color: var(--ds-color-text-secondary, #616161); }
+  .ex-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  /* строка результата под полосой: «удалено», «создан», «добавлено» */
+  .ex-result { margin: 12px 0 0; }
+  .ex-result b { font-weight: 500; }
+  .ex-result--hide { display: none; }
+
+  /* полоса над таблицей: действия справа, счётчик выбора слева */
+  .ex-bulk { margin: 0 0 8px; }
+  .ex-bulk__sel { display: flex; align-items: center; gap: 8px; color: var(--ds-color-text-primary, #333333); }
+  .ex-bulk .tha__text-action { padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; }
+
+  /* примеры кнопок-действий в шапке окна — по правилу ДС: главное справа */
+  .ex-actions { display: flex; gap: 8px; align-items: center; }
+
+  @media (max-width: 640px) {
+    .ex-tbl .ds-text-ui__list-item { white-space: normal; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Dialog — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Dialog_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html" aria-current="page">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#vs">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#size">Выбор размера</a>
+    <a class="g-nav__sub" href="#head-foot">Заголовок и подвал</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-del">Диалог подтверждения удаления: удалить карту из списка</a>
+    <a class="g-nav__sub" href="#ex-form">Диалог с формой: создание элемента номенклатуры</a>
+    <a class="g-nav__sub" href="#ex-select">Диалог выбора из списка: добавить модификаторы</a>
+    <a class="g-nav__sub" href="#ex-import">Диалог импорта: загрузка файла со списком</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Dialog</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Dialog — окно поверх страницы, которое останавливает работу и требует одного решения:
+      подтвердить удаление, заполнить короткую форму, выбрать значения. Пока диалог открыт, страница под
+      затемнением не работает; закрывают его крестиком, «Отменой», Esc или кликом по затемнению.
+      Сверху — правила, ниже — живые диалоги из интерфейса iiko: откройте любой и пройдите по нему
+      мышью и клавиатурой.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Диалог нужен там, где пользователь должен остановиться и решить что-то одно:
+        без его ответа дальше не пройти. Всё, что можно показать рядом с задачей, диалогом не оформляют.</p>
+      <ul class="g-rules">
+        <li>Подтверждение необратимого действия: удаление карты, отмена заказа, закрытие смены — сначала вопрос,
+          потом действие.</li>
+        <li>Короткая форма, которую нельзя разнести по странице: создание элемента справочника, переименование,
+          ввод причины отмены.</li>
+        <li>Выбор из готового списка перед применением: модификаторы блюда, товары для накладной, склады для фильтра.</li>
+        <li>Настройки одного блока, если их нельзя вынести на страницу: переключатели проверки сохранения цен,
+          варианты обновления справочника.</li>
+        <li>Пока задача небольшая и решается в один шаг. Длинную форму с полями на несколько экранов собирают
+          на странице или в правой панели.</li>
+        <li>Не для пояснения и не для новости: подсказка у элемента — это Hint, короткое сообщение внизу —
+          Snackbar, статус объекта — Status.</li>
+        <li>На экране один диалог: следующий шаг открывается на странице, а не вторым окном поверх первого.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="vs">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Диалог забирает управление и требует решения. Соседние компоненты показывают то же
+        поверх страницы, но работу не останавливают.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hint</td>
+              <td>
+                <p class="g-vs__task">Пояснить элемент рядом с ним</p>
+                <p class="g-vs__why">Подсказка открывается у элемента, не блокирует работу и закрывается сама</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-container__body"><div class="ds-hint-content ds-hint-content--single"><span class="ds-hint-content__text">Цена на кассе</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Snackbar</td>
+              <td>
+                <p class="g-vs__task">Сообщить о результате действия</p>
+                <p class="g-vs__why">Короткое сообщение снизу: пользователю ничего решать не нужно</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-snackbar ds-snackbar--single ds-snackbar--dark"><div class="ds-snackbar__body"><div class="ds-snackbar__content"><span class="ds-snackbar__label">Сохранено</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Right panel</td>
+              <td>
+                <p class="g-vs__task">Заполнить длинную форму сбоку</p>
+                <p class="g-vs__why">Панель выезжает справа и оставляет страницу видимой, пока заполняют много полей</p>
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="size">Выбор размера</h2>
+      <p class="g-cap">Ширина диалога — 500 px: это ширина компонента Dialog view. Высота складывается
+        из частей: шапка, контент и подвал 68 px; длинный контент прокручивается внутри своей части,
+        а шапка и подвал остаются на месте.</p>
+      <ul class="g-rules">
+        <li>Стандарт — 500 px. Диалог не растягивают на всю страницу: он читается как окно, а не как вторая страница.</li>
+        <li>В окне уже 540 px диалог сжимается по доступной ширине: от края окна остаётся 16 px.</li>
+        <li>Высота — по содержимому; контент выше 204 px получает внутренний скролл, диалог не растёт на весь экран.</li>
+        <li>Скругление 12 px и тень — у компонента; своих радиусов и теней страница не задаёт.</li>
+        <li>Внутри — сетка 16 px по шапке и контенту, 24 px по подвалу: поля и кнопки стоят от края на одном отступе.</li>
+      </ul>
+      <div class="ex-flow">
+        <div class="ex-stage">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Удалить карту?</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                  <span class="ds-dialog-header__description">Карта исчезнет из списка у всех сотрудников</span>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled"><span class="ds-btn__label">Удалить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Стандарт · 500 px</p>
+        </div>
+        <div class="ex-stage ex-stage--narrow">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Удалить карту?</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                  <span class="ds-dialog-header__description">Карта исчезнет из списка у всех сотрудников</span>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled"><span class="ds-btn__label">Удалить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Узкое окно · диалог по ширине окна</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="head-foot">Заголовок и подвал</h2>
+      <p class="g-cap">Шапка отвечает на вопрос «что происходит», подвал — «что с этим сделать».
+        Заголовок — 20 px medium, под ним описание 16 px в одну-две строки; справа в шапке крестик.
+        В подвале одно главное действие справа и второстепенное слева, между ними gap 8 px.</p>
+      <ul class="g-rules">
+        <li>Крестик в шапке закрывает диалог так же, как «Отмена»; он не заменяет явную кнопку отмены.</li>
+        <li>Описание под заголовком объясняет последствие или состав, а не повторяет заголовок.</li>
+        <li>Подвал: 68 px, padding 16 px по вертикали и 24 px по горизонтали; кнопки M, выровнены вправо.</li>
+        <li>В подвале — не больше двух действий: третье («Подробнее» и т. п.) не добавляют — продолжение раскрывают внутри окна.</li>
+        <li>Разделитель 1 px появляется только при прокрутке контента: он отделяет шапку и подвал от прокручиваемой середины.</li>
+      </ul>
+      <div class="ex-flow">
+        <div class="ex-stage">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Импорт</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot">
+                  <span class="ds-text-body-s-14-normal-regular">Выберите файл или перетащите сюда</span>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined"><span class="ds-btn__label">Скачать шаблон</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Импортировать</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Контент помещается · без разделителей</p>
+        </div>
+        <div class="ex-stage">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Добавить модификаторы</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot ex-dlg-slot--scroll">
+                  <span class="ds-text-body-s-14-normal-regular">Группа модификаторов 1</span>
+                  <span class="ds-text-body-s-14-normal-regular">Модификатор 1</span>
+                  <span class="ds-text-body-s-14-normal-regular">Модификатор 2</span>
+                  <span class="ds-text-body-s-14-normal-regular">Группа модификаторов 2</span>
+                  <span class="ds-text-body-s-14-normal-regular">Модификатор 3</span>
+                  <span class="ds-text-body-s-14-normal-regular">Модификатор 4</span>
+                  <span class="ds-text-body-s-14-normal-regular">Модификатор 5</span>
+                </div>
+              </div>
+              <div class="ds-divider"></div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Добавить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Контент прокручивается · разделители 1 px</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Заголовок называет действие и его последствие, кнопка в подвале — глагол.
+        Пользователь читает диалог один раз, поэтому фраза должна отвечать на вопрос «что я сделаю,
+        если нажму главную кнопку».</p>
+      <ul class="g-rules">
+        <li>Заголовок — действие в вопросе: «Удалить карту?», «Отменить заказ?». Не «Вы уверены?» —
+          такое не говорит, что произойдёт.</li>
+        <li>Кнопка — глагол действия: «Удалить», «Создать», «Импортировать». «ОК», «Да», «Далее»
+          заставляют возвращаться к тексту.</li>
+        <li>Опасное действие — кнопка Negative и точный глагол без смягчений; отмена — второстепенная кнопка.</li>
+        <li>Описание — одно-два предложения о последствиях: что пропадёт, у кого, можно ли вернуть.</li>
+      </ul>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Заголовок называет действие, кнопки — глаголы, описание объясняет последствие.</p>
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view ex-dlg--fluid">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Удалить карту?</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                  <span class="ds-dialog-header__description">Карта лояльности исчезнет из списка у всех сотрудников</span>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled"><span class="ds-btn__label">Удалить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>«Вы уверены?» и «ОК»: ни заголовок, ни кнопка не говорят, что произойдёт.</p>
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view ex-dlg--fluid">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Вы уверены?</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled"><span class="ds-btn__label">ОК</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="states">Состояния</h2>
+      <p class="g-cap">У диалога три рабочих состояния: обычное, загрузка и недоступное действие.
+        Состояние меняют действия в подвале, а сама шапка остаётся на месте — пользователь видит,
+        что происходит с его данными.</p>
+      <ul class="g-rules">
+        <li>Default — оба действия доступны: главное справа, второстепенное слева.</li>
+        <li>Loading — главная кнопка показывает загрузку и выключается, чтобы запрос не отправить дважды;
+          отказ остаётся доступным: «Отмена» не блокируется.</li>
+        <li>Disable — главное действие недоступно, пока не заполнены обязательные поля; форма объясняет,
+          чего не хватает.</li>
+        <li>Состояние загрузки и недоступности относится к действиям, а не ко всему окну: заголовок и контент
+          остаются читаемыми.</li>
+      </ul>
+      <div class="ex-flow">
+        <div class="ex-stage">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view ex-dlg--fluid">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Создание элемента номенклатуры</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot"><span class="ds-text-body-s-14-normal-regular">Название, тип и родительская группа</span></div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Создать</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Default · действия доступны</p>
+        </div>
+        <div class="ex-stage">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view ex-dlg--fluid">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Создание элемента номенклатуры</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot"><span class="ds-text-body-s-14-normal-regular">Название, тип и родительская группа</span></div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--loading" aria-busy="true" disabled><span class="ds-btn__label">Создать</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Loading · главная кнопка в загрузке</p>
+        </div>
+        <div class="ex-stage">
+          <div class="ex-stage__box">
+            <div class="ds-dialog-view ex-dlg--fluid">
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label">Создание элемента номенклатуры</span>
+                    <span class="ds-dialog-header__icon"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot">
+                  <div class="ds-input ds-input--m" data-st-input-wrap>
+                    <div class="ds-input__frame">
+                      <div class="ds-input__content">
+                        <span class="ds-input__label">Название*</span>
+                        <input class="ds-input__field" type="text" placeholder="Например, Кокосовое молоко" aria-label="Название элемента" data-st-input>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" disabled data-st-create><span class="ds-btn__label">Создать</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="ex-stage__cap ds-text-caption-l-12-normal-regular">Disable · пока название пустое</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Диалог перекрывает страницу затемнением и забирает фокус. Пока он открыт, страница
+        под ним не отвечает; закрылся — фокус вернулся на кнопку, которая его открыла. Нажмите
+        «Удалить карту», проверьте Tab, Esc и клик по затемнению.</p>
+      <ul class="g-rules">
+        <li>Затемнение закрывает страницу целиком, диалог стоит по центру; страница под ним не прокручивается.</li>
+        <li>Esc закрывает диалог так же, как «Отмена» и крестик; клик по затемнению — тоже закрывает.</li>
+        <li>Фокус переходит в диалог и ходит по кругу: Tab и Shift+Tab не выводят его на страницу под окном.</li>
+        <li>После закрытия фокус возвращается на кнопку, которая открыла диалог, а не на начало страницы.</li>
+        <li>Пока диалог открыт, ссылки, меню и кнопки страницы под ним не срабатывают.</li>
+        <li>Если закрытие потеряет введённое, диалог сначала спрашивает подтверждение — молча не закрывается.</li>
+      </ul>
+      <div class="example-window ex-dlgwin" data-beh-dlg>
+        <div class="ex-pad">
+          <div class="tha">
+            <div class="tha__left"><span class="tha__title">Карты лояльности</span></div>
+            <div class="tha__right">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-beh-open><span class="ds-btn__label">Удалить карту</span></button>
+            </div>
+          </div>
+          <p class="ds-text-body-s-14-normal-regular ex-result ex-result--hide" data-beh-note></p>
+        </div>
+        <div class="ex-dlg-layer" data-beh-layer hidden>
+          <div class="ds-backdrop ex-dlg-scrim" data-beh-scrim></div>
+          <div class="ex-dlg-stage">
+            <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-labelledby="beh-dlg-title" data-beh-dialog>
+              <div class="ds-dialog-header">
+                <div class="ex-dlg-head">
+                  <div class="ds-dialog-header__title-container">
+                    <span class="ds-dialog-header__label" id="beh-dlg-title">Удалить карту?</span>
+                    <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-beh-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="ds-dialog-content">
+                <div class="ex-dlg-slot"><span class="ds-text-body-s-14-normal-regular">Карта лояльности исчезнет из списка у всех сотрудников</span></div>
+              </div>
+              <div class="ds-dialog-view__footer">
+                <div class="ds-dialog-view__action ex-dlg-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-beh-cancel><span class="ds-btn__label">Отмена</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-beh-confirm><span class="ds-btn__label">Удалить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <p class="g-cap">Для скринридера диалог — отдельное окно поверх страницы. Ему нужно имя, режим
+        модальности и понятные имена у кнопок; клавиатурой он проходится целиком, как мышью.</p>
+      <ul class="g-rules">
+        <li>На корне — <code>role="dialog"</code> и <code>aria-modal="true"</code>: страница под окном
+          объявляется недоступной.</li>
+        <li>Имя окна — <code>aria-labelledby</code> на заголовок; описание — <code>aria-describedby</code>
+          на текст под ним.</li>
+        <li>Кнопка закрытия — <code>button</code> с <code>aria-label="Закрыть"</code>, а не иконка без имени.</li>
+        <li>Tab и Shift+Tab ходят по кругу внутри окна; Esc закрывает; после закрытия фокус — на кнопке,
+          которая открыла диалог.</li>
+        <li>Кнопка в загрузке — с <code>aria-busy="true"</code> и недоступна: повторное нажатие не отправит
+          запрос второй раз.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где диалог работает в интерфейсе iiko: подтверждение удаления,
+        форма создания, выбор из списка и импорт файла. Всё собрано из компонентов дизайн-системы,
+        поведение живое: диалог открывается, закрывается и меняет данные под собой.</p>
+
+      <!-- 1. Подтверждение удаления -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-del">Диалог подтверждения удаления: удалить карту из списка</h3>
+        <p class="snap-cap">«Лояльность», список «Карты лояльности»: отметьте карту в строке и нажмите
+          «Удалить» в полосе над таблицей. Открывается вопрос «Удалить карту?» с номером и держателем
+          в описании. «Удалить» убирает строку и пишет, какая карта удалена; «Отмена», крестик, Esc и клик
+          по затемнению возвращают к списку без изменений.</p>
+        <div class="example-window ex-dlgwin" data-del>
+          <div class="ex-pad">
+            <div class="tha ex-bulk">
+              <div class="tha__left">
+                <span class="tha__title">Карты лояльности</span>
+                <span class="ex-bulk__sel" data-del-sel hidden>Выбрано: 1
+                  <button type="button" class="tha__text-action" aria-label="Снять выбор" data-del-clear><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></button>
+                </span>
+              </div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-del-open hidden><span class="ds-btn__label">Удалить</span></button>
+              </div>
+            </div>
+            <div class="ex-tbl" data-del-table>
+              <div class="ds-table-header-row">
+                <div class="ds-table-header-cell ex-c-check" role="columnheader"><span class="ds-table-header-cell__label"></span></div>
+                <div class="ds-table-header-cell ex-c-num" role="columnheader"><span class="ds-table-header-cell__label">Номер карты</span></div>
+                <div class="ds-table-header-cell ex-c-holder" role="columnheader"><span class="ds-table-header-cell__label">Держатель карты</span></div>
+                <div class="ds-table-header-cell ex-c-cashback" role="columnheader"><span class="ds-table-header-cell__label">Кэшбек</span></div>
+              </div>
+              <div class="ds-table-content-row">
+                <div class="ds-table-content-cell ex-c-check ex-cell-check">
+                  <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" data-del-check aria-label="Выбрать карту 123-456"><span class="ds-checkbox__box"></span></label>
+                </div>
+                <div class="ds-table-content-cell ex-c-num"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-del-num>123-456</span></div></div>
+                <div class="ds-table-content-cell ex-c-holder"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label" data-del-holder>Константин</span></div></div>
+                <div class="ds-table-content-cell ex-c-cashback"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">0 %</span></div></div>
+              </div>
+            </div>
+            <p class="ds-text-body-s-14-normal-regular ex-result ex-result--hide" data-del-note></p>
+          </div>
+          <div class="ex-dlg-layer" data-del-layer hidden>
+            <div class="ds-backdrop ex-dlg-scrim" data-del-scrim></div>
+            <div class="ex-dlg-stage">
+              <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-labelledby="del-dlg-title" aria-describedby="del-dlg-desc" data-del-dialog>
+                <div class="ds-dialog-header">
+                  <div class="ex-dlg-head">
+                    <div class="ds-dialog-header__title-container">
+                      <span class="ds-dialog-header__label" id="del-dlg-title">Удалить карту?</span>
+                      <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-del-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></button>
+                    </div>
+                    <span class="ds-dialog-header__description" id="del-dlg-desc">Карта 123-456, держатель Константин</span>
+                  </div>
+                </div>
+                <div class="ds-dialog-content">
+                  <div class="ex-dlg-slot"><span class="ds-text-body-s-14-normal-regular">Карта исчезнет из списка у всех сотрудников. Вернуть её можно только новой регистрацией.</span></div>
+                </div>
+                <div class="ds-dialog-view__footer">
+                  <div class="ds-dialog-view__action ex-dlg-actions">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-del-cancel><span class="ds-btn__label">Отмена</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" data-del-confirm><span class="ds-btn__label">Удалить</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Форма в диалоге -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-form">Диалог с формой: создание элемента номенклатуры</h3>
+        <p class="snap-cap">«Номенклатура»: кнопка «Создать элемент» открывает диалог с тремя полями.
+          Пока «Название*» пустое, «Создать» недоступен; после ввода он создаёт строку в списке и пишет,
+          какой элемент создан. «Отмена», крестик, Esc и затемнение закрывают форму без записи.</p>
+        <div class="example-window ex-dlgwin" data-form>
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">Номенклатура</span></div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-form-open><span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">add</span></span></span><span class="ds-btn__label">Создать элемент</span></button>
+              </div>
+            </div>
+            <div class="ex-tbl" data-form-table>
+              <div class="ds-table-header-row">
+                <div class="ds-table-header-cell ex-c-name" role="columnheader"><span class="ds-table-header-cell__label">Название</span></div>
+                <div class="ds-table-header-cell ex-c-type" role="columnheader"><span class="ds-table-header-cell__label">Тип элемента</span></div>
+                <div class="ds-table-header-cell ex-c-group" role="columnheader"><span class="ds-table-header-cell__label">Родительская группа</span></div>
+              </div>
+              <div class="ds-table-content-row">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Соевое молоко</span></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Товар</span></div></div>
+                <div class="ds-table-content-cell ex-c-group"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Корневая</span></div></div>
+              </div>
+              <div class="ds-table-content-row">
+                <div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Камбала</span></div></div>
+                <div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Товар</span></div></div>
+                <div class="ds-table-content-cell ex-c-group"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Корневая</span></div></div>
+              </div>
+            </div>
+            <p class="ds-text-body-s-14-normal-regular ex-result ex-result--hide" data-form-note></p>
+          </div>
+          <div class="ex-dlg-layer" data-form-layer hidden>
+            <div class="ds-backdrop ex-dlg-scrim" data-form-scrim></div>
+            <div class="ex-dlg-stage">
+              <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-labelledby="form-dlg-title" data-form-dialog>
+                <div class="ds-dialog-header">
+                  <div class="ex-dlg-head">
+                    <div class="ds-dialog-header__title-container">
+                      <span class="ds-dialog-header__label" id="form-dlg-title">Создание элемента номенклатуры</span>
+                      <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-form-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-content">
+                  <div class="ex-dlg-slot">
+                    <div class="ds-input ds-input--m">
+                      <div class="ds-input__frame">
+                        <div class="ds-input__content">
+                          <span class="ds-input__label">Название*</span>
+                          <input class="ds-input__field" type="text" placeholder="Например, Кокосовое молоко" aria-label="Название элемента" data-form-name>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ds-input ds-input--m">
+                      <div class="ds-input__frame">
+                        <div class="ds-input__content">
+                          <span class="ds-input__label">Тип элемента</span>
+                          <input class="ds-input__field" type="text" value="Товар" aria-label="Тип элемента">
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ds-input ds-input--m">
+                      <div class="ds-input__frame">
+                        <div class="ds-input__content">
+                          <span class="ds-input__label">Родительская группа</span>
+                          <input class="ds-input__field" type="text" value="Корневая" aria-label="Родительская группа">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-view__footer">
+                  <div class="ds-dialog-view__action ex-dlg-actions">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-form-cancel><span class="ds-btn__label">Отмена</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" disabled data-form-create><span class="ds-btn__label">Создать</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Выбор из списка -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-select">Диалог выбора из списка: добавить модификаторы</h3>
+        <p class="snap-cap">«Меню и цены», карточка блюда: «Добавить модификаторы» открывает диалог
+          с переключателем типа, поиском и списком. Переключатель оставляет в списке только модификаторы
+          или только группы, поиск сужает список по названию, клик по строке её выбирает.
+          «Добавить» включаетcя после выбора и пишет, что добавлено; пока выбора нет — недоступен.</p>
+        <div class="example-window ex-dlgwin" data-sel>
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">Модификаторы блюда «Цезарь-ролл»</span></div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-sel-open><span class="ds-btn__label">Добавить модификаторы</span></button>
+              </div>
+            </div>
+            <p class="ds-text-body-s-14-normal-regular ex-result ex-result--hide" data-sel-note></p>
+          </div>
+          <div class="ex-dlg-layer" data-sel-layer hidden>
+            <div class="ds-backdrop ex-dlg-scrim" data-sel-scrim></div>
+            <div class="ex-dlg-stage">
+              <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-labelledby="sel-dlg-title" data-sel-dialog>
+                <div class="ds-dialog-header">
+                  <div class="ex-dlg-head">
+                    <div class="ds-dialog-header__title-container">
+                      <span class="ds-dialog-header__label" id="sel-dlg-title">Добавить модификаторы</span>
+                      <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-sel-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-content">
+                  <div class="ex-dlg-slot">
+                    <div class="ex-radio" role="radiogroup" aria-label="Тип добавляемого элемента" data-sel-radio>
+                      <div class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--selected" role="radio" aria-checked="true" tabindex="0" data-sel-type="modifier">
+                        <div class="ds-radio-button-label__form">
+                          <span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_checked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                          <span class="ds-radio-button-label__цвет-и-палитра">Модификатор</span>
+                        </div>
+                      </div>
+                      <div class="ds-radio-button-label ds-radio-button-label--normal ds-radio-button-label--deselected" role="radio" aria-checked="false" tabindex="0" data-sel-type="group">
+                        <div class="ds-radio-button-label__form">
+                          <span class="ds-radio-button-label__left"><span class="ds-radio-button-label__icon"><svg class="i-radio_button_unchecked" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                          <span class="ds-radio-button-label__цвет-и-палитра">Группа модификаторов</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ds-search ex-dlg-search">
+                      <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">search</span></span></span>
+                      <input class="ds-search__label ex-search-input" type="text" placeholder="Поиск" aria-label="Поиск по названию" data-sel-search>
+                    </div>
+                    <div class="ex-tbl" data-sel-table>
+                      <div class="ds-table-header-row">
+                        <div class="ds-table-header-cell" role="columnheader"><span class="ds-table-header-cell__label">Название</span></div>
+                      </div>
+                      <div class="ds-table-content-row ex-pick" role="row" tabindex="0" aria-selected="false" data-sel-row data-kind="group" data-name="Группа модификаторов 1">
+                        <div class="ds-table-content-cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Группа модификаторов 1</span></div></div>
+                      </div>
+                      <div class="ds-table-content-row ex-pick" role="row" tabindex="0" aria-selected="false" data-sel-row data-kind="modifier" data-name="Модификатор 1">
+                        <div class="ds-table-content-cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Модификатор 1</span></div></div>
+                      </div>
+                      <div class="ds-table-content-row ex-pick" role="row" tabindex="0" aria-selected="false" data-sel-row data-kind="modifier" data-name="Модификатор 2">
+                        <div class="ds-table-content-cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Модификатор 2</span></div></div>
+                      </div>
+                      <div class="ds-table-content-row ex-pick" role="row" tabindex="0" aria-selected="false" data-sel-row data-kind="group" data-name="Группа модификаторов 2">
+                        <div class="ds-table-content-cell"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Группа модификаторов 2</span></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-view__footer">
+                  <div class="ds-dialog-view__action ex-dlg-actions">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-sel-cancel><span class="ds-btn__label">Отмена</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" disabled data-sel-add><span class="ds-btn__label">Добавить</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Импорт -->
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-import">Диалог импорта: загрузка файла со списком</h3>
+        <p class="snap-cap">«База гостей»: «Импорт» открывает диалог с зоной загрузки. «Выберите файл»
+          подставляет имя выбранного файла и включает «Импортировать»; пока файла нет, кнопка недоступна.
+          «Импортировать» закрывает диалог и пишет, какой файл принят; «Скачать шаблон» остаётся на месте.</p>
+        <div class="example-window ex-dlgwin" data-imp>
+          <div class="ex-pad">
+            <div class="tha">
+              <div class="tha__left"><span class="tha__title">База гостей</span></div>
+              <div class="tha__right">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-imp-open><span class="ds-btn__label">Импорт</span></button>
+              </div>
+            </div>
+            <p class="ds-text-body-s-14-normal-regular ex-result ex-result--hide" data-imp-note></p>
+          </div>
+          <div class="ex-dlg-layer" data-imp-layer hidden>
+            <div class="ds-backdrop ex-dlg-scrim" data-imp-scrim></div>
+            <div class="ex-dlg-stage">
+              <div class="ds-dialog-view ex-dlg" role="dialog" aria-modal="true" aria-labelledby="imp-dlg-title" data-imp-dialog>
+                <div class="ds-dialog-header">
+                  <div class="ex-dlg-head">
+                    <div class="ds-dialog-header__title-container">
+                      <span class="ds-dialog-header__label" id="imp-dlg-title">Импорт</span>
+                      <button type="button" class="ex-dlg-close" aria-label="Закрыть" data-imp-close><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="ds-dialog-content">
+                  <div class="ex-dlg-slot">
+                    <div class="ex-drop">
+                      <span class="ex-drop__title ds-text-body-s-14-normal-regular"><label class="ex-drop__link" for="imp-file">Выберите файл</label> или перетащите сюда</span>
+                      <span class="ex-drop__hint ds-text-caption-l-12-normal-regular">Форматы xlsx, xls, csv до 5 МБ</span>
+                    </div>
+                    <input class="ex-file" type="file" id="imp-file" accept=".xlsx,.xls,.csv" data-imp-input>
+                    <span class="ds-text-body-s-14-normal-regular" data-imp-filename>Файл не выбран</span>
+                  </div>
+                </div>
+                <div class="ds-dialog-view__footer">
+                  <div class="ds-dialog-view__action ex-dlg-actions">
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined"><span class="ds-btn__label">Скачать шаблон</span></button>
+                    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" disabled data-imp-run><span class="ds-btn__label">Импортировать</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: открытие и закрытие диалогов, фокус, фильтры и данные примеров.
+     Компонент даёт вид и состояния; поведение диалога как окна собирает страница. */
+  (function () {
+    'use strict';
+
+    /* ── общий контроллер диалога: затемнение, Esc, ловушка фокуса, возврат фокуса ── */
+    function dialogControls(root, names) {
+      var layer = root.querySelector(names.layer);
+      var dlg = root.querySelector(names.dialog);
+      var opener = null;
+      var lastFocused = null;
+
+      function focusables() {
+        var list = dlg.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+        return Array.prototype.filter.call(list, function (el) {
+          return el.offsetWidth > 0 || el.offsetHeight > 0 || el === document.activeElement;
+        });
+      }
+
+      function open(trigger) {
+        lastFocused = trigger || document.activeElement;
+        opener = trigger || null;
+        layer.hidden = false;
+        var f = focusables();
+        if (f.length) f[0].focus();
+      }
+
+      function close() {
+        if (layer.hidden) return;
+        layer.hidden = true;
+        if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+      }
+
+      var scrim = root.querySelector(names.scrim);
+      if (scrim) scrim.addEventListener('click', close);
+
+      if (names.close && root.querySelector(names.close)) {
+        root.querySelector(names.close).addEventListener('click', close);
+      }
+      if (names.cancel && root.querySelector(names.cancel)) {
+        root.querySelector(names.cancel).addEventListener('click', close);
+      }
+
+      dlg.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key !== 'Tab') return;
+        var f = focusables();
+        if (!f.length) return;
+        var first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !dlg.contains(document.activeElement))) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      });
+
+      return { open: open, close: close, isOpen: function () { return !layer.hidden; }, layer: layer, dialog: dlg };
+    }
+
+    /* ── пример 1: удаление карты ─────────────────────────────────── */
+    (function () {
+      var root = document.querySelector('[data-del]');
+      if (!root) return;
+      var ctl = dialogControls(root, { layer: '[data-del-layer]', dialog: '[data-del-dialog]', scrim: '[data-del-scrim]', close: '[data-del-close]', cancel: '[data-del-cancel]' });
+      var openBtn = root.querySelector('[data-del-open]');
+      var check = root.querySelector('[data-del-check]');
+      var sel = root.querySelector('[data-del-sel]');
+      var note = root.querySelector('[data-del-note]');
+      var table = root.querySelector('[data-del-table]');
+
+      check.addEventListener('change', function () {
+        openBtn.hidden = !check.checked;
+        sel.hidden = !check.checked;
+      });
+      root.querySelector('[data-del-clear]').addEventListener('click', function () {
+        check.checked = false;
+        openBtn.hidden = true;
+        sel.hidden = true;
+        check.focus();
+      });
+      openBtn.addEventListener('click', function () { ctl.open(openBtn); });
+      root.querySelector('[data-del-confirm]').addEventListener('click', function () {
+        var num = root.querySelector('[data-del-num]').textContent.trim();
+        var row = table.querySelectorAll('.ds-table-content-row');
+        if (row.length) row[row.length - 1].remove();
+        check.checked = false;
+        openBtn.hidden = true;
+        sel.hidden = true;
+        ctl.close();
+        note.textContent = 'Карта ' + num + ' удалена';
+        note.classList.remove('ex-result--hide');
+        if (!table.querySelectorAll('.ds-table-content-row').length) {
+          var empty = document.createElement('p');
+          empty.className = 'ds-text-body-s-14-normal-regular ex-result';
+          empty.textContent = 'Карт нет';
+          table.parentNode.insertBefore(empty, table.nextSibling);
+          table.remove();
+        }
+      });
+    })();
+
+    /* ── пример 2: форма создания ─────────────────────────────────── */
+    (function () {
+      var root = document.querySelector('[data-form]');
+      if (!root) return;
+      var ctl = dialogControls(root, { layer: '[data-form-layer]', dialog: '[data-form-dialog]', scrim: '[data-form-scrim]', close: '[data-form-close]', cancel: '[data-form-cancel]' });
+      var openBtn = root.querySelector('[data-form-open]');
+      var name = root.querySelector('[data-form-name]');
+      var create = root.querySelector('[data-form-create]');
+      var note = root.querySelector('[data-form-note]');
+      var table = root.querySelector('[data-form-table]');
+
+      openBtn.addEventListener('click', function () { ctl.open(openBtn); });
+      name.addEventListener('input', function () { create.disabled = !name.value.trim(); });
+      create.addEventListener('click', function () {
+        var value = name.value.trim();
+        if (!value) return;
+        var row = document.createElement('div');
+        row.className = 'ds-table-content-row';
+        row.innerHTML = '<div class="ds-table-content-cell ex-c-name"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label"></span></div></div>' +
+          '<div class="ds-table-content-cell ex-c-type"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Товар</span></div></div>' +
+          '<div class="ds-table-content-cell ex-c-group"><div class="ds-table-content-cell__element"><span class="ds-table-content-cell__label">Корневая</span></div></div>';
+        row.querySelector('.ds-table-content-cell__label').textContent = value;
+        table.appendChild(row);
+        ctl.close();
+        note.textContent = 'Создан элемент: ' + value;
+        note.classList.remove('ex-result--hide');
+        name.value = '';
+        create.disabled = true;
+      });
+    })();
+
+    /* ── пример 3: выбор из списка ────────────────────────────────── */
+    (function () {
+      var root = document.querySelector('[data-sel]');
+      if (!root) return;
+      var ctl = dialogControls(root, { layer: '[data-sel-layer]', dialog: '[data-sel-dialog]', scrim: '[data-sel-scrim]', close: '[data-sel-close]', cancel: '[data-sel-cancel]' });
+      var openBtn = root.querySelector('[data-sel-open]');
+      var search = root.querySelector('[data-sel-search]');
+      var add = root.querySelector('[data-sel-add]');
+      var note = root.querySelector('[data-sel-note]');
+      var rows = Array.prototype.slice.call(root.querySelectorAll('[data-sel-row]'));
+      var radios = Array.prototype.slice.call(root.querySelectorAll('[data-sel-type]'));
+      var kind = 'modifier';
+      var picked = null;
+
+      function applyFilter() {
+        var q = search.value.trim().toLowerCase();
+        rows.forEach(function (row) {
+          var okKind = row.getAttribute('data-kind') === kind;
+          var okText = !q || row.getAttribute('data-name').toLowerCase().indexOf(q) !== -1;
+          row.hidden = !(okKind && okText);
+        });
+      }
+
+      function selectRow(row) {
+        rows.forEach(function (r) { r.setAttribute('aria-selected', r === row ? 'true' : 'false'); });
+        picked = row;
+        add.disabled = !row;
+      }
+
+      function setKind(next) {
+        kind = next;
+        radios.forEach(function (r) {
+          var on = r.getAttribute('data-sel-type') === next;
+          r.setAttribute('aria-checked', on ? 'true' : 'false');
+          r.classList.toggle('ds-radio-button-label--selected', on);
+          r.classList.toggle('ds-radio-button-label--deselected', !on);
+          var svg = r.querySelector('svg');
+          if (svg) {
+            svg.setAttribute('class', on ? 'i-radio_button_checked' : 'i-radio_button_unchecked');
+            svg.setAttribute('data-ds-icon', '1');
+          }
+        });
+        applyFilter();
+        if (picked && picked.hidden) selectRow(null);
+        add.disabled = !picked;
+      }
+
+      openBtn.addEventListener('click', function () { ctl.open(openBtn); });
+      search.addEventListener('input', applyFilter);
+      radios.forEach(function (r) {
+        r.addEventListener('click', function () { setKind(r.getAttribute('data-sel-type')); });
+        r.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setKind(r.getAttribute('data-sel-type')); }
+        });
+      });
+      rows.forEach(function (row) {
+        row.addEventListener('click', function () { selectRow(row); });
+        row.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectRow(row); }
+        });
+      });
+      add.addEventListener('click', function () {
+        if (!picked) return;
+        var name = picked.getAttribute('data-name');
+        ctl.close();
+        note.textContent = 'Добавлено: ' + name;
+        note.classList.remove('ex-result--hide');
+        selectRow(null);
+        search.value = '';
+        applyFilter();
+      });
+      applyFilter();
+    })();
+
+    /* ── пример 4: импорт файла ───────────────────────────────────── */
+    (function () {
+      var root = document.querySelector('[data-imp]');
+      if (!root) return;
+      var ctl = dialogControls(root, { layer: '[data-imp-layer]', dialog: '[data-imp-dialog]', scrim: '[data-imp-scrim]', close: '[data-imp-close]' });
+      var openBtn = root.querySelector('[data-imp-open]');
+      var input = root.querySelector('[data-imp-input]');
+      var run = root.querySelector('[data-imp-run]');
+      var fileName = root.querySelector('[data-imp-filename]');
+      var note = root.querySelector('[data-imp-note]');
+
+      openBtn.addEventListener('click', function () { ctl.open(openBtn); });
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        fileName.textContent = file ? file.name : 'Файл не выбран';
+        run.disabled = !file;
+      });
+      run.addEventListener('click', function () {
+        var file = input.files && input.files[0];
+        if (!file) return;
+        ctl.close();
+        note.textContent = 'Принят файл: ' + file.name;
+        note.classList.remove('ex-result--hide');
+        input.value = '';
+        fileName.textContent = 'Файл не выбран';
+        run.disabled = true;
+      });
+    })();
+
+    /* ── площадка «Состояния»: Disable снимается вводом названия ───── */
+    (function () {
+      var input = document.querySelector('[data-st-input]');
+      var create = document.querySelector('[data-st-create]');
+      if (!input || !create) return;
+      input.addEventListener('input', function () { create.disabled = !input.value.trim(); });
+    })();
+
+    /* ── площадка «Поведение»: Esc, затемнение и возврат фокуса ──── */
+    (function () {
+      var root = document.querySelector('[data-beh-dlg]');
+      if (!root) return;
+      var ctl = dialogControls(root, { layer: '[data-beh-layer]', dialog: '[data-beh-dialog]', scrim: '[data-beh-scrim]', close: '[data-beh-close]', cancel: '[data-beh-cancel]' });
+      var openBtn = root.querySelector('[data-beh-open]');
+      var note = root.querySelector('[data-beh-note]');
+      openBtn.addEventListener('click', function () { note.classList.add('ex-result--hide'); ctl.open(openBtn); });
+      root.querySelector('[data-beh-confirm]').addEventListener('click', function () {
+        ctl.close();
+        note.textContent = 'Карта 123-456 удалена';
+        note.classList.remove('ex-result--hide');
+      });
+    })();
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

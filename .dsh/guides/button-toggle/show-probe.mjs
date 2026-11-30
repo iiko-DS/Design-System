@@ -1,0 +1,11 @@
+﻿import fs from "node:fs";
+const j = JSON.parse(fs.readFileSync(".dsh/guides/button-toggle/probe.json","utf8"));
+const m = j.metrics;
+console.log("docHeight:", m.docHeight, "font:", m.font);
+console.log("icons:", JSON.stringify(m.icons));
+console.log("states cells:", m.states);
+console.log("mobile:", JSON.stringify(m.mobile));
+console.log("mobileIcon:", JSON.stringify(m.mobileIcon));
+console.log("segments:", JSON.stringify(m.segments, null, 1));
+console.log("matrix roots:", m.matrix.map(x => x.label + " " + x.root.w + "×" + x.root.h + " pad " + x.pad + " gap " + x.gap + " r " + x.radius + " border " + x.border + " seg " + x.segs.map(s=>s.w+"×"+s.h).join(",")).join("\n"));
+console.log("sections:", m.sections.map(s => s.id + ": " + s.h + "px @ " + s.y).join("\n"));

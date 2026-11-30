@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Компоновка блока: было / стало</title>
+<!--
+  ШАБЛОН страницы сравнения одного блока в двух компоновках (1:1).
+  Как пользоваться:
+   1. Замерить токены живого прототипа через browser_console (getComputedStyle + getBoundingClientRect)
+      и перевести в единицы кадра: scale = frameWidth / card.getBoundingClientRect().width.
+   2. Заменить значения в :root и содержимое двух панелей (.panel--before / .panel--after).
+   3. Под каждой панелью — замеренные высоты: «заголовок N px · блок M px».
+   4. После сборки перемерить СВОЮ страницу (тот же скрипт) и убедиться, что числа совпали
+      с прототипом. Иначе картинка правдоподобно врёт.
+   5. Проверить длинным названием: canvas measureText тем же шрифтом
+      (c.font = '500 22px Roboto'; c.measureText(имя).width) и сравнить с доступной шириной строки.
+      Взять самое длинное реальное имя из сценария. При желании — третья панель «проверка длинным названием».
+   6. Подпись видимости — минимум символов и крупнее: «2 из 3», 14/16 Medium. Фразы («показана часть
+      набора», «на экране 2 из 3») юзер не читает на дистанции: «никто длинные слова читать не будет
+      ещё и мелким шрифтом». Смысл «это не прогресс» держат место (строка гостя, напротив названия)
+      и размер, а не служебные слова.
+  Ограничение юзера: никаких подложек и фонов сверх базы — новые поверхности не добавлять.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ——— токены: подставить замеренные значения ——— */
+  :root{
+    --screen:#121212;   /* фон экрана */
+    --row:#212121;      /* поверхность строки */
+    --btn:#3B3B43;      /* поверхность кнопки */
+    --txt:#FFFFFF;
+    --txt2:#D6D6D6;     /* вторичный текст (гость) */
+    --muted:#9E9E9E;    /* значок, третичный */
+    --seen:#BDBDBD;     /* подпись видимости */
+    --cook:#448AFF;     /* статус «готовится» */
+    --ready:#14B456;    /* статус «готов» */
+    --frame:360px;      /* ширина кадра карточки */
+    --row-h:52px;
+    --indent:16px;      /* отступ вложенных строк */
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#F5F6F7;color:#333;font-family:Roboto,-apple-system,"Segoe UI",Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 24px 60px}
+  h1{font-size:24px;font-weight:500;margin:0 0 6px}
+  .lead{color:#616161;font-size:14px;margin:0 0 24px;max-width:720px}
+  .cols{display:flex;gap:28px;flex-wrap:wrap}
+  .label{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#9E9E9E;margin:0 0 10px}
+  .label b{color:#333;font-weight:500}
+  .screen{width:var(--frame);background:var(--screen);border-radius:12px;padding:8px;display:flex;flex-direction:column}
+  /* строка блюда */
+  .row{height:var(--row-h);background:var(--row);border-radius:8px;display:flex;align-items:center;
+       justify-content:space-between;padding-left:8px;margin-top:4px}
+  .row .name{font-size:22px;line-height:28px;font-weight:500;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row--nest{margin-left:var(--indent)}
+  .btn{width:52px;height:52px;background:var(--btn);border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 52px}
+  .btn svg{width:28px;height:28px}
+  .btn--cook svg{fill:var(--cook)}
+  .btn--ready svg{fill:var(--ready)}
+  /* ВАРИАНТ «БЫЛО»: заголовок-коробка (частый дефект: коробка без действия + мёртвая правая половина) */
+  .head-box{background:var(--row);border-radius:8px;padding:4px 8px;position:relative}
+  .guest{font-size:12px;line-height:16px;color:var(--txt2)}
+  .h2line{display:flex;align-items:center;gap:6px}
+  .ico{width:16px;height:16px;flex:0 0 16px;color:var(--muted)}
+  .seen{font-size:12px;line-height:16px;color:var(--seen);margin-top:2px}
+  /* ВАРИАНТ «СТАЛО»: заголовок-подпись, высота = строке; подпись — на строке гостя справа,
+     чтобы не отнимать ширину у названия (иначе длинное имя обрезается на различающей части) */
+  .head-line{padding:4px 0 4px 8px;margin-bottom:2px;display:flex;flex-direction:column;justify-content:center;height:var(--row-h)}
+  .head-line .meta{display:flex;align-items:baseline;gap:8px}
+  .head-line .meta .cap{margin-left:auto}
+  .head-line .title{display:flex;align-items:center;gap:8px;min-width:0}
+  .head-line .title .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .cap{font-size:14px;line-height:16px;font-weight:500;color:var(--seen);white-space:nowrap;flex:0 0 auto}
+  /* сноска с замерами */
+  .h-measure{font-size:12px;color:#616161;margin-top:12px}
+  .h-measure b{color:#333;font-weight:500}
+  footer{margin-top:34px;font-size:13px;color:#9E9E9E;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Блок: компоновка</h1>
+  <p class="lead">Один и тот же заказ в двух компоновках, масштаб 1:1, кадр 360. Слева — как сейчас, справа — предлагаемая.</p>
+
+  <div class="cols">
+    <div class="col">
+      <p class="label">Сейчас · <b>что не так</b></p>
+      <div class="screen">
+        <div class="head-box">
+          <div class="guest">Гость 1</div>
+          <div class="h2line">
+            <!-- значок 16 px -->
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4-6.3-4.6L5.7 21.4 8 14 2 9.4h7.6z"/></svg>
+            <span class="name">Название</span>
+          </div>
+          <div class="seen">подпись первой строкой<br>и вторая строка объяснения</div>
+        </div>
+        <div class="row row--nest"><span class="name">Блюдо 1</span><span class="btn btn--cook"><svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></span></div>
+        <div class="row row--nest"><span class="name">Блюдо 2</span><span class="btn btn--ready"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span></div>
+        <div class="row"><span class="name">Отдельное блюдо</span><span class="btn btn--ready"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span></div>
+      </div>
+      <p class="h-measure">заголовок <b>N px</b> · блок <b>M px</b></p>
+    </div>
+
+    <div class="col">
+      <p class="label">Предлагаю · <b>что меняется</b></p>
+      <div class="screen">
+        <div class="head-line">
+          <div class="meta">
+            <span class="guest">Гость 1</span>
+            <span class="cap">2 из 3</span>
+          </div>
+          <div class="title">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.4 7.4H22l-6 4.6 2.3 7.4-6.3-4.6L5.7 21.4 8 14 2 9.4h7.6z"/></svg>
+            <span class="name" title="полное название">Название</span>
+          </div>
+        </div>
+        <div class="row row--nest"><span class="name">Блюдо 1</span><span class="btn btn--cook"><svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg></span></div>
+        <div class="row row--nest"><span class="name">Блюдо 2</span><span class="btn btn--ready"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span></div>
+        <div class="row"><span class="name">Отдельное блюдо</span><span class="btn btn--ready"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></span></div>
+      </div>
+      <p class="h-measure">заголовок <b>n px</b> · блок <b>m px</b></p>
+    </div>
+  </div>
+
+  <footer>
+    Что меняется: (перечислить 3–5 пунктов: фон/радиус заголовка, высота, положение подписи, удалённый дубль текста, значок).
+  </footer>
+</div>
+</body>
+</html>

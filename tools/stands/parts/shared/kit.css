@@ -1,0 +1,68 @@
+/* Общий каркас мобильного демо-стенда (формат R49, оболочка R60).
+
+   Один набор на все стенды: шапка, оболочка гайда, панель, секции, полоса
+   «Макет / Рекомендация / Код», таблица замеров, два режима, тач-пара.
+   Раньше эти же правила копировались в каждый стенд (и дублировались при
+   повторных прогонах) — теперь живут здесь; компонентные добавки — в parts/<компонент>/style.css.
+   Подключает tools/stands/stand.js; порядок: этот набор → стили компонента → веб-стили страницы. */
+
+/* 1. Страница, шапка, вкладки */
+html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+.demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+.demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+.view { padding: 40px 0 24px; }
+.view .ds-tabs { margin-bottom: 24px; }
+.g-main .view { padding: 0; }
+
+/* 2. Панель — по ширине экрана, а не по содержимому: широкие витрины
+   прокручиваются внутри панели, страница не разъезжается (R49). */
+.panel { width: 100%; max-width: 1920px; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+
+/* 3. Секции и подписи */
+.snap-sect { margin: 0 0 40px; }
+.snap-sect:last-child { margin-bottom: 0; }
+.snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+.snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+
+/* 4. Полоса «Макет / Рекомендация / Код / Figma» */
+.snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+.snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+
+/* 5. Таблица замеров: двухстрочная шапка, колонка Mobile подсвечена, токен — мелкой строкой */
+.snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+.snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; }
+.snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
+.snap-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+.snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; }
+.snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+.snap-measure td.col-figma, .snap-measure th.col-figma { background: #F5F5F5; }
+.snap-measure .ok { color: var(--ds-color-button-positive-press, #0F852C); font-weight: 500; }
+.snap-measure .warn { color: var(--ds-color-button-warning-press, #EA7806); font-weight: 500; }
+.snap-measure .tok { display: block; font-size: 10px; line-height: 12px; color: #9E9E9E; white-space: normal; overflow-wrap: anywhere; }
+
+/* 6. Один и тот же код в двух режимах */
+.snap-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
+.snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+@media (max-width: 720px) { .snap-modes { grid-template-columns: 1fr; } }
+
+/* 7. Тач-зона: пара «как выглядит / где зона», пунктир поверх компонента */
+.snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+.snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.snap-touch-pair .snap-cap { margin: 0; }
+.tap-zone { position: relative; display: inline-flex; }
+.tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
+
+/* 8. Оболочка гайда (R60): .g-page + .g-nav + .g-main из guide.css;
+   в шапке — переключатель разделов, на телефоне подпись и ссылки Figma скрываются. */
+.g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+.g-branch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+.g-branch .ds-btn { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--ds-button-border-radius, 8px); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; }
+.g-branch .ds-btn[aria-current="page"] { color: #fff; }
+@media (max-width: 900px) {
+  .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+  .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+  .g-branch { margin: 0 0 0 auto; }
+  .g-main .view { padding: 0 16px; }
+}

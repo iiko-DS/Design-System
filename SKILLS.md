@@ -16,7 +16,7 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 - **⛔ `--clean` не запускать**, пока в профиле есть скиллы, которых нет в репозитории: он удалит их (см. §5).
 - Формат: папка в kebab-case, `SKILL.md` с frontmatter (`name`, `description`), опционально `references/`, `scripts/`, `templates/`.
 
-Сейчас: **16 скиллов в репозитории**, **15 — только в профиле**.
+Сейчас: **49 скиллов в репозитории** — 17 прежних + 3 из выгрузки Hermes (2026-11-23) + 13 из неё же (остальные полезные) + 16, которые раньше жили только в профиле. Профиль — рабочая копия, репозиторий — канон.
 
 ## 2. Быстрый выбор по задаче
 
@@ -52,6 +52,9 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 | Публикация выбранных файлов на GitHub | `selective-github-publishing` |
 | Реалистичность плана процесса | `process-plan-review` |
 | Показать окно пользователя / рендер | `windows-screen-evidence` |
+| UX-аудит прототипа, сверка с постановкой | `ux-ui-prototype-review` |
+| ТЗ на прототип раздела iikoWeb (VIT) | `iikoweb-vit-prototype-tz` |
+| Вики iiko: страницы и вложения | `iiko-confluence` |
 
 ## 3. Каталог по группам
 
@@ -112,6 +115,18 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 Живут в сборке DSH, не в `.dsh/skills`:
 `office`, `office-docx`, `office-xlsx`, `office-pptx` — документы и таблицы; `dsh-doc` — вопросы про сам DSH; `ui-design` — дизайн-макеты в рабочем столе; `cua-driver` — управление GUI; `diagnose-windows-sandbox-acl` — разбор отказов доступа Windows.
 
+### 3.9 Из выгрузки Hermes (2026-11-23)
+
+Перенесено из `Downloads/hermes-skills-2026-11-23` (полная выгрузка — 21 категория; взяты только применимые к iiko DS):
+
+- **`ux-ui-prototype-review`** (repo). UX-аудит прототипа + сверка с постановкой (Jira/сценарии): матрица требований, доказательная база «измерено / прочитано / допущение», формат правок P0–P3, компоновка блока и перебор вариантов. Внутри: `references/spec-vs-prototype-audit.md` (§8 компоновка, §10 перебор вариантов, §11 Pages-деплой, §12 «одним блоком»), `references/kds-header-constructor-checklist.md`, `templates/block-compare-360.html`.
+- **`iikoweb-vit-prototype-tz`** (repo). Пакет ТЗ на прототип раздела iikoWeb/VIT: выгрузка вики → проверка полноты → `scenarios.md` по скелету + макеты в `mockups/`. Внутри: `templates/scenarios-md-skeleton.md` (разделы A–J).
+- **`iiko-confluence`** (repo). wiki.iiko.ru: страница по `page_id`, разбор `metadata.content.value` (двойной `json.loads`), вложения через curl с токеном, проверка битых ссылок. Внутри: `scripts/parse_confluence_output.py`.
+
+Дополнительно перенесено 26.11.2026 (13 скиллов): `ux-prototyping`, `user-scenarios-from-docs`, `figma-api`, `figma-plugin-api`, `figma-plugin-automation`, `figma-sites-replica`, `design-system-to-web`, `design-system-code-library`, `kds-prototype-agent-tz`, `kds-prototype-briefs`, `iiko-kds-prototype-workflow`, `figma-canvas-plugin-builder`, `iiko-wiki-confluence`.
+
+Остаётся в выгрузке, не перенесено: `html-ui-prototyping`, `ux-prototype-audit`, `ux-prototype-iteration` (пересекаются с `ux-prototyping`), `stakeholder-change-communications`, `ru-pdf-reports`, `github-*`, `jira-wiki-mining`, `design-tooling-radar`, `mlops/*`, `autonomous-ai-agents/*` (внутренности самого Hermes).
+
 ## 4. Скилл аудита — как пользоваться
 
 Из корня репозитория:
@@ -132,9 +147,9 @@ node .dsh/skills/component-figma-code-audit/scripts/measure.mjs "http://127.0.0.
 
 Или просто попросить: «сверь Checkbox по скиллу» — скилл подхватится по описанию. Формат результата — `templates/report.md`: короткий итог, таблица расхождений, что совпало, дефекты кода и Figma, вопросы, правки P0/P1/P2.
 
-## 5. Только в профиле: чего нет в репозитории
+## 5. Бывшие «только в профиле» — теперь в репозитории (2026-11-26)
 
-Эти 15 скиллов работают, но не версионируются в репозитории. Если профиль переустановить или запустить установщик с `--clean`, они пропадут.
+Эти 16 скиллов раньше жили только в профиле; 26.11.2026 они скопированы в репозиторий, поэтому переустановка профиля и `--clean` больше им не страшны. В профиле они остаются рабочей копией: правки вносить в репозиторий, затем `node tools/install-dsh-skills.mjs`.
 
 `create-mobile-component`, `design-system-change-memo`, `ds-code-organisms`, `ds-demo-stands-audit`, `ds-hardcode-to-tokens`, `ds-repo-organisms`, `ds-stand-data`, `ds-stand-view`, `ds-task-drafting`, `iiko-ds-web-components`, `iiko-jira-queries`, `mobile-component-in-code`, `mobile-recommendations`, `mobile-sprint-code-loop`, `mobile-values-from-platform-guides`.
 
@@ -168,3 +183,18 @@ node .dsh/skills/component-figma-code-audit/scripts/measure.mjs "http://127.0.0.
 - `.github/workflows/ds-checks.yml` — CI: токены, контракты, хардкод (пока отчёт).
 - `components-web/iiko-ds-spec.md` — спека компонентов.
 - `.ai/` — очередь задач (не скиллы).
+
+## 8. Подключение к VS Code (сделано 2026-11-26)
+
+Раньше эти скиллы не участвовали в работе: VS Code читает `SKILL.md` из `~/.agents/skills` и `.github/skills`, а канон лежал в `.dsh/skills`.
+
+- **Скиллы** — 49 каталогов лежат и в репозитории, и в `C:\Users\asukharev\.agents\skills` (это место VS Code читает — проверено на `cua-driver`). Junction не сработал: VS Code не следует по ссылкам. Синхронизация: скопировать изменённый каталог из `.dsh/skills` в `~/.agents/skills`.
+- **Харнесс** — `tools/ds-mcp.mjs`, MCP-сервер на stdio без зависимостей. Подключён в `.vscode/mcp.json` (сервер `iiko-ds-harness`). Инструменты: `ds_lint`, `ds_contract`, `ds_proto`, `ds_tokens`, `ds_skills`, `ds_rules`, `ds_baseline`, `ds_diff`. Самопроверка: `node tools/ds-mcp.mjs --selftest`.
+- **Правила как данные** — `.dsh/rules/rules.json` (9 инвариантов прототипа) + линтер `tools/rules-lint.mjs`. Журнал повторявшихся провалов — `.dsh/rules/failures.md`.
+- **Baseline** — `tools/proto-baseline.mjs`: `--save` снимает метрики страниц (ширины колонок, высоты строк, переполнения), `--check` сравнивает после правок. Снимки — `.dsh/audit/baseline/`.
+- **Изменения по репозиториям** — `tools/ds-diff.mjs`: незакоммиченные правки во всех четырёх репо (корневого git нет).
+- **Правила под файлы** — `.github/instructions/design-system.instructions.md` (`applyTo: Design-System/**`) и `prototypes.instructions.md` (`applyTo: **/*.html` прототипов).
+- **Режим** — `.github/agents/ds-prototype.agent.md`: маршрут «правила → источник → скилл → сборка → проверка → короткий ответ».
+- **Команды** — `.github/prompts/`: `/check-prototype`, `/sverka-s-postanovkoy`, `/tz-iz-viki`, `/audit-komponenta`, `/proverka-gotovo`.
+
+Проверки в CI (`.github/workflows/ds-checks.yml`) остаются как второй контур: они срабатывают после пуша, харнесс — до ответа «готово».

@@ -1,0 +1,667 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radio button — гайд компонента ДС</title>
+<!--
+  Страница компонента Radio button (веб). Процесс: .ai/process-component-page.md,
+  ТЗ — .ai/approved/radio-page.md. Сверху разделы правил, снизу живые примеры.
+  demo.html, CSS ДС и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="radio.css">
+<link rel="stylesheet" href="radio-icons.css">
+<link rel="stylesheet" href="../Menu_DS/menu-container.css">
+<link rel="stylesheet" href="../Menu_DS/menu-item.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../Slide-Toggle_DS/slide-toggle.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="../Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../Select_DS/select-form.css">
+<link rel="stylesheet" href="../Select_DS/arrow-select.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=4">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — окно, ширины, позиции меню.
+     Типографику и цвета не задаём: внутри — компоненты ДС и их токены. */
+  .example-window [hidden] { display: none !important; }
+  .g-pair__demo [hidden] { display: none !important; }
+  .ex-pad { padding: 16px; }
+
+  /* guide.css: content '—' без @charset в file:// читается как mojibake — задаём escape */
+  .g-rules--no li::before { content: '\2014'; }
+
+  /* пары «правило — пример»: текст, под ним площадка с живым компонентом */
+  .g-pairs { display: flex; flex-direction: column; gap: 32px; margin: 20px 0 0; max-width: 100%; }
+  .g-pair { display: flex; flex-direction: column; gap: 12px; }
+  .g-pair__rule { margin: 0; max-width: 100%; }
+  .g-pair__demo { display: flex; align-items: center; min-height: 52px; box-sizing: border-box;
+    padding: 16px; border-radius: 8px; background: var(--ds-palette-neutral-50, #f5f5f5); }
+  .g-pair__demo--col { flex-direction: column; align-items: flex-start; gap: 12px; }
+
+  /* читаемость: длина строки в правилах — до 760 px */
+  /* ширина текста — общая из guide.css: правые края должны совпадать */
+
+  /* «Поведение»: сообщение об ошибке под группой (пробел ДС: общего текста ошибки у группы нет) */
+  .ex-err { margin: calc(var(--ds-space-1x, 4px) - var(--ds-space-2x, 8px)) 0 0 28px;
+    color: var(--ds-color-text-negative, #ff5252); }
+
+  /* ── пример 1 — карточки каталога ──────────────────────────────── */
+  .ex-catalog { width: 688px; max-width: 100%; }
+  .ex-block-title { margin: 0 0 8px; }
+  .ex-cards { display: flex; gap: 16px; flex-wrap: wrap; }
+  .ex-card { align-items: flex-start; gap: var(--ds-space-2x, 8px); width: 336px; max-width: 100%;
+    box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-background-primary, #ffffff); }
+  /* пробел ДС: у карточки нет выбранного состояния — акцентная рамка обвязкой, цвет токеном */
+  .ex-card:has(.ds-radio__input:checked) { border-color: var(--ds-color-stroke-accent, #448aff); }
+  .ex-card__texts { display: flex; flex-direction: column; min-width: 0; }
+  .ex-card__desc { font-size: var(--ds-typography-font-size-3-5x, 14px); line-height: 20px;
+    color: var(--ds-color-text-secondary, #616161); }
+
+  /* ── пример 2 — подтверждение заказа ───────────────────────────── */
+  .ex-confirm { display: flex; flex-direction: column; gap: 16px; width: 688px; max-width: 100%; }
+  .ex-confirm__title { margin: 0; display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-confirm__sum { width: 260px; max-width: 100%; }
+
+  /* ── пример 3 — канал рассылки ─────────────────────────────────── */
+  .ex-send { display: flex; flex-direction: column; gap: 16px; width: 313px; max-width: 100%; }
+  .ex-banner { align-items: flex-start; }
+  .ex-banner__texts { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); }
+  .ex-banner__link { color: var(--ds-color-text-negative, #ff5252); text-decoration: underline; }
+  .ex-banner__close { border: 0; background: none; padding: 0; cursor: pointer; }
+
+  /* ── пример 4 — количество отправок ────────────────────────────── */
+  .ex-count { width: 313px; max-width: 100%; }
+  .ex-count__row { flex-wrap: wrap; }
+  .ex-count__num { width: 60px; flex: none; }
+
+  /* ── пример 5 — выбор ресторана ────────────────────────────────── */
+  .ex-rest { width: 258px; max-width: 100%; display: flex; flex-direction: column;
+    background: var(--ds-color-background-primary, #ffffff); }
+  .ex-rest__item { width: 100%; cursor: pointer; }
+  /* пробел ДС: слот element-left жёстко белый — гасим, чтобы работал фон выбранной строки */
+  .ex-rest .ds-list-item__element-left { background: transparent; }
+  /* пробел ДС: выбранного состояния у строки нет — подсветка обвязкой, цвет токеном */
+  .ex-rest__item--selected { background: var(--ds-color-brand-accent-5, #f5f9ff); }
+
+  /* ── пример 6 — меню категорий ─────────────────────────────────── */
+  .ex-sheet { width: 375px; max-width: 100%; min-height: 0; }
+  .ex-sheet__list { flex: 0 0 auto; min-height: 0; max-height: none; overflow: visible; }
+  .ex-sheet .ds-menu-item { width: 100%; min-height: 48px; cursor: pointer; }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></a>
+
+  <span class="g-topbar__title">Radio button — гайд</span>
+
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58346-3220" target="_blank" rel="noopener">Radio Button</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Radio-Button_DS/preview.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+    <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html" aria-current="page">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-cards">Радиокнопки в карточках каталога</a>
+    <a class="g-nav__sub" href="#ex-confirm">Радиокнопки в подтверждении заказа</a>
+    <a class="g-nav__sub" href="#ex-send">Радиокнопки в выборе канала рассылки</a>
+    <a class="g-nav__sub" href="#ex-count">Радиокнопки в количестве отправок</a>
+    <a class="g-nav__sub" href="#ex-rest">Радиокнопки в выборе ресторана</a>
+    <a class="g-nav__sub" href="#ex-menu">Радиокнопки в меню категорий</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <div class="g-title-row">
+      <h1 class="g-title">Radio button</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.880-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Radio button выбирает ровно один вариант из закрытого списка: настройку, режим, способ,
+      роль. Сверху — правила применения, ниже — живые примеры из интерфейса iiko: они показывают, где
+      радиокнопка стоит и что происходит по нажатию.</p>
+
+    <!-- ── 1. Когда использовать ─────────────────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Радиокнопка отвечает на вопрос «какой из вариантов». Она стоит там, где выбор
+        обязателен и ровно один: настройка карточки, режим, способ получения, роль сотрудника.
+        Выбранное значение уходит вместе с формой — отдельной кнопки подтверждения у компонента нет.</p>
+      <ul class="g-rules">
+        <li>Один вариант из нескольких взаимоисключающих: «Товары в таблице» или «Список позиций».</li>
+        <li>Один вопрос — одна группа; пункты одной группы взаимоисключающие, от двух до пяти.</li>
+        <li>Выбранный пункт снимает предыдущий: в группе всегда выбран ровно один.</li>
+        <li>Пункт можно выбрать заранее; пустая группа — только состояние ошибки.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Радиокнопку берут, когда варианты взаимоисключающие и ответ обязателен.
+        Независимые отметки, включение режима и длинные списки — соседние компоненты.</p>
+            <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Checkbox</td>
+              <td>
+                <p class="g-vs__task">Выбрать несколько независимых</p>
+                <p class="g-vs__why">Отметок может быть несколько</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Несколько</span></label></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Slide toggle</td>
+              <td>
+                <p class="g-vs__task">Включить или выключить настройку</p>
+                <p class="g-vs__why">Мгновенное действие, а не выбор из списка</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" checked><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Включено</span></span></label></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Select</td>
+              <td>
+                <p class="g-vs__task">Выбрать из длинного списка</p>
+                <p class="g-vs__why">Вариантов больше пяти, список не помещается</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-select-form ds-select-form--m ds-select-form--populated" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Склад"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Склад</span><span class="ds-input__field">Основной</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
+      <p class="g-cap">Варианты одного вопроса собираются в группу: у неё один заголовок, один порядок
+        и один общий текст под пунктами. Раскладку задаёт группа, а не отступы у каждого пункта.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Vertical — основной случай: варианты в столбец, gap 8 px; подписи могут быть
+            длинными, взгляд идёт сверху вниз.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Склад поставки">
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-g1" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Основной склад</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-g1"><span class="ds-radio__box"></span><span class="ds-radio__label">Бар</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-g1"><span class="ds-radio__box"></span><span class="ds-radio__label">Производство</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Horizontal — в строку, gap 32 px: вариантов мало и подписи короткие.</p>
+          <div class="g-pair__demo">
+            <div class="ds-radio-group ds-radio-group--horizontal" role="radiogroup" aria-label="Способ получения">
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-g2" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Забрать</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-g2"><span class="ds-radio__box"></span><span class="ds-radio__label">Доставка</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Вопрос один на группу: заголовок ставится над вариантами и не повторяется у каждого.</li>
+        <li>Порядок — по бизнес-логике, а не по алфавиту: от самого вероятного выбора к менее вероятному,
+          от простой операции к сложной.</li>
+        <li>Общий support или текст ошибки — один под группой, а не у каждого варианта.</li>
+        <li>Один вариант можно выбрать по умолчанию; если от пользователя нужен осознанный выбор —
+          не выбирайте за него ни один.</li>
+        <li>Списка не хватает — добавьте пункт «Другое», а не поле для ввода.</li>
+        <li>Варианты не пересекаются: «до 20 лет» и «от 20 лет», а не «0–20» и «20–40» — иначе человеку
+          ровно 20 лет некуда нажать.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <p class="g-cap">Подпись называет вариант, а не действие: она короткая, без точки в конце. Варианты
+        одной группы одинаковы по форме, порядок — по бизнес-логике. Ошибка говорит, что сделать.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Подпись</td><td>Утверждение с заглавной буквы, без точки в конце</td><td>«Товары в таблице»</td></tr>
+            <tr><td>Варианты группы</td><td>Одной длины и в одной форме; не по алфавиту, а по бизнес-логике</td><td>«Карточки с фото», «Список»</td></tr>
+            <tr><td>Ошибка</td><td>Что сделать, чтобы выбор прошёл</td><td>«Выберите, кто может подтверждать заказ»</td></tr>
+            <tr><td>Подсказка</td><td>Зачем это важно, одной строкой; не повторяет подпись</td><td>«Обычно выбирают «Любой сотрудник», если подтверждать может любой»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <p class="g-cap">Компонент отвечает мгновенно и хранит только свой выбор. Всё, что вокруг: тексты
+        ошибок, доступность кнопок, сохранение значения — собирает форма.</p>
+      <div class="g-pairs">
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Кликабельна вся строка с подписью, а не только маркер 20 × 20:
+            <code>&lt;label&gt;</code> оборачивает <code>input</code>, маркер и подпись. Отдельный текст рядом,
+            не связанный с <code>input</code>, — ошибка разметки.</p>
+          <div class="g-pair__demo">
+            <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-b1"><span class="ds-radio__box"></span><span class="ds-radio__label">Доставка курьером</span></label>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Выбор мгновенный, без кнопки подтверждения; выбранный пункт снимает
+            предыдущий — у пунктов группы один <code>name</code>.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ получения">
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-b2" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Забрать самому</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-b2"><span class="ds-radio__box"></span><span class="ds-radio__label">Доставка</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-b2"><span class="ds-radio__box"></span><span class="ds-radio__label">Самовывоз из цеха</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">Внутри группы всегда выбран ровно один пункт: повторный клик по выбранному
+            его не снимает. «Ничего не выбрано» радиокнопкой не выразить — для этого нужен отдельный
+            вариант «Не указан».</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Бланк заказа">
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-b3"><span class="ds-radio__box"></span><span class="ds-radio__label">Товары в таблице</span></label>
+              <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-b3" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Список позиций</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-pair">
+          <p class="g-pair__rule ds-text-body-s-14-normal-regular">При ошибке группа показывает сообщение под пунктами: слева 28 px, отступ 4 px.
+            После выбора сообщение и красный цвет маркеров снимаются.</p>
+          <div class="g-pair__demo g-pair__demo--col">
+            <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Кто может подтверждать заказ" aria-invalid="true" data-bh-err>
+              <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-b4" aria-invalid="true"><span class="ds-radio__box"></span><span class="ds-radio__label">Любой сотрудник</span></label>
+              <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-b4" aria-invalid="true"><span class="ds-radio__box"></span><span class="ds-radio__label">Менеджер</span></label>
+              <label class="ds-radio ds-radio--error"><input class="ds-radio__input" type="radio" name="rb-b4" aria-invalid="true"><span class="ds-radio__box"></span><span class="ds-radio__label">Руководитель</span></label>
+              <span class="ds-radio__support ex-err" data-bh-err-msg>Выберите, кто может подтверждать заказ</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Семантика — настоящий <code>&lt;input type="radio"&gt;</code> внутри <code>&lt;label&gt;</code>:
+          подпись становится доступным именем, клик по ней связан с <code>input</code>.</li>
+        <li>Один <code>name</code> на группу — обязательное условие выбора и клавиатуры: с разными именами
+          стрелки ходят между всеми радиокнопками страницы.</li>
+        <li>Tab входит в группу на выбранном пункте и выходит одним шагом; стрелки вверх и вниз переключают
+          вертикальную группу, влево и вправо — горизонтальную; Space выбирает пункт с фокусом, Enter не выбирает.</li>
+        <li>Фокус виден: кольцо 2 px акцентным цветом с отступом 2 px от маркера.</li>
+        <li>Ошибка: <code>aria-invalid="true"</code> на группе и пунктах, текст — через
+          <code>aria-describedby</code>; класс <code>--error</code> — только внешний вид.</li>
+        <li>Disable вне табуляции; класс <code>--disabled</code> без атрибута <code>disabled</code> пункт
+          не выключает — нужны оба.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Примеры того, где радиокнопка работает в интерфейсе iiko: настройки каталога,
+        подтверждение заказа, рассылки и списки выбора. Все элементы — компоненты дизайн-системы,
+        поведение живое: нажмите, чтобы увидеть результат.</p>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-cards">Радиокнопки в карточках каталога</h3>
+        <p class="snap-cap">Настройка «Вид каталога»: две карточки, в каждой — радиокнопка с названием и
+          пояснением. Выбрать можно одну: выбранная карточка выделяется акцентной рамкой, клик по любой
+          точке карточки переносит выбор на неё.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-catalog">
+              <p class="ds-text-body-s-14-normal-medium ex-block-title">Вид каталога</p>
+              <div class="ex-cards">
+                <label class="ds-radio ex-card">
+                  <input class="ds-radio__input" type="radio" name="rb-catalog" checked>
+                  <span class="ds-radio__box"></span>
+                  <span class="ex-card__texts">
+                    <span class="ds-radio__label">Бланк заказа</span>
+                    <span class="ex-card__desc">Товары в таблице</span>
+                  </span>
+                </label>
+                <label class="ds-radio ex-card">
+                  <input class="ds-radio__input" type="radio" name="rb-catalog">
+                  <span class="ds-radio__box"></span>
+                  <span class="ex-card__texts">
+                    <span class="ds-radio__label">Витрина</span>
+                    <span class="ex-card__desc">Карточки с фото</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-confirm">Радиокнопки в подтверждении заказа</h3>
+        <p class="snap-cap">Блок «Укажите кто должен подтверждать заказ»: переключатель «Требуется
+          подтверждение» и группа из трёх ролей — выбрана одна. Ниже — поле суммы подтверждения; клик
+          по другой роли снимает предыдущую.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-confirm">
+              <p class="ds-text-body-m-16-normal-medium ex-confirm__title">Укажите кто должен подтверждать заказ
+                <span class="ds-icon-size ds-icon-size--5x"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+              </p>
+              <label class="ds-slide-toggle">
+                <span class="ds-slide-toggle__row">
+                  <input class="ds-slide-toggle__input" type="checkbox" checked>
+                  <span class="ds-slide-toggle__track"></span>
+                  <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+                </span>
+              </label>
+              <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Кто должен подтверждать заказ">
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-confirm" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Любой сотрудник</span></label>
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-confirm"><span class="ds-radio__box"></span><span class="ds-radio__label">Менеджер</span></label>
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-confirm"><span class="ds-radio__box"></span><span class="ds-radio__label">Руководитель</span></label>
+              </div>
+              <div class="ds-input ds-input--m ex-confirm__sum">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <input class="ds-input__field" type="text" inputmode="decimal" placeholder="Сумма для подтверждения, ₽" aria-label="Сумма для подтверждения, ₽">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-send">Радиокнопки в выборе канала рассылки</h3>
+        <p class="snap-cap">«Куда отправить»: один канал из трёх — Telegram, SMS или приложение. Если
+          канал не готов к отправке, под группой появляется сообщение со ссылками «Привяжите Telegram-бота»
+          и «Подключите SMS-провайдера». Крестик закрывает сообщение, выбранный канал остаётся.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-send">
+              <p class="ds-text-body-s-14-normal-medium ex-block-title">Куда отправить:</p>
+              <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Куда отправить">
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-send" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Telegram</span></label>
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-send"><span class="ds-radio__box"></span><span class="ds-radio__label">SMS</span></label>
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-send"><span class="ds-radio__box"></span><span class="ds-radio__label">Приложение</span></label>
+              </div>
+              <div class="ds-banner ds-banner--horizontal ds-banner--negative ex-banner" data-send-banner>
+                <span class="ds-banner__text ex-banner__texts">
+                  <a class="ex-banner__link" href="#">Привяжите Telegram-бота</a>
+                  <a class="ex-banner__link" href="#">Подключите SMS-провайдера</a>
+                </span>
+                <button type="button" class="ds-banner__icon ex-banner__close" aria-label="Закрыть сообщение" data-send-close>
+                  <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-count">Радиокнопки в количестве отправок</h3>
+        <p class="snap-cap">«Количество отправок»: однократно или повтор каждые несколько дней — число
+          вводится в поле прямо в подписи второго варианта. Выбор одного варианта снимает другой.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-count">
+              <p class="ds-text-body-s-14-normal-medium ex-block-title">Количество отправок:</p>
+              <div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Количество отправок">
+                <label class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-count" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Однократно</span></label>
+                <label class="ds-radio ex-count__row">
+                  <input class="ds-radio__input" type="radio" name="rb-count">
+                  <span class="ds-radio__box"></span>
+                  <span class="ds-radio__label">Повторять каждые</span>
+                  <span class="ds-input ds-input--s ex-count__num"><span class="ds-input__frame"><span class="ds-input__content"><input class="ds-input__field" type="text" value="7" aria-label="Дней между отправками"></span></span></span>
+                  <span class="ds-radio__label">дней</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-rest">Радиокнопки в выборе ресторана</h3>
+        <p class="snap-cap">Список выбора ресторана: в каждой строке слева радиокнопка, название и
+          юридическое лицо в две строки. Выбрана одна строка — она подсвечена; клик по строке выбирает
+          её целиком.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ex-rest" role="radiogroup" aria-label="Ресторан">
+              <label class="ds-list-item ex-rest__item ex-rest__item--selected">
+                <span class="ds-list-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-rest" checked><span class="ds-radio__box"></span></span></span>
+                <span class="ds-list-item__content">
+                  <span class="ds-list-item__text">Рыба и мясо</span>
+                  <span class="ds-list-item__label-down">ООО “Рыба и Мясо”</span>
+                </span>
+              </label>
+              <label class="ds-list-item ex-rest__item">
+                <span class="ds-list-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-rest"><span class="ds-radio__box"></span></span></span>
+                <span class="ds-list-item__content">
+                  <span class="ds-list-item__text">Пицца Марио</span>
+                  <span class="ds-list-item__label-down">ООО “Рыба и Мясо”</span>
+                </span>
+              </label>
+              <label class="ds-list-item ex-rest__item">
+                <span class="ds-list-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-rest"><span class="ds-radio__box"></span></span></span>
+                <span class="ds-list-item__content">
+                  <span class="ds-list-item__text">Рыба Лосось</span>
+                  <span class="ds-list-item__label-down">ООО “Рыба Лосось”</span>
+                </span>
+              </label>
+              <label class="ds-list-item ex-rest__item">
+                <span class="ds-list-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-rest"><span class="ds-radio__box"></span></span></span>
+                <span class="ds-list-item__content">
+                  <span class="ds-list-item__text">Токио</span>
+                  <span class="ds-list-item__label-down">ООО “Токие Ресторантс”</span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3 class="g-subtitle" id="ex-menu">Радиокнопки в меню категорий</h3>
+        <p class="snap-cap">Меню выбора категории товаров: пункты с радиокнопкой слева, выбран «Все
+          товары». Нажатие на любой пункт переносит выбор на него.</p>
+        <div class="example-window">
+          <div class="ex-pad">
+            <div class="ds-menu-container ex-sheet">
+              <div class="ds-menu-container__content ex-sheet__list">
+                <label class="ds-menu-item"><span class="ds-menu-item__checkbox"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-cat" checked><span class="ds-radio__box"></span></span></span><span class="ds-menu-item__label">Все товары</span></label>
+                <label class="ds-menu-item"><span class="ds-menu-item__checkbox"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-cat"><span class="ds-radio__box"></span></span></span><span class="ds-menu-item__label">Салаты</span></label>
+                <label class="ds-menu-item"><span class="ds-menu-item__checkbox"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-cat"><span class="ds-radio__box"></span></span></span><span class="ds-menu-item__label">Категория без имени</span></label>
+                <label class="ds-menu-item"><span class="ds-menu-item__checkbox"><span class="ds-radio"><input class="ds-radio__input" type="radio" name="rb-cat"><span class="ds-radio__box"></span></span></span><span class="ds-menu-item__label">Совсем без имени категория</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </section>
+    </main>
+</div>
+
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=5"></script>
+<script>
+  /* Обвязка страницы, а не компонент: снятие ошибки после выбора, показ подсказки и меню — здесь.
+     Компонент даёт только разметку и состояния :checked / --error. */
+  (function () {
+    'use strict';
+
+    /* ── «Поведение»: ошибка снимается выбором ─────────────────── */
+    var bhErr = document.querySelector('[data-bh-err]');
+    if (bhErr) {
+      bhErr.addEventListener('change', function (e) {
+        if (!e.target.matches('input[type="radio"]')) return;
+        Array.prototype.forEach.call(bhErr.querySelectorAll('.ds-radio--error'), function (l) {
+          l.classList.remove('ds-radio--error');
+        });
+        Array.prototype.forEach.call(bhErr.querySelectorAll('input[aria-invalid]'), function (i) {
+          i.removeAttribute('aria-invalid');
+        });
+        bhErr.removeAttribute('aria-invalid');
+        var msg = bhErr.querySelector('[data-bh-err-msg]');
+        if (msg) msg.hidden = true;
+      });
+    }
+
+    /* ── Пример 3: крестик закрывает сообщение у выбора канала ──── */
+    var sendBanner = document.querySelector('[data-send-banner]');
+    var sendClose = document.querySelector('[data-send-close]');
+    if (sendBanner && sendClose) {
+      sendClose.addEventListener('click', function () { sendBanner.hidden = true; });
+    }
+
+    /* ссылки-заглушки в сообщении — страница не прыгает */
+    Array.prototype.forEach.call(document.querySelectorAll('.ex-banner__link'), function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); });
+    });
+
+    /* ── Пример 5: подсветка выбранной строки списка ────────────── */
+    var rest = document.querySelector('.ex-rest');
+    if (rest) {
+      rest.addEventListener('change', function (e) {
+        if (!e.target.matches('input[type="radio"]')) return;
+        Array.prototype.forEach.call(rest.querySelectorAll('.ex-rest__item'), function (row) {
+          row.classList.toggle('ex-rest__item--selected', row.contains(e.target));
+        });
+      });
+    }
+
+  })();
+</script>
+<script src="../../guide/toc.js"></script>
+</body>
+</html>
+

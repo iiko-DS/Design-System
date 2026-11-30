@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card view — мобильная версия</title>
+<!--
+  Демо стенд мобильного компонента Card (семейство Card view). Папка: DS/components-mobile/components/Card_DS/.
+  Анатомия — components-web/components/Card_DS: Card header (Label up / Card title / Label down), Card content (SLOT),
+  Card footer (Divider + действие справа), Card view (Filled / Outlined / Shadow / Custom).
+  Мобильного набора нет — мобильный слой не меняет значений (components-mobile/components/Card_DS/card-mobile.css):
+  радиус 8, паддинги слотов (живые после fixes п.21): шапка 16/16/8/16, контент 12/16, действие 8/16/16. Ширину задаёт контейнер (на мобиле — по колонке).
+  Формат — R49.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="./card-mobile.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  html, body { margin: 0; background: #fff; font-family: var(--ds-font-family, Roboto, sans-serif); color: var(--ds-color-text-primary); }
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .view { padding: 24px; }
+  .view .ds-tabs { margin-bottom: 24px; }
+  .panel { width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: auto; padding: 32px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; }
+  .snap-cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-note { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 28px 0 0; max-width: 980px; }
+  .snap-sect { margin: 0 0 40px; }
+  .snap-sect:last-child { margin-bottom: 0; }
+  .snap-sect__title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); margin: 0 0 12px; }
+  .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
+  .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
+  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 100%; min-width: 0; }
+  .snap-touch-pair .snap-cap { margin: 0; }
+  .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
+  .snap-measure { border-collapse: collapse; width: 100%; font-size: 12px; line-height: 16px; min-width: 640px; }
+  .snap-measure th, .snap-measure td { border: 1px solid var(--ds-color-stroke-default, #E0E0E0); padding: 6px 10px; text-align: center; vertical-align: top; }
+  .snap-measure thead th { background: #FAFAFA; font-weight: 500; white-space: nowrap; }
+  .snap-measure tbody th { background: #FAFAFA; font-weight: 500; color: var(--ds-color-text-secondary, #616161); text-align: left; white-space: nowrap; }
+  .snap-measure td.col-mobile { background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 16px; align-items: start; }
+  .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; overflow-x: auto; }
+  .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  .snap-mode__diff { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 10px; }
+  /* обвязка стенда: ширина карточек — примеры (десктоп 501, мобиле по колонке 343) */
+  .snap-stage { background: var(--ds-paint-surface-default-v2, #f8f9fc); padding: 24px; }
+  .snap-col { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
+  .snap-card-demo { width: 501px; max-width: 100%; }
+  .snap-card-demo--custom { width: 500px; max-width: 100%; }
+  .snap-mode[data-mode="mobile"] .snap-card-demo,
+  .snap-mode[data-mode="mobile"] .snap-card-demo--custom { width: 100%; }
+  /* содержимое слота контента: классов в выгрузке нет — утилиты ДС + обвязка */
+  .snap-ct { color: var(--ds-color-text-primary, #333); margin: 0; }
+  .snap-cs { color: var(--ds-color-text-secondary, #616161); margin: 0; }
+  .snap-card-body { display: flex; flex-direction: column; gap: var(--ds-card-content-gap, 8px); width: 100%; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+    .view { padding: 0 16px; }
+  }
+</style>
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }
+  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<style id="ds-stand-shell">
+  /* стенд на той же оболочке, что гайд: .g-page + .g-nav + .g-main из guide.css */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .g-main .view { padding: 0; }
+  @media (max-width: 900px) {
+    .demo-bar { padding: 0 16px; }
+    .g-main .view { padding: 0 16px; }
+  }
+</style>
+<style id="stand-shell-fix">
+  /* Шапка стенда: 56 px, один ряд, переключатель справа; подпись ужимается, страницу не растягивает. */
+  .demo-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; height: 56px; margin: 0; padding: 0 24px; box-sizing: border-box; overflow: hidden; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; font-size: 13px; line-height: 18px; }
+  .demo-bar__title { flex: 0 1 auto; margin: 0 8px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar > span:not(.g-branch) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-bar a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .demo-bar .g-branch { margin: 0 0 0 auto; flex: 0 0 auto; }
+  @media (max-width: 900px) {
+    .demo-bar { height: 56px; padding: 0 16px; }
+    .demo-bar > span:not(.g-branch) { display: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="../stand-fit.css">
+<style id="stand-fit-wide">@media (max-width: 640px){ #cd-measure { min-width: 0 !important; } }</style>
+</head>
+<body>
+
+<div class="demo-bar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <h1 class="demo-bar__title">Card view — мобильная версия</h1>
+  <span>Компонент · мобильный · стенд</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#guides"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Card_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+</div>
+<div class="g-page">
+<nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · стенд</p>
+    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
+    <a href="../Backdrop_DS/demo.html">Backdrop</a>
+    <a href="../Badge_DS/demo.html">Badge</a>
+    <a href="../Banners_DS/demo.html">Banners</a>
+    <a href="../Button_DS/demo.html">Button</a>
+    <a href="../Button-Icon_DS/demo.html">Button icon</a>
+    <a href="../Button-Toggle_DS/demo.html">Button toggle</a>
+    <a href="../Card_DS/demo.html" aria-current="page">Card view</a>
+    <a href="../Checkbox_DS/demo.html">Checkbox</a>
+    <a href="../Chips_DS/demo.html">Chips</a>
+    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Datepicker_DS/demo.html">Datepicker</a>
+    <a href="../Dialog_DS/demo.html">Dialog</a>
+    <a href="../Divider_DS/demo.html">Divider</a>
+    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Icon-Size_DS/demo.html">Icon size</a>
+    <a href="../Form-Field-Input_DS/demo.html">Input</a>
+    <a href="../Input-Number_DS/demo.html">Input number</a>
+    <a href="../List_DS/demo.html">List</a>
+    <a href="../Logo_DS/demo.html">Logo</a>
+    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Radio-Button_DS/demo.html">Radio button</a>
+    <a href="../Scroll_DS/demo.html">Scroll</a>
+    <a href="../Search_DS/demo.html">Search</a>
+    <a href="../Select_DS/demo.html">Select</a>
+    <a href="../Sidenav_DS/demo.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/demo.html">Slide toggle</a>
+    <a href="../Snackbar_DS/demo.html">Snackbar</a>
+    <a href="../Status_DS/demo.html">Status</a>
+    <a href="../Stepper_DS/demo.html">Stepper</a>
+    <a href="../Table_DS/demo.html">Table</a>
+    <a href="../Tabs_DS/demo.html">Tabs</a>
+    <a href="../Textarea_DS/demo.html">Textarea</a>
+    <a href="../Timepicker_DS/demo.html">Timepicker</a>
+    <a href="../Tree_DS/demo.html">Tree</a>
+    <a href="../UI-Components_DS/demo.html">UI components</a>
+</nav>
+
+  <main class="g-main">
+  <h1 class="g-title">Card view</h1>
+
+<div class="view">
+  <div class="ds-tabs" role="tablist" aria-label="Card">
+    <button class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-vtab="basic">Basic example</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="header">Card header</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="content">Card content</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="footer">Card footer</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="view">Card view</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+  </div>
+
+  <!-- 1. Basic example: шапка + контент + подвал -->
+  <div class="panel" data-vpanel="basic" role="tabpanel">
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Basic example — шапка, контент и действие в подвале</div>
+      <div class="snap-stage">
+        <div class="ds-card ds-card--filled snap-card-demo">
+          <div class="ds-card__header">
+            <p class="ds-card__label-up">Label up</p>
+            <p class="ds-card__title">Card title</p>
+            <p class="ds-card__label-down">Label down</p>
+          </div>
+          <div class="ds-card__content">
+            <p class="ds-text-body-m-16-normal-medium snap-ct">Content title</p>
+            <p class="ds-text-body-m-16-normal-regular snap-cs">В блоке контента может быть всё что угодно</p>
+          </div>
+          <div class="ds-card__footer ds-card__footer--right">
+            <div class="ds-card__footer__action">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">Карточка собирается из шапки, контента и подвала; действия — справа, подвал только когда есть действия. Ширину задаёт контейнер: на мобиле карточка тянется по колонке.</p>
+    </div>
+  </div>
+
+  <!-- 2. Card header -->
+  <div class="panel" data-vpanel="header" role="tabpanel" hidden>
+    <div class="snap-stage">
+      <div class="snap-col">
+        <div class="ds-card ds-card--filled snap-card-demo--custom">
+          <div class="ds-card__header">
+            <p class="ds-card__label-up">Label up</p>
+            <p class="ds-card__title">Card title</p>
+            <p class="ds-card__label-down">Label down</p>
+          </div>
+          <div class="ds-card__divider"></div>
+        </div>
+      </div>
+      <p class="snap-note">Card header — Label up / Card title / Label down, gap 8; паддинги 16/16/8/16. Разделитель снизу — у отдельного варианта шапки.</p>
+    </div>
+  </div>
+
+  <!-- 3. Card content -->
+  <div class="panel" data-vpanel="content" role="tabpanel" hidden>
+    <div class="snap-stage">
+      <div class="snap-col">
+        <div class="ds-card ds-card--custom snap-card-demo--custom">
+          <div class="snap-card-body">
+            <p class="ds-text-body-m-16-normal-medium snap-ct">Content title</p>
+            <p class="ds-text-body-m-16-normal-regular snap-cs">В блоке контента может быть всё что угодно</p>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">Card content — слот содержимого, паддинги 12/16; тип Custom — карточка только с контентом (паддинги 12/16 у корня).</p>
+    </div>
+  </div>
+
+  <!-- 4. Card footer -->
+  <div class="panel" data-vpanel="footer" role="tabpanel" hidden>
+    <div class="snap-stage">
+      <div class="snap-col">
+        <div class="ds-card ds-card--filled snap-card-demo">
+          <div class="ds-card__footer ds-card__footer--right">
+            <div class="ds-card__divider"></div>
+            <div class="ds-card__footer__action">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="snap-note">Card footer — разделитель + действие; паддинги действия 8/16/16, выравнивание действий — справа.</p>
+    </div>
+  </div>
+
+  <!-- 5. Card view: 4 типа -->
+  <div class="panel" data-vpanel="view" role="tabpanel" hidden>
+    <div class="snap-stage">
+      <div class="snap-col">
+        <div class="ds-card ds-card--filled snap-card-demo">
+          <div class="ds-card__header">
+            <p class="ds-card__label-up">Label up</p>
+            <p class="ds-card__title">Filled</p>
+            <p class="ds-card__label-down">Label down</p>
+          </div>
+          <div class="ds-card__content"><p class="ds-text-body-m-16-normal-regular snap-cs">Тип Filled — без рамки и тени.</p></div>
+        </div>
+        <div class="ds-card ds-card--outlined snap-card-demo">
+          <div class="ds-card__header">
+            <p class="ds-card__label-up">Label up</p>
+            <p class="ds-card__title">Outlined</p>
+            <p class="ds-card__label-down">Label down</p>
+          </div>
+          <div class="ds-card__content"><p class="ds-text-body-m-16-normal-regular snap-cs">Тип Outlined — рамка 1 px #E0E0E0.</p></div>
+        </div>
+        <div class="ds-card ds-card--shadow snap-card-demo">
+          <div class="ds-card__header">
+            <p class="ds-card__label-up">Label up</p>
+            <p class="ds-card__title">Shadow</p>
+            <p class="ds-card__label-down">Label down</p>
+          </div>
+          <div class="ds-card__content"><p class="ds-text-body-m-16-normal-regular snap-cs">Тип Shadow — тень 01 dp Sl.</p></div>
+        </div>
+        <div class="ds-card ds-card--custom ds-card--outlined snap-card-demo--custom">
+          <div class="snap-card-body">
+            <p class="ds-text-body-m-16-normal-medium snap-ct">Custom</p>
+            <p class="ds-text-body-m-16-normal-regular snap-cs">Только контент, паддинги 12/16.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Desktop / Mobile -->
+  <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Card view — значения не меняются, ширина по колонке</div>
+      <p class="snap-mob"><span>Макет: мобильного набора пока нет — сверяем значения кода</span><span>Рекомендация: карточка на всю ширину колонки</span><span>Код: радиус 8, шапка 16/16/8/16, контент 12/16, действие 8/16/16</span></p>
+      <div class="snap-measure-wrap"><table class="snap-measure" id="cd-measure"></table></div>
+      <p class="snap-note" id="cd-verify"></p>
+      <div class="snap-cap snap-sect__title" style="margin-top:24px">Card view · один и тот же код в двух режимах</div>
+      <div class="snap-modes">
+        <div class="snap-mode" data-mode="desktop" id="cd-mode-desktop">
+          <p class="snap-mode__tag">data-mode="desktop"</p>
+          <p class="snap-mode__diff">пример 501</p>
+          <div class="ds-card ds-card--outlined snap-card-demo" data-cd>
+            <div class="ds-card__header">
+              <p class="ds-card__label-up">Label up</p>
+              <p class="ds-card__title">Card title</p>
+              <p class="ds-card__label-down">Label down</p>
+            </div>
+            <div class="ds-card__content"><p class="ds-text-body-m-16-normal-regular snap-cs">Контент карточки</p></div>
+            <div class="ds-card__footer ds-card__footer--right">
+              <div class="ds-card__footer__action">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-mode" data-mode="mobile" id="cd-mode-mobile">
+          <p class="snap-mode__tag">data-mode="mobile"</p>
+          <p class="snap-mode__diff">пример по колонке (343)</p>
+          <div class="ds-card ds-card--outlined snap-card-demo" data-cd>
+            <div class="ds-card__header">
+              <p class="ds-card__label-up">Label up</p>
+              <p class="ds-card__title">Card title</p>
+              <p class="ds-card__label-down">Label down</p>
+            </div>
+            <div class="ds-card__content"><p class="ds-text-body-m-16-normal-regular snap-cs">Контент карточки</p></div>
+            <div class="ds-card__footer ds-card__footer--right">
+              <div class="ds-card__footer__action">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Card view · тач-цель</div>
+      <div class="snap-touch-pair">
+        <div class="snap-touch-pair__item">
+          <p class="snap-cap">Как выглядит: карточка с действием</p>
+          <div class="ds-card ds-card--outlined snap-card-demo">
+            <div class="ds-card__footer ds-card__footer--right">
+              <div class="ds-card__footer__action">
+                <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="snap-touch-pair__item">
+          <p class="snap-cap">Тач-цель: сама карточка не интерактивна; кнопка действия — компонент Button (44, слой 48)</p>
+          <p class="snap-cap">Нажатие принимает кнопка в подвале — у неё своя тач-зона.</p>
+        </div>
+      </div>
+    </div>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
+      <p class="snap-note">Значения не меняются: радиус 8, паддинги шапки 16/16/8/16 (gap 8), контента 12/16, действия 8/16/16, разделитель 1 px #E0E0E0.<br>
+      Ширину задаёт контейнер: на мобиле карточка занимает ширину колонки (это раскладка, не значение компонента).<br>
+      Действия — справа; кнопки в подвале — компонент Button с мобильной высотой 44.</p>
+    </div>
+    <p class="snap-cap">components-mobile/components/Card_DS/card-mobile.css · components-web/components/Card_DS/</p>
+  </div>
+</div>
+
+<script>
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ds-tab[data-vtab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-vpanel]'));
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('ds-tab--active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
+      if (btn.getAttribute('data-vtab') === 'platform' && window.__cdMeasure) setTimeout(window.__cdMeasure, 0);
+    });
+  });
+</script>
+
+<script>
+  (function () {
+    function read(root) {
+      var el = root.querySelector('[data-cd]');
+      if (!el) return null;
+      var rs = getComputedStyle(el);
+      var r = el.getBoundingClientRect();
+      var header = el.querySelector('.ds-card__header');
+      var content = el.querySelector('.ds-card__content');
+      var action = el.querySelector('.ds-card__footer__action');
+      return {
+        height: Math.round(r.height * 10) / 10,
+        width: Math.round(r.width * 10) / 10,
+        padTop: rs.paddingTop, padRight: rs.paddingRight, padBottom: rs.paddingBottom, padLeft: rs.paddingLeft,
+        radius: rs.borderTopLeftRadius,
+        header: header ? getComputedStyle(header).paddingTop + ' ' + getComputedStyle(header).paddingRight + ' ' + getComputedStyle(header).paddingBottom + ' ' + getComputedStyle(header).paddingLeft : '—',
+        content: content ? getComputedStyle(content).paddingTop : '—',
+        action: action ? getComputedStyle(action).paddingTop + ' ' + getComputedStyle(action).paddingRight + ' ' + getComputedStyle(action).paddingBottom + ' ' + getComputedStyle(action).paddingLeft : '—'
+      };
+    }
+    function build() {
+      var table = document.getElementById('cd-measure');
+      var d = document.getElementById('cd-mode-desktop');
+      var m = document.getElementById('cd-mode-mobile');
+      if (!table || !d || !m) return;
+      var a = read(d), b = read(m);
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">Card view</th></tr><tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
+      function row(label, va, vb) {
+        return '<tr><th scope="row">' + label + '</th><td>' + va + '</td><td class="col-mobile">' + vb + '</td></tr>';
+      }
+      table.innerHTML = head + '<tbody>' +
+        row('height', a ? a.height + ' (по контенту)' : '—', b ? b.height + ' (по контенту)' : '—') +
+        row('padding-top', a ? a.padTop : '—', b ? b.padTop : '—') +
+        row('padding-right', a ? a.padRight : '—', b ? b.padRight : '—') +
+        row('padding-bottom', a ? a.padBottom : '—', b ? b.padBottom : '—') +
+        row('padding-left', a ? a.padLeft : '—', b ? b.padLeft : '—') +
+        row('font-size / font-weight', '—', '—') +
+        row('line-height', '—', '—') +
+        row('icon-size', '—', '—') +
+        row('border-radius', a ? a.radius : '—', b ? b.radius : '—') +
+        row('gap', '—', '—') +
+        row('touch-target', 'нет — не интерактивный', 'нет — не интерактивный') + '</tbody>';
+      var verify = document.getElementById('cd-verify');
+      if (verify) {
+        verify.innerHTML = 'Мобильного набора пока нет — сверяем значения кода: радиус <b>' + (b ? b.radius : '—') + '</b>, паддинги слотов одинаковые — шапка <b>' + (b ? b.header : '—') + '</b>, контент <b>' + (b ? b.content : '—') + ' px</b>, действие <b>' + (b ? b.action : '—') + '</b>; ширина примера ' + (a ? a.width : '—') + ' → ' + (b ? b.width : '—') + ' (по колонке).';
+      }
+    }
+    window.__cdMeasure = build;
+    if (window.DSIcons) window.DSIcons.apply();
+    if (document.readyState === 'complete') build(); else window.addEventListener('load', build);
+  })();
+</script>
+  </main>
+</div>
+</body>
+</html>

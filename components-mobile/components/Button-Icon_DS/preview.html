@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Button icon — мобильный гайд компонента ДС</title>
+<link rel="icon" href="data:,">
+<!--
+  Мобильный гайд компонента Button icon (пара к стенду demo.html).
+  Состав: «Анатомия и слоты» (дерево без чисел + живые образцы частей), «Размеры» (те же части
+  с числами + свёрнутая таблица и ссылка на спеку), «Варианты и состояния» (матрица «цвет × тип»
+  и шесть состояний), «Паттерны поведения» (все паттерны лаборатории, тексты дословно),
+  «Примеры» (мобильные поверхности в рамке экрана). Раздел «Когда использовать» свёрнут.
+
+  Источники чисел:
+    · Figma «Iiko Web DS (New)», fileKey CJBjyS1OnRXqiOqaXYVCVd — Button icon 17123:81299 (153 варианта),
+      Button icon group 53828:5738 (горизонтальная и вертикальная группа);
+    · код: components-mobile/components/Button_DS/button-mobile.css (контейнер 40, паддинг 10,
+      тач-слой 48, кольцо фокуса), components-web/components/Button-Icon_DS/button-icon.css
+      (база, стили × типы, недоступное состояние), components-web/fixes.css (слот иконки 20);
+    · замеры и решения: reports/mobile/Button-icon.md, reports/mobile/AUDIT-2026-11-25.md.
+  Стили страницы — только обвязка раскладки (.pg-*, .mob-*, .g-stage--phone), компонентный CSS не правится.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=4">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+
+  /* Анатомия и Размеры: часть = живой образец + пояснение */
+  .pg-parts { display: flex; flex-direction: column; gap: 12px; margin: 0 0 20px; max-width: 860px; }
+  .pg-part {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 12px; border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-part__demo { flex: 0 0 200px; display: flex; align-items: center; justify-content: flex-start; min-height: 48px; }
+  .pg-part__text { flex: 1 1 240px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-part__text b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-part__val { display: block; margin-top: 2px; color: var(--ds-color-text-primary, #333333); }
+
+  /* визуальная анатомия: схема слотов без размеров (обвязка страницы) */
+  .pg-anatomy {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 860px;
+    box-sizing: border-box;
+    margin: 0 0 12px;
+    padding: 64px 16px 40px;
+    border: 1px dashed var(--ds-palette-accent-200, #ccdfff);
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-anatomy__center { position: relative; display: inline-flex; }
+  .pg-anatomy__num {
+    position: absolute;
+    top: -44px;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ds-color-icon-accent, #448aff);
+    color: #fff;
+    font-size: 12px;
+    line-height: 24px;
+    font-weight: 500;
+    text-align: center;
+  }
+  .pg-anatomy__num::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 24px;
+    width: 1px;
+    height: 20px;
+    /* штрихи строятся от элемента вверх — последний штрих всегда касается детали */
+    background: repeating-linear-gradient(to top, var(--ds-color-icon-accent, #448aff) 0 3px, transparent 3px 6px);
+  }
+  .g-main .g-tree { max-width: 860px; box-sizing: border-box; }
+  .pg-part__tap .ds-btn-icon::after { outline: 1px dashed var(--ds-color-icon-accent, #448aff); }
+
+  /* Паттерны: карточка = заголовок, живой пример, три абзаца, источник */
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px; background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    padding: 12px; border-radius: 8px;
+    background: var(--ds-palette-neutral-50, #f5f5f5);
+  }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__note i { font-style: italic; }
+      .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pg-pat__row > span:not([class]) {
+    flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 500;
+    color: var(--ds-color-text-primary, #333333);
+  }
+  /* пунктир по тач-слою: «куда попадает палец» в примерах лаборатории */
+.pg-pat__tap { display: inline-flex; position: relative; }
+      .pg-pat__tap .ds-btn-icon { position: relative; }
+      .pg-pat__tap .ds-btn-icon::before { content: ''; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); border: 1px dashed var(--ds-color-icon-accent, #448aff); border-radius: 12px; pointer-events: none; }
+
+  /* Матрица «цвет × тип»: колонки — только значения, шапка по центру */
+  .pg-mx { display: grid; align-items: center; gap: 10px 16px; justify-items: start; }
+  .pg-mx--icon { grid-template-columns: 132px 40px 40px 40px; }
+  .pg-mx__head { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); justify-self: center; text-align: center; }
+  .pg-mx__label { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-mx__label b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-stage--fit { width: fit-content; max-width: 100%; }
+  @media (max-width: 600px) {
+    .pg-mx { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pg-mx__label { flex: 1 1 100%; }
+    .pg-mx__head { display: none; }
+  }
+
+  /* Состояния: наведение и нажатие — замороженно на токенах, фокус — кольцом */
+  .pg-row { display: flex; flex-wrap: wrap; gap: 24px 32px; align-items: flex-start; }
+  .pg-states > div { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .pg-states .pg-hover.ds-btn-icon--neutral.ds-btn-icon--outlined { background: var(--ds-color-button-icon-neutral-outlined-hover-background); }
+  .pg-states .pg-press.ds-btn-icon--neutral.ds-btn-icon--outlined { background: var(--ds-color-button-icon-neutral-outlined-press-background); }
+  .pg-states .pg-focus { outline: 2px solid var(--ds-palette-accent-300, #A8C9FF); outline-offset: 2px; }
+
+  /* Загрузка: кольцо по макету, в CSS состояния нет (журнал №40) */
+  .pg-load { position: relative; display: inline-flex; }
+  .pg-ring {
+    position: absolute; left: 50%; top: 50%;
+    width: 24px; height: 24px; margin: -12px 0 0 -12px; box-sizing: border-box;
+    border: 2px solid var(--ds-color-button-icon-disable-background-filled, #ebebeb);
+    border-top-color: var(--ds-color-icon-accent, #448aff);
+    border-radius: 50%;
+  }
+  .pg-load .ds-btn-icon > * { visibility: hidden; }
+
+  /* Таблицы на телефоне — карточки (шапка колонки уходит в data-label) */
+  @media (max-width: 600px) {
+    .g-spec.pg-cards { display: block; overflow: visible; }
+    .pg-cards caption { display: block; width: 100%; max-width: none; text-align: left; }
+    .pg-cards thead { display: none; }
+    .pg-cards tbody { display: block; }
+    .pg-cards tr { display: block; padding: 14px 0; border-bottom: 1px solid var(--ds-palette-neutral-100, #ebebeb); }
+    .pg-cards td { display: block; padding: 3px 0; border: 0; text-align: left; vertical-align: top; }
+    .pg-cards td::before {
+      content: attr(data-label); display: block; margin: 0 0 2px;
+      font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161);
+    }
+    .pg-cards td:first-child {
+      display: block; margin: 0 0 6px; padding: 0;
+      font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333333);
+    }
+    .pg-cards td:first-child::before { content: none; }
+    .pg-cards td code { overflow-wrap: anywhere; }
+    .pg-pats, .pg-parts { max-width: none; }
+  }
+
+  /* Примеры: мобильные поверхности в рамке экрана телефона */
+  .g-stage--phone {
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 0;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default-variant, #F8F9FC);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .g-stage--phone > * { min-width: 0; width: 100%; box-sizing: border-box; }
+  .g-stage--phone .ds-bottom-action-bar { width: 100% !important; min-width: 0 !important; border-radius: 8px; }
+  .mob-bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-bar__title { flex: 1; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mob-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 18px; }
+  .mob-row__text b { font-weight: 500; font-size: 14px; line-height: 20px; }
+  .mob-row__text span { color: var(--ds-color-text-secondary, #616161); }
+  .mob-card { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); }
+  .mob-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .mob-card__title { font-size: 16px; line-height: 22px; font-weight: 500; }
+  .mob-card__body { font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .mob-sheet { display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 12px; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); box-sizing: border-box; max-width: 100%; }
+  .mob-sheet__handle { width: 32px; height: 4px; margin: 0 auto; border-radius: 999px; background: var(--ds-palette-neutral-100, #ebebeb); }
+  .mob-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mob-sheet__title { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .mob-sheet__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 14px; line-height: 20px; }
+  .mob-sheet__row span { color: var(--ds-color-text-secondary, #616161); }
+  .mob-out { margin: 12px 0 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .mob-out b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  /* Чуть меньше воздуха перед заголовками разделов (мобильные гайды) */
+  .g-main .g-sect-title { margin-top: 40px; }
+
+  /* Таблица токенов размеров (как в гайде Button) */
+  .pg-tokens-wrap { max-width: 860px; margin: 0 0 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--ds-color-stroke-default, #e0e0e0); background: #fff; overflow-x: auto; }
+  .pg-tokens-wrap + .g-note { margin-top: 12px; }
+  .pg-tokens { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+  .pg-tokens caption { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-tokens th { padding: 10px 16px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); background: var(--ds-palette-neutral-50, #f5f5f5); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); white-space: nowrap; }
+  .pg-tokens td { padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); vertical-align: top; }
+  .pg-tokens tbody tr:last-child td { border-bottom: 0; }
+  .pg-tokens code { font-family: 'Roboto Mono', Consolas, monospace; font-size: 12px; }
+  .pg-tokens td:nth-child(3) { white-space: nowrap; }
+</style>
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
+<link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
+<style id="ds-branch-css">
+
+  /* переключатель разделов в шапке — одно место на всех страницах */
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; }
+  .g-branch .ds-button-toggle, .g-switch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn, .g-switch .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ds-button-border-radius, 8px);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .g-branch .ds-btn[aria-current="page"], .g-switch .ds-btn[aria-current="page"] { color: #fff; }
+  /* полоса стенда — та же высота и воздух, что у шапки гайда */
+  .demo-bar { height: 56px; padding: 0 24px; box-sizing: border-box; }
+  /* стрелка «назад» и «домой» в шапке */
+  .g-back, .g-home { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-back:hover, .g-home:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  /* длинный заголовок и надпись в шапке не переносятся и не разъезжаются */
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }  .g-topbar__note { flex: 0 1 auto; }
+  /* платформа — отдельная группа в левом меню */
+  .g-nav__platform { display: flex; align-items: center; padding: 6px 8px; margin: 0 0 2px; border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); text-decoration: none; }
+  .g-nav__platform:hover { background: var(--ds-color-surface-hover, #fafafa); color: var(--ds-color-text-primary, #333333); }
+  .g-nav__platform[aria-current="page"] { background: var(--ds-color-surface-sidebar-selected, #f0f5ff); color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  /* табы платформы: Desktop | Mobile */
+  /* переход на другую платформу: веб ↔ мобайл */
+  .g-platform { display: inline-flex; align-items: center; margin: 0 16px 0 auto; color: var(--ds-color-text-secondary, #616161); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .g-platform:hover { color: var(--ds-color-icon-accent, #448aff); }
+  .g-switch { display: inline-flex; margin: 0 16px 0 auto; }
+  .g-platform + .g-branch, .g-switch + .g-branch { margin-left: 0; }
+  /* полоса вкладок стенда: длинный ряд не тянет страницу — прокрутка, как в правиле Tabs для мобильного слоя */
+  .g-main .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .g-main .ds-tabs::-webkit-scrollbar { height: 0; }
+  .demo-bar > span:not(.g-branch) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .g-topbar, .demo-bar { flex-wrap: nowrap; height: 56px; padding: 0 16px; overflow: hidden; }
+    .g-topbar__note, .demo-bar > span:not(.g-branch) { display: none; }
+    .g-topbar__title, .demo-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .g-branch { margin: 0 0 0 auto; }
+  }
+
+</style>
+<link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">home</span></span></a>
+  <span class="g-topbar__title">Button icon — гайд</span>
+
+  
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17123-80697" target="_blank" rel="noopener">Button icon_DS</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Button-Icon_DS/preview.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-mobile" data-ds-icon="1" aria-hidden="true"></span></span></span></a></span>
+      </span>
+</header>
+
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды и содержание страницы">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html" aria-current="page">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Form-Field-Input_DS/preview.html">Input</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#anatomy">Анатомия и слоты</a>
+    <a class="g-nav__h2" href="#sizes">Размеры</a>
+    <a class="g-nav__sub" href="#size-tokens">Токены размеров</a>
+    <a class="g-nav__h2" href="#variants">Варианты и состояния</a>
+    <a class="g-nav__sub" href="#variants-matrix">Стили и типы</a>
+    <a class="g-nav__sub" href="#states">Состояния</a>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-1">Иконка без подписи должна читаться однозначно</a>
+    <a class="g-nav__sub" href="#pat-2">Контейнер 40 px, а палец — 48 px</a>
+    <a class="g-nav__sub" href="#pat-3">Плотность уменьшает и цель тоже</a>
+    <a class="g-nav__sub" href="#pat-4">Сколько иконок в шапке</a>
+    <a class="g-nav__sub" href="#pat-5">Состояние «включено» и загрузка</a>
+    <a class="g-nav__sub" href="#pat-6">Иконка без подписи читается однозначно</a>
+    <a class="g-nav__sub" href="#pat-7">Иконочные кнопки — редкость</a>
+    <a class="g-nav__sub" href="#pat-8">Иконка 24 внутри цели 48</a>
+    <a class="g-nav__sub" href="#pat-9">Мелкий крестик не нажать</a>
+    <a class="g-nav__sub" href="#pat-10">Подсказка обязательна для иконки</a>
+    <a class="g-nav__sub" href="#pat-11">Иконка молчит для скринридера</a>
+    <a class="g-nav__sub" href="#pat-12">Иконка без фона: куда попадать</a>
+    <a class="g-nav__sub" href="#pat-13">Кнопки в шапке уезжают при прокрутке</a>
+    <a class="g-nav__sub" href="#pat-14">Свайп от края вместо «назад»</a>
+<a class="g-nav__h2" href="#examples">Примеры</a>
+    <a class="g-nav__sub" href="#ex-header">Шапка экрана</a>
+    <a class="g-nav__sub" href="#ex-row">Строка списка</a>
+    <a class="g-nav__sub" href="#ex-card">Карточка</a>
+    <a class="g-nav__sub" href="#ex-bar">Нижний бар</a>
+    <a class="g-nav__sub" href="#ex-sheet">Форма в шторке</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Button icon
+      <span class="g-title__date">Мобильный гайд · обновлён 26.11.2026</span>
+    </h1>
+<p class="g-lead">Кнопка-иконка на мобиле: контейнер 40 px, иконка 20 px, вокруг невидимый тач-слой 48 px, отклик — нажатие. Ниже — из чего состоит кнопка, сколько занимают её части, стили и типы, шесть состояний, паттерны поведения и примеры на экране телефона.</p>
+
+    <!-- ─────────── 1. Когда использовать (свёрнуто) ─────────── -->
+    <section hidden aria-hidden="true">
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Кнопка-иконка — действие одной иконкой там, где нет места под подпись: шапка экрана, строка списка, полоса над таблицей. Имя действия знает скринридер, поэтому набор иконок ограничен теми, что читаются без объяснений.</p>
+      <ul class="g-rules">
+        <li><b>Действие одной иконкой из набора:</b> «Изменить», «Удалить», «Ещё», «Фильтр», «Настройки».</li>
+        <li><b>В шапке экрана — не больше двух:</b> одно действие и «⋯» на остальные.</li>
+        <li><b>Две и больше рядом</b> — группа: ряд и <code>gap</code> 8 задаёт она.</li>
+        <li><b>Главное действие экрана</b> — кнопка с подписью: подпись называет действие.</li>
+      </ul>
+      <ul class="g-rules g-rules--no">
+        <li>«Включено / выключено» — Button toggle: кнопка-иконка состояние не хранит.</li>
+        <li>Спорный смысл значка — кнопка с подписью.</li>
+        <li>Иконка без действия (индикатор, декор) — не кнопка.</li>
+      </ul>
+      <table class="g-spec">
+        <caption>Какой компонент брать</caption>
+        <thead>
+          <tr><th scope="col">Задача</th><th scope="col">Компонент</th><th scope="col">Где на экране</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Действие одной иконкой</td><td>Button icon, 40×40</td><td>шапка, строка списка, полоса над таблицей</td></tr>
+          <tr><td>Действие с подписью</td><td>Button, 44</td><td>нижний бар, на всю ширину</td></tr>
+          <tr><td>Две-три иконки рядом</td><td>Button icon group</td><td>полоса действий</td></tr>
+          <tr><td>Включено / выключено</td><td>Button toggle</td><td>сегменты, фильтры</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ─────────── 2. Анатомия и слоты ─────────── -->
+    <section>
+      <h2 class="g-sect-title" id="anatomy">Анатомия и слоты</h2>
+      <p class="g-cap">Кнопка собрана из контейнера и одного слота иконки — подписи у неё нет. Вокруг контейнера лежит невидимый тач-слой: габарит он не меняет, но расширяет область нажатия. Несколько кнопок рядом собираются группой.</p>
+
+      <pre class="g-tree">button.ds-btn-icon.ds-btn-icon--m
+├─ span.ds-icon-size.ds-icon-size--5x
+│  └─ span.material-icons
+└─ (подписи нет)
+
+::after                        <i>тач-слой</i>
+
+div.ds-btn-icon-group
+├─ button.ds-btn-icon--m …
+└─ button.ds-btn-icon--m …</pre>
+
+      <div class="pg-anatomy">
+        <div class="pg-anatomy__center">
+          <span class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" role="img" aria-label="Настройки">
+            <span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span>
+          </span>
+          <span class="pg-anatomy__num" style="left:20px">1</span>
+        </div>
+      </div>
+      <p class="g-note"><b>1</b> — слот иконки.</p>
+
+      <p class="g-note">Подписи у кнопки нет: имя действия живёт в <code>aria-label</code>. Тач-слой собран псевдоэлементом <code>::after</code> и габарит не меняет. Живые образцы частей и их числа — в «Размерах».</p>
+    </section>
+
+    <!-- ─────────── 3. Размеры ─────────── -->
+    <section>
+      <h2 class="g-sect-title" id="sizes">Размеры</h2>
+      <p class="g-cap">Размеры частей кнопки: образец, что это и сколько занимает.</p>
+
+      <div class="pg-parts">
+        <div class="pg-part">
+          <div class="pg-part__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Настройки"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span></button></div>
+          <div class="pg-part__text"><b>Контейнер</b> — фон, контур и скругление; высота и ширина складываются из паддинга и иконки.<span class="pg-part__val">Размер: 40×40 px = 10 + 20 + 10 px · радиус 8 px · рамка 1 px</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--filled" aria-label="Изменить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">edit</span></span></button></div>
+          <div class="pg-part__text"><b>Слот иконки</b> — глиф внутри библиотеки ДС; размер иконки фиксирован и от состояния не меняется.<span class="pg-part__val">Размер: 20×20 px</span></div>
+        </div>
+        <div class="pg-part pg-part__tap">
+          <div class="pg-part__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></div>
+          <div class="pg-part__text"><b>Тач-цель</b> — слой по центру кнопки: область нажатия, не габарит; палец попадает по слою, кнопка остаётся 40 px.<span class="pg-part__val">Размер: 48×48 px (на 4 px больше габарита с каждой стороны)</span></div>
+        </div>
+        <div class="pg-part">
+          <div class="pg-part__demo">
+            <span class="ds-btn-icon-group" role="group" aria-label="Действия над списком">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Фильтр"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+            </span>
+          </div>
+          <div class="pg-part__text"><b>Группа</b> — отступ <code>gap</code> между кнопками: при таком отступе тач-слои соседних кнопок стыкуются без перекрытия.<span class="pg-part__val">Размер: 8 px</span></div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="size-tokens">Токены размеров</h3>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Button icon, размер M в мобильном режиме — токены и значения из компонента</caption>
+          <thead>
+            <tr><th scope="col">Описание</th><th scope="col">Токен</th><th scope="col">Значение</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Размер контейнера</td><td><code>--ds-size-10x</code> — мобильный слой</td><td>40 × 40 px</td></tr>
+            <tr><td>Паддинг контейнера</td><td><code>--ds-space-2-5x</code> — мобильный слой</td><td>10 px</td></tr>
+            <tr><td>Размер иконки</td><td><code>--ds-button-icon-m-size-icon-size</code></td><td>20 px</td></tr>
+            <tr><td>Скругление углов</td><td><code>--ds-button-icon-border-radius</code></td><td>8 px</td></tr>
+            <tr><td>Обводка</td><td><code>--ds-button-icon-border-size</code> — видна только у Outlined</td><td>1 px</td></tr>
+            <tr><td>Тач-цель</td><td><code>::after</code> в <code>button-mobile.css</code> — токена нет</td><td>48 × 48 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="g-note"><b>Полная спецификация кнопки-иконки</b> — размеры, отступы, типографика и токены — в спеке компонента: <a href="demo.html">demo.html</a>. Здесь — только то, что нужно, чтобы иметь общее представление о компоненте.</p>
+
+      <table class="g-spec" hidden>
+        <caption>Размеры кнопки-иконки: что рекомендуют платформы и что в коде</caption>
+        <thead>
+          <tr><th scope="col">Параметр</th><th scope="col">Рекомендация</th><th scope="col">Код (mobile)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Контейнер</td><td>40 (M3 icon button; Angular — 40 при плотности 0…−2)</td><td><b>40×40</b> = 10 + 20 + 10</td></tr>
+          <tr><td>Паддинг</td><td>10 при контейнере 40 и иконке 20</td><td><b>10</b> с каждой стороны</td></tr>
+          <tr><td>Иконка</td><td>24 по M3; в ДС слот 20 — единый размер слотов</td><td><b>20×20</b></td></tr>
+          <tr><td>Скругление и рамка</td><td>—</td><td><b>8</b>; рамка <b>1</b> входит в габарит</td></tr>
+          <tr><td>Тач-слой</td><td>48 (Material Web, Angular); минимум 44 (HIG)</td><td><b>48×48</b> через <code>::after</code>, выступ 4</td></tr>
+          <tr><td>Группа</td><td>между кнопками — отступ не меньше 8</td><td><code>gap</code> <b>8</b></td></tr>
+          <tr><td>Фокус</td><td>видимый фокус (WCAG 2.4.7)</td><td>кольцо <b>2 px</b> <code>#A8C9FF</code>, отступ 2</td></tr>
+          <tr><td>Загрузка</td><td>кольцо по центру, кнопка блокируется</td><td>кольцо <b>24</b>, <code>aria-busy</code> и <code>disabled</code>; в CSS состояния нет (журнал №40)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ─────────── 4. Варианты и состояния ─────────── -->
+    <section>
+      <h2 class="g-sect-title" id="variants">Варианты и состояния</h2>
+      <p class="g-cap">Пять цветов действия и три типа — по строке на цвет. Колонки — Filled / Outlined / Text. Шесть состояний — в подразделе «Состояния».</p>
+
+      <h3 class="g-subtitle" id="variants-matrix">Стили и типы</h3>
+      <div class="g-stage pg-stage--fit">
+        <div class="pg-mx pg-mx--icon">
+          <span class="pg-mx__label"></span><span class="pg-mx__head">Filled</span><span class="pg-mx__head">Outlined</span><span class="pg-mx__head">Text</span>
+          <span class="pg-mx__label">Accent — главное</span>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" aria-label="Accent, filled"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">add</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" aria-label="Accent, outlined"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">add</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--text" aria-label="Accent, text"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">add</span></span></button>
+          <span class="pg-mx__label">Neutral — обычное</span>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--filled" aria-label="Neutral, filled"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Neutral, outlined"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Neutral, text"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button>
+          <span class="pg-mx__label">Positive — успех</span>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--positive ds-btn-icon--filled" aria-label="Positive, filled"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">check</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--positive ds-btn-icon--outlined" aria-label="Positive, outlined"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">check</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--positive ds-btn-icon--text" aria-label="Positive, text"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">check</span></span></button>
+          <span class="pg-mx__label">Warning — предупреждение</span>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--warning ds-btn-icon--filled" aria-label="Warning, filled"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">warning</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--warning ds-btn-icon--outlined" aria-label="Warning, outlined"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">warning</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--warning ds-btn-icon--text" aria-label="Warning, text"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">warning</span></span></button>
+          <span class="pg-mx__label">Negative — удаление</span>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--negative ds-btn-icon--filled" aria-label="Negative, filled"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--negative ds-btn-icon--outlined" aria-label="Negative, outlined"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--negative ds-btn-icon--text" aria-label="Negative, text"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span></button>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="states">Состояния</h3>
+      <p class="g-cap">Шесть состояний кнопки-иконки: русское название и английское — как в макете.</p>
+      <div class="g-stage">
+        <div class="pg-row pg-states">
+          <div><span class="g-matrix__label">Обычное · Default</span><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Нажмите и держите"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span></button></div>
+          <div><span class="g-matrix__label">Наведение · Hover</span><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined pg-hover" aria-label="Нажмите и держите"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span></button></div>
+          <div><span class="g-matrix__label">Нажатие · Press</span><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined pg-press" aria-label="Нажмите и держите"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span></button></div>
+          <div><span class="g-matrix__label">Фокус · Focus</span><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined pg-focus" aria-label="Нажмите и держите"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span></button></div>
+          <div><span class="g-matrix__label">Недоступное · Disabled</span><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--filled" aria-label="Недоступно" disabled><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">settings</span></span></button></div>
+          <div><span class="g-matrix__label">Загрузка · Loading</span>
+            <span class="pg-load">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--filled" aria-label="Отправить" aria-busy="true" disabled><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">send</span></span></button>
+              <span class="pg-ring" aria-hidden="true"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <p class="g-note"><b>Наведение · Hover</b> — фон светлее на шаг; на тач-экране погашено, остаётся для гибридов и мыши. <b>Нажатие · Press</b> — фон темнее на шаг, после тапа кнопка сама возвращается в обычное. <b>Фокус · Focus</b> — кольцо 2 px #A8C9FF с отступом 2, видно только с клавиатуры. <b>Недоступное · Disabled</b> — без реакции на палец. <b>Загрузка · Loading</b> — вместо иконки кольцо 24, кнопка блокируется и объявляется <code>aria-busy</code>; в CSS состояния нет (журнал №40), кольцо на образце собрано страницей.</p>
+    </section>
+
+    <!-- ─────────── 5. Паттерны поведения ─────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения кнопки-иконки на телефоне и сценарии из прототипа рекомендаций: у каждого — живой пример, что происходит и что делать.</p>
+<div class="pg-pats">
+        <article class="pg-pat" id="pat-1">
+          <h4 class="pg-pat__title">Иконка без подписи должна читаться однозначно</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Редактировать"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">edit</span></span></button><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Остальные действия: удалить, печать, отправить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_horiz</span></span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">more_horiz</span><span class="ds-btn__label">Ещё</span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Разрешены только однозначные иконки: «карандаш» — правка, «⋯» — остальные действия, у каждой есть aria-label; если смысл не читается, та же иконка идёт с подписью.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> смысл иконки неочевиден («три точки», «звёздочка», «фильтр»), подписи нет, и пользователь не знает, что произойдёт после нажатия.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> разрешать только иконки из утверждённого набора ДС, требовать aria-label и подпись-подсказку при долгом нажатии; «⋯» в ДС всегда означает «остальные действия».</p>
+          <p class="pg-pat__src">IBM Carbon · Button · Apple HIG · Buttons</p>
+        </article>
+
+        <article class="pg-pat" id="pat-2">
+          <h4 class="pg-pat__title">Контейнер 40 px, а палец — 48 px</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row" style="gap:20px"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></span><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Добавить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">add</span></span></button></span></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Контейнер иконки 40 px, зона нажатия — пунктир 48 × 48, между иконками 20 px: тап одной рукой попадает в нужную.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> иконка-кнопка 40×40 в шапке стоит вплотную к соседней, и тапы попадают не туда, особенно при работе одной рукой.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> контейнер 40 px, тач-зона 48 px, паддинг между иконками не меньше 8 px; в плотных таблицах не опускать зону ниже 44 px.</p>
+          <p class="pg-pat__src">Material Design 3 · Icon button · Angular Material · Icon button tokens · Apple HIG · Buttons</p>
+        </article>
+
+        <article class="pg-pat" id="pat-3">
+          <h4 class="pg-pat__title">Плотность уменьшает и цель тоже</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" style="width:40px;height:40px;padding:8px" aria-label="Правка, 40 px"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">edit</span></span></button></span></div>
+            <span class="g-matrix__label">40 — контейнер; иконка 24; пунктир — зона нажатия 48</span>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Кнопка-иконка 40 px, зона нажатия 48 × 48.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> если уменьшить контейнер ради плотности, по кнопке перестаёт попадать палец.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном режиме держать контейнер 40 px и тач-зону 48 px, компактную плотность не применять.</p>
+          <p class="pg-pat__src">Angular Material · Icon button tokens · Material Design 3 · Icon button</p>
+        </article>
+
+        <article class="pg-pat" id="pat-4">
+          <h4 class="pg-pat__title">Сколько иконок в шапке</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Фильтр"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Остальные действия: печать, отменить, отправить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В шапке максимум две иконки — одно действие плюс «⋯»: пять иконок подряд наезжают друг на друга и на заголовок.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в шапке пять иконок, они наезжают друг на друга и на заголовок, и непонятно, какое действие главное.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в шапке максимум две иконки-кнопки (одно действие плюс «⋯»), остальное — под «⋯» или в шторке; иконка-кнопка не заменяет главную кнопку формы.</p>
+          <p class="pg-pat__src">IBM Carbon · Button · Apple HIG · Buttons</p>
+        </article>
+
+        <article class="pg-pat" id="pat-5">
+          <h4 class="pg-pat__title">Состояние «включено» и загрузка</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" type="button" aria-label="Избранное, включено" aria-pressed="true"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">star</span></span></button><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Загрузка" disabled><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">refresh</span></span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Включённое состояние — заливка плюс aria-pressed, во время загрузки иконка недоступна (имя «Загрузка»): контейнер того же размера 40 px, кнопка не прыгает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> переключённое состояние показывают только цветом, а во время загрузки иконка превращается в спиннер другого размера и кнопка «прыгает».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> включённое состояние — заливка плюс aria-pressed, а не только цвет; загрузка — в контейнере того же размера, кнопка блокируется и её состояние объявляется текстом «Загрузка».</p>
+          <p class="pg-pat__src">Material Design 3 · Icon button · Apple HIG · Buttons</p>
+        </article>
+
+        <article class="pg-pat" id="pat-6">
+          <h4 class="pg-pat__title">Иконка без подписи читается однозначно</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Редактировать"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">edit</span></span></button><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Удалить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span></button><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Ещё: остальные действия"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Только однозначные иконки из набора ДС: «карандаш» — правка, «корзина» — удаление, «⋯» — остальное, у каждой есть aria-label.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> иконка «карандаш» на 375 px означает то правку, то «составить заказ», подписи нет, и человек не знает, что произойдёт после тапа.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> допускаем только иконочные кнопки из утверждённого набора ДС, у каждой обязательное доступное имя (aria-label); спорный смысл получает кнопку с подписью.</p>
+          <p class="pg-pat__src">IBM Carbon · Button</p>
+        </article>
+
+        <article class="pg-pat" id="pat-7">
+          <h4 class="pg-pat__title">Иконочные кнопки — редкость</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Редактировать"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">edit</span></span></button><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Удалить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">edit</span><span class="ds-btn__label">Редактировать</span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Две иконки-кнопки в строке и та же правка кнопкой с подписью: где смысл не очевиден, подпись обязательна.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на одном экране пять иконок без текста, и человек не помнит их значений — особенно в шапке и в строке списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> иконочными оставляем 1–2 действия с общеизвестным смыслом (закрыть, ещё, избранное), остальным в шапке и в списках даём подпись.</p>
+          <p class="pg-pat__src">IBM Carbon · Button, по исследованию Wiedenbeck (1999)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-8">
+          <h4 class="pg-pat__title">Иконка 24 внутри цели 48</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" style="width:48px;height:48px" aria-label="Ещё"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></span><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" style="width:48px;height:48px" aria-label="Добавить"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">add</span></span></button></span></div>
+            <span class="g-matrix__label">пунктир — зона нажатия 48; рисунок иконки 24</span>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Рисунок иконки 24 px внутри зоны нажатия 48 × 48 (пунктир): палец попадает в кнопку, а не в соседнюю.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> рисунок иконки 24 px, и человек целится ровно в него — при работе одной рукой тап уходит в соседний элемент.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> рисунок остаётся 24 px, а нажимаемая область — 48 × 48 dp / 44 × 44 pt за счёт паддинга контейнера; между соседними иконками не меньше 8 px.</p>
+          <p class="pg-pat__src">Google Android Accessibility · Touch target size</p>
+        </article>
+
+        <article class="pg-pat" id="pat-9">
+          <h4 class="pg-pat__title">Мелкий крестик не нажать</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Закрыть подсказку"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">close</span></span></button></span><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Подписаться</span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Крестик получает зону 48 × 48 и отступ от «Подписаться»: как в разборе Instagram, 2 мм на палец не хватает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у подсказки крестик-закрытие нарисован мелким, а рядом стоит основное действие — промах по крестику попадает в соседнюю кнопку.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у закрывающей иконки цель не меньше 48 px, между ней и соседним действием минимум 8 px, компактные размеры S и XS для крестика на телефоне не берём.</p>
+          <p class="pg-pat__src">Nielsen Norman Group · Touch Targets on Touchscreens, кейс Instagram для iOS</p>
+        </article>
+
+        <article class="pg-pat" id="pat-10">
+          <h4 class="pg-pat__title">Подсказка обязательна для иконки</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Печать пречека" title="Печать пречека"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">print</span></span></button></span><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Отправить заказ" title="Отправить заказ"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">send</span></span></button></span></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У иконочных кнопок есть и title, и aria-label: что произойдёт по нажатию, понятно и без наведения.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> иконочная кнопка без подписи и без подсказки — значение угадывается, а на тач-экране hover-подсказки нет вовсе.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у каждой иконочной кнопки — доступное имя и текст подсказки (в ДС это aria-label плюс title), причём на мобиле текст должен быть доступен и без наведения.</p>
+          <p class="pg-pat__src">IBM Carbon · Button</p>
+        </article>
+
+        <article class="pg-pat" id="pat-11">
+          <h4 class="pg-pat__title">Иконка молчит для скринридера</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Фильтр"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></button></span><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">filter_list</span><span class="ds-btn__label">Фильтр</span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Слева — иконочная кнопка с именем «Фильтр», справа — та же функция с видимой подписью: без aria-label скринридер читает просто «кнопка».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> иконочная кнопка объявляется скринридером без имени — просто «кнопка», и незрячий пользователь не знает, что она делает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> имя задаём на самой кнопке (aria-label), а не только на рисунке; декоративную иконку внутри кнопки с подписью скрываем от скринридера как aria-hidden.</p>
+          <p class="pg-pat__src">Angular Material · Icon</p>
+        </article>
+
+        <article class="pg-pat" id="pat-12">
+          <h4 class="pg-pat__title">Иконка без фона: куда попадать</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" type="button" aria-label="Избранное, включено"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">star</span></span></button></span><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Ещё действие"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></span></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У иконочной кнопки без подложки цель всё равно 48 × 48 (пунктир) с отступом 8 px, а на нажатие отвечает заливка — видно, что тап попал.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в шапке иконочные кнопки без подложки («карандаш», «⋯»), видимый размер 24 px, границы нажатия ничем не показаны; палец бьёт в промежуток между иконками, и ничего не происходит.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у иконочной кнопки в ДС жёсткая цель 48 × 48 px даже при прозрачном фоне, отступ между соседними кнопками не меньше 8 px, а при нажатии появляется заливка-подложка — тогда видно, что тап попал.</p>
+          <p class="pg-pat__src">Apple HIG · Buttons (image buttons)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-13">
+          <h4 class="pg-pat__title">Кнопки в шапке уезжают при прокрутке</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Назад"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_back</span></span></button></span><span>Заказы смены</span><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Остальные действия"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button></span></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Шапка фиксированной высоты: при прокрутке иконки остаются на своих местах, а не съезжают на 30–50 px вместе с большой шапкой.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при прокрутке большая шапка сворачивается в компактную, иконочные кнопки съезжают на 30–50 px; человек, привыкший к их месту, попадает пальцем в другую иконку или в заголовок.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на экранах с действиями в шапке высоту шапки не меняем при скролле — либо фиксированная шапка, либо первым уезжает заголовок, а иконки остаются в той же точке; «разъезжающуюся» большую шапку в мобильном слое не используем.</p>
+          <p class="pg-pat__src">Apple HIG · Toolbars</p>
+        </article>
+
+        <article class="pg-pat" id="pat-14">
+          <h4 class="pg-pat__title">Свайп от края вместо «назад»</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__row"><span class="pg-pat__tap"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Назад"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_back</span></span></button></span><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Готово</span></button></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Кнопка «назад» остаётся видимой в шапке, свайп от края — только ускорение; прокручиваемого ряда в 20 px от левого края нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> видимую кнопку «назад» убрали, оставив системный свайп от левого края; в той же зоне начинается полоса чипов или карусель, и жест то возвращает назад, то прокручивает содержимое.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> иконочная кнопка «назад» остаётся в шапке всегда, свайп от края — только ускорение; интерактив (чипы, вкладки, карусель) не ставим в 20 px от левого края, иначе жест конфликтует.</p>
+          <p class="pg-pat__src">Apple HIG · Gestures</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ─────────── 6. Примеры ─────────── -->
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры</h2>
+      <p class="g-cap">Где кнопка-иконка живёт на экране: шапка, строка списка, карточка, нижний бар и форма в шторке. Поверхности собраны компонентами ДС.</p>
+      <p class="mob-out" id="pg-live" aria-live="polite">Журнал нажатий: пока пусто.</p>
+
+      <h3 class="g-subtitle" id="ex-header">Шапка экрана</h3>
+      <p class="g-cap">Возврат, заголовок и два действия справа: поиск и «⋯» на остальные.</p>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-bar">
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад" data-pg-act="Назад"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_back</span></span></button>
+          <span class="mob-bar__title">Заказы на вынос</span>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Поиск" data-pg-act="Поиск"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">search</span></span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё" data-pg-act="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-row">Строка списка</h3>
+      <p class="g-cap">Действия строки — справа: изменить и «⋯»; название строки остаётся текстом, а не иконкой.</p>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-row">
+          <span class="mob-row__text"><b>Стейк рибай</b><span>стол 4 · 1 480 ₽</span></span>
+          <span class="ds-btn-icon-group" role="group" aria-label="Действия строки">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Изменить" data-pg-act="Изменить"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">edit</span></span></button>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё" data-pg-act="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+          </span>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-card">Карточка</h3>
+      <p class="g-cap">В карточке — одно действие в углу и текстовое действие внизу; оба с подписью, где смысл не читается по значку.</p>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-card">
+          <div class="mob-card__head">
+            <span class="mob-card__title">Заказ № 145</span>
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё" data-pg-act="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+          </div>
+          <p class="mob-card__body">Стол 12 · 2 480 ₽ · оплата картой</p>
+          <div class="mob-card__actions">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" data-pg-act="Провести и закрыть счёт"><span class="ds-btn__label">Провести и закрыть счёт</span></button>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-bar">Нижний бар</h3>
+      <p class="g-cap">Главное действие — на всю ширину, справа — «⋯» на остальные: в баре не больше одной иконки.</p>
+      <div class="g-stage g-stage--phone">
+        <div class="ds-bottom-action-bar ds-bottom-action-bar--primary-only" style="display:flex;align-items:center;gap:8px">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" style="flex:1 1 auto" data-pg-act="Отправить на кухню"><span class="ds-btn__label">Отправить на кухню</span></button>
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё" data-pg-act="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+        </div>
+      </div>
+
+      <h3 class="g-subtitle" id="ex-sheet">Форма в шторке</h3>
+      <p class="g-cap">Шторка: закрытие — крестиком, заголовок с «⋯», строки формы и главное действие внизу.</p>
+      <div class="g-stage g-stage--phone">
+        <div class="mob-sheet">
+          <span class="mob-sheet__handle" aria-hidden="true"></span>
+          <div class="mob-sheet__head">
+            <span class="mob-sheet__title">Гость</span>
+            <span class="ds-btn-icon-group" role="group" aria-label="Действия шторки">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Ещё" data-pg-act="Ещё"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></button>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Закрыть" data-pg-act="Закрыть"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">close</span></span></button>
+            </span>
+          </div>
+          <div class="mob-sheet__row"><span>Стол</span>12</div>
+          <div class="mob-sheet__row"><span>Гостей</span>2</div>
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width" data-pg-act="Сохранить"><span class="ds-btn__label">Сохранить</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="../../../components-web/guide/guide.js?v=5"></script>
+<script>
+/* Обвязка страницы, не компонент: строка «нажато» под примерами. */
+(function () {
+  'use strict';
+  var live = document.getElementById('pg-live');
+  if (!live) return;
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var btn = e.target.closest('[data-pg-act]');
+    if (!btn) return;
+    var t = new Date();
+    live.textContent = 'Журнал нажатий: «' + btn.getAttribute('data-pg-act') + '» в ' +
+      pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds()) + '.';
+  });
+})();
+</script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

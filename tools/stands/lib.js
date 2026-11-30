@@ -1,24 +1,24 @@
-// Общие помощники для генераторов мобильных стендов.
+// Общие помощники сборщика мобильных стендов (tools/stands/stand.js).
 //
-// Зачем: генераторы переделывают веб-стенд в мобильный строковыми заменами по якорям.
-// Если якорь не нашёлся, `indexOf` возвращает -1, и скрипт молча пишет мусор.
-// Здесь три предохранителя:
-//   1. каждый якорь обязан найтись ровно один раз, иначе — внятная ошибка и выход;
-//   2. emit() в режиме --check ничего не пишет, только сверяет результат с файлом на диске;
-//   3. если содержимое не изменилось (якоря не совпали), emit() падает с кодом 1.
+// Здесь три вещи:
+//   1. операции над разметкой (ops) — с проверкой якорей: каждый якорь обязан найтись
+//      ровно один раз, иначе — внятная ошибка и выход (а не тихий мусор от indexOf = -1);
+//   2. фрагменты стендов из tools/stands/parts ('@папка/файл');
+//   3. emit() — запись стенда или сверка с файлом на диске в режиме --check.
 //
-// Формат операции (ops в конфиге генератора):
+// Формат операции (ops в конфиге компонента):
 //   { find, with, all? }                    — строковая замена; find обязан быть уникальным
 //   { insertBefore, with } / { insertAfter } — вставить текст перед/после подстроки
 //   { lines: from, with }                   — заменить одну строку целиком
 //   { lines: [from, to], with, inclusive? } — заменить блок строк from..to;
 //                                             по умолчанию to НЕ входит, inclusive: true — входит
 //   { before: from, with } / { after, with } — вставить строки перед/после найденной строки
+//   { drop: prefix, all? }                  — снять строки, начинающиеся с prefix
 //   with может быть строкой, '@имя-файла' (файл из tools/stands/parts) или массивом из них —
-//   массив склеивается, так к фрагменту добавляют перевод строки: ['@x/modes.html', '\n']
+//   массив склеивается, так к фрагменту добавляют перевод строки: ['@x/panels.html', '\n']
 //
 // Строковые операции ищут подстроку, линейные — строку по началу (префиксу), поэтому отступ
-// в якоре указывается как в файле. Ошибка называет генератор и номер операции.
+// в якоре указывается как в файле. Ошибка называет компонент и номер операции.
 
 'use strict';
 
@@ -28,12 +28,10 @@ const path = require('node:path');
 /** Корень репозитория Design-System. */
 const REPO = path.resolve(__dirname, '..', '..');
 
-/** Каталог с крупными фрагментами стендов (шапки, панели, скрипты). */
+/** Каталог с фрагментами стендов (общий каркас и части компонентов). */
 const PARTS = path.join(__dirname, 'parts');
 
-const CHECK = process.argv.includes('--check');
-
-/** Контекст для сообщений об ошибке: «генератор, операция N». */
+/** Контекст для сообщений об ошибке: «компонент, операция N». */
 let where = '';
 
 /** Взять содержимое фрагмента из tools/stands/parts (как есть, без правки краёв). */
@@ -107,7 +105,18 @@ function insertText(s, op) {
   return s.slice(0, at) + value(op.with) + s.slice(at);
 }
 
-function applyOp(s, op) {
+/** Применить операцию к тексту; label — подпись для ошибки («компонент, операция N»). */
+function applyOp(s, op, label) {
+  if (label !== undefined) where = label;
+  if (op.drop !== undefined) {
+    const lines = s.split('\n');
+    const hit = (l) => l.startsWith(op.drop);
+    const n = lines.filter(hit).length;
+    if (op.all ? n === 0 : n !== 1) {
+      fail(`строка «${snippet(op.drop)}» найдена ${n} раз` + (op.all ? '' : ' (нужна ровно одна)'));
+    }
+    return lines.filter((l) => !hit(l)).join('\n');
+  }
   if (op.insertBefore !== undefined || op.insertAfter !== undefined) return insertText(s, op);
   if (op.find !== undefined) {
     const withText = value(op.with);
@@ -120,27 +129,8 @@ function applyOp(s, op) {
   const lines = s.split('\n');
   if (op.lines !== undefined) replaceLines(lines, op);
   else if (op.before !== undefined || op.after !== undefined) insertLines(lines, op);
-  else fail('непонятная операция: нужен find, lines, before/after или insertBefore/insertAfter');
+  else fail('непонятная операция: нужен find, lines, before/after, insertBefore/insertAfter или drop');
   return lines.join('\n');
-}
-
-/**
- * Собрать мобильный стенд из веб-стенда по конфигу.
- * @param {{name: string, src: string, out: string, ops: object[]}} config
- */
-function run(config) {
-  const src = path.join(REPO, config.src);
-  const out = process.env.STAND_OUT || path.join(REPO, config.out);
-  const source = fs.readFileSync(src, 'utf8').replace(/\r\n/g, '\n');
-  let s = source;
-  config.ops.forEach((op, i) => {
-    where = `${config.name}, операция ${i + 1}`;
-    s = applyOp(s, op);
-  });
-  where = '';
-  if (s === source) fail(`${config.name}: генератор ничего не изменил — якоря не совпали`);
-  emit({ out, content: s, sourcePath: src, check: CHECK });
-  console.log(`[stand] ${config.name}: ${source.length} -> ${s.length} символов`);
 }
 
 /**
@@ -173,13 +163,4 @@ function emit({ out, content, check = false, sourcePath }) {
   console.log('[stand] записано: ' + rel);
 }
 
-/** Проверить, что якорь найден; иначе — внятная ошибка и выход. */
-function assertAnchor(found, label, file) {
-  if (!found) {
-    console.error('[stand] не найден якорь: ' + label);
-    console.error('[stand] файл: ' + file);
-    process.exit(1);
-  }
-}
-
-module.exports = { REPO, run, emit, assertAnchor, part };
+module.exports = { REPO, PARTS, part, applyOp, value, fail, emit };
