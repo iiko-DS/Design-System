@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu item — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Menu item — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Menu_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/menu.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* ── демо Menu: обвязка страницы ─────────────────────────────────── */
+  .pg-m-sheet { width: 100%; min-width: 0; }
+  .pg-pat__phone[data-m] { position: relative; }
+  /* подложка Backdrop: затемнённая полоса над шторкой, тап только закрывает */
+  .pg-m-backdrop { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 0; padding: 0 12px; border-radius: 8px; background: var(--ds-color-backdrop-background, rgba(0,0,0,.32)); color: #fff; font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; }
+  .pg-m-sheet[hidden] { display: none !important; }
+  .pg-m-neg .ds-menu-item__text { color: var(--ds-color-menu-item-negative-text-color, #ff5252); }
+  .pg-m-disabled { opacity: .38; pointer-events: none; }
+  .pg-m-dense .ds-menu-item { min-height: 48px; padding-top: 8px; padding-bottom: 8px; }
+  .pg-m-scroll .ds-menu-container__content { max-height: 190px; overflow-y: auto; }
+  .pg-m-crumbs { padding: 12px 16px 4px; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-m-cancel { display: block; width: 100%; }
+  .pg-m-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; background: #fff; font-size: 14px; line-height: 20px; }
+  .pg-m-dots { margin-left: auto; }
+  .pg-m-actions { display: flex; gap: 8px; }
+  .pg-m-actions .ds-btn { flex: 1 1 0; }
+  .pg-m-gap { display: flex; flex-direction: column; gap: 8px; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Menu item — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=55613-135" target="_blank" rel="noopener">Menu item</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Menu_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html" aria-current="page">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-menu-0">Меню не влезает по ширине — панель уезжает за экран</a>
+    <a class="g-nav__sub" href="#pat-menu-1">Высота пункта меню: 72 px или 48 px</a>
+    <a class="g-nav__sub" href="#pat-menu-2">Разрушительное действие в общем списке</a>
+    <a class="g-nav__sub" href="#pat-menu-3">Много пунктов и прокрутка шторки</a>
+    <a class="g-nav__sub" href="#pat-menu-4">Вложенность и раскрытие подменю</a>
+    <a class="g-nav__sub" href="#pat-menu-5">Недоступный пункт: скрыть или оставить видимым</a>
+    <a class="g-nav__sub" href="#pat-menu-6">Не больше 12 пунктов в меню</a>
+    <a class="g-nav__sub" href="#pat-menu-7">Меню-кнопка — до пяти пунктов</a>
+    <a class="g-nav__sub" href="#pat-menu-8">Длинное меню делим на несколько</a>
+    <a class="g-nav__sub" href="#pat-menu-9">Подменю вместо отступов</a>
+    <a class="g-nav__sub" href="#pat-menu-10">Меню выше экрана прокручивается внутри</a>
+    <a class="g-nav__sub" href="#pat-menu-11">Меню у края экрана не обрезается</a>
+    <a class="g-nav__sub" href="#pat-menu-12">Плотный вариант для длинных пунктов</a>
+    <a class="g-nav__sub" href="#pat-menu-13">Опасный пункт отдельным состоянием</a>
+    <a class="g-nav__sub" href="#pat-menu-14">Обрезка пункта и тултип</a>
+    <a class="g-nav__sub" href="#pat-menu-15">Подпись пункта — глагол действия</a>
+    <a class="g-nav__sub" href="#pat-menu-16">Компактные раскладки меню</a>
+    <a class="g-nav__sub" href="#pat-menu-17">Меню раскрылось вверх от пальца — а порядок пунктов остался прежним</a>
+    <a class="g-nav__sub" href="#pat-menu-18">Меню по долгому нажатию: жест есть, а действий не находят</a>
+    <a class="g-nav__sub" href="#pat-menu-19">Меню-шторка закрылось тапом вне — и вместе с ним уехал весь путь по подкатегориям</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Menu item</h1>
+<p class="g-lead">Меню действий на мобиле — шторка снизу: пункты 72 и 48 px, опасное действие за делителем, подменю одним уровнем. На этой странице только паттерны поведения; каждый пример интерактивный — нажмите пункт меню.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-menu-0">
+          <h4 class="pg-pat__title">Меню не влезает по ширине — панель уезжает за экран</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Действия</span></div><div class="ds-divider"></div>
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Меню раскрыто шторкой снизу на всю ширину тела экрана (343 px): верхние углы скруглены, высота не больше 80 % экрана — узкой панели у кнопки нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> всплывающая панель меню на 375 px либо обрезается краем экрана, либо накрывает весь контент: у панели жёсткое ограничение ширины — в MD3 min-width 112 px, в Angular Material 112–280 px.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле меню раскрываем шторкой снизу на всю ширину: верхние углы скруглены, высота не больше 80 % экрана, пункты — списком; узкую панель у кнопки не оставляем (она обрезается и мельчает).</p>
+          <p class="pg-pat__src">Источники: Material Web · Menu (raw.githubusercontent.com/material-components/material-web/main/docs/components/menu.md) · MD3-токены меню (raw.githubusercontent.com/material-components/material-web/main/tokens/_md-comp-menu.scss) · Apple HIG · Menus (developer.apple.com/design/human-interface-guidelines/menus) · Angular Material · menu.scss (raw.githubusercontent.com/angular/components/main/src/material/menu/menu.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-1">
+          <h4 class="pg-pat__title">Высота пункта меню: 72 px или 48 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__label-up">Label up</span><span class="ds-menu-item__text">Двухстрочный пункт</span><span class="ds-menu-item__label-down">Label down</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Однострочный пункт</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Двухстрочный пункт — 72 px (иконка 24 px, подпись 14 / 20 px), однострочный — 48 px: третьего варианта плотности у меню нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пункты меню на телефоне получаются слишком плотными: Material Web берёт высоту пункта из токенов списка — 56 px для одной строки и 72 px для двух, а Angular Material держит жёсткие 48 px и min-height 48 px у панели.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС двухстрочный пункт меню — 72 px (иконка 24 px, подпись 14 / 20 px), однострочный — не меньше 48 px; отдельную density для меню не вводим.</p>
+          <p class="pg-pat__src">Источники: MD3-токены списка (_md-comp-list.scss, raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-list.scss) · Angular Material · menu.scss (raw.githubusercontent.com/angular/components/main/src/material/menu/menu.scss) · Angular Material · _m3-menu.scss (raw.githubusercontent.com/angular/components/main/src/material/menu/_m3-menu.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-2">
+          <h4 class="pg-pat__title">Разрушительное действие в общем списке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="pg-m-row">Заказ №1187 · 12:40</div><button class="pg-m-backdrop" type="button" aria-label="Закрыть меню" data-backdrop-el data-backdrop-msg="Шторка закрыта тапом по затемнению — ничего не удалено">Затемнение — тап закрывает</button><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-divider"></div><div class="pg-m-neg"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Удалить</span><span class="ds-menu-item__label-down">Без восстановления</span></div></div></div></div>
+    
+  </div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text pg-m-cancel" type="button" data-cancel>Отмена</button><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> «Удалить» — последним пунктом, за делителем и красным текстом; «Отмена» стоит отдельной строкой внизу, рядом с удалением её нет, и тап по затемнению ничего не удаляет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> «Удалить» стоит в одной группе с «Поделиться» и нажимается по инерции, а отменить это на телефоне нечем: Apple требует предупреждать о разрушительных пунктах — «list them at the end of the menu and identify them as destructive… The system can display a destructive menu item using a red text color».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> «Удалить» — последним пунктом, за делителем, красным цветом; под списком отдельной строкой «Отмена», а нажатие по затемнению шторку только закрывает и ничего не удаляет.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Context menus (developer.apple.com/design/human-interface-guidelines/context-menus) · IBM Carbon · Overflow menu usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/overflow-menu/usage.mdx) · Apple HIG · Action sheets (developer.apple.com/design/human-interface-guidelines/action-sheets)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-3">
+          <h4 class="pg-pat__title">Много пунктов и прокрутка шторки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Действия</span></div><div class="ds-divider"></div>
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-divider"></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div><div class="ds-divider"></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Настройки</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Справка</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пять пунктов в трёх группах — шторка не прокручивается: больше 5–6 пунктов уводим на отдельный экран «Действия» со своим заголовком.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> контекстное меню обрастает пунктами, и его приходится скроллить: Apple — «Aim for a small number of menu items. A context menu that's too long can be difficult to scan and scroll» и «you don't want more than about three groups in a context menu».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в шторке действий держим до 5–6 пунктов без прокрутки и не больше трёх групп; больше — отдельный экран «Действия» со своим заголовком, а не бесконечная шторка.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Context menus (developer.apple.com/design/human-interface-guidelines/context-menus) · Apple HIG · Action sheets (developer.apple.com/design/human-interface-guidelines/action-sheets) · Apple HIG · Menus (developer.apple.com/design/human-interface-guidelines/menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-4">
+          <h4 class="pg-pat__title">Вложенность и раскрытие подменю</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0" data-sub><div class="ds-menu-item__content"><span class="ds-menu-item__text">Печать</span></div><div class="ds-menu-item__element-right"><span class="ds-menu-item__icon"><svg class="i-chevron_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div></div><div class="ds-menu-container__content" hidden data-subitems><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">На принтер</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">В PDF</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить на почту</span></div></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Один уровень раскрытия: пункт с подменю помечен шевроном 24 px, в подменю три пункта — вторую вложенность заменяем переходом на отдельный экран с «хлебной крошкой».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подменю в подменю на телефоне не открывается без промахов и легко «схлопывается» под пальцем: Apple — «Limit the depth and length of submenus. It can be difficult for people to reveal multiple levels of hierarchical submenus, so it's generally best to restrict them to a single level», и «if a submenu contains more than about five items, consider creating a new menu».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> один уровень раскрытия: пункт с подменю помечаем chevron 24 px, в подменю не больше пяти пунктов; второй уровень вложенности заменяем переходом на отдельный экран с «хлебной крошкой».</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Menus (developer.apple.com/design/human-interface-guidelines/menus) · Apple HIG · Context menus (developer.apple.com/design/human-interface-guidelines/context-menus) · Material Web · Menu (raw.githubusercontent.com/material-components/material-web/main/docs/components/menu.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-5">
+          <h4 class="pg-pat__title">Недоступный пункт: скрыть или оставить видимым</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item pg-m-disabled" aria-disabled="true"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span><span class="ds-menu-item__label-down">Нет прав</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Недоступный пункт остаётся на месте — приглушённый и не кликается, поэтому список не перестраивается под пальцем в момент нажатия; скрываем пункты только в контекстном меню.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в меню действий половина команд неприменима (заказ уже закрыт), и если их прятать, пункты переезжают под палец в момент нажатия: Apple — «Show people when a menu item is unavailable. An unavailable menu item often appears dimmed and doesn't respond to interactions».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в шторке действий ДС недоступные пункты оставляем на месте (приглушённый текст, не кликается) — так список не перестраивается под пальцем; скрывать пункты имеет смысл только в контекстном меню по долгому нажатию.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Menus (developer.apple.com/design/human-interface-guidelines/menus) · Apple HIG · Context menus (developer.apple.com/design/human-interface-guidelines/context-menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-6">
+          <h4 class="pg-pat__title">Не больше 12 пунктов в меню</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Действия</span></div><div class="ds-divider"></div>
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-divider"></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div><div class="ds-divider"></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Настройки</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пять пунктов в трёх группах — список читается без прокрутки: предел меню в ДС 12 пунктов, дальше команды уходят на отдельные экраны.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в меню «⋯» сваливают все команды экрана, и до нужной строки приходится прокручивать список внутри шторки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в меню «⋯» держим до 12 пунктов и без внутренней прокрутки; если команд больше — группируем их по смыслу делителями, а редкие уводим на экран настроек раздела.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Menu · Number of items within a menu (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/menu/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-7">
+          <h4 class="pg-pat__title">Меню-кнопка — до пяти пунктов</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="pg-m-gap"><div class="pg-m-row">Заказ №1187<button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text pg-m-dots" type="button" aria-label="Действия" data-open="#menu7"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-more_vert" data-ds-icon="1" aria-hidden="true"></span></span></span></button></div><div id="menu7" class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню" hidden>
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Удалить</span></div></div></div>
+    
+  </div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Меню по кнопке — четыре пункта без прокрутки: предел для меню-кнопки в ДС пять, всё длиннее открывается шторкой действий.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у меню, открытого по кнопке (а не по долгому нажатию), список длиннее самой кнопки: пункты мелкие, и палец промахивается мимо нужного.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> меню, открытое по кнопке в ДС, — до 5 пунктов без прокрутки; всё, что длиннее, открывается шторкой действий или отдельным экраном, а не растягивается вниз от кнопки.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Menu · Number of items within a menu (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/menu/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-8">
+          <h4 class="pg-pat__title">Длинное меню делим на несколько</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Частые действия</span></div><div class="ds-divider"></div>
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div></div>
+    
+  </div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text pg-m-cancel" type="button" data-open="#menu8b">Остальные команды</button><div id="menu8b" class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню" hidden>
+    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Все команды</span></div><div class="ds-divider"></div>
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Настройки</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Справка</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">История</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Меню разбито по смыслу: в первой шторке три частых действия и свой заголовок, остальные команды уходят во вторую шторку — длинного списка нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> меню на 20 строк читают долго, и нужная команда теряется среди похожих подписей — человек просто закрывает список.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> больше 12 пунктов — не один длинный список, а два меню «Действия» и «Ещё»; на мобиле это две шторки со своими заголовками, а не одна прокручиваемая до конца.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Menus · Best practices (https://developer.apple.com/design/human-interface-guidelines/menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-9">
+          <h4 class="pg-pat__title">Подменю вместо отступов</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0" data-sub><div class="ds-menu-item__content"><span class="ds-menu-item__text">Печать</span></div><div class="ds-menu-item__element-right"><span class="ds-menu-item__icon"><svg class="i-chevron_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div></div><div class="ds-menu-container__content" hidden data-subitems><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">На принтер</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">В PDF</span></div></div></div><div class="ds-menu-item" role="menuitem" tabindex="0" data-sub><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div><div class="ds-menu-item__element-right"><span class="ds-menu-item__icon"><svg class="i-chevron_right" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></div></div><div class="ds-menu-container__content" hidden data-subitems><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">На почту</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">На телефон</span></div></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпункты помечены шевроном 24 px, а не сдвигом строки вправо: связь команды и подменю читается, глубина ограничена одним уровнем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> связь команды с её подпунктами показывают отступом справа, и в длинном меню вложенность теряется — непонятно, к чему относится строка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> вложенность показываем подменю с шевроном в конце строки, а не отступом; глубина — один уровень, и подменю открывается на месте, не сдвигая соседние пункты.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Menus · Submenus (https://developer.apple.com/design/human-interface-guidelines/menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-10">
+          <h4 class="pg-pat__title">Меню выше экрана прокручивается внутри</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet pg-m-scroll" role="menu" aria-label="Меню">
+    <div class="ds-menu-container__title"><span class="ds-menu-container__label">Действия</span></div><div class="ds-divider"></div>
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Настройки</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Справка</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">История</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Импорт</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Экспорт</span></div></div></div>
+    
+  </div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text pg-m-cancel" type="button" data-cancel>Отмена</button><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Шторка меню выше экрана прокручивается внутри себя и не выходит за границу: заголовок и «Отмена» на месте, последний пункт достижим.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> меню из 14 пунктов выше экрана телефона, нижние строки уезжают за границу, и до них не добраться вообще.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> высоту меню-шторки ограничиваем 80 % экрана и включаем прокрутку внутри контейнера (ds-menu-container__scroll), заголовок и кнопка «Отмена» остаются на месте — последний пункт всегда достижим.</p>
+          <p class="pg-pat__src">Источники: MUI · Menu · Max height menu (https://mui.com/material-ui/react-menu/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-11">
+          <h4 class="pg-pat__title">Меню у края экрана не обрезается</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="pg-m-row">Заказ №1187<button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text pg-m-dots" type="button" aria-label="Действия" data-open="#menu11"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-more_vert" data-ds-icon="1" aria-hidden="true"></span></span></span></button></div><div id="menu11" class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню" hidden>
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У нижнего края меню раскрывается шторкой снизу: ни один пункт не обрезается краем экрана, в отличие от панели, привязанной к нажатию.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> меню, открытое у нижнего края экрана, обрезается рамкой, и часть пунктов просто не видно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле у края экрана меню не позиционируем у нажатия вовсе — открываем его шторкой снизу, где обрезки нет; на десктопе оставляем пересчёт положения панели у границы окна.</p>
+          <p class="pg-pat__src">Источники: MUI · Menu · Basic menu (https://mui.com/material-ui/react-menu/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-12">
+          <h4 class="pg-pat__title">Плотный вариант для длинных пунктов</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Настройки</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Плотный режим: высота пункта 48 px и паддинги 8 px вместо 16 px, кегль подписи остаётся 14 / 20 px — список короче, но текст не мельчает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинные подписи вместе с длинным списком растягивают шторку на несколько экранов, и структура меню перестаёт читаться.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС плотный режим — это только уменьшение вертикальных паддингов (8 px вместо 16 px) и высоты пункта до 48 px; кегль подписи 14 / 20 px не уменьшаем, чтобы текст не мельчал.</p>
+          <p class="pg-pat__src">Источники: MUI · Menu · Dense menu (https://mui.com/material-ui/react-menu/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-13">
+          <h4 class="pg-pat__title">Опасный пункт отдельным состоянием</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-divider"></div><div class="pg-m-neg"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Удалить заказ</span><span class="ds-menu-item__label-down">Нельзя отменить</span></div></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> «Удалить заказ» стоит последним пунктом за делителем и красным текстом: опасное действие отличается от остальных строк и не нажимается по инерции.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> «Удалить» и «Отправить» стоят в одном ряду одинаковыми строками, и разрушительный пункт нажимается по инерции.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> разрушительный пункт — последним, за делителем и красным текстом (negative-цвет ДС), отдельной подписью со смыслом; действием по умолчанию и действием полного свайпа он быть не может.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Menu · состояния пунктов, Danger (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/menu/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-14">
+          <h4 class="pg-pat__title">Обрезка пункта и тултип</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить в бухгалтерию и закрыть смену</span><span class="ds-menu-item__label-down">Полный текст: отправка закрывает смену и уходит в бухгалтерию</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полный текст — второй строкой пункта 12 / 16 px, а не в тултипе при наведении: на телефоне подпись читается целиком без дополнительного жеста.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинную подпись пункта обрезают и прячут полный текст в подсказку при наведении — на телефоне наведения нет, и текст не прочитать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном меню полный текст не прячем в тултип: подпись до 32 знаков, при необходимости — вторая строка (label-up + text), а совсем длинное название показываем в шапке шторки целиком.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Menu · Overflow (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/menu/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-15">
+          <h4 class="pg-pat__title">Подпись пункта — глагол действия</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Закрыть</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Каждый пункт назван глаголом — «Отправить», «Распечатать», «Закрыть»: человек понимает результат нажатия до тапа, а не после.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пункты меню подписаны существительными («Повтор заказа», «Дублирование»), и по подписи непонятно, что произойдёт после нажатия.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подписи в меню — глагол или глагольная фраза: «Отправить на кухню», «Распечатать», «Закрыть заказ»; отглагольные существительные («Печать», «Отправка») в меню не используем.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Menus · Labeling menu items (https://developer.apple.com/design/human-interface-guidelines/menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-16">
+          <h4 class="pg-pat__title">Компактные раскладки меню</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Первая</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Вторая</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Третья</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Четвёртая</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Компактная раскладка — четыре однотипных пункта по 48 px без иконок и подписей: одинаковый по смыслу выбор занимает меньше места на экране.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> меню из четырёх однотипных команд занимает пол-экрана обычными строками по 72 px, хотя выбор между ними однозначен.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для однотипных команд — компактная раскладка: до четырёх пунктов по 48 px без иконок и вторичных подписей; обычный список оставляем для разных по смыслу действий.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Menus · Menu layouts (https://developer.apple.com/design/human-interface-guidelines/menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-17">
+          <h4 class="pg-pat__title">Меню раскрылось вверх от пальца — а порядок пунктов остался прежним</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div id="menu17" class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню" hidden>
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div></div>
+    
+  </div><div class="pg-m-row">Заказ №1187<button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text pg-m-dots" type="button" aria-label="Действия" data-open="#menu17"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-more_vert" data-ds-icon="1" aria-hidden="true"></span></span></span></button></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Меню у нижнего края раскрывается вверх, и порядок пересобран под сторону раскрытия: частое «Дублировать» стоит ближайшим к месту касания, панель не выходит за край экрана.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Человек тапает по строке у самого низа экрана: меню раскрывается вверх, и первый пункт списка оказывается визуально дальше всего от пальца, а последний — прямо под ним. Читают меню от места касания, поэтому человек нажимает не то, что прочитал первым.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В компоненте меню держим два правила: панель не выходит за края и раскрывается в свободную сторону, а порядок пунктов пересобирается под сторону раскрытия — самое частое действие всегда рядом с местом касания.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Context menus (https://developer.apple.com/design/human-interface-guidelines/context-menus)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-18">
+          <h4 class="pg-pat__title">Меню по долгому нажатию: жест есть, а действий не находят</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="pg-m-row" data-row>Заказ №1187<button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text pg-m-dots" type="button" aria-label="Действия" data-open="#menu18"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-more_vert" data-ds-icon="1" aria-hidden="true"></span></span></span></button></div><div id="menu18" class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню" hidden>
+    
+    
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Отправить</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Дублировать</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Распечатать</span></div></div></div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Действия строки открываются видимой кнопкой «⋯», а не только долгим нажатием: у каждого заказа есть заметный вход в то же меню, что и по жесту.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Действия по строке заказа спрятаны за долгим нажатием: на телефоне нет ни многоточия, ни подсказки в строке, и человек идёт в карточку заказа за тем, что можно было сделать одним удержанием. Сам жест он либо не знает, либо уже забыл.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Долгое нажатие оставляем как ускорение, но не как единственный вход: у строки есть видимая кнопка «…», а те же действия доступны в карточке. Действия, спрятанные только за жестом, считаем недоступными.</p>
+          <p class="pg-pat__src">Источники: NN/g · Contextual Menus: Delivering Relevant Tools for Tasks (https://www.nngroup.com/articles/contextual-menus/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-menu-19">
+          <h4 class="pg-pat__title">Меню-шторка закрылось тапом вне — и вместе с ним уехал весь путь по подкатегориям</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-m><div class="pg-m-row">Меню · категория «Пицца»</div><button class="pg-m-backdrop" type="button" aria-label="Закрыть меню" data-backdrop-el data-backdrop-msg="Шторка закрыта тапом вне — путь сохранён">Затемнение — тап закрывает</button><div class="ds-menu-container pg-m-sheet" role="menu" aria-label="Меню">
+    
+    <div class="pg-m-crumbs">Меню / Пицца</div>
+    <div class="ds-menu-container__content"><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Маргарита</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Пепперони</span></div></div><div class="ds-menu-item" role="menuitem" tabindex="0"><div class="ds-menu-item__content"><span class="ds-menu-item__text">Четыре сыра</span></div></div></div>
+    <div class="ds-divider"></div><div class="ds-select-container__button-group pg-m-actions"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined ds-select-container__button" type="button" data-cancel>Отмена</button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-select-container__button" type="button" data-done>Готово</button></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В шторке видны хлебные крошки «Меню / Пицца» и явные «Отмена» с «Готово»: путь по подкатегориям сохранён, и случайный тап вне шторки выбор не теряет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Человек выбирает категорию, потом подкатегорию, потом блюдо в меню-шторке: случайный тап по тёмной области вне шторки закрывает её, и вся цепочка выбора теряется — заказ собирают заново.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В меню-шторке выбор запоминаем: закрытие любым способом сохраняет путь и выбранное, при возврате шторка открывается на том же месте. Для длинных цепочек добавляем хлебные крошки внутри шторки и явную кнопку «Закрыть».</p>
+          <p class="pg-pat__src">Источники: NN/g · Accidental Dismissal of Overlays: A Common Mobile Usability Problem (https://www.nngroup.com/articles/accidental-overlay-dismissal/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  [].forEach.call(document.querySelectorAll('[data-m]'), function (root) {
+    var out = root.querySelector('.pg-pat__out');
+    function say(t) { if (out) out.textContent = t || ''; }
+    function show(sel) {
+      var el = sel ? root.querySelector(sel) : root.querySelector('.pg-m-sheet[hidden]') || root.querySelector('.pg-m-sheet');
+      if (el) el.hidden = false;
+    }
+    function hide(el) { if (el) el.hidden = true; }
+
+    root.addEventListener('click', function (e) {
+      var bd = e.target.closest('[data-backdrop-el]');
+      if (bd) {
+        [].forEach.call(root.querySelectorAll('.pg-m-sheet'), function (s) { s.hidden = true; });
+        say(bd.getAttribute('data-backdrop-msg') || 'Закрыто');
+        return;
+      }
+      var open = e.target.closest('[data-open]');
+      if (open) { show(open.getAttribute('data-open')); say('Меню открыто'); return; }
+
+      var cancel = e.target.closest('[data-cancel]');
+      if (cancel) {
+        var s = cancel.closest('.pg-m-sheet') || root.querySelector('.pg-m-sheet');
+        hide(s); say('Закрыто без действия'); return;
+      }
+      var done = e.target.closest('[data-done]');
+      if (done) {
+        var sh = done.closest('.pg-m-sheet');
+        hide(sh);
+        say('Выбор подтверждён: путь сохранён');
+        return;
+      }
+
+      var item = e.target.closest('.ds-menu-item');
+      if (!item || item.classList.contains('pg-m-disabled')) return;
+      if (item.hasAttribute('data-sub')) {
+        var sub = item.nextElementSibling;
+        if (sub && sub.hasAttribute('data-subitems')) {
+          sub.hidden = !sub.hidden;
+          say(sub.hidden ? 'Подменю свёрнуто' : 'Подменю раскрыто: три пункта');
+        }
+        return;
+      }
+      say('Выбрано: «' + item.querySelector('.ds-menu-item__text').textContent + '»');
+    });
+
+    var row = root.querySelector('[data-row]');
+    if (row) row.addEventListener('contextmenu', function (e) { e.preventDefault(); show(); say('Меню открыто долгим нажатием — тот же список'); });
+  });
+})();
+
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>

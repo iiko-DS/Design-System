@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hint — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Hint — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Hint-Tooltip_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/hint-tooltip.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+.pat__panel { width: 100%; }
+/* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
+.pg-pat__phone .pat__phone { min-width: 0; }
+
+  /* В примерах нет десктопного курсора-указателя: наведение читается как палец (R91) */
+  .pat__panel .ds-chips,
+  .pat__panel .ds-btn,
+  .pat__panel .ds-btn-icon,
+  .pat__panel .ds-select-item,
+  .pat__panel .ds-menu-item,
+  .pat__panel .ds-list-item,
+  .pat__panel .ds-tab,
+  .pat__panel .ds-checkbox,
+  .pat__panel .ds-radio,
+  .pat__panel .ds-slide-toggle,
+  .pat__panel [data-sheet-open] { cursor: default; }
+  .pg-touch { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    border: 1px dashed var(--ds-color-accent-500, #448aff); background: rgba(68, 138, 255, 0.12);
+    pointer-events: none; z-index: 40; display: none; }
+  .pg-touch.is-on { display: block; }
+  @media (hover: none) { .pg-touch { display: none !important; } }
+
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Hint — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62094-97189" target="_blank" rel="noopener">Hint</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Hint-Tooltip_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html" aria-current="page">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-0">На тач-экране наведения нет</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-1">Одна подсказка за раз</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-2">Автоскрытие 1,5 секунды</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-3">Ширина подсказки на 375 px</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-4">Что нельзя прятать в подсказку</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-5">Интерактив и цель нажатия</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-6">Подсказка по ховеру не работает</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-7">Закрытие тапом по экрану</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-8">Долгое нажатие вместо наведения</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-9">1,5 секунды после отпускания</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-10">Тач-подсказка крупнее десктопной</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-11">Триггеры: ховер, фокус, тап</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-12">Carbon: только ховер и фокус</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-13">Поповер не показывать на узком экране</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-14">Одно взаимодействие за раз</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-15">Подсказку не путают с интерфейсом</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-16">В подсказке нет критичного</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-17">Подсказка садится на сам элемент и под палец</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-18">Две иконки рядом — непонятно, чья подсказка открылась</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-19">Тап мимо закрывает подсказку и заодно что-то нажимает</a>
+    <a class="g-nav__sub" href="#pat-hint-tooltip-20">В подсказку убрали предупреждение</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Hint</h1>
+<p class="g-lead">Подсказка на тач-экране открывается тапом по триггеру и закрывается тапом мимо: одна за раз, тач-цель 44 px, критичное и предупреждения в подсказку не убираем. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-hint-tooltip-0">
+          <h4 class="pg-pat__title">На тач-экране наведения нет</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Как считаем доставку</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-header"><span class="ds-hint-header__title">Доставка</span></div><div class="ds-hint-content"><span class="ds-hint-content__label">Считаем по зонам: чем дальше зона, тем выше тариф. Своя машина — без наценки.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка открыта тапом и стоит под элементом, а не поверх него: иконка 24 px без наведения, длинный текст на 2–3 строки читается в rich-подсказке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказка, которая появляется при hover, на телефоне не появляется вовсе — в десктопном прототипе она есть, а на устройстве её просто нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле открывать подсказку тапом или долгим нажатием, а не наведением; для длинного текста использовать rich-подсказку или шторку, а не всплывающий пузырь.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (https://www.nngroup.com/articles/tooltip-guidelines) · Material Design 3 · Tooltips / Guidelines (https://m3.material.io/components/tooltips/guidelines)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-1">
+          <h4 class="pg-pat__title">Одна подсказка за раз</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Как считаем доставку</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Пояснение к тарифам: одна подсказка на экране.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На экране 1 подсказка: открытие новой закрывает предыдущую, двух пузырей над соседними элементами строки нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на мобиле легко открыть вторую подсказку поверх первой: два пузыря частично закрывают друг друга и оба закрывают содержимое, о котором говорят.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> новая подсказка всегда закрывает предыдущую; одновременный показ не допускать и не вешать подсказки на два соседних элемента одной строки.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Tooltips / Guidelines (https://m3.material.io/components/tooltips/guidelines) · Apple HIG · Popovers (https://developer.apple.com/design/human-interface-guidelines/popovers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-2">
+          <h4 class="pg-pat__title">Автоскрытие 1,5 секунды</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Скопировать</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Скопировать в буфер</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Plain-подсказка из двух слов, которая скрывается через 1500 мс (Angular и MD3): всё, что длиннее, выводится rich-подсказкой или постоянным hint.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> 1,5 секунды хватает на подпись «Скопировать», но не на фразу про инвентаризацию с 23:00 до 02:00 — текст уходит раньше, чем дочитан, и пользователь остаётся без информации.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> до двух-трёх слов — plain-подсказка; всё, что длиннее, выводить rich-подсказкой или постоянным hint под полем, который не исчезает сам.</p>
+          <p class="pg-pat__src">Источники: Angular Material · tooltip.md (https://raw.githubusercontent.com/angular/components/main/src/material/tooltip/tooltip.md) · Material Design 3 · Tooltips / Guidelines (https://m3.material.io/components/tooltips/guidelines)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-3">
+          <h4 class="pg-pat__title">Ширина подсказки на 375 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Инвентаризация</span></button><div class="ds-hint-container ds-hint-container--default" style="width:200px"><div class="ds-hint-content"><span class="ds-hint-content__label">С 23:00 до 02:00</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка шириной 200 px и одной строкой (max-width: 200px, padding 4/8 — как у Angular): в 375 px она не занимает пол-экрана и не накрывает элемент.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказка шириной 200 px на экране 375 px занимает больше половины ширины; текст в ней рвётся на строки, а сама она закрывает элемент, о котором рассказывает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> plain-подсказку держать одной строкой в пределах 200 px, длинную выводить rich-подсказкой или шторкой, а у края экрана переворачивать и сдвигать (MD3 двигает её шагом 8 dp, Carbon определяет края окна, чтобы её не обрезало).</p>
+          <p class="pg-pat__src">Источники: Angular Material · tooltip.scss (https://raw.githubusercontent.com/angular/components/main/src/material/tooltip/tooltip.scss) · Material Design 3 · Tooltips / Guidelines (https://m3.material.io/components/tooltips/guidelines) · IBM Carbon · Tooltip (https://carbondesignsystem.com/components/tooltip/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-4">
+          <h4 class="pg-pat__title">Что нельзя прятать в подсказку</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Что такое стоп-лист</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Стоп-лист — блюда, которые временно нельзя заказать.</span></div></div><div style="font-size:12px;line-height:16px;color:#616161">Обязательное поле · формат ДД.ММ.ГГГГ</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В подсказке только пояснение «почему»; требование и формат вынесены постоянным helper-текстом 12 px — подсказка закрывается сама и для обязательного не годится.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в подсказку уезжают требования к паролю и форматы полей — то, без чего задачу не выполнить; на мобиле это критично, потому что подсказка ещё и закрывается сама.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> обязательные требования и форматы выводить постоянным helper-текстом под полем; в подсказке оставлять только пояснения «почему» и «что это».</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tooltip (https://carbondesignsystem.com/components/tooltip/usage) · Nielsen Norman Group · Tooltip Guidelines (https://www.nngroup.com/articles/tooltip-guidelines) · Material Design 3 · Tooltips (https://m3.material.io/components/tooltips/guidelines)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-5">
+          <h4 class="pg-pat__title">Интерактив и цель нажатия</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><span class="pat__hit"><span class="ds-hint-container__icon"><span class="material-icons" style="font-size:24px">help</span></span></span><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Пояснение без ссылок и кнопок внутри: интерактив уходит в шторку.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Иконка-подсказка 24 px внутри цели 48 × 48 px, интерактивных элементов внутри нет — ссылки и кнопки для тача недоступны и уходят в шторку.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> иконка-подсказка размером 24 dp без подписи — маленькая цель для пальца, а ссылки и кнопки внутри подсказки на таче недоступны: по ним нельзя попасть и их нельзя поймать тапом.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> иконку-подсказку делать 24 px внутри цели 48 px и ставить только у иконок без подписи; текст дублировать в aria-describedby, а интерактив в подсказку не помещать (для этого — toggletip/шторка).</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tooltip (https://carbondesignsystem.com/components/tooltip/usage) · Google Accessibility (https://support.google.com/accessibility/android/answer/7101858) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons) · Angular Material · tooltip.md (https://raw.githubusercontent.com/angular/components/main/src/material/tooltip/tooltip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-6">
+          <h4 class="pg-pat__title">Подсказка по ховеру не работает</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Как считаем скидку</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Скидка — 5 % при заказе от 3000 ₽.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка открыта тапом под элементом: ховер, на который рассчитан десктопный тултип, на тач-экране недоступен.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в макет кладут классический тултип по наведению, и на телефоне подсказку невозможно вызвать — элемент выглядит как без пояснения.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле вместо ховер-подсказки использовать popup tip по тапу, а ховер оставлять как поведение десктопной версии.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (https://www.nngroup.com/articles/tooltip-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-7">
+          <h4 class="pg-pat__title">Закрытие тапом по экрану</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><span class="pat__hit"><span class="ds-hint-container__icon"><span class="material-icons" style="font-size:24px">help</span></span></span><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Тап по другому месту экрана закрывает подсказку.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка открыта тапом по иконке и закрывается тапом в любом месте вне неё — кнопки «Закрыть» внутри нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказка не закрывается: пользователь тапает по другому месту экрана, но пузырь остаётся и перекрывает соседние строки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> закрывать подсказку тапом по любому месту вне неё и повторным тапом по элементу, а не только отдельной кнопкой закрытия.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (popup tips) (https://www.nngroup.com/articles/tooltip-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-8">
+          <h4 class="pg-pat__title">Долгое нажатие вместо наведения</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Зачем предчек</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Предчек печатается до оплаты: гость проверяет состав заказа.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка открыта долгим нажатием и держится, пока палец на элементе — так MD1 описывает тач-триггер.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поведение подсказки на Android описывают через долгое нажатие, а в мобильной версии макета этот жест не заложен.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> поддержать долгое нажатие как один из триггеров подсказки и не гасить её, пока палец остаётся на элементе.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Tooltips (Interaction) (https://m1.material.io/components/tooltips.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-9">
+          <h4 class="pg-pat__title">1,5 секунды после отпускания</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Печать</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">На кухонный принтер</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Короткая подсказка из двух слов живёт 1500 мс после отпускания — этот тайминг берём из MD1.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> после отпускания подсказка исчезает мгновенно или висит до тапа, и короткое пояснение не успевают дочитать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать подсказку ещё 1500 мс после отпускания, а любое действие на экране пусть закрывает её раньше.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Tooltips (Timing) (https://m1.material.io/components/tooltips.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-10">
+          <h4 class="pg-pat__title">Тач-подсказка крупнее десктопной</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Чаевые</span></button><div class="ds-hint-container ds-hint-container--default" style="min-height:32px;padding:0 16px"><div class="ds-hint-content"><span class="ds-hint-content__label">Чаевые из кассы не входят в выручку смены.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Плитка подсказки 32 dp и боковые отступы 16 dp: размеры тач-варианта, а не десктопные.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне подсказку оставляют того же размера, что на десктопе, и она оказывается мелкой и прижатой к пальцу.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> задавать тач-подсказке отдельные размеры: высоту плитки 32 dp и боковые отступы 16 dp, а не десктопные значения.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Tooltips (mobile specs) (https://m1.material.io/components/tooltips.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-11">
+          <h4 class="pg-pat__title">Триггеры: ховер, фокус, тап</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">ИНН контрагента</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">10 цифр у юрлица, 12 — у ИП.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказку можно вызвать ховером, фокусом с клавиатуры и тапом: в примере она открыта тапом по элементу.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказку в веб-версии вешают только на ховер, и по фокусу с клавиатуры или по тапу она не открывается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> заводить три триггера: ховер и фокус для указателя и клавиатуры, тап для тач-экрана.</p>
+          <p class="pg-pat__src">Источники: Material Components for the Web (MDC) · Tooltip (https://raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-tooltip/README.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-12">
+          <h4 class="pg-pat__title">Carbon: только ховер и фокус</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Зона доставки</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Зона считается по адресу: центр, район, пригород.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка поясняет, но ничего не заменяет: Carbon описывает тултип как необязательную информацию по ховеру и фокусу.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> тултип Carbon берут за основу мобильной подсказки, не замечая, что он рассчитан на указатель и клавиатуру.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> брать из Carbon только правило «подсказка необязательна», а триггер на телефоне описывать своим тапом.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System · Tooltip (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tooltip/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-13">
+          <h4 class="pg-pat__title">Поповер не показывать на узком экране</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Скидка на день</span></button><div class="ds-hint-container ds-hint-container--default" style="width:100%"><div class="ds-hint-content"><span class="ds-hint-content__label">Скидка дня действует только на позиции из раздела «Блюда».</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В компактной ширине подсказка выводится строкой на всю ширину, а не поповером поверх содержимого.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне подсказку рисуют поповером с привязкой к элементу, и в компактной ширине она закрывает содержимое экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в компактной ширине не показывать поповер: подсказка становится строкой под элементом на всю ширину или шторкой.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Popovers (iOS/iPadOS) (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/popovers.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-14">
+          <h4 class="pg-pat__title">Одно взаимодействие за раз</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Разделить счёт</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Счёт делится на гостей: выберите количество частей.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На экране одна подсказка про одно действие «Разделить счёт»: вторая появится, когда эта закроется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> обучающий оверлей объясняет сразу все зоны экрана, и пользователь пролистывает подсказки не читая.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать одну подсказку про один элемент и выпускать следующую только после того, как с первой разобрались.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Instructional Overlays and Coach Marks for Mobile Apps (https://www.nngroup.com/articles/mobile-instructional-overlay/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-15">
+          <h4 class="pg-pat__title">Подсказку не путают с интерфейсом</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div class="ds-hint-container ds-hint-container--default" style="width:100%"><div class="ds-hint-header"><span class="ds-hint-header__title">Подсказка</span></div><div class="ds-hint-content"><span class="ds-hint-content__label">Нажмите на строку заказа, чтобы добавить блюдо.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка помечена заголовком «Подсказка» и своим фоном: её нельзя принять за карточку или кнопку интерфейса.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> обучающая подсказка выглядит как обычная карточка или кнопка, и пользователь пробует с ней взаимодействовать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> давать подсказке свой вид — другой фон, рамку и заголовок «Подсказка», — чтобы её нельзя было принять за элемент экрана.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Instructional Overlays and Coach Marks for Mobile Apps (https://www.nngroup.com/articles/mobile-instructional-overlay/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-16">
+          <h4 class="pg-pat__title">В подсказке нет критичного</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Причина списания</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Списание — это блюдо, отданное гостю без оплаты.</span></div></div><div style="font-size:12px;line-height:16px;color:#616161">Обязательное поле</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В подсказке только пояснение, а обязательность поля стоит постоянным текстом 12 px: критичное за тап не прячем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> обязательные условия и реквизиты прячут в подсказку, и пользователь проваливает задачу, так и не открыв её.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> критичное для задачи писать на экране постоянно, а подсказкой оставлять только пояснение «почему».</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (https://www.nngroup.com/articles/tooltip-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-17">
+          <h4 class="pg-pat__title">Подсказка садится на сам элемент и под палец</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div class="ds-hint-container ds-hint-container--up"><span class="ds-hint-container__arrow"></span><div class="ds-hint-content"><span class="ds-hint-content__label">Скидка считается от суммы блюд без сервисного сбора.</span></div></div><div style="padding:12px 16px;background:#FFFFFF;border:1px solid #E0E0E0;border-radius:8px;font-size:14px;line-height:20px">Скидка, %</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пузырь с кареткой стоит над полем и не перекрывает его: поясняемое поле остаётся видимым, и палец его не закрывает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Долгое нажатие на «i» открывает пузырь поверх той же иконки и соседнего поля: палец закрывает часть текста, а поясняемое поле — целиком, и пользователя просят повторить действие.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Пузырь ставим по свободной стороне от пальца и никогда не накрываем поясняемое поле; отдельным правилом — не показывать подсказку над кнопкой, которую пользователь нажимает следующим действием.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (Alita Kendrick) (https://www.nngroup.com/articles/tooltip-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-18">
+          <h4 class="pg-pat__title">Две иконки рядом — непонятно, чья подсказка открылась</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div style="display:flex;align-items:center;gap:8px"><span class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text"><span class="material-icons" style="font-size:24px">info</span></span><span class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text"><span class="material-icons" style="font-size:24px">info</span></span></div><div class="ds-hint-container ds-hint-container--down"><span class="ds-hint-container__arrow"></span><div class="ds-hint-content"><span class="ds-hint-content__label">Обе иконки поясняют одну строку — подсказка одна, с кареткой к строке.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На строку с двумя иконками — одна подсказка с кареткой: видно, к какому элементу она относится, и второй пузырь рядом не открывается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В строке формы три иконки подряд, подсказка появляется без стрелки: пользователь закрывает её и открывает по очереди все, потому что не понимает, к какому элементу она относится.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В мобильной подсказке ДС всегда есть каретка и отступ от триггера; две подсказки на соседних элементах одной строки не размещаем — объединяем в один hint под строкой.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (Alita Kendrick) (https://www.nngroup.com/articles/tooltip-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-19">
+          <h4 class="pg-pat__title">Тап мимо закрывает подсказку и заодно что-то нажимает</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-header"><span class="ds-hint-header__title">Подсказка</span><span class="ds-hint-header__close"><span class="material-icons" style="font-size:24px">close</span></span></div><div class="ds-hint-content"><span class="ds-hint-content__label">Списание — блюдо, отданное гостю без оплаты.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У подсказки свой способ закрытия — «×» в шапке пузыря и тап по триггеру: закрытие не требует тапа мимо и не нажимает соседнюю кнопку.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Подсказка открылась по долгому нажатию, своего способа закрыть у неё нет: пользователь тапает мимо — и попадает по соседнему элементу или по своей же кнопке, которая выполняет действие.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> У подсказки на таче — свой способ закрытия (тап по пузырю, крестик, «Понятно»), а долгий текст уходит в шторку/toggletip с кнопкой; тап по триггеру закрывает подсказку, а не выполняет основное действие.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Tooltip Guidelines (Alita Kendrick) (https://www.nngroup.com/articles/tooltip-guidelines/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-hint-tooltip-20">
+          <h4 class="pg-pat__title">В подсказку убрали предупреждение</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Смена — период работы одной кассы.</span></div></div><div class="ds-banner ds-banner--warning ds-banner--horizontal"><span class="ds-banner__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-banner__row">Смена закроется автоматически в 04:00</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В подсказке только пояснение «что это такое», а предупреждение о закрытии смены стоит постоянной строкой в контенте и не исчезнет вместе с пузырём.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Предупреждение («Смена закроется автоматически в 04:00») кладут в пузырь подсказки: он исчезает сам или закрывается тапом мимо, и пользователь о предупреждении не знает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Предупреждение об ограничении по времени или лимиту — постоянная строка в контенте или диалог перед действием. В подсказку попадают только пояснения «что это такое».</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Popovers (https://developer.apple.com/design/human-interface-guidelines/popovers)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+  var dot = document.createElement('div');
+  dot.className = 'pg-touch';
+  dot.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(dot);
+  var SEL = '.pat__panel .ds-chips, .pat__panel .ds-btn, .pat__panel .ds-btn-icon, .pat__panel .ds-select-item, .pat__panel .ds-menu-item, .pat__panel .ds-list-item, .pat__panel .ds-tab, .pat__panel .ds-checkbox, .pat__panel .ds-radio, .pat__panel .ds-slide-toggle, .pat__panel [data-sheet-open]';
+  function place(el) {
+    if (!el) { dot.classList.remove('is-on'); return; }
+    var r = el.getBoundingClientRect();
+    dot.style.left = (r.left + r.width / 2) + 'px';
+    dot.style.top = (r.top + r.height / 2) + 'px';
+    dot.classList.add('is-on');
+  }
+  document.addEventListener('mouseover', function (e) { place(e.target.closest && e.target.closest(SEL)); });
+  document.addEventListener('mouseleave', function () { dot.classList.remove('is-on'); });
+  window.addEventListener('scroll', function () { dot.classList.remove('is-on'); }, true);
+})();
+
+(function () {
+  var D = window.__demo;
+  D.on(document, '.pat__panel .ds-btn, .pat__panel .pat__hit, .pat__panel .ds-btn-icon', 'click', function (el) {
+    var box = el.closest('.pat__panel');
+    var hint = box.querySelector('.ds-hint-container');
+    if (hint) hint.hidden = !hint.hidden;
+  });
+})();
+
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>

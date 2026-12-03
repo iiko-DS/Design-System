@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backdrop — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Backdrop — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Backdrop_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/backdrop.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+.pat__panel { width: 100%; }
+/* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
+.pg-pat__phone .pat__phone { min-width: 0; }
+
+  /* В примерах нет десктопного курсора-указателя: наведение читается как палец (R91) */
+  .pat__panel .ds-chips,
+  .pat__panel .ds-btn,
+  .pat__panel .ds-btn-icon,
+  .pat__panel .ds-select-item,
+  .pat__panel .ds-menu-item,
+  .pat__panel .ds-list-item,
+  .pat__panel .ds-tab,
+  .pat__panel .ds-checkbox,
+  .pat__panel .ds-radio,
+  .pat__panel .ds-slide-toggle,
+  .pat__panel [data-sheet-open] { cursor: default; }
+  .pg-touch { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    border: 1px dashed var(--ds-color-accent-500, #448aff); background: rgba(68, 138, 255, 0.12);
+    pointer-events: none; z-index: 40; display: none; }
+  .pg-touch.is-on { display: block; }
+  @media (hover: none) { .pg-touch { display: none !important; } }
+
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Backdrop — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: Backdrop</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Backdrop_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html" aria-current="page">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-backdrop-0">Затемнения как компонента нет — ни у Google, ни у Apple</a>
+    <a class="g-nav__sub" href="#pat-backdrop-1">Тап по затемнению — это отмена</a>
+    <a class="g-nav__sub" href="#pat-backdrop-2">Затемнение — не единственный сигнал модальности</a>
+    <a class="g-nav__sub" href="#pat-backdrop-3">Анимация появления 400 мс и reduced motion</a>
+    <a class="g-nav__sub" href="#pat-backdrop-4">Сколько контента закрыто затемнением</a>
+    <a class="g-nav__sub" href="#pat-backdrop-5">Затемнение — сигнал блокировки</a>
+    <a class="g-nav__sub" href="#pat-backdrop-6">Шторка затемняет остальной экран</a>
+    <a class="g-nav__sub" href="#pat-backdrop-7">Под затемнением не кликается</a>
+    <a class="g-nav__sub" href="#pat-backdrop-8">Затемнение — норма для шита</a>
+    <a class="g-nav__sub" href="#pat-backdrop-9">Затемнение — отдельный слой</a>
+    <a class="g-nav__sub" href="#pat-backdrop-10">Клик по scrim — отмена</a>
+    <a class="g-nav__sub" href="#pat-backdrop-11">Свайп по шторке перехватывает системная панель</a>
+    <a class="g-nav__sub" href="#pat-backdrop-12">Фон оставили живым, а затемнение всё равно нарисовали</a>
+    <a class="g-nav__sub" href="#pat-backdrop-13">Полноэкранный оверлей с затемнением вместо частичной шторки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Backdrop</h1>
+<p class="g-lead">Затемнение — отдельный слой под модальным контентом: на 32–40 % гасит экран, перехватывает нажатия, а тап по нему работает как отмена. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-backdrop-0">
+          <h4 class="pg-pat__title">Затемнения как компонента нет — ни у Google, ни у Apple</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Затемнение — свой токен: 32 % чёрного, position: fixed, inset: 0. Ни в MD3, ни у Apple числа непрозрачности нет — держим его сами.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> затемнение считают платформенным компонентом и ждут от него размеров и токенов, но в актуальных гайдах его нет, и фон на 375 px рисуют «на глаз».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> задать затемнение своим токеном (32 % чёрного, position: fixed, inset: 0) и не выдавать его за «число из Apple» — процента непрозрачности у Apple нет.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Dialog scrim (https://raw.githubusercontent.com/material-components/material-web/main/dialog/internal/_dialog.scss) · Apple HIG · Sheets (https://developer.apple.com/design/human-interface-guidelines/sheets)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-1">
+          <h4 class="pg-pat__title">Тап по затемнению — это отмена</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:12px 12px 0 0;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:16px;line-height:24px;font-weight:500">Отменить ввод?</span><span style="font-size:14px;line-height:20px;color:#616161">Позиция «Маргарита» не сохранена</span><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Продолжить ввод</span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Закрыть без сохранения</span></button></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Тап по затемнению закрывает только лёгкие шторки, а у формы с несохранёнными данными сначала спрашивает «Отменить ввод?» — данные не теряются.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пользователь тапает по тёмной области, чтобы «убрать это», и вместе с оверлеем теряет введённые данные.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> тап по scrim закрывает только «лёгкие» шторки (выбор, подсказки), а для формы с несохранёнными данными показывать подтверждение «Отменить ввод?».</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Dialogs (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/dialog.md) · Apple HIG · Sheets (https://developer.apple.com/design/human-interface-guidelines/sheets)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-2">
+          <h4 class="pg-pat__title">Затемнение — не единственный сигнал модальности</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.40"></div><div style="position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:#FFFFFF;border-radius:16px 16px 0 0;padding:8px 16px 16px;box-shadow:0 -2px 12px rgba(0,0,0,.16)"><span style="width:32px;height:4px;border-radius:2px;background:#E0E0E0"></span><span style="font-size:16px;line-height:24px;font-weight:500">Выбор адреса доставки</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Затемнение поднято до 40 % и у шторки свои граббер, скругление 16 px и тень: на солнце и в тёмной теме модальность читается не только уровнем затемнения.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на солнце 32 % чёрного почти не видно, в тёмной теме затемнение сливается с фоном, и пользователь не понимает, что экран заблокирован оверлеем.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> затемнять 32–40 % и добавлять шторке отдельную границу (скругление, тень, граббер), чтобы модальность читалась не только уровнем затемнения.</p>
+          <p class="pg-pat__src">Источники: Angular Material · CDK Overlay (https://raw.githubusercontent.com/angular/components/main/src/cdk/overlay/_index.scss) · Angular Material · Sidenav (https://raw.githubusercontent.com/angular/components/main/src/material/sidenav/_m3-sidenav.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-3">
+          <h4 class="pg-pat__title">Анимация появления 400 мс и reduced motion</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32;transition:opacity 400ms cubic-bezier(.25,.8,.25,1)"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:16px 16px 0 0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px;transition:transform 400ms cubic-bezier(.25,.8,.25,1)"><span style="width:32px;height:4px;border-radius:2px;background:#E0E0E0"></span><span style="font-size:16px;line-height:24px;font-weight:500">Выбор способа оплаты</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Затемнение и шторка идут одной кривой за 400 мс (cubic-bezier .25, .8, .25, 1), при системном reduced-motion — 1 мс: экран не мигает и не догоняет себя.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> затемнение включается мгновенно или висит полсекунды, шторка и фон расходятся по темпу, и экран «мигает».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> 200–400 мс одной кривой для шторки и затемнения одновременно, при reduced-motion — 1 мс, без мигания и без «догоняющего» затемнения.</p>
+          <p class="pg-pat__src">Источники: Angular Material · CDK Overlay (https://raw.githubusercontent.com/angular/components/main/src/cdk/overlay/_index.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-4">
+          <h4 class="pg-pat__title">Сколько контента закрыто затемнением</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="height:48px;display:flex;align-items:center;padding:0 16px;font-size:16px;font-weight:500;border-bottom:1px solid #E0E0E0">Заказ №128</div><div style="padding:16px;color:#616161">Позиции заказа</div><div class="ds-backdrop" style="position:absolute;inset:0;left:0;right:0;top:48px;bottom:0;opacity:.32"></div><div style="position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:#FFFFFF;border-radius:16px 16px 0 0;padding:8px 16px 16px;box-shadow:0 -2px 12px rgba(0,0,0,.16)"><span style="width:32px;height:4px;border-radius:2px;background:#E0E0E0"></span><span style="font-size:16px;line-height:24px;font-weight:500">Способ оплаты</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Затемнён ровно недоступный контент: зона затемнения совпадает с ним, а граница шторки видна по скруглению 16 px и грабберу — при прокрутке экран не темнеем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шторка занимает пол-экрана или содержимое под затемнением прокручивается — непонятно, затемнено ли это специально и куда нажимать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> не затемнять экран при прокрутке (для этого тень под шапкой) и всегда показывать границу шторки — скругление сверху и граббер, чтобы зона затемнения совпадала с зоной недоступного контента.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Sheets (https://developer.apple.com/design/human-interface-guidelines/sheets) · Material Design 3 · Scrim (https://raw.githubusercontent.com/material-components/material-web/main/dialog/internal/_dialog.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-5">
+          <h4 class="pg-pat__title">Затемнение — сигнал блокировки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поверх списка заказов лежит слой затемнения: видно, что фон недоступен, пока открыт лист, — и это отдельный слой, а не фон карточки.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> затемнение у нас работает как декор: по нему не читается, что фон заблокирован, пока поверх открыта шторка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать один токен затемнения (32 % чёрного) и накрывать им ровно тот контент, который стал недоступен.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group, Bottom Sheets: Definition and UX Guidelines (https://www.nngroup.com/articles/bottom-sheet/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-6">
+          <h4 class="pg-pat__title">Шторка затемняет остальной экран</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:16px 16px 0 0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px"><span style="width:32px;height:4px;border-radius:2px;background:#E0E0E0"></span><span style="font-size:16px;line-height:24px;font-weight:500">Выбор способа оплаты</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> При появлении шторки остальной экран затемнён: фокус на листе, а список под ним больше не выглядит рабочим.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шторка выезжает без затемнения фона, поэтому экран продолжает выглядеть активным и палец тянется к списку под ней.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> при выезде модальной шторки затемнять остальной экран целиком, а не только края самого листа.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 (Modal bottom sheets) (https://m1.material.io/components/bottom-sheets.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-7">
+          <h4 class="pg-pat__title">Под затемнением не кликается</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;left:0;right:0;top:0;bottom:0;opacity:.32"></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Слой затемнения накрывает весь фон: пока лист открыт, строки и кнопки под ним не отвечают на нажатия.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> под затемнением остаются активные кнопки и строки, поэтому палец попадает в контент, который считался заблокированным.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> пока лист или диалог открыт, блокировать взаимодействие с фоном и снимать блок только при закрытии.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 (Modal bottom sheets) (https://m1.material.io/components/bottom-sheets.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-8">
+          <h4 class="pg-pat__title">Затемнение — норма для шита</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.40"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:16px 16px 0 0;padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -2px 12px rgba(0,0,0,.16)"><span style="width:32px;height:4px;border-radius:2px;background:#E0E0E0"></span><span style="font-size:16px;line-height:24px;font-weight:500">Выбор адреса доставки</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Контент шторки лежит поверх затемнённого фона на 40 %: лист больше не читается как продолжение страницы под ним.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне шторка стоит на светлом фоне без затемнения, и её контент читается как продолжение страницы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле затемнять фон под шторкой и держать контент листа поверх затемнённого фона.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines, Sheets (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/sheets.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-9">
+          <h4 class="pg-pat__title">Затемнение — отдельный слой</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div><div style="position:absolute;left:16px;right:16px;bottom:16px;background:#FFFFFF;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:16px;line-height:24px;font-weight:500">Удалить заказ?</span><span style="font-size:14px;line-height:20px;color:#616161">Заказ будет удалён вместе с позициями.</span><div style="display:flex;gap:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Отмена</span></button><button class="ds-btn ds-btn--m ds-btn--negative ds-btn--filled" type="button"><span class="ds-btn__label">Удалить</span></button></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Затемнение показано отдельным экранным слоем под карточкой: контент страницы перекрыт целиком, а не только под диалогом.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> затемнение рисуется внутри карточки диалога, поэтому не может накрыть всю страницу и кончается вместе с ней.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать затемнение отдельным экранным слоем (Overlay) над контентом страницы, а не фоном самой карточки.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System, Modal (anatomy) (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/modal/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-10">
+          <h4 class="pg-pat__title">Клик по scrim — отмена</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:220px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Список заказов на 8 августа</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:12px 12px 0 0;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:16px;line-height:24px;font-weight:500">Отменить ввод?</span><span style="font-size:14px;line-height:20px;color:#616161">Позиция «Маргарита» не сохранена</span><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Продолжить ввод</span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Закрыть без сохранения</span></button></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Тап по затемнению уходит в отмену без действия, а форма с несохранёнными данными сначала спрашивает «Отменить ввод?».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> клик по затемнению работает как отмена во всех случаях, включая форму с уже введёнными данными.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> оставлять закрытие по клику на затемнение только простым листам, а у форм — кнопку закрытия и Escape без потери данных.</p>
+          <p class="pg-pat__src">Источники: Material Components for the Web (MDC), Dialog (scrimClickAction) (https://raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-dialog/README.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-11">
+          <h4 class="pg-pat__title">Свайп по шторке перехватывает системная панель</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:240px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;color:#616161">Заказ №1042 · стол 4</div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div><div style="position:absolute;left:0;right:0;top:0;bottom:0;background:#FFFFFF;padding:16px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:16px;line-height:24px;font-weight:500">Карточка заказа</span><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label"><span class="material-icons" style="font-size:24px;vertical-align:middle">close</span></span></button></div><span style="font-size:14px;line-height:20px;color:#616161">Закрытие — крестиком на всю зону нажатия: свайп сверху перехватывает системная панель.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полноэкранная шторка закрывается крестиком с зоной нажатия 44–48 px: жест вниз из верхней кромки перехватывает системная панель, поэтому на свайп не полагаемся.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шторку на 375 px тянут вниз, чтобы закрыть, но если палец стартовал выше граббера, жест открывает системную шторку уведомлений — приложение уходит в фон, а незавершённый ввод остаётся открытым.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у шторки поверх затемнения держать видимый крестик «Закрыть» с зоной 44–48 px, а свайп оставлять дополнением: у полноэкранной шторки граббер у верхней кромки конкурирует с системным жестом.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Bottom Sheets: Definition and UX Guidelines (Page Laubheimer) (https://www.nngroup.com/articles/bottom-sheet/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-12">
+          <h4 class="pg-pat__title">Фон оставили живым, а затемнение всё равно нарисовали</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:240px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:16px;line-height:24px;font-weight:500">Заказы на 8 августа</span><span style="font-size:14px;line-height:20px;color:#616161">Стол 4 · 12:20</span><span style="font-size:14px;line-height:20px;color:#616161">Стол 7 · 12:40</span></div><div style="position:absolute;left:0;right:0;bottom:0;background:#F5F5F5;border-top:1px solid #E0E0E0;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;line-height:20px;color:#616161">Позиции стола 4</span><div class="ds-chips-group" style="display:flex;gap:8px"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Стейк рибай</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Салат</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Немодальная панель без затемнения: фон живой и нажимается, поэтому затемнение в ДС остаётся признаком модальной шторки, а не её оформлением.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шторка выбора позиции не блокирует экран, но фон всё равно затемнён на 32 % — пользователь считает список недоступным и не понимает, модальный это оверлей или нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать в ДС два разных состояния — модальная шторка (затемнение + фон недоступен) и немодальная панель (без затемнения, фон живой); затемнение считать признаком модальности, а не оформлением.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Bottom Sheets: Definition and UX Guidelines (Page Laubheimer) (https://www.nngroup.com/articles/bottom-sheet/) · Apple HIG · Sheets (https://developer.apple.com/design/human-interface-guidelines/sheets)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-backdrop-13">
+          <h4 class="pg-pat__title">Полноэкранный оверлей с затемнением вместо частичной шторки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="position:relative;height:240px;border-radius:12px;overflow:hidden;background:#FFFFFF;border:1px solid #E0E0E0"><div style="position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:16px;line-height:24px;font-weight:500">Заказы на 8 августа</span><span style="font-size:14px;line-height:20px;color:#616161">Стол 4 · 12:20</span><span style="font-size:14px;line-height:20px;color:#616161">Стол 7 · 12:40</span></div><div class="ds-backdrop" style="position:absolute;inset:0;opacity:.32"></div><div style="position:absolute;left:0;right:0;bottom:0;height:60%;background:#FFFFFF;border-radius:12px 12px 0 0;padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font-size:16px;line-height:24px;font-weight:500">Заказ №1042</span><span style="font-size:14px;line-height:20px;color:#616161">Шторка на 60 % высоты: список заказов сверху остаётся виден.</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Частичная шторка ≈60 % высоты с затемнением: контекст списка сверху виден, а полноэкранный вариант оставлен длинным формам.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> карточку заказа открывают полноэкранной шторкой — контекст (список, стол, гость) скрыт целиком, а при случайном закрытии пользователь теряет место в списке и возвращается к началу.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> по умолчанию брать частичную шторку ≈60 % высоты и оставлять список видимым; полноэкранный вариант — только для длинных форм, и тогда внутри есть своя шапка и «Закрыть».</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Accidental Dismissal of Overlays: A Common Mobile Usability Problem (Raluca Budiu et al.) (https://www.nngroup.com/articles/accidental-overlay-dismissal/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
+  var dot = document.createElement('div');
+  dot.className = 'pg-touch';
+  dot.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(dot);
+  var SEL = '.pat__panel .ds-chips, .pat__panel .ds-btn, .pat__panel .ds-btn-icon, .pat__panel .ds-select-item, .pat__panel .ds-menu-item, .pat__panel .ds-list-item, .pat__panel .ds-tab, .pat__panel .ds-checkbox, .pat__panel .ds-radio, .pat__panel .ds-slide-toggle, .pat__panel [data-sheet-open]';
+  function place(el) {
+    if (!el) { dot.classList.remove('is-on'); return; }
+    var r = el.getBoundingClientRect();
+    dot.style.left = (r.left + r.width / 2) + 'px';
+    dot.style.top = (r.top + r.height / 2) + 'px';
+    dot.classList.add('is-on');
+  }
+  document.addEventListener('mouseover', function (e) { place(e.target.closest && e.target.closest(SEL)); });
+  document.addEventListener('mouseleave', function () { dot.classList.remove('is-on'); });
+  window.addEventListener('scroll', function () { dot.classList.remove('is-on'); }, true);
+})();
+
+(function () {
+  window.__demo.on(document, '.pat__panel .ds-backdrop', 'click', function (el) {
+    el.style.display = 'none';
+  });
+})();
+
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>

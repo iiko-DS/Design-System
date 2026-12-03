@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Search — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Search_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/search.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* ── демо Search: обвязка страницы, не стили компонента ───────────── */
+  .pg-s-box { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: #fff; overflow: hidden; }
+  .pg-s-res { display: flex; flex-direction: column; }
+  .pg-s-res__row { padding: 10px 12px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-primary, #333333); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-s-res__row:last-child { border-bottom: 0; }
+  .pg-s-res__row b { color: var(--ds-color-icon-accent, #448aff); font-weight: 500; }
+  .pg-s-res__row--more { color: var(--ds-color-icon-accent, #448aff); cursor: pointer; }
+  .pg-s-empty { padding: 20px 16px; text-align: center; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-s-empty b { display: block; margin-bottom: 4px; color: var(--ds-color-text-primary, #333333); font-weight: 500; }
+  .pg-s-chiprow { display: flex; gap: 8px; overflow-x: auto; padding: 0 0 2px; scrollbar-width: none; }
+  .pg-s-chiprow::-webkit-scrollbar { width: 0; height: 0; }
+  .pg-s-chiprow .ds-chips { flex: none; cursor: pointer; }
+  .pg-s-view { max-height: 190px; overflow-y: auto; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: #fff; }
+  .pg-s-view__bar { position: sticky; top: 0; z-index: 1; background: #fff; padding: 8px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-s-screen { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; overflow: hidden; background: #fff; }
+  .pg-s-screen__bar { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-s-screen__bar .ds-search { flex: 1 1 auto; min-width: 0; }
+  .pg-s-cancel { flex: none; }
+  .pg-s-recent { display: flex; flex-direction: column; }
+  .pg-s-recent__row { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 12px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 14px; line-height: 20px; }
+  .pg-s-recent__x { margin-left: auto; }
+  .pg-s-link { align-self: flex-start; }
+  .pg-s-cap { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-s-kb { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 8px; background: var(--ds-palette-neutral-100, #ebebeb); font-size: 11px; line-height: 15px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-s-clear { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+  .pg-pat__phone .ds-search { position: relative; }
+  /* hidden должен побеждать display:flex у строк/истории */
+  .pg-pat__phone [hidden] { display: none !important; }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Search — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54101-7916" target="_blank" rel="noopener">Search</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Search_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html" aria-current="page">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-search-0">Компонента поиска нет ни у Material, ни у Angular</a>
+    <a class="g-nav__sub" href="#pat-search-1">Клавиатура закрывает выдачу</a>
+    <a class="g-nav__sub" href="#pat-search-2">Кегль поля: меньше 16 px — iOS зумит страницу</a>
+    <a class="g-nav__sub" href="#pat-search-3">Где вообще живёт вход в поиск</a>
+    <a class="g-nav__sub" href="#pat-search-4">Пустой результат, загрузка и фильтры</a>
+    <a class="g-nav__sub" href="#pat-search-5">Поисковый экран над клавиатурой</a>
+    <a class="g-nav__sub" href="#pat-search-6">Поле без автофокуса на планшете</a>
+    <a class="g-nav__sub" href="#pat-search-7">Релевантное — сверху</a>
+    <a class="g-nav__sub" href="#pat-search-8">Очистка появляется после ввода</a>
+    <a class="g-nav__sub" href="#pat-search-9">Поиск не нужен на малых данных</a>
+    <a class="g-nav__sub" href="#pat-search-10">Фильтры от широкого к узкому</a>
+    <a class="g-nav__sub" href="#pat-search-11">Пустой результат — состояние, а не дыра</a>
+    <a class="g-nav__sub" href="#pat-search-12">Поиск ищет по всему каталогу, а человек ждёт поиска внутри открытой категории</a>
+    <a class="g-nav__sub" href="#pat-search-13">Пустое поле поиска: недавние запросы на весь экран и без возможности убрать</a>
+    <a class="g-nav__sub" href="#pat-search-14">Непонятно, на каком уровне ищет поле</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Search</h1>
+<p class="g-lead">Поиск на мобиле: строка над списком, выдача сразу под ней, очистка после ввода. На этой странице только паттерны поведения; каждый пример интерактивный — введите запрос, очистите поле или переключите фильтр.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-search-0">
+          <h4 class="pg-pat__title">Компонента поиска нет ни у Material, ни у Angular</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <p class="pg-s-cap">До ввода — крестика нет:</p>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <p class="pg-s-cap">После ввода — крестик очищает:</p>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="Бар" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Два состояния своего компонента: до ввода крестика нет (он не занимает место и не сбивает плейсхолдер), после ввода крестик очищает запрос — высота поля 36–56 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> готового Search в реализациях нет: в material-web поиск собирается из текстового поля с ведущей иконкой (`&lt;md-outlined-text-field placeholder=&quot;Search for messages&quot;&gt;&lt;md-icon slot=&quot;leading-icon&quot;&gt;search&lt;/md-icon&gt;`), в Angular Material своего поиска нет вовсе (подтверждено составом src/material), поэтому высота и кегль наследуются от поля ввода.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС Search — свой компонент из поля высотой 36–56 px с лупой и кнопкой очистки; крестик появляется только после ввода, до ввода он не занимает место и не сбивает плейсхолдер.</p>
+          <p class="pg-pat__src">Источники: Material Web · Text field (raw.githubusercontent.com/material-components/material-web/main/docs/components/text-field.md) · IBM Carbon · Search usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx) · Angular Material · состав src/material (api.github.com/repos/angular/components/contents/src/material)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-1">
+          <h4 class="pg-pat__title">Клавиатура закрывает выдачу</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="Бар" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Бар">Бар</div><div class="pg-s-res__row" data-row data-name="Бар-меню">Бар-меню</div><div class="pg-s-res__row" data-row data-name="Барбекю">Барбекю</div><div class="pg-s-res__row" data-row data-name="Бархатцы">Бархатцы</div><div class="pg-s-res__row" data-row data-name="Барсук">Барсук</div></div>
+          <div class="pg-s-kb">Клавиатура</div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Выдача идёт сразу под строкой поиска (343 px) и к низу экрана не привязана: клавиатура закрывает пустое место внизу, а не результат.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> экранная клавиатура съедает нижнюю половину экрана и накрывает результаты поиска, а на планшетах это ещё и происходит неожиданно: Apple предупреждает, что лучше «leave the field unfocused to prevent the keyboard from unexpectedly covering the view».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выдачу начинаем сразу под строкой поиска и не привязываем к низу экрана; для мобиле предусматриваем полноэкранный режим поиска (автофокус, «Отмена»), где список корректно уходит под клавиатуру вместо того, чтобы прятать результат.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields (developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-2">
+          <h4 class="pg-pat__title">Кегль поля: меньше 16 px — iOS зумит страницу</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="Бар" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Кегль ввода — 16 / 24 px (ниже 16 px iOS сам зумит страницу при фокусе), высота строки поиска 36 px, тач-зона иконки очистки и «Отмены» — 48 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> мелкий кегль в поле поиска приводит к автозуму страницы при фокусе и ломает вёрстку экрана: базовый кегль интерфейса iOS — 17 pt, а MD3 даёт основному тексту строки body-large = 1rem (16 px).</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> кегль ввода в ДС — 16 / 24 px (ниже 16 px не опускаем), высота строки поиска — 36 px в мобильном варианте с иконкой и тач-зоной 48 px, и минимум 44 pt по высоте нажатия у кнопок очистки и отмены.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Typography (developer.apple.com/design/human-interface-guidelines/typography) · IBM Carbon · Search usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx) · MD3-типографика (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-sys-typescale.scss) · Apple HIG · Accessibility (developer.apple.com/design/human-interface-guidelines/accessibility)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-3">
+          <h4 class="pg-pat__title">Где вообще живёт вход в поиск</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="pg-s-view" data-scroll>
+            <div class="pg-s-view__bar"><div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div></div>
+            <div class="pg-s-res__row" data-row data-name="Бар">Бар</div><div class="pg-s-res__row" data-row data-name="Кухня">Кухня</div><div class="pg-s-res__row" data-row data-name="Десерты">Десерты</div><div class="pg-s-res__row" data-row data-name="Напитки">Напитки</div><div class="pg-s-res__row" data-row data-name="Салаты">Салаты</div><div class="pg-s-res__row" data-row data-name="Супы">Супы</div><div class="pg-s-res__row" data-row data-name="Гарниры">Гарниры</div><div class="pg-s-res__row" data-row data-name="Соусы">Соусы</div><div class="pg-s-res__row" data-row data-name="Пицца">Пицца</div><div class="pg-s-res__row" data-row data-name="Паста">Паста</div>
+          </div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поиск — строкой прямо над списком, который он фильтрует, а не отдельным разделом: при прокрутке поле остаётся на месте, полноэкранный режим открывается из него же.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> если поиск спрятан в дальний раздел, им не пользуются: HIG перечисляет ровно три места входа — «As a tab in a tab bar», «In a toolbar at the bottom or top of the screen», «Directly inline with content» — и советует, чтобы поиск был заметен: «If search is important, give it a primary position in your app or view».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в iiko DS поиск — строка в шапке того списка, который он фильтрует (inline, не глобальный раздел), она остаётся на месте при прокрутке, а полноэкранный режим открывается из неё же по тапу.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields (developer.apple.com/design/human-interface-guidelines/search-fields) · Apple HIG · Searching (developer.apple.com/design/human-interface-guidelines/searching)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-4">
+          <h4 class="pg-pat__title">Пустой результат, загрузка и фильтры</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="pg-s-chiprow" data-chips>
+            <div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Все</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Кухня</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Бар</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Десерты</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Заказы</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Сотрудники</span></div>
+          </div>
+          <p class="pg-s-cap"><span data-found>148</span> результатов</p>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <div class="pg-s-empty" data-loading hidden>Ищем…</div>
+          <div class="pg-s-empty" data-empty hidden><b>Ничего не найдено</b>По запросу «<span data-query></span>» ничего нет. Попробуйте изменить запрос.</div>
+          <div class="pg-s-empty" data-error hidden><b>Ошибка поиска</b>Не удалось получить результаты. <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-link" type="button" data-retry>Повторить</button></div>
+          <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Бар">Бар</div><div class="pg-s-res__row" data-row data-name="Бар-меню">Бар-меню</div><div class="pg-s-res__row" data-row data-name="Барбекю">Барбекю</div><div class="pg-s-res__row" data-row data-name="Бархатцы">Бархатцы</div><div class="pg-s-res__row" data-row data-name="Барсук">Барсук</div><div class="pg-s-res__row" data-row data-name="Барбарис">Барбарис</div><div class="pg-s-res__row" data-row data-name="Барс">Барс</div><div class="pg-s-res__row" data-row data-name="Барон">Барон</div><div class="pg-s-res__row" data-row data-name="Барокко">Барокко</div><div class="pg-s-res__row" data-row data-name="Барн">Барн</div><div class="pg-s-res__row" data-row data-name="Бар 11" data-extra hidden>Бар 11</div><div class="pg-s-res__row" data-row data-name="Бар 12" data-extra hidden>Бар 12</div><div class="pg-s-res__row" data-row data-name="Бар 13" data-extra hidden>Бар 13</div><div class="pg-s-res__row" data-row data-name="Бар 14" data-extra hidden>Бар 14</div><div class="pg-s-res__row" data-row data-name="Бар 15" data-extra hidden>Бар 15</div><div class="pg-s-res__row" data-row data-name="Бар 16" data-extra hidden>Бар 16</div><div class="pg-s-res__row" data-row data-name="Бар 17" data-extra hidden>Бар 17</div><div class="pg-s-res__row" data-row data-name="Бар 18" data-extra hidden>Бар 18</div><div class="pg-s-res__row" data-row data-name="Бар 19" data-extra hidden>Бар 19</div><div class="pg-s-res__row" data-row data-name="Бар 20" data-extra hidden>Бар 20</div><div class="pg-s-res__row pg-s-res__row--more" data-more>Показать ещё</div></div>
+          <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-link" type="button" data-demo-error>Показать состояние ошибки</button>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Фильтры — чипсы одной строкой с горизонтальной прокруткой; состояния «ничего не найдено» и «ошибка» с повтором заложены в компонент, выдача — до 10 результатов, дальше «Показать ещё».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне результат приходит не мгновенно, а строка фильтров забирает высоту: Apple советует искать сразу при вводе — «start search immediately when a person types… Searching while someone types makes the search experience feel more responsive» — и упрощать выдачу: «Provide the most relevant search results first to minimize the need for someone to scroll».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в компоненте сразу закладываем состояния «загрузка», «ничего не найдено» с подсказкой изменить запрос и «ошибка» с повтором; фильтры — чипсы с горизонтальной прокруткой одной строкой (scope bar на 375 px не влезает), выдача — до 10 самых релевантных, дальше «Показать ещё».</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields (developer.apple.com/design/human-interface-guidelines/search-fields) · IBM Carbon · Search usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx) · Ant Design · Select (raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-5">
+          <h4 class="pg-pat__title">Поисковый экран над клавиатурой</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="pg-s-screen" data-screen>
+            <div class="pg-s-screen__bar"><div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="Бар" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div><button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-cancel" type="button" data-cancel>Отмена</button></div>
+            <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Бар">Бар</div><div class="pg-s-res__row" data-row data-name="Бар-меню">Бар-меню</div><div class="pg-s-res__row" data-row data-name="Барбекю">Барбекю</div></div>
+          </div>
+          <div class="pg-s-empty" data-closed hidden>Поиск закрыт — вернулись к списку. <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-link" type="button" data-open-search>Открыть поиск</button></div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полноэкранный режим поиска: поле в шапке, выдача под ним и «Отмена» — клавиатура закрывает пустое место внизу, а не результаты.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> результаты поиска уходят под экранную клавиатуру, и на 375 px видно одну-две строки выдачи из десяти.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> поиск в ДС открывается полноэкранно: поле в шапке, выдача занимает область над клавиатурой, «Отмена» возвращает на прежний экран; поле при вводе никуда не переезжает.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Search screen (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-6">
+          <h4 class="pg-pat__title">Поле без автофокуса на планшете</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    
+  </div>
+          <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Бар">Бар</div><div class="pg-s-res__row" data-row data-name="Бар-меню">Бар-меню</div><div class="pg-s-res__row" data-row data-name="Барбекю">Барбекю</div></div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На планшете поле поиска без автофокуса и без крестика очистки: клавиатура не поднимается сама и не закрывает выдачу под полем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле поиска само берёт фокус и поднимает клавиатуру, которая закрывает выдачу — на планшете с виртуальной клавиатурой это особенно заметно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на планшете поле поиска не автофокусируем — фокус и клавиатура только по тапу; на телефоне автофокус оставляем, но выдачу начинаем сразу под полем, чтобы клавиатура перекрывала пустое место, а не строки.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Platform considerations (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-7">
+          <h4 class="pg-pat__title">Релевантное — сверху</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="Бар" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Бар"><b>Бар</b></div><div class="pg-s-res__row" data-row data-name="Бар-меню"><b>Бар</b>-меню</div><div class="pg-s-res__row" data-row data-name="Барбекю">Барбекю</div><div class="pg-s-res__row" data-row data-name="Бархатцы (описание: бар)">Бархатцы (описание: бар)</div></div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Первым идёт точное совпадение в названии, ниже — вхождение в описание: нужная строка стоит сверху, прокручивать до неё не нужно.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> выдача идёт в порядке добавления, и нужную позицию приходится выискивать прокруткой в самом конце списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> порядок в ДС фиксирован — сначала совпадение в начале названия, затем вхождение в название, затем в описание и категорию; в выдаче до 10 строк, остальное за «Показать ещё».</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Simplify search results (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-8">
+          <h4 class="pg-pat__title">Очистка появляется после ввода</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Search text" aria-label="Search text" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Крестик появился только после ввода и получил зону нажатия 48 px: до первого символа его в поле нет, тап очищает запрос, а не сбрасывает фильтр.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> крестик очистки стоит в поле до ввода и спорит с иконкой поиска — по нему жмут и сбрасывают фильтр, ничего не набрав.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС крестик появляется с первым символом и занимает место иконки поиска; тач-зона крестика — 48 px, а тап очищает запрос и возвращает список в исходное состояние без перезагрузки экрана.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Search · анатомия (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-9">
+          <h4 class="pg-pat__title">Поиск не нужен на малых данных</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="pg-s-chiprow" data-chips>
+            <div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Все</span></div><div class="ds-chips ds-chips--outlined ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Бар</span></div><div class="ds-chips ds-chips--outlined ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Кухня</span></div>
+          </div>
+          <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Пицца">Пицца</div><div class="pg-s-res__row" data-row data-name="Паста">Паста</div><div class="pg-s-res__row" data-row data-name="Салаты">Салаты</div><div class="pg-s-res__row" data-row data-name="Напитки">Напитки</div></div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Список из четырёх позиций без поля поиска: вместо него чипсы-фильтры, поэтому содержимое не сдвигается вниз на высоту ненужной строки.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поиск ставят на список из пяти строк, где он только отнимает высоту экрана и отвлекает от содержимого.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС поле поиска не появляется, пока строк меньше 8–10; для короткого списка даём фильтр-чипсы или сортировку, а строку поиска не рисуем вообще.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Search · When not to use (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-10">
+          <h4 class="pg-pat__title">Фильтры от широкого к узкому</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="pg-s-chiprow" data-chips data-counts='{"Кухня":8,"Бар":3,"Десерты":12}'>
+            <div class="ds-chips ds-chips" role="button" tabindex="0" data-chip><span class="ds-chips__label">Кухня</span></div><div class="ds-chips ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Бар</span></div><div class="ds-chips ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Десерты</span></div>
+          </div>
+          <p class="pg-s-cap"><span data-count>8 из 148 · Кухня</span></p>
+          <div class="pg-s-res"><div class="pg-s-res__row" data-row data-name="Пицца">Пицца</div><div class="pg-s-res__row" data-row data-name="Паста">Паста</div><div class="pg-s-res__row" data-row data-name="Салаты">Салаты</div><div class="pg-s-res__row" data-row data-name="Супы">Супы</div></div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Фильтры идут от общего к частному, активен один чипс «Кухня», а подпись «8 из 148 · Кухня» показывает, что именно сузилось.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> фильтры выдачи стоят наборами вперемешку, и человек не понимает, сужает он выбор или расширяет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> фильтры в ДС — один ряд чипсов слева направо от общего к частному («Все», «Кухня», «Бар», «Заказы»); активный чипс один, а подпись выдачи меняется на «8 из 148 · Кухня».</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Scope bars (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-11">
+          <h4 class="pg-pat__title">Пустой результат — состояние, а не дыра</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="суши-бургер" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <div class="pg-s-empty" data-empty><b>Ничего не найдено</b>По запросу «<span data-query>суши-бургер</span>» ничего нет. Попробуйте изменить запрос.</div>
+          <div class="pg-s-res" hidden><div class="pg-s-res__row" data-row data-name="Бар">Бар</div><div class="pg-s-res__row" data-row data-name="Бар-меню">Бар-меню</div><div class="pg-s-res__row" data-row data-name="Барбекю">Барбекю</div></div>
+          <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-link" type="button" data-reset>Очистить</button>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пустой результат — отдельное состояние: заголовок «Ничего не найдено», пояснение с самим запросом и кнопка «Очистить», а не белое поле.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при нулевом результате экран остаётся пустым, и непонятно, продолжать искать или это ошибка запроса.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в компоненте три состояния — «Ищем…», «Ничего не найдено по запросу «маргарита»» с кнопкой «Очистить» и «Ошибка поиска» с повтором; пустого белого поля под строкой поиска не бывает.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Designing Empty States in Complex Applications (https://www.nngroup.com/articles/empty-state-interface-design/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-12">
+          <h4 class="pg-pat__title">Поиск ищет по всему каталогу, а человек ждёт поиска внутри открытой категории</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск в разделе «Бар»" aria-label="Поиск в разделе «Бар»" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-link" type="button" data-scope>Искать во всём каталоге</button>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Область поиска названа прямо в поле — «Поиск в разделе «Бар»»: человек видит, что ищет внутри открытого раздела, а расширение до всего каталога становится отдельным осознанным действием.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Человек зашёл в раздел «Бар», вводит «мохито» и получает результаты со всего каталога: он не понимает, что поиск вышел за пределы раздела, теряет навигацию и часто уходит с экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> По умолчанию ищем в текущем разделе и подписываем это в поле или первой подсказкой («искать в: Бар»); расширение до всего каталога — отдельное осознанное действие, а не молчаливый переход.</p>
+          <p class="pg-pat__src">Источники: Baymard · Mobile Usability: Allow Users to 'Search Within' Their Current Category (https://baymard.com/blog/search-within-current-category)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-13">
+          <h4 class="pg-pat__title">Пустое поле поиска: недавние запросы на весь экран и без возможности убрать</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox" data-hist><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">История запросов</span></span></label>
+          <div class="pg-s-recent" data-recent hidden>
+            <div class="pg-s-recent__row" data-recent-row><span>Бар</span><button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text pg-s-recent__x" type="button" aria-label="Убрать запрос" data-recent-x><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div><div class="pg-s-recent__row" data-recent-row><span>кухня</span><button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text pg-s-recent__x" type="button" aria-label="Убрать запрос" data-recent-x><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div><div class="pg-s-recent__row" data-recent-row><span>десерты</span><button class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text pg-s-recent__x" type="button" aria-label="Убрать запрос" data-recent-x><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button></div>
+          </div>
+          <button class="ds-btn ds-btn--s ds-btn--accent ds-btn--text pg-s-link" type="button" data-clear-all hidden>Очистить всё</button>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У каждого запроса есть крестик, а ниже — «Очистить всё»: два уровня очистки, и история запросов не показывается, пока её не включат в настройках.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Тап по поиску без ввода открывает список последних запросов на весь экран 375 px; человек передаёт телефон коллеге за столом и показывает свои рабочие запросы, а очистить список негде — крестика нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> История запросов — выключенная по умолчанию опция с двумя уровнями очистки: крестик у запроса и «Очистить всё». На пустом поле показываем контекстные подсказки (что заказывали чаще), а не личную историю.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Searching (https://developer.apple.com/design/human-interface-guidelines/searching)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-search-14">
+          <h4 class="pg-pat__title">Непонятно, на каком уровне ищет поле</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-s>
+          <div class="ds-search ds-search--m" role="search" data-sfield>
+    <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <input class="ds-search__label" type="text" value="" placeholder="Поиск по всему меню" aria-label="Поиск по всему меню" autocomplete="off">
+    <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+  </div>
+          <p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У поля названа область — «Поиск по всему меню»: на одном экране не остаётся двух безымянных поисков, и человек понимает, где именно ищет — по всему меню, в этом зале или внутри карточки.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> На одном экране живут три поиска: по всему меню, по странице зала и по списку внутри карточки. Человек вводит запрос в первый попавшийся, получает выдачу по всему каталогу и решает, что поиск «сломан».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> У каждой строки поиска есть подпись области («по всему меню», «в этом зале», «в этой карточке»); в шторке поиска контекст виден в шапке, и он не теряется при вводе.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System · Search · Usage; Apple HIG · Searching (https://carbondesignsystem.com/components/search/usage/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  function norm(s) { return (s || '').toLowerCase().replace(/ё/g, 'е'); }
+
+  [].forEach.call(document.querySelectorAll('[data-s]'), function (root) {
+    /* каждое поле ведёт свой крестик */
+    [].forEach.call(root.querySelectorAll('[data-sfield]'), function (f) {
+      var i = f.querySelector('.ds-search__label');
+      var c = f.querySelector('.pg-s-clear');
+      if (!i) return;
+      function sy() { if (c) c.hidden = !i.value.trim(); }
+      i.addEventListener('input', sy);
+      sy();
+      if (c) {
+        c.addEventListener('click', function () { i.value = ''; sy(); i.focus(); apply(); });
+        c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
+      }
+    });
+
+    var f0 = root.querySelector('[data-sfield]');
+    var input = f0 ? f0.querySelector('.ds-search__label') : null;
+    var res = root.querySelector('.pg-s-res');
+    var empty = root.querySelector('[data-empty]');
+    var error = root.querySelector('[data-error]');
+    var loading = root.querySelector('[data-loading]');
+    var more = root.querySelector('[data-more]');
+    var out = root.querySelector('.pg-pat__out');
+
+    function say(t) { if (out) out.textContent = t || ''; }
+
+    function apply() {
+      var q = norm(input ? input.value.trim() : '');
+      var rows = [].slice.call(root.querySelectorAll('[data-row]'));
+      var shown = 0;
+      rows.forEach(function (r) {
+        if (r.hasAttribute('data-extra') && r.hidden) return;
+        var m = !q || norm(r.getAttribute('data-name') || r.textContent).indexOf(q) >= 0;
+        r.hidden = !m;
+        if (m) shown++;
+      });
+      if (loading) loading.hidden = true;
+      if (error) error.hidden = !root.__err;
+      if (empty) empty.hidden = !(q && !root.__err && shown === 0);
+      if (res) res.hidden = root.__err || !!(q && shown === 0);
+      if (more) more.hidden = !!q;
+      var found = root.querySelector('[data-found]');
+      if (found) found.textContent = q ? String(shown) : '148';
+      var query = root.querySelector('[data-query]');
+      if (query && input) query.textContent = input.value.trim();
+    }
+
+    if (input) {
+      input.addEventListener('input', function () {
+        root.__err = false;
+        if (error) error.hidden = true;
+        if (loading) {
+          /* «Ищем…» пока идёт запрос; выдача на это время не видна */
+          loading.hidden = false;
+          if (res) res.hidden = true;
+          if (empty) empty.hidden = true;
+          clearTimeout(root.__t);
+          root.__t = setTimeout(apply, 250);
+          return;
+        }
+        apply();
+      });
+    }
+    [].forEach.call(root.querySelectorAll('[data-retry]'), function (b) {
+      b.addEventListener('click', function () {
+        root.__err = false;
+        if (error) error.hidden = true;
+        if (loading) {
+          loading.hidden = false;
+          clearTimeout(root.__t);
+          root.__t = setTimeout(function () { apply(); say('Запрос повторён — результаты загружены'); }, 300);
+        } else { apply(); say('Запрос повторён'); }
+      });
+    });
+    [].forEach.call(root.querySelectorAll('[data-demo-error]'), function (b) {
+      b.addEventListener('click', function () {
+        root.__err = true;
+        if (error) error.hidden = false;
+        if (res) res.hidden = true;
+      });
+    });
+    if (more) more.addEventListener('click', function () {
+      [].slice.call(root.querySelectorAll('[data-extra]')).forEach(function (el) { el.hidden = false; });
+      more.hidden = true;
+    });
+
+    var chips = root.querySelectorAll('[data-chip]');
+    [].forEach.call(chips, function (c) {
+      c.addEventListener('click', function () {
+        var on = c.classList.contains('ds-chips--outlined');
+        [].forEach.call(chips, function (x) { x.classList.add('ds-chips--outlined'); });
+        if (on) c.classList.remove('ds-chips--outlined');
+        var cap = root.querySelector('[data-count]');
+        if (cap) {
+          var holder = root.querySelector('[data-chips]');
+          var counts = JSON.parse((holder && holder.getAttribute('data-counts')) || '{}');
+          var label = c.textContent.trim();
+          var n = counts[label] || 8;
+          cap.textContent = n + ' из 148 · ' + label;
+        }
+      });
+    });
+
+    var cancel = root.querySelector('[data-cancel]');
+    if (cancel) cancel.addEventListener('click', function () {
+      var screen = root.querySelector('[data-screen]');
+      var closed = root.querySelector('[data-closed]');
+      if (screen) screen.hidden = true;
+      if (closed) closed.hidden = false;
+      say('Поиск закрыт — вернулись к списку');
+    });
+    var openSearch = root.querySelector('[data-open-search]');
+    if (openSearch) openSearch.addEventListener('click', function () {
+      var screen = root.querySelector('[data-screen]');
+      var closed = root.querySelector('[data-closed]');
+      if (screen) screen.hidden = false;
+      if (closed) closed.hidden = true;
+      say('');
+    });
+    var hist = root.querySelector('[data-hist]');
+    if (hist) hist.addEventListener('change', function () {
+      var rec = root.querySelector('[data-recent]');
+      var all = root.querySelector('[data-clear-all]');
+      if (rec) rec.hidden = !hist.checked;
+      if (all) all.hidden = !hist.checked;
+      say(hist.checked ? 'История включена' : 'История выключена');
+    });
+
+    var reset = root.querySelector('[data-reset]');
+    if (reset) reset.addEventListener('click', function () {
+      if (input) { input.value = ''; input.dispatchEvent(new Event('input')); }
+      if (empty) empty.hidden = true;
+      if (res) res.hidden = false;
+      apply();
+      say('Запрос очищен');
+    });
+
+    var scope = root.querySelector('[data-scope]');
+    if (scope) scope.addEventListener('click', function () {
+      if (input) { input.placeholder = 'Поиск по всему каталогу'; input.setAttribute('aria-label', 'Поиск по всему каталогу'); }
+      scope.disabled = true;
+      say('Область поиска расширена до всего каталога');
+    });
+
+    var recent = root.querySelector('[data-recent]');
+    if (recent) {
+      recent.addEventListener('click', function (e) {
+        var x = e.target.closest('[data-recent-x]');
+        if (x) x.closest('[data-recent-row]').remove();
+      });
+    }
+    var clearAll = root.querySelector('[data-clear-all]');
+    if (clearAll) clearAll.addEventListener('click', function () {
+      var rec = root.querySelector('[data-recent]');
+      if (rec) rec.innerHTML = '';
+      say('История запросов очищена');
+    });
+  });
+})();
+
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>

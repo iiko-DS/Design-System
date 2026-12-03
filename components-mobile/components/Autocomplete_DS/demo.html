@@ -82,6 +82,21 @@
   /* активная строка списка (навигация ↑↓) — фон, как у :hover пункта в ДС */
   .snap-fs .ds-select-item.snap-active { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
 
+  /* ── Basic example — анатомия и поведение как на десктопном стенде;
+     размеры и оформление списка — из мобильных компонентов (Select container / Select item) ── */
+  .snap-ac .ds-input__frame { width: 100%; box-sizing: border-box; }
+  .snap-ac-block { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+  .snap-ac-list { min-height: 0; }
+  .snap-ac-list .ds-select-item { cursor: pointer; flex: none; }
+  .snap-ac-ccontent { display: flex; flex-direction: row; align-items: stretch; width: 100%; }
+  .snap-ac-ccontent > .ds-select-container__content { flex: 1 1 auto; min-width: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .snap-ac-ccontent > .ds-select-container__content::-webkit-scrollbar { width: 0; height: 0; }
+  .snap-ac-scroll { flex: none; width: var(--ds-size-3x, 12px); align-self: stretch; }
+  .snap-ac-scroll .ds-scroll__background { width: 100%; height: 100%; justify-content: center; }
+  .snap-ac-scroll .ds-scroll__knob { width: var(--ds-size-2x, 8px); height: 96px; padding: 0; gap: 0; }
+  .snap-ac-list .ds-select-item.snap-ac-active { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+  .snap-ac-clear { cursor: pointer; }
+
   /* ── Autocomplete form: 10 состояний, блоки Empty / Populated ── */
   .snap-forms { display: flex; flex-direction: column; gap: 40px; align-items: flex-start; }
   .snap-form-col { width: 375px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
@@ -245,7 +260,7 @@
   
 <span class="g-branch">
         <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
-          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#guides"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="preview.html"><span class="ds-btn__label">Гайды</span></a>
           <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
         </span>
         <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Autocomplete_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
@@ -264,18 +279,18 @@
     <a href="../Card_DS/demo.html">Card view</a>
     <a href="../Checkbox_DS/demo.html">Checkbox</a>
     <a href="../Chips_DS/demo.html">Chips</a>
-    <a href="../Chips-Input_DS/demo.html">Chips input</a>
+    <a href="../Chips-Input_DS/demo.html">Chips Input</a>
     <a href="../Datepicker_DS/demo.html">Datepicker</a>
     <a href="../Dialog_DS/demo.html">Dialog</a>
     <a href="../Divider_DS/demo.html">Divider</a>
     <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
-    <a href="../Hint-Tooltip_DS/demo.html">Hint (Tooltip)</a>
+    <a href="../Form-Field-Input_DS/demo.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/demo.html">Hint</a>
     <a href="../Icon-Size_DS/demo.html">Icon size</a>
-    <a href="../Form-Field-Input_DS/demo.html">Input</a>
     <a href="../Input-Number_DS/demo.html">Input number</a>
     <a href="../List_DS/demo.html">List</a>
     <a href="../Logo_DS/demo.html">Logo</a>
-    <a href="../Menu_DS/demo.html">Menu</a>
+    <a href="../Menu_DS/demo.html">Menu item</a>
     <a href="../Radio-Button_DS/demo.html">Radio button</a>
     <a href="../Scroll_DS/demo.html">Scroll</a>
     <a href="../Search_DS/demo.html">Search</a>
@@ -291,7 +306,7 @@
     <a href="../Timepicker_DS/demo.html">Timepicker</a>
     <a href="../Tree_DS/demo.html">Tree</a>
     <a href="../UI-Components_DS/demo.html">UI components</a>
-</nav>
+  </nav>
 
   <main class="g-main">
   <h1 class="g-title">Autocomplete</h1>
@@ -311,34 +326,35 @@
       <div class="snap-cap snap-sect__title">Basic example — поле M, результаты под ним</div>
       <p class="snap-mob"><span>Макет: <b>поле 56</b>, полноэкранный режим, пункт 68 — мобильного набора в Figma нет</span><span>Рекомендация: поле 56 как Input, не шторка — клавиатура перекрывает</span><span>Код: поле <b>56</b>, список 100 %, пункт 68</span></p>
     </div>
-    <div class="snap-fs">
-      <div class="snap-fs__field">
-        <div class="ds-autocomplete-form ds-autocomplete-form--empty" id="ac-form">
-          <div class="ds-input ds-input--m ds-input--empty" id="ac-input-wrap">
-            <div class="ds-input__frame">
-              <div class="ds-input__content">
-                <span class="ds-input__label" id="ac-label" hidden>Label</span>
-                <input class="ds-input__field" id="ac-input" type="text" placeholder="Label" autocomplete="off" spellcheck="false" aria-label="Label" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="ac-list" aria-haspopup="listbox">
-              </div>
-              <span class="ds-input__icon" id="ac-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+    <div class="snap-ac-block">
+      <div class="ds-autocomplete-form ds-autocomplete-form--empty snap-ac" id="ac-live">
+        <div class="ds-input ds-input--m ds-input--empty" id="ac-live-input-wrap">
+          <div class="ds-input__frame">
+            <div class="ds-input__content">
+              <span class="ds-input__label" id="ac-live-label" hidden>Город</span>
+              <input class="ds-input__field" id="ac-live-input" type="text" placeholder="Город" autocomplete="off" spellcheck="false" aria-label="Город" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-live-list" aria-haspopup="listbox">
             </div>
+            <span class="ds-input__icon snap-ac-clear" id="ac-live-clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
           </div>
         </div>
       </div>
-      <div class="ds-select-container snap-fs__results" id="ac-list" role="listbox" aria-label="Подсказки">
-        <div class="ds-select-container__content" id="ac-content">
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-1" aria-selected="false" data-value="Москва"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Москва</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-2" aria-selected="false" data-value="Санкт-Петербург"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Санкт-Петербург</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-3" aria-selected="false" data-value="Новосибирск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Новосибирск</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-4" aria-selected="false" data-value="Екатеринбург"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Екатеринбург</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-5" aria-selected="false" data-value="Казань"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Казань</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-6" aria-selected="false" data-value="Нижний Новгород"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Нижний Новгород</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-7" aria-selected="false" data-value="Челябинск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Челябинск</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-8" aria-selected="false" data-value="Самара"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Самара</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-9" aria-selected="false" data-value="Омск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Омск</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-10" aria-selected="false" data-value="Ростов-на-Дону"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Ростов-на-Дону</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-11" aria-selected="false" data-value="Уфа"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Уфа</span><span class="ds-select-item__label-down">Label down</span></div></div>
-          <div class="ds-select-item ds-select-item--false" role="option" id="ac-opt-12" aria-selected="false" data-value="Красноярск"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Красноярск</span><span class="ds-select-item__label-down">Label down</span></div></div>
+      <div class="ds-select-container snap-ac-list" id="ac-live-list" role="listbox" aria-label="Подсказки" hidden>
+        <div class="snap-ac-ccontent">
+          <div class="ds-select-container__content" id="ac-live-content">
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-1" aria-selected="false"><span class="ds-select-item__label">Москва</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-2" aria-selected="false"><span class="ds-select-item__label">Санкт-Петербург</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-3" aria-selected="false"><span class="ds-select-item__label">Новосибирск</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-4" aria-selected="false"><span class="ds-select-item__label">Екатеринбург</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-5" aria-selected="false"><span class="ds-select-item__label">Казань</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-6" aria-selected="false"><span class="ds-select-item__label">Нижний Новгород</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-7" aria-selected="false"><span class="ds-select-item__label">Челябинск</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-8" aria-selected="false"><span class="ds-select-item__label">Самара</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-9" aria-selected="false"><span class="ds-select-item__label">Омск</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-10" aria-selected="false"><span class="ds-select-item__label">Ростов-на-Дону</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-11" aria-selected="false"><span class="ds-select-item__label">Уфа</span></div>
+            <div class="ds-select-item ds-select-item--false" role="option" id="ac-live-opt-12" aria-selected="false"><span class="ds-select-item__label">Красноярск</span></div>
+          </div>
+          <div class="ds-scroll ds-scroll--middle snap-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
         </div>
       </div>
     </div>
@@ -580,7 +596,7 @@
       <div class="snap-modes">
         <div class="snap-mode" data-mode="desktop" id="mode-desktop">
           <p class="snap-mode__tag">data-mode="desktop"</p>
-          <p class="snap-mode__diff">autocomplete form 1: H 48 · select item 2: H 68 pad 8/16</p>
+          <p class="snap-mode__diff">autocomplete-form 1: H 48 · W 250 · select-item 1: H 68 · W 258</p>
           <div class="snap-mode__row" data-mfield>
             <p class="snap-mode__cap">Поле M</p>
             <div class="ds-autocomplete-form ds-autocomplete-form--populated">
@@ -601,7 +617,7 @@
         </div>
         <div class="snap-mode" data-mode="mobile" id="mode-mobile">
           <p class="snap-mode__tag">data-mode="mobile"</p>
-          <p class="snap-mode__diff">autocomplete form 1: H 48 → 56</p>
+          <p class="snap-mode__diff">autocomplete-form 1: H 48 → 56 · W 250 → 100 % · input__frame 1: H 48 → 56 · pad-top 11 → 8 · pad-left 11 → 16</p>
           <div class="snap-mode__row" data-mfield>
             <p class="snap-mode__cap">Поле M</p>
             <div class="ds-autocomplete-form ds-autocomplete-form--populated">
@@ -699,7 +715,7 @@
      и закрывает список, крестик очищает, Esc закрывает, ↑ ↓ и Enter работают с клавиатуры;
      ARIA combobox → listbox/option */
   (function () {
-    var root = document.getElementById('ac-form');
+    var root = null; /* Basic example перенесён на десктопный вид (ac-live) — этот блок отключён */
     var wrap = document.getElementById('ac-input-wrap');
     var label = document.getElementById('ac-label');
     var input = document.getElementById('ac-input');
@@ -921,7 +937,150 @@
 </script>
   </main>
 </div>
+<script>
+  /* Basic example — тот же живой автокомплит, что на десктопном стенде:
+     открытие по фокусу/клику/вводу, фильтрация, выбор мышью и клавиатурой
+     (↑↓/Home/End/Enter/Esc/Tab), активная строка, ARIA (combobox → listbox/option),
+     скролл списка с ползунком */
+  (function () {
+    var root = document.getElementById('ac-live');
+    var wrap = document.getElementById('ac-live-input-wrap');
+    var label = document.getElementById('ac-live-label');
+    var input = document.getElementById('ac-live-input');
+    var list = document.getElementById('ac-live-list');
+    if (!root || !wrap || !label || !input || !list) return;
+    var content = document.getElementById('ac-live-content');
+    var scroll = list.querySelector('.snap-ac-scroll');
+    var knob = scroll ? scroll.querySelector('.ds-scroll__knob') : null;
+    var track = scroll ? scroll.querySelector('.ds-scroll__background') : null;
+    var items = Array.prototype.slice.call(list.querySelectorAll('.ds-select-item'));
+    var clearBtn = document.getElementById('ac-live-clear');
+    var open = false;
+    var active = -1;
+
+    function visible() { return items.filter(function (i) { return !i.hidden; }); }
+    function renderScroll() {
+      if (!content || !knob || !track || !scroll) return;
+      var max = Math.max(0, content.scrollHeight - content.clientHeight);
+      if (!max) { knob.style.display = 'none'; scroll.style.display = 'none'; return; }
+      if (scroll.style.display === 'none') scroll.style.display = '';
+      knob.style.display = '';
+      var trackH = track.clientHeight;
+      if (!trackH) return;
+      var h = Math.max(24, Math.round(trackH * content.clientHeight / content.scrollHeight));
+      knob.style.height = h + 'px';
+      knob.style.marginTop = Math.round((trackH - h) * content.scrollTop / max) + 'px';
+    }
+    function filter() {
+      var q = input.value.trim().toLowerCase();
+      items.forEach(function (item) {
+        item.hidden = q !== '' && item.textContent.toLowerCase().indexOf(q) === -1;
+      });
+    }
+    function showAll() { items.forEach(function (i) { i.hidden = false; }); }
+    function setActive(idx) {
+      var vis = visible();
+      vis.forEach(function (i) { i.classList.remove('snap-ac-active'); });
+      active = vis.length ? Math.max(0, Math.min(vis.length - 1, idx)) : -1;
+      if (active >= 0) {
+        var it = vis[active];
+        it.classList.add('snap-ac-active');
+        input.setAttribute('aria-activedescendant', it.id);
+        if (content) {
+          var top = it.offsetTop, bottom = top + it.offsetHeight;
+          if (top < content.scrollTop) content.scrollTop = top;
+          else if (bottom > content.scrollTop + content.clientHeight) content.scrollTop = bottom - content.clientHeight;
+          renderScroll();
+        }
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    }
+    function render() {
+      var hasValue = input.value !== '';
+      var labelUp = hasValue || open;
+      root.classList.toggle('ds-autocomplete-form--empty', !hasValue);
+      root.classList.toggle('ds-autocomplete-form--populated', hasValue);
+      wrap.classList.toggle('ds-input--empty', !hasValue);
+      wrap.classList.toggle('ds-input--populated', hasValue);
+      label.hidden = !labelUp;
+      input.placeholder = labelUp ? 'Начните вводить название' : 'Город';
+      if (clearBtn) clearBtn.hidden = !hasValue;
+      list.hidden = !(open && visible().length > 0);
+      input.setAttribute('aria-expanded', list.hidden ? 'false' : 'true');
+      if (list.hidden) { active = -1; input.removeAttribute('aria-activedescendant'); }
+      renderScroll();
+    }
+    function closeList() { open = false; active = -1; render(); }
+    function choose(item) {
+      if (!item) return;
+      input.value = item.querySelector('.ds-select-item__label').textContent.trim();
+      items.forEach(function (i) {
+        i.classList.remove('ds-select-item--back-selected', 'snap-ac-active');
+        i.setAttribute('aria-selected', 'false');
+      });
+      item.classList.add('ds-select-item--back-selected');
+      item.setAttribute('aria-selected', 'true');
+      closeList();
+    }
+
+    input.addEventListener('focus', function () { open = true; showAll(); render(); });
+    input.addEventListener('input', function () { open = true; active = -1; filter(); render(); if (content) content.scrollTop = 0; renderScroll(); });
+    input.addEventListener('keydown', function (e) {
+      var vis = visible();
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) { open = true; render(); } setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (!open) { open = true; render(); } setActive(active - 1); }
+      else if (e.key === 'Home' && open) { e.preventDefault(); setActive(0); }
+      else if (e.key === 'End' && open) { e.preventDefault(); setActive(vis.length - 1); }
+      else if (e.key === 'Enter') {
+        if (open && active >= 0 && vis[active]) { e.preventDefault(); choose(vis[active]); }
+        else if (open) { e.preventDefault(); closeList(); }
+      }
+      else if (e.key === 'Escape') { e.preventDefault(); closeList(); }
+      else if (e.key === 'Tab') { closeList(); }
+    });
+    root.addEventListener('click', function () { open = true; showAll(); render(); input.focus(); });
+    list.addEventListener('click', function (e) {
+      var item = e.target.closest('.ds-select-item');
+      if (item) choose(item);
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        input.value = '';
+        items.forEach(function (i) { i.classList.remove('ds-select-item--back-selected', 'snap-ac-active'); i.setAttribute('aria-selected', 'false'); });
+        open = true; active = -1; showAll(); render();
+        if (content) content.scrollTop = 0;
+        input.focus();
+      });
+      clearBtn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clearBtn.click(); }
+      });
+    }
+    document.addEventListener('pointerdown', function (e) {
+      if (!root.contains(e.target) && !list.contains(e.target)) closeList();
+    });
+    if (content) content.addEventListener('scroll', renderScroll);
+    if (knob && track) {
+      knob.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        var startY = e.clientY, startTop = content.scrollTop;
+        var max = Math.max(0, content.scrollHeight - content.clientHeight);
+        var range = Math.max(1, track.clientHeight - knob.offsetHeight);
+        function move(ev) { content.scrollTop = startTop + (ev.clientY - startY) * max / range; renderScroll(); }
+        function up() {
+          document.removeEventListener('mousemove', move);
+          document.removeEventListener('mouseup', up);
+        }
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      });
+    }
+    render();
+  })();
+</script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=6"></script>
+  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

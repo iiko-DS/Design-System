@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datepicker — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Datepicker — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Datepicker_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/datepicker.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* ── демо Datepicker: обвязка страницы ─────────────────────────────── */
+  .pg-dp-sheet { width: 100%; background: #fff; border-radius: 12px 12px 0 0; border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); padding-top: 8px; }
+  .pg-dp-actions { display: flex; gap: 8px; padding: 8px; }
+  .pg-dp-actions .ds-btn { flex: 1 1 0; }
+  .pg-dp-empty { visibility: hidden; pointer-events: none; }
+  .pg-dp-clip .ds-datepicker__days { max-height: 192px; overflow-y: auto; }
+  .pg-dp-header { position: sticky; top: 0; background: #fff; z-index: 1; }
+  .pg-dp-note { margin: 4px 8px 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-dp-note--error { color: var(--ds-color-text-error, #d32f2f); }
+  .pg-dp-kb { display: flex; align-items: center; justify-content: center; height: 216px; border-radius: 8px; background: var(--ds-palette-neutral-100, #ebebeb); font-size: 11px; line-height: 15px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-dp-row { display: flex; gap: 8px; align-items: flex-end; }
+  .pg-dp-row .ds-input { flex: 1 1 0; min-width: 0; }
+  .pg-dp-small { width: 180px; }
+  .pg-dp-caption { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-dp-screen { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; overflow: hidden; background: #fff; }
+  .pg-dp-screen__body { padding: 12px; font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-dp-years { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px; }
+  .pg-dp-years[hidden] { display: none; }
+  .pg-dp-slot { display: flex; flex-direction: column; gap: 4px; }
+  .pg-dp-slot .ds-datepicker { box-shadow: none; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 12px; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Datepicker — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58548-4764" target="_blank" rel="noopener">Datepicker</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Datepicker_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html" aria-current="page">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-datepicker-0">На мобиле только modal, docked не переносить</a>
+    <a class="g-nav__sub" href="#pat-datepicker-1">Ячейка 40–48 dp: палец против 32 px</a>
+    <a class="g-nav__sub" href="#pat-datepicker-2">Подтверждение «Отмена / Применить»</a>
+    <a class="g-nav__sub" href="#pat-datepicker-3">Экранная клавиатура и поле даты</a>
+    <a class="g-nav__sub" href="#pat-datepicker-4">Что показывать на 375 px: формат даты</a>
+    <a class="g-nav__sub" href="#pat-datepicker-5">Высота календаря и прокрутка</a>
+    <a class="g-nav__sub" href="#pat-datepicker-6">Календарь — только для ближних дат</a>
+    <a class="g-nav__sub" href="#pat-datepicker-7">Диапазон — два месяца рядом</a>
+    <a class="g-nav__sub" href="#pat-datepicker-8">Скролл по дням — плюс ввод</a>
+    <a class="g-nav__sub" href="#pat-datepicker-9">Три списка вместо поля — нет</a>
+    <a class="g-nav__sub" href="#pat-datepicker-10">Любой разделитель в дате</a>
+    <a class="g-nav__sub" href="#pat-datepicker-11">Месяц не прыгает между датами</a>
+    <a class="g-nav__sub" href="#pat-datepicker-12">Прошлое и обратные даты — серые</a>
+    <a class="g-nav__sub" href="#pat-datepicker-13">Ввод даты всегда доступен</a>
+    <a class="g-nav__sub" href="#pat-datepicker-14">Дата вводится и без JS</a>
+    <a class="g-nav__sub" href="#pat-datepicker-15">Дата рождения — три поля</a>
+    <a class="g-nav__sub" href="#pat-datepicker-16">Календарь встраивается в диалог</a>
+    <a class="g-nav__sub" href="#pat-datepicker-17">Свайп по месяцам, тап по году</a>
+    <a class="g-nav__sub" href="#pat-datepicker-18">Компактный пикер вместо поля</a>
+    <a class="g-nav__sub" href="#pat-datepicker-19">Пикер рядом с полем</a>
+    <a class="g-nav__sub" href="#pat-datepicker-20">Недоступные даты видны заранее</a>
+    <a class="g-nav__sub" href="#pat-datepicker-21">Ошибка: конец раньше начала</a>
+    <a class="g-nav__sub" href="#pat-datepicker-22">Малая высота — режим ввода</a>
+    <a class="g-nav__sub" href="#pat-datepicker-23">Недоступные даты серые — и непонятно почему</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Datepicker</h1>
+<p class="g-lead">Дата на мобиле: календарь шторкой во всю ширину, ячейка 40–48 px, подтверждение «Применить». На этой странице только паттерны поведения; каждый пример интерактивный — выберите день или впечатайте дату.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-datepicker-0">
+          <h4 class="pg-pat__title">На мобиле только modal, docked не переносить</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата брони</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--today ds-elements--selected" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На мобиле календарь показан только модально — в шторке во всю ширину тела экрана 343 px; docked-вариант 360 dp, оставляющий по 7 px на палец, не используется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> MD3 публикует две разные геометрии: docked — 360dp × 456dp и modal — 360dp × 524dp; экран 375 px по ширине равен ровно контейнеру, поэтому docked-календарь упирается в края и оставляет по 7 px на палец.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле отрисовывать только модальный календарь в шторке (как в превью), docked-вариант оставить десктопному слою ДС.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Date pickers / Specs (https://m3.material.io/components/date-pickers/specs) · Apple HIG · Pickers (https://developer.apple.com/design/human-interface-guidelines/pickers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-1">
+          <h4 class="pg-pat__title">Ячейка 40–48 dp: палец против 32 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--today" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Ячейка даты 40 × 40 px в строке недели высотой 48 px: цель нажатия не меньше 44 × 44 pt, как требуют MD3 и Apple HIG.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в MD3 ячейка даты — 48dp × 48dp у docked и 40dp × 40dp у modal, тогда как Angular Material держит минимум 32 px и круглую ячейку (radius 999px); 32 px на мобиле меньше и требования MD3, и 44×44 pt из HIG.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать ячейку даты 40×40 px, а область нажатия — не меньше 44 px, с высотой строки недели 48 px (в превью это .ds-elements--cell и .ds-datepicker__week-6).</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Date pickers / Specs (https://m3.material.io/components/date-pickers/specs) · Angular Material · calendar-body.scss (https://raw.githubusercontent.com/angular/components/main/src/material/datepicker/calendar-body.scss) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-2">
+          <h4 class="pg-pat__title">Подтверждение «Отмена / Применить»</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--selected" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Дата фиксируется только по «Применить»: под календарём 2 кнопки на всю ширину 343 px — акцентная «Применить» и текстовая «Отмена», промах по дате бронь не меняет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> без кнопок значение применяется сразу по тапу на дату: «промахнувшийся» палец молча меняет дату брони, и заметить это можно только на следующем экране.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> под календарём в шторке ставить «Применить» акцентом и «Отмена» текстом, оба на всю ширину; дата фиксируется только по «Применить».</p>
+          <p class="pg-pat__src">Источники: Angular Material · datepicker.md (https://raw.githubusercontent.com/angular/components/main/src/material/datepicker/datepicker.md) · Material Design 3 · Date pickers (https://m3.material.io/components/date-pickers/specs)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-3">
+          <h4 class="pg-pat__title">Экранная клавиатура и поле даты</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-kb">Клавиатура · 216 px</div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled pg-i-done" type="button" data-dp-done>Готово</button><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле даты не уезжает под клавиатуру: ниже него зарезервировано место под клавиатуру с «Готово» — на экране 375 px это 216 px из 667.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> ручной ввод даты в одно текстовое поле поднимает клавиатуру и закрывает и поле, и подсказку формата; на 375 px это половина экрана, а сам ввод даты с клавиатуры — самый ошибкоопасный способ.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> поле даты в форме делать read-only и открывать только календарь; если ручной ввод нужен, использовать три поля с inputmode numeric и без автоперехода между ними.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Date input (https://design-system.service.gov.uk/components/date-input) · Ant Design · DatePicker (https://ant.design/components/date-picker/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-4">
+          <h4 class="pg-pat__title">Что показывать на 375 px: формат даты</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-small"><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div></div><p class="pg-dp-caption">Формат ДД.ММ.ГГГГ</p><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле даты шириной 180 px с коротким форматом ДД.ММ.ГГГГ, под ним подсказка кеглем 12 px — формат не угадывается из «12 мая 2026 г.».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинный формат («12 мая 2026 г.») не влезает в узкое поле рядом с иконкой календаря, а неясный формат даёт ошибки при вводе руками.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в поле держать короткий числовой формат ДД.ММ.ГГГГ, под полем — подсказку формата кеглем 12 px, ширину поля брать по содержимому, а не во всю строку.</p>
+          <p class="pg-pat__src">Источники: Angular Material · datepicker.md (https://raw.githubusercontent.com/angular/components/main/src/material/datepicker/datepicker.md) · GOV.UK Design System · Date input (https://design-system.service.gov.uk/components/date-input)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-5">
+          <h4 class="pg-pat__title">Высота календаря и прокрутка</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet pg-dp-clip"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--today" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Календарь получил фиксированную шапку и прокручиваемую сетку (192 px — четыре строки недель по 48 px), кнопка действия закреплена внизу шторки, а не уезжает вместе с 524 dp содержимого.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> модальный календарь MD3 — 360dp × 524dp, то есть почти вся высота экрана 667–812 px; при открытой клавиатуре и кнопках действий ему места не остаётся.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> календарь в шторке делать с фиксированной шапкой и сеткой шести недель, а кнопки действий закреплять внизу шторки, чтобы они не уезжали при прокрутке.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Date pickers / Specs (https://m3.material.io/components/date-pickers/specs) · IBM Carbon · Date picker (https://carbondesignsystem.com/components/date-picker/usage) · Angular Material · datepicker.md (https://raw.githubusercontent.com/angular/components/main/src/material/datepicker/datepicker.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-6">
+          <h4 class="pg-pat__title">Календарь — только для ближних дат</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="31.12.2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Далёкая дата 31.12.2026 набрана в поле руками: в календаре её пришлось бы листать семь месяцев по одному тапу.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> далёкая дата листается по одному месяцу за тап, поэтому календарь на 375 px для неё дороже обычного ввода.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать календарь для ближних дат, а для далёких давать ручной ввод — поле ДД.ММ.ГГГГ с маской в той же шторке.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields: UX Design Guidelines (Angie Li, 2017) (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-7">
+          <h4 class="pg-pat__title">Диапазон — два месяца рядом</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--today" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Отрезок 8–11 мая подсвечен прямо в сетке: первая и последняя даты периода видны без листания второго месяца.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> период брони выбирается по одной сетке, поэтому первую дату приходится держать в памяти, пока листаешь второй месяц.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для периода показывать два месяца рядом или подсвечивать отрезок между заездом и выездом в одной сетке.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-8">
+          <h4 class="pg-pat__title">Скролл по дням — плюс ввод</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-sheet pg-dp-clip"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле даты стоит рядом со списком дней: значение можно впечатать, а не прокручивать 31 значение в небольшом окне.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> список из 31 дня прокручивается медленно, и до даты в конце списка доходишь десятками однотипных жестов.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> рядом со скроллом дат всегда держать поле ввода — список перестаёт быть единственным способом выбрать дату.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-9">
+          <h4 class="pg-pat__title">Три списка вместо поля — нет</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="12.05.2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Дата введена в одно поле «12.05.2026»: выпадающих списков дня, месяца и года, которые требуют лишних шагов, нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> разбивка даты на выпадающие списки день/месяц/год добавляет лишние тапы и перебор длинных списков месяцев и лет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> не резать дату на списки — держать одно поле ДД.ММ.ГГГГ с маской и календарь для ближних дат.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-10">
+          <h4 class="pg-pat__title">Любой разделитель в дате</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="12/05/2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Дата набрана со слэшем, и поле её приняло: спецсимволы для формата от пользователя не требуются.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> если поле принимает только точку, набранное со слэшем или восемью цифрами подряд отбрасывается, и ввод теряется.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> принимать «12.05.2026», «12/05/2026» и «12052026», приводя значение к одному виду уже внутри поля.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-11">
+          <h4 class="pg-pat__title">Месяц не прыгает между датами</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--range" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Обе даты периода видны в одной сетке: месяц между началом и концом не переключается, отрезок читается целиком.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> после выбора первой даты календарь перескакивает к месяцу второй, первая дата уезжает из виду и период не проверить.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> не сдвигать сетку между датами одного периода, а подсвечивать обе даты внутри одного месяца.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-12">
+          <h4 class="pg-pat__title">Прошлое и обратные даты — серые</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="3" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Апрель 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="1" aria-disabled="true"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="2" aria-disabled="true"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="3" aria-disabled="true"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--today" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Даты 1–3 мая стоят серыми и не нажимаются, с 4-го числа ячейки обычные: недоступное видно до нажатия.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> недоступные даты в сетке не отличаются от обычных, поэтому прошлое число и день раньше заезда спокойно нажимаются.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> недоступные даты показывать серыми и не давать их нажать, а не ругать пользователя после выбора.</p>
+          <p class="pg-pat__src">Источники: NN/g · Date-Input Form Fields (https://www.nngroup.com/articles/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-13">
+          <h4 class="pg-pat__title">Ввод даты всегда доступен</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="12.05.2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--selected" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле даты с иконкой календаря остаётся на месте: календарь не отменяет ручной ввод значения.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> календарь на весь экран закрывает собой поле, и набрать дату руками уже нельзя, если он единственный вход.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать календарь только там, где он нужен (ближние даты, день недели, сравнение), и всегда оставлять рядом поле ввода.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Dates pattern (https://design-system.service.gov.uk/patterns/dates/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-14">
+          <h4 class="pg-pat__title">Дата вводится и без JS</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Текстовый ввод даты доступен всегда: даже без календаря поле заполняется руками, календарь лишь ускоряет выбор.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> если дату выбирают только из календаря на скрипте, при отключённом JS поле остаётся пустым и нередактируемым.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать парный текстовый ввод даты — календарь остаётся удобством, а не единственным входом в поле.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Dates pattern (https://design-system.service.gov.uk/patterns/dates/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-15">
+          <h4 class="pg-pat__title">Дата рождения — три поля</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-row"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">ДД</span><input class="ds-input__field" type="text" inputmode="numeric" value="12" aria-label="День"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">ММ</span><input class="ds-input__field" type="text" inputmode="numeric" value="05" aria-label="Месяц"></div></div></div><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">ГГГГ</span><input class="ds-input__field" type="text" inputmode="numeric" value="1990" aria-label="Год"></div></div></div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Дата рождения набрана тремя полями «12 · 05 · 1990»: листать десятки лет в календаре не нужно, клавиатура числовая.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> дата из прошлого (день рождения сотрудника, дата документа) в календаре требует листать десятки лет и месяцы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для прошедших дат давать три поля день/месяц/год с числовой клавиатурой и без автоперехода между ними.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Date input (https://design-system.service.gov.uk/components/date-input/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-16">
+          <h4 class="pg-pat__title">Календарь встраивается в диалог</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-slot"><div class="pg-dp-screen"><div class="pg-dp-screen__body">Бронирование стола · 2 гостя · 19:00</div><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--selected" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Календарь встроен в диалог поверх экрана с бронью: экран, к которому относится дата, остаётся под ним.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> календарь, выехавший отдельным экраном, теряет контекст: непонятно, к какой брони относится выбранная дата.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать календарь в диалоге-шторке поверх экрана с бронью, а не отдельной страницей выбора.</p>
+          <p class="pg-pat__src">Источники: Material Components for Android · Date pickers (Material Design) (https://raw.githubusercontent.com/material-components/material-components-android/master/docs/components/DatePicker.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-17">
+          <h4 class="pg-pat__title">Свайп по месяцам, тап по году</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet" data-dp-swipe><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="pg-dp-years" hidden><button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" type="button" data-dp-year>2025</button><button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" type="button" data-dp-year>2026</button><button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" type="button" data-dp-year>2027</button></div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись месяца в шапке сетки: сетку можно листать свайпом вбок, а тап по названию года открывает выбор года.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> месяцы переключаются только кнопками по краям сетки, а свайпа по сетке и тапа по названию года нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> оставить стрелки для точного шага, добавить свайп по сетке для месяцев и тап по году для выбора года.</p>
+          <p class="pg-pat__src">Источники: Material Components for Android · Date pickers (https://raw.githubusercontent.com/material-components/material-components-android/master/docs/components/DatePicker.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-18">
+          <h4 class="pg-pat__title">Компактный пикер вместо поля</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-small"><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="12.05.2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div></div><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--selected" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Компактный вид: поле даты шириной 180 px показывает выбранное значение, а календарь открывается по тапу и уходит модально.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле даты во всю ширину занимает целую строку формы, хотя значение уже выбрано и меняется редко.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в тесной форме показывать компактный пикер — кнопку со значением, по тапу открывается модальный календарь.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Pickers (https://developer.apple.com/design/human-interface-guidelines/pickers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-19">
+          <h4 class="pg-pat__title">Пикер рядом с полем</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-slot"><div class="ds-datepicker pg-dp-inline">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Календарь открыт под полем на том же экране: отдельного экрана выбора даты нет, поле остаётся видимым.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пикер на отдельном экране заставляет держать в памяти поле, из которого его вызвали, и возвращаться к нему.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать календарь рядом с полем — ниже него или в шторке поверх этого же экрана.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Pickers (https://developer.apple.com/design/human-interface-guidelines/pickers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-20">
+          <h4 class="pg-pat__title">Недоступные даты видны заранее</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="1" aria-disabled="true"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="2" aria-disabled="true"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="3" aria-disabled="true"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="4" aria-disabled="true"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="5" aria-disabled="true"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="6" aria-disabled="true"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--disabled" data-day="7" aria-disabled="true"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    <p class="pg-dp-note">Бронирования закрыты до 8 мая — зал на ремонте</p>
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Сетка сразу показывает серые недоступные даты, а подпись под календарём объясняет причину — до того, как пользователь нажал.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> о закрытых датах узнают только по нажатию, потому что в сетке они выглядят такими же, как доступные.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> заранее объяснять в шторке, какие даты нельзя выбрать, и показывать их серыми до нажатия.</p>
+          <p class="pg-pat__src">Источники: SAP Fiori Design (Android) · Date Picker usage (https://www.sap.com/design-system/fiori-design-android/v25-4/components/input-and-selection/date-picker/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-21">
+          <h4 class="pg-pat__title">Ошибка: конец раньше начала</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата начала</span>
+        <input class="ds-input__field" type="text" value="12.05.2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="ds-input-datepicker ds-input-datepicker--populated">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата окончания</span>
+        <input class="ds-input__field" type="text" value="10.05.2026" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><p class="pg-dp-note pg-dp-note--error">Дата окончания раньше даты начала</p><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Под полем выведена ошибка «Дата окончания раньше даты начала»: неверный период не уходит дальше по форме.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> если дата окончания раньше начала, поле молча оставляет неверное значение и об ошибке узнают на следующем шаге.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать ошибку прямо под полем и не пропускать неверный период дальше по форме.</p>
+          <p class="pg-pat__src">Источники: SAP Fiori Design (Android) · Date Picker usage (https://www.sap.com/design-system/fiori-design-android/v25-4/components/input-and-selection/date-picker/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-22">
+          <h4 class="pg-pat__title">Малая высота — режим ввода</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><p class="pg-dp-caption">Ввод текстом — короче диалога выбора</p><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> По умолчанию открыт ввод даты: диалог ввода ниже диалога выбора и целиком помещается на низком экране.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на экране с малой высотой модальный календарь не помещается целиком — сетка и кнопки обрезаются краем шторки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> по умолчанию открывать режим ввода (поле даты), а выбор из сетки оставлять по тапу на иконку календаря.</p>
+          <p class="pg-pat__src">Источники: SAP Fiori Design (Android) · Date Picker usage (https://www.sap.com/design-system/fiori-design-android/v25-4/components/input-and-selection/date-picker/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-datepicker-23">
+          <h4 class="pg-pat__title">Недоступные даты серые — и непонятно почему</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-dp><div class="ds-input-datepicker ds-input-datepicker--empty">
+    <div class="ds-input ds-input--m"><div class="ds-input__frame">
+      <div class="ds-input__content"><span class="ds-input__label">Дата</span>
+        <input class="ds-input__field" type="text" value="" placeholder="ДД.ММ.ГГГГ" autocomplete="off" aria-label="Дата">
+      </div>
+      <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
+    </div></div>
+  </div><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
+    <div class="ds-datepicker__control-panel">
+      <span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head aria-label="Переключить вид"><span class="ds-control-panel__label">Май 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+      <span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span>
+    </div>
+    <div class="ds-datepicker__elements"><span class="ds-datepicker__label">Пн</span><span class="ds-datepicker__label">Вт</span><span class="ds-datepicker__label">Ср</span><span class="ds-datepicker__label">Чт</span><span class="ds-datepicker__label">Пт</span><span class="ds-datepicker__label">Сб</span><span class="ds-datepicker__label">Вс</span></div>
+    <div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell pg-dp-empty"></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="1" role="gridcell" tabindex="0"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="2" role="gridcell" tabindex="0"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="3" role="gridcell" tabindex="0"><span class="ds-elements__label">03</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="4" role="gridcell" tabindex="0"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="5" role="gridcell" tabindex="0"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="6" role="gridcell" tabindex="0"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="7" role="gridcell" tabindex="0"><span class="ds-elements__label">07</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="8" role="gridcell" tabindex="0"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="9" role="gridcell" tabindex="0"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="10" role="gridcell" tabindex="0"><span class="ds-elements__label">10</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="11" role="gridcell" tabindex="0"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--selected" data-day="12" role="gridcell" tabindex="0"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="13" role="gridcell" tabindex="0"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="14" role="gridcell" tabindex="0"><span class="ds-elements__label">14</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="15" role="gridcell" tabindex="0"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="16" role="gridcell" tabindex="0"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="17" role="gridcell" tabindex="0"><span class="ds-elements__label">17</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="18" role="gridcell" tabindex="0"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="19" role="gridcell" tabindex="0"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="20" role="gridcell" tabindex="0"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="21" role="gridcell" tabindex="0"><span class="ds-elements__label">21</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="22" role="gridcell" tabindex="0"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="23" role="gridcell" tabindex="0"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="24" role="gridcell" tabindex="0"><span class="ds-elements__label">24</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default" data-day="25" role="gridcell" tabindex="0"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="26" role="gridcell" tabindex="0"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="27" role="gridcell" tabindex="0"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="28" role="gridcell" tabindex="0"><span class="ds-elements__label">28</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="29" role="gridcell" tabindex="0"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="30" role="gridcell" tabindex="0"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default" data-day="31" role="gridcell" tabindex="0"><span class="ds-elements__label">31</span></span></div></div>
+    
+  </div><div class="ds-select-container__button-group pg-dp-actions">
+  <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
+  <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
+</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Серая ячейка отличается от «вне диапазона», причина подписана под календарём, а запрет прошлого держит min-дата, а не отключённые вручную дни.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в календаре брони половина дней месяца серая, и на 375 px непонятно, это «занято», «закрыто» или ошибка загрузки — пользователь уходит из календаря, не выбрав дату.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> занятые и закрытые дни отличать визуально от «вне диапазона» и подписывать причину под календарём («Кухня не работает по понедельникам»), а «в прошлое» отсекать min-датой, а не серыми днями, выставленными вручную.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Date picker (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/date-picker/usage.mdx)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  [].forEach.call(document.querySelectorAll('[data-dp]'), function (root) {
+    var out = root.querySelector('.pg-pat__out');
+    function say(t) { if (out) out.textContent = t || ''; }
+    var field = root.querySelector('.ds-input-datepicker .ds-input__field');
+
+    function setDate(d, month, year) {
+      if (!field) return;
+      var m = String(month + 1).padStart(2, '0');
+      field.value = String(d).padStart(2, '0') + '.' + m + '.' + year;
+      var wrap = root.querySelector('.ds-input-datepicker');
+      if (wrap) { wrap.classList.remove('ds-input-datepicker--empty'); wrap.classList.add('ds-input-datepicker--populated'); }
+    }
+
+    root.addEventListener('click', function (e) {
+      var step = e.target.closest('[data-cal-step]');
+      if (step) {
+        var cal = step.closest('[data-cal]');
+        var m = parseInt(cal.getAttribute('data-month'), 10) + parseInt(step.getAttribute('data-cal-step'), 10);
+        var y = parseInt(cal.getAttribute('data-year'), 10);
+        if (m < 0) { m = 11; y--; }
+        if (m > 11) { m = 0; y++; }
+        cal.setAttribute('data-month', m); cal.setAttribute('data-year', y);
+        var label = cal.querySelector('.ds-control-panel__label');
+        if (label) label.textContent = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][m] + ' ' + y;
+        say('Месяц: ' + label.textContent);
+        return;
+      }
+      var head = e.target.closest('[data-cal-head]');
+      if (head) {
+        var years = root.querySelector('.pg-dp-years');
+        if (years) years.hidden = !years.hidden;
+        say('Выбор года открыт');
+        return;
+      }
+      var yr = e.target.closest('[data-dp-year]');
+      if (yr) {
+        var cal2 = root.querySelector('[data-cal]');
+        if (cal2) {
+          cal2.setAttribute('data-year', yr.textContent.trim());
+          var l2 = cal2.querySelector('.ds-control-panel__label');
+          if (l2) l2.textContent = l2.textContent.replace(/\d{4}/, yr.textContent.trim());
+        }
+        var ys = root.querySelector('.pg-dp-years');
+        if (ys) ys.hidden = true;
+        say('Год: ' + yr.textContent.trim());
+        return;
+      }
+      var cell = e.target.closest('.ds-elements--cell[data-day]');
+      if (cell) {
+        if (cell.classList.contains('ds-elements--disabled')) { say('Дата недоступна'); return; }
+        var cal3 = cell.closest('[data-cal]');
+        [].forEach.call(cal3.querySelectorAll('.ds-elements--selected'), function (c) { c.classList.remove('ds-elements--selected'); });
+        cell.classList.add('ds-elements--selected');
+        var day = parseInt(cell.getAttribute('data-day'), 10);
+        var mo = cal3 ? parseInt(cal3.getAttribute('data-month'), 10) : 4;
+        var ye = cal3 ? parseInt(cal3.getAttribute('data-year'), 10) : 2026;
+        setDate(day, mo, ye);
+        say('Выбрано: ' + field.value);
+        return;
+      }
+      var apply = e.target.closest('[data-dp-apply]');
+      if (apply) { say('Дата применена: ' + (field ? field.value || 'не выбрана' : '')); return; }
+      var cancel = e.target.closest('[data-dp-cancel]');
+      if (cancel) {
+        if (field) field.value = '';
+        [].forEach.call(root.querySelectorAll('.ds-elements--selected'), function (c) { c.classList.remove('ds-elements--selected'); });
+        say('Отменено — значение не изменилось');
+        return;
+      }
+      var done = e.target.closest('[data-dp-done]');
+      if (done) { say('Ввод закрыт кнопкой «Готово»'); return; }
+      var icon = e.target.closest('[data-dp-toggle]');
+      if (icon) { say('Календарь открыт из поля'); return; }
+    });
+
+    var sw = root.querySelector('[data-dp-swipe]');
+    if (sw) {
+      var x0 = null;
+      sw.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
+      sw.addEventListener('pointerup', function (e) {
+        if (x0 == null) return;
+        var dx = e.clientX - x0; x0 = null;
+        if (Math.abs(dx) < 40) return;
+        var btn = root.querySelector(dx < 0 ? '[data-cal-step="1"]' : '[data-cal-step="-1"]');
+        if (btn) btn.click();
+      });
+    }
+  });
+})();
+
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>

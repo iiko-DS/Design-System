@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autocomplete — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Autocomplete — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: сборка — ровно по текущему
+  Basic example мобильного стенда Autocomplete_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/autocomplete.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно.
+
+  Демо — разметка стенда: поле ds-autocomplete-form + ds-input--m (56) со скрытым
+  крестиком очистки; список ds-select-container → строковый .pg-ac-ccontent
+  (content + компонент Scroll ds-scroll--middle), пункты — однострочные
+  ds-select-item (__label; в двухстрочных случаях + __label-down).
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+
+  /* отступ от вводного абзаца до заголовка раздела — как во всех гайдах (R43) */
+  .g-main .g-sect-title { margin-top: 40px; }
+
+  /* ── паттерны: карточка = живой пример + правило + источник ─────────── */
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  .pg-pat__stage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+    padding: 12px;
+    border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto; overflow: hidden; box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+
+  /* колонка шириной телефона: поле и список как на стенде */
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto;}
+
+  /* поле → список 2 px, как в компоненте (стенд: .snap-ac-block) */
+  .pg-ac-block { display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
+  .pg-pat__phone .ds-select-container { width: 100%; min-width: 0; }
+
+  /* строка списка: содержимое + компонент Scroll справа (как на стенде);
+     flex:1 1 auto + min-height:0 — чтобы при max-height панели (pat-0/3/6)
+     прокручивался контент, а не обрезался контейнером (R89: обрезка = брак) */
+  .pg-ac-ccontent { display: flex; flex-direction: row; align-items: stretch; width: 100%; flex: 1 1 auto; min-height: 0; }
+  .pg-ac-ccontent > .ds-select-container__content { flex: 1 1 auto; min-width: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .pg-ac-ccontent > .ds-select-container__content::-webkit-scrollbar { width: 0; height: 0; }
+  .pg-ac-scroll { flex: none; width: var(--ds-size-3x, 12px); align-self: stretch; }
+  .pg-ac-scroll .ds-scroll__background { width: 100%; height: 100%; justify-content: center; }
+  .pg-ac-scroll .ds-scroll__knob { width: var(--ds-size-2x, 8px); height: 96px; padding: 0; gap: 0; }
+
+  /* пункты списка — кликабельные, как на стенде */
+  .pg-pat__phone .ds-select-item { cursor: pointer; }
+  .pg-pat__phone .ds-select-item.pg-active { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+
+  /* скрытие служебных состояний (hidden перебивается display:flex у пункта) */
+  .pg-pat__phone [hidden] { display: none !important; }
+
+  /* список, обрезанный по высоте (скролл внутри панели);
+     256 px — рамка демо-экрана из текста карточки; потолок самого
+     компонента — 80vh (select-mobile.css) */
+  .pg-pat__phone .ds-select-container.pg-ac-list--clip { max-height: 256px; }
+
+  .pg-pat__caption { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* подсветка совпавшей части подсказки */
+  .pg-pat .pg-hl { font-weight: 500; color: var(--ds-color-icon-accent, #448aff); }
+
+  /* полоса клавиатуры под обрезанным списком — схема страницы, не компонент */
+  .pg-pat__kb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    border-radius: 8px;
+    background: var(--ds-palette-neutral-100, #ebebeb);
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--ds-color-text-secondary, #616161);
+  }
+
+  /* чипсы: вне фокуса два чипса и «+3», в фокусе — все выбранные */
+  .pg-chips-field .pg-chips-extra { display: none; }
+  .pg-chips-field.is-open .pg-chips-extra { display: inline-flex; }
+  .pg-chips-field .pg-chips-more { display: inline; font-size: 14px; line-height: 20px; }
+  .pg-chips-field.is-open .pg-chips-more { display: none; }
+
+  /* чипсы-фильтры под полем */
+  .pg-pat__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  /* иконка пункта в слоте Select item (иконки называет сам паттерн) */
+  .pg-pat__phone .ds-select-item__icon .material-icons { font-size: 20px; }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Autocomplete — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=57759-28983" target="_blank" rel="noopener">Autocomplete</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Autocomplete_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html" aria-current="page">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-0">Список подсказок уходит под клавиатуру и за правый край</a>
+    <a class="g-nav__sub" href="#pat-1">Строка подсказки не попадает пальцем</a>
+    <a class="g-nav__sub" href="#pat-2">Подсказка длиннее поля</a>
+    <a class="g-nav__sub" href="#pat-3">Много вариантов: прокрутка и виртуальный список</a>
+    <a class="g-nav__sub" href="#pat-4">Пустой результат и загрузка</a>
+    <a class="g-nav__sub" href="#pat-5">Запрос на каждое нажатие</a>
+    <a class="g-nav__sub" href="#pat-6">Ограничить число подсказок</a>
+    <a class="g-nav__sub" href="#pat-7">Сколько чипсов показывать</a>
+    <a class="g-nav__sub" href="#pat-8">Подсказки до начала ввода</a>
+    <a class="g-nav__sub" href="#pat-9">Выдача уточняется по мере ввода</a>
+    <a class="g-nav__sub" href="#pat-10">Автокомплит — ввод, селект — выбор</a>
+    <a class="g-nav__sub" href="#pat-11">Подсказки выбирают редко</a>
+    <a class="g-nav__sub" href="#pat-12">Подсказки рядом с токенами-фильтрами</a>
+    <a class="g-nav__sub" href="#pat-13">Подсказка меняет запрос и уводит в бесплодный поиск</a>
+    <a class="g-nav__sub" href="#pat-14">В подсказках смешаны запрос и категория — их не различить</a>
+    <a class="g-nav__sub" href="#pat-15">Подсказок вываливается два десятка — их перестают читать</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Autocomplete</h1>
+<p class="g-lead">Автодополнение: подсказки и результаты по мере ввода. На мобиле поле — на всю ширину, подсказки — пунктами Select со скроллом справа. На этой странице только паттерны поведения; каждый пример интерактивный: введите текст в поле или нажмите строку — демо покажет правило.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения автодополнения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-0">
+          <h4 class="pg-pat__title">Список подсказок уходит под клавиатуру и за правый край</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" placeholder="Начните вводить" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container pg-ac-list--clip" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Маргарита"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Карбонара"><div class="ds-select-item__content"><span class="ds-select-item__label">Карбонара</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Цезарь"><div class="ds-select-item__content"><span class="ds-select-item__label">Цезарь</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пепперони"><div class="ds-select-item__content"><span class="ds-select-item__label">Пепперони</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Четыре сыра"><div class="ds-select-item__content"><span class="ds-select-item__label">Четыре сыра</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Тирамису"><div class="ds-select-item__content"><span class="ds-select-item__label">Тирамису</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Ризотто"><div class="ds-select-item__content"><span class="ds-select-item__label">Ризотто</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Капрезе"><div class="ds-select-item__content"><span class="ds-select-item__label">Капрезе</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pg-pat__kb">Клавиатура</div>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Панель подсказок той же ширины, что поле (343 px), и стоит в потоке под ним: строки по 48 px, список обрезан на 256 px — под клавиатурой ничего не прячется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> панель подсказок привязана к полю и открывается поверх остального контента: на 375 px она занимает почти всю ширину, а низ списка перекрывает экранная клавиатура, поэтому до последнего варианта не долистать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать подсказки в шторке снизу или в потоке над клавиатурой, держать список в 6–8 строк по 48 px и не выводить его абсолютным оверлеем поверх поля.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Autocomplete (https://raw.githubusercontent.com/angular/components/main/src/material/autocomplete/autocomplete.scss) · Angular Material · Option (https://raw.githubusercontent.com/angular/components/main/src/material/core/option/option.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-1">
+          <h4 class="pg-pat__title">Строка подсказки не попадает пальцем</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" placeholder="Начните вводить" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Маргарита"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Карбонара"><div class="ds-select-item__content"><span class="ds-select-item__label">Карбонара</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Цезарь"><div class="ds-select-item__content"><span class="ds-select-item__label">Цезарь</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Строка подсказки — 48 px и нажимается целиком, а не только по тексту: палец не промахивается в соседний вариант.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в узком списке строки делают по высоте текста (16–20 px), и пользователь промахивается в соседний вариант или вообще мимо списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> строка подсказки — не ниже 48 px, нажатие по всей строке (а не по тексту), пояснение — второй строкой тем же кеглем, а не мелким шрифтом.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Option (https://raw.githubusercontent.com/angular/components/main/src/material/core/option/option.scss) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons) · Nielsen Norman Group · Touch Targets on Touchscreens (https://www.nngroup.com/articles/touch-target-size/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-2">
+          <h4 class="pg-pat__title">Подсказка длиннее поля</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Адрес</span><input class="ds-input__field" type="text" placeholder="Начните вводить адрес" autocomplete="off" spellcheck="false" aria-label="Адрес" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="ул. Ленина, 15, корп. 2"><div class="ds-select-item__content"><span class="ds-select-item__label">ул. Ленина, 15, корп. 2</span><span class="ds-select-item__label-down">Адрес доставки</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="ул. Ленина, 15, корп. 5"><div class="ds-select-item__content"><span class="ds-select-item__label">ул. Ленина, 15, корп. 5</span><span class="ds-select-item__label-down">Адрес доставки</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказка в две строки — название плюс уточнение: две обрезанные «ул. Ленина, 15…» больше не выглядят одинаково.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> реальная подсказка — это «Адрес доставки, ул. Ленина, 15, корп. 2»: на 375 px она не влезает в строку, две обрезанные подсказки выглядят одинаково и выбрать нечего.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подсказка в две строки — название объекта плюс уточнение (адрес, ID, телефон); для коротких и простых списков на мобиле отдавать нативный select, а не автокомплит.</p>
+          <p class="pg-pat__src">Источники: Ant Design · AutoComplete (https://raw.githubusercontent.com/ant-design/ant-design/master/components/auto-complete/index.en-US.md) · IBM Carbon · Dropdown (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/dropdown/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-3">
+          <h4 class="pg-pat__title">Много вариантов: прокрутка и виртуальный список</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Пиц" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container pg-ac-list--clip" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Маргарита»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Карбонара»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Карбонара»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Цезарь»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Цезарь»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Пепперони»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Пепперони»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Четыре сыра»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Четыре сыра»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Гавайская»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Гавайская»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Диавола»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Диавола»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Тоскана»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Тоскана»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Капрезе»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Капрезе»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Римская»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Римская»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Неаполитана»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Неаполитана»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Сицилиана»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Сицилиана»</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__caption" data-counter>Найдено <span data-found>12</span> из 500</p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказки отфильтрованы после 2–3 символов: под полем счётчик «12 из 500» и строки по 48 px — длинный список не рисуется целиком.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у сети из 500 адресов подсказки в алфавитном порядке бесполезны, а длинный список тяжело рисуется и прокручивается в маленьком окне.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> фильтровать на сервере после 2–3 символов и показывать счётчик («12 из 500»); виртуализировать длинные списки, но активную строку объявлять через aria-activedescendant, чтобы скринридер её видел.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md) · Ant Design · AutoComplete (https://raw.githubusercontent.com/ant-design/ant-design/master/components/auto-complete/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-4">
+          <h4 class="pg-pat__title">Пустой результат и загрузка</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac data-async>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Пиц" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-loading hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Ищем…</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-only-empty><div class="ds-select-item__content"><span class="ds-select-item__label">Ничего не найдено</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="create"><div class="ds-select-item__content"><span class="ds-select-item__label">Создать «Пицца»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="all" data-out="Показаны все 500 подсказок"><div class="ds-select-item__content"><span class="ds-select-item__label">Показать все 500 вариантов</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Маргарита»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Пепперони»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Пепперони»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Четыре сыра»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Четыре сыра»</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Три состояния вместо пустой панели: «Ничего не найдено», «Создать» и «Показать все 500 вариантов» — каждое строкой 48 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пока идёт запрос, список пустой и непонятно, работает ли поиск; при нулевом результате панель просто не открывается, и пользователь остаётся без объяснения.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> три явных состояния — «Ищем…», «Ничего не найдено» с кнопкой «Создать», и «Показать все варианты»; ни одно из них не оставлять пустым местом под полем.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Pickers (https://developer.apple.com/design/human-interface-guidelines/pickers) · Material Design 3 · Autocomplete (локальная выгрузка _audit/platform/autocomplete.json, https://m3.material.io/components)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-5">
+          <h4 class="pg-pat__title">Запрос на каждое нажатие</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac data-debounce>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Мар" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-loading hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Ищем…</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Маргарита"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Марсала"><div class="ds-select-item__content"><span class="ds-select-item__label">Марсала</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пока идёт запрос, под полем стоит «Ищем…»: запрос уходит после третьего символа и не чаще раза в 300 мс, поэтому выдача не мигает на каждый символ.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказки подгружаются с сервера на каждый введённый символ — на медленной сети выдача мигает и отстаёт от ввода на два-три символа.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> запрос отправляем не раньше третьего символа и не чаще одного раза в 300 мс, ответ на устаревший запрос отбрасываем; пока ответа нет, показываем строку «Ищем…», а не пустую панель.</p>
+          <p class="pg-pat__src">Источники: MUI · Autocomplete · Asynchronous requests (https://mui.com/material-ui/react-autocomplete/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-6">
+          <h4 class="pg-pat__title">Ограничить число подсказок</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Пиц" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container pg-ac-list--clip" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Маргарита»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Пепперони»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Пепперони»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Четыре сыра»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Четыре сыра»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Гавайская»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Гавайская»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Диавола»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Диавола»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Тоскана»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Тоскана»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Капрезе»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Капрезе»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Римская»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Римская»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Неаполитана»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Неаполитана»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Сицилиана»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Сицилиана»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="all" data-out="Показаны все 148 подсказок"><div class="ds-select-item__content"><span class="ds-select-item__label">Показать все 148</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Маргарита с базиликом»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита с базиликом»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Верона»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Верона»</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__caption">Найдено 148</p>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В панели первые десять подсказок и строка «Показать все 148»: совпавших позиций много, но список в панели остаётся конечным и быстрым.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> по запросу совпадают сотни позиций, и панель подсказок пытается нарисовать их все — список тяжелеет и тормозит прямо во время ввода.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС показываем первые 10 подсказок и строку «Показать все 148» со счётчиком; от 50 совпадений включаем виртуализацию, но больше 100 строк в панель не отдаём.</p>
+          <p class="pg-pat__src">Источники: MUI · Autocomplete · createFilterOptions (https://mui.com/material-ui/react-autocomplete/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-7">
+          <h4 class="pg-pat__title">Сколько чипсов показывать</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-chips-limit>
+              <div class="ds-autocomplete-form"><span class="ds-autocomplete-form__label">Категории</span><div class="ds-autocomplete-form__input-frame pg-chips-field"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Пицца</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Паста</span></div><div class="ds-chips ds-chips--outlined pg-chips-extra"><span class="ds-chips__label">Суп</span></div><div class="ds-chips ds-chips--outlined pg-chips-extra"><span class="ds-chips__label">Салат</span></div><div class="ds-chips ds-chips--outlined pg-chips-extra"><span class="ds-chips__label">Десерт</span></div><span class="pg-chips-more">+3</span><input type="text" placeholder="Добавить" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%" aria-label="Категории"></div></div>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вне фокуса в поле два чипса и «+3», в фокусе показываются все выбранные: строка не разъезжается на несколько строк, ввод остаётся на месте.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> выбранные значения растут в поле и выталкивают ввод за границу строки — поле разъезжается на несколько строк прямо во время работы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> вне фокуса в поле показываем два чипса и «+N», в фокусе поле разворачивается и показывает все выбранные значения; высота поля до фокуса не превышает 56 px.</p>
+          <p class="pg-pat__src">Источники: MUI · Autocomplete · Limit tags (https://mui.com/material-ui/react-autocomplete/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-8">
+          <h4 class="pg-pat__title">Подсказки до начала ввода</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" placeholder="Начните вводить" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Маргарита"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Карбонара"><div class="ds-select-item__content"><span class="ds-select-item__label">Карбонара</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Тирамису"><div class="ds-select-item__content"><span class="ds-select-item__label">Тирамису · часто в смене</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__caption">Недавние</p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> До первого символа панель показывает «Недавние» запросы и популярное: подсказка появляется сразу при фокусе, а не после ввода.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> до первого символа панель пустая, хотя по недавним запросам и смене уже понятно, что человек ищет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> до ввода показываем «Недавние» — до пяти последних запросов этой смены, ниже — популярное; если истории нет, панель не раскрываем, чтобы не показывать пустоту.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Provide suggestions to make searching easier (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-9">
+          <h4 class="pg-pat__title">Выдача уточняется по мере ввода</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac data-keep>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Мар" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Маргарита"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Марсала"><div class="ds-select-item__content"><span class="ds-select-item__label">Марсала</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказки уточняются на каждый символ: при вводе «Мар» видно две строки совпадения, кнопку «Найти» для этого нажимать не нужно.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказки появляются только после нажатия кнопки поиска, и до этого панель пустая — непонятно, работает ли поле вообще.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подсказки обновляем на каждый уточняющий символ и подсвечиваем совпавшую часть в строке; список не сбрасываем в пустоту между ответами — старая выдача остаётся до прихода новой.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Best practices (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-10">
+          <h4 class="pg-pat__title">Автокомплит — ввод, селект — выбор</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Пицца с грибами" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="create" data-sync><div class="ds-select-item__content"><span class="ds-select-item__label">Создать «Пицца с грибами»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="open" data-out="Открыт справочник блюд"><div class="ds-select-item__content"><span class="ds-select-item__label">Искать в справочнике</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Свободный ввод сохраняется: панель предлагает «Создать «Пицца с грибами»» — это автокомплит, а не выбор из готовых вариантов.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> автокомплит ставят там, где выбор ограничен готовыми вариантами: человек пытается ввести своё, а подсказки не дают сохранить значение.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> правило ДС — нужен свободный ввод с подсказкой, значит автокомплит; выбор только из готовых вариантов, значит селект; в автокомплите значение, которого нет в подсказках, сохраняется без ошибки.</p>
+          <p class="pg-pat__src">Источники: Ant Design · AutoComplete · When To Use (https://raw.githubusercontent.com/ant-design/ant-design/master/components/auto-complete/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-11">
+          <h4 class="pg-pat__title">Подсказки выбирают редко</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" placeholder="Название или категория" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="open" data-out="Открыт список: 148 вариантов"><div class="ds-select-item__content"><span class="ds-select-item__label">Показать все 148 вариантов</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Без подсказок путь тоже есть: строка «Показать все 148 вариантов» и понятный плейсхолдер — сценарий не разваливается, если подсказкой не воспользовались.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказки считают основным способом ввода, и на них строится весь сценарий, хотя ими пользуется меньшинство.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> сценарий обязан работать без подсказок: запрос понятен по плейсхолдеру, результат достижим обычным списком и кнопкой «Показать все 148», а подсказки остаются ускорителем, а не единственным путём к данным.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Site Search Suggestions (https://www.nngroup.com/articles/site-search-suggestions/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-12">
+          <h4 class="pg-pat__title">Подсказки рядом с токенами-фильтрами</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--empty"><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Поиск по заказам</span><input class="ds-input__field" type="text" placeholder="Начните вводить" autocomplete="off" spellcheck="false" aria-label="Поиск по заказам" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="token" data-out="Фильтр применён: по кухне"><div class="ds-select-item__content"><span class="ds-select-item__label">Найти: по кухне</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="token" data-out="Фильтр применён: по статусу заказа"><div class="ds-select-item__content"><span class="ds-select-item__label">Найти: по статусу заказа</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pg-pat__chips" data-chips-row>
+                <span class="ds-chips ds-chips--outlined"><span class="ds-chips__label">По кухне</span></span>
+                <span class="ds-chips ds-chips--outlined"><span class="ds-chips__label">По статусу заказа</span></span>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В подсказках первыми стоят те же токены, что и чипсы-фильтры под полем: человек узнаёт про фильтры по кухне и статусу прямо во время ввода.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> фильтры-токены (по кухне, по статусу заказа) есть, но в подсказках они не встречаются — человек не узнаёт, что фильтровать можно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в подсказках автокомплита первыми идут токены теми же словами, что и чипсы под полем: «Найти: по кухне», «Найти: по статусу» — так набор фильтров видно там, где человек печатает.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Search fields · Scope bars and tokens (https://developer.apple.com/design/human-interface-guidelines/search-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-13">
+          <h4 class="pg-pat__title">Подсказка меняет запрос и уводит в бесплодный поиск</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="pg-ac-block">
+                <div class="ds-autocomplete-form ds-autocomplete-form--populated"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Блюдо</span><input class="ds-input__field" type="text" value="Маргарита" autocomplete="off" spellcheck="false" aria-label="Блюдо" role="combobox" aria-autocomplete="list" aria-expanded="true"></div><span class="ds-input__icon" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div>
+                <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                  <div class="pg-ac-ccontent">
+                    <div class="ds-select-container__content">
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Маргарита»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита»</span></div></div>
+                      <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Маргарита с базиликом"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита с базиликом</span></div></div>
+                    </div>
+                    <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                  </div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подсказки ранжированы по текущему контексту (меню зала) и каждая даёт непустой результат: лишний общий контекст, из-за которого выдача пустеет, в список не подмешивается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Человек печатает «пиц» — первая подсказка добавляет лишний контекст и уводит из его зала в общий каталог: результат пустой или чужой, и человек решает, что блюда нет, хотя оно есть в его меню.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Подсказки ранжируем по текущему контексту (зал, меню, склад) и показываем только те, что дают непустой результат; подсказку без результатов не показываем вовсе, а не подмешиваем ради количества.</p>
+          <p class="pg-pat__src">Источники: Baymard · 9 UX Best Practice Design Patterns for Autocomplete Suggestions (https://baymard.com/blog/autocomplete-design)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-14">
+          <h4 class="pg-pat__title">В подсказках смешаны запрос и категория — их не различить</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                <div class="pg-ac-ccontent">
+                  <div class="ds-select-container__content">
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-act="category"><span class="ds-select-item__icon"><span class="material-icons">apps</span></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Категория</span><span class="ds-select-item__label">Пицца</span><span class="ds-select-item__label-down">Раздел меню</span></div></div>
+                    <div class="ds-select-container__divider"></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Маргарита»"><span class="ds-select-item__icon"><span class="material-icons">restaurant</span></span><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-cat-items data-label="Пицца «Пепперони»" hidden><span class="ds-select-item__icon"><span class="material-icons">restaurant</span></span><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Пепперони»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-cat-items data-label="Пицца «Четыре сыра»" hidden><span class="ds-select-item__icon"><span class="material-icons">restaurant</span></span><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Четыре сыра»</span></div></div>
+                  </div>
+                  <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Тип подсказки различим прямо в строке: у категории — иконка раздела и серый мелкий надзаголовок «Категория» на ступень меньше, у позиции — иконка блюда и обычный текст, поэтому запрос и категорию не спутать.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В списке подсказок рядом стоят «Пицца» (категория) и «Пицца Маргарита» (позиция): одинаковым текстом и на одном кегле они выглядят как одно и то же, палец бьёт в категорию, и человек уходит в список вместо карточки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Разные типы подсказок различаем визуально: иконка типа, серый кегль на 1 ступень меньше для категории, отступ. Различие делаем в строке, а не только порядком в списке.</p>
+          <p class="pg-pat__src">Источники: Baymard · 9 UX Best Practice Design Patterns for Autocomplete Suggestions (https://baymard.com/blog/autocomplete-design)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-15">
+          <h4 class="pg-pat__title">Подсказок вываливается два десятка — их перестают читать</h4>
+          <div class="pg-pat__stage">
+            <div class="pg-pat__phone" data-ac>
+              <div class="ds-select-container" role="listbox" aria-label="Подсказки">
+                <div class="pg-ac-ccontent">
+                  <div class="ds-select-container__content">
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Маргарита»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Маргарита»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Карбонара»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Карбонара»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Четыре сыра»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Четыре сыра»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-label="Пицца «Пепперони»"><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Пепперони»</span></div></div>
+                    <div class="ds-select-container__divider"></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-always data-act="all" data-out="Показаны все 8 подсказок"><div class="ds-select-item__content"><span class="ds-select-item__label">Показать все результаты</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Гавайская»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Гавайская»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Диавола»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Диавола»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Тоскана»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Тоскана»</span></div></div>
+                    <div class="ds-select-item ds-select-item--false" role="option" aria-selected="false" data-more data-label="Пицца «Капрезе»" hidden><div class="ds-select-item__content"><span class="ds-select-item__label">Пицца «Капрезе»</span></div></div>
+                  </div>
+                  <div class="ds-scroll ds-scroll--middle pg-ac-scroll"><div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div></div>
+                </div>
+              </div>
+              <p class="pg-pat__out" aria-live="polite"></p>
+              </div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На экран выведено четыре подсказки из восьми, остальное — отдельным пунктом «Показать все результаты»: список подсказок не превращается в отдельный экран и не парализует выбор.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Стоит ввести две буквы, как подсказок становится 20, а на 375 px видно четыре: человек листает список вместо того, чтобы искать, и в итоге не выбирает ничего — закрывает клавиатуру и уходит в категории.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> На телефоне показываем 4–8 подсказок, остальное — отдельным пунктом «Показать все результаты». Группируем по типу и не даём списку подсказок превратиться в отдельный экран.</p>
+          <p class="pg-pat__src">Источники: Baymard · 9 UX Best Practice Design Patterns for Autocomplete Suggestions (https://baymard.com/blog/autocomplete-design)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* Интерактив демо: ввод фильтрует подсказки и подсвечивает совпадение, клик по
+   строке выбирает значение, служебные строки («Создать», «Показать все») выполняют
+   действие из «Примера» своей карточки. Всё на компонентах ДС; компоненты не правятся. */
+(function () {
+  function norm(s) { return (s || '').toLowerCase().replace(/ё/g, 'е'); }
+
+  function paint(el, q) {
+    var label = el.getAttribute('data-label') || '';
+    var lab = el.querySelector('.ds-select-item__label');
+    if (!lab) return;
+    lab.textContent = label;
+    if (!q) return;
+    var i = norm(label).indexOf(norm(q));
+    if (i < 0) return;
+    lab.textContent = '';
+    lab.appendChild(document.createTextNode(label.slice(0, i)));
+    var b = document.createElement('b');
+    b.className = 'pg-hl';
+    b.textContent = label.slice(i, i + q.length);
+    lab.appendChild(b);
+    lab.appendChild(document.createTextNode(label.slice(i + q.length)));
+  }
+
+  [].forEach.call(document.querySelectorAll('.pg-pat__phone[data-ac]'), function (root) {
+    var input = root.querySelector('.ds-input__field');
+    var list = root.querySelector('.ds-select-container');
+    if (!list) return;
+    var out = root.querySelector('.pg-pat__out');
+    var counter = root.querySelector('[data-counter]');
+    var loading = list.querySelector('[data-loading]');
+    var debounce = root.hasAttribute('data-debounce');
+    var labelEl = root.querySelector('.ds-input__label');
+    var clearBtn = root.querySelector('.ds-input__icon');
+    var wrap = root.querySelector('.ds-input');
+    var form = root.querySelector('.ds-autocomplete-form');
+
+    /* состояние поля как на стенде: label и крестик видны при значении */
+    function syncField() {
+      var has = !!(input && input.value.trim());
+      if (labelEl) labelEl.hidden = !has;
+      if (clearBtn) clearBtn.hidden = !has;
+      if (wrap) { wrap.classList.toggle('ds-input--empty', !has); wrap.classList.toggle('ds-input--populated', has); }
+      if (form) { form.classList.toggle('ds-autocomplete-form--empty', !has); form.classList.toggle('ds-autocomplete-form--populated', has); }
+    }
+
+    function visibleItems() {
+      return [].slice.call(list.querySelectorAll('[role="option"][data-label]')).filter(function (el) {
+        return el.hasAttribute('data-cat-items') ? !el.hidden : true;
+      });
+    }
+    function say(text) { if (out) out.textContent = text || ''; }
+
+    function apply() {
+      var q = input ? input.value.trim() : '';
+      var shown = 0;
+      visibleItems().forEach(function (el) {
+        if (el.hasAttribute('data-more') && el.hidden) return;
+        var m = !q || norm(el.getAttribute('data-label')).indexOf(norm(q)) >= 0;
+        el.hidden = !m;
+        if (m) { shown++; paint(el, q); }
+      });
+      [].slice.call(list.querySelectorAll('[data-only-empty]')).forEach(function (el) { el.hidden = shown > 0; });
+      [].slice.call(list.querySelectorAll('[data-always]')).forEach(function (el) { el.hidden = false; });
+      if (loading) loading.hidden = true;
+      if (counter) {
+        var f = counter.querySelector('[data-found]');
+        if (f) f.textContent = String(shown);
+      }
+    }
+
+    if (input) {
+      input.addEventListener('input', function () {
+        syncField();
+        var sync = list.querySelector('[data-act="create"][data-sync] .ds-select-item__label');
+        if (sync) sync.textContent = 'Создать «' + input.value + '»';
+        // pat-4: три состояния — «Ищем…» → «Ничего не найдено» → «Создать / Показать все»
+        if (root.hasAttribute('data-async')) {
+          if (loading) loading.hidden = false;
+          [].slice.call(list.querySelectorAll('[role="option"]')).forEach(function (el) {
+            if (!el.hasAttribute('data-loading')) el.hidden = true;
+          });
+          clearTimeout(root.__t);
+          root.__t = setTimeout(apply, 300);
+          return;
+        }
+        // pat-9: старая выдача остаётся до прихода новой, без пустоты между ответами
+        if (root.hasAttribute('data-keep')) { clearTimeout(root.__t); root.__t = setTimeout(apply, 250); return; }
+        if (!debounce) { apply(); return; }
+        // pat-5: запрос не раньше третьего символа; «Ищем…» 300 мс
+        var q5 = input.value.trim();
+        if (q5.length > 0 && q5.length < 3) { if (loading) loading.hidden = true; return; }
+        if (loading) loading.hidden = false;
+        visibleItems().forEach(function (el) { if (!el.hasAttribute('data-more')) el.hidden = true; });
+        clearTimeout(root.__t);
+        root.__t = setTimeout(apply, 300);
+      });
+      syncField(); // стартовое состояние поля: значение есть — label и крестик видны
+      apply(); // стартовое состояние: подсветка и фильтр по значению в поле
+      /* крестик очистки — как на стенде: очищает поле и возвращает все подсказки */
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          input.value = '';
+          syncField();
+          apply();
+          input.focus();
+        });
+      }
+    }
+
+    list.addEventListener('click', function (e) {
+      var row = e.target.closest('[role="option"]');
+      if (!row) return;
+      var act = row.getAttribute('data-act');
+      if (act === 'create') { if (input && input.value.trim()) say('Сохранено без ошибки: «' + input.value.trim() + '»'); return; }
+      if (act === 'all') {
+        [].slice.call(list.querySelectorAll('[data-more]')).forEach(function (el) { el.hidden = false; });
+        [].slice.call(list.querySelectorAll('[data-only-empty]')).forEach(function (el) { el.hidden = true; });
+        row.hidden = true;
+        say(row.getAttribute('data-out'));
+        return;
+      }
+      if (act === 'open' || act === 'token') { say(row.getAttribute('data-out')); return; }
+      if (act === 'category') {
+        [].slice.call(list.querySelectorAll('[data-cat-items]')).forEach(function (el) { el.hidden = false; });
+        row.setAttribute('aria-expanded', 'true');
+        return;
+      }
+      var label = row.getAttribute('data-label');
+      if (!label) return;
+      if (input) input.value = label;
+      [].slice.call(list.querySelectorAll('[aria-selected="true"]')).forEach(function (el) { el.setAttribute('aria-selected', 'false'); });
+      row.setAttribute('aria-selected', 'true');
+      say('Выбрано: «' + label + '»');
+    });
+  });
+
+  /* Чипсы в поле: вне фокуса два чипса и «+3», в фокусе — все выбранные */
+  [].forEach.call(document.querySelectorAll('[data-chips-limit]'), function (root) {
+    var field = root.querySelector('.pg-chips-field');
+    var input = root.querySelector('input');
+    if (!field || !input) return;
+    input.addEventListener('focus', function () { field.classList.add('is-open'); });
+    input.addEventListener('blur', function () { field.classList.remove('is-open'); });
+  });
+})();
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>

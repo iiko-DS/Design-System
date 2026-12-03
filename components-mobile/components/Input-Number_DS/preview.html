@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Input number — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Input number — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Input-Number_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/input-number.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* ── демо Input number: обвязка страницы ──────────────────────────── */
+  .pg-i-sup { margin: 6px 0 0; padding-left: 16px; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-i-sup--error { color: var(--ds-color-text-error, #d32f2f); }
+  .pg-i-kb { display: flex; align-items: center; justify-content: center; height: 216px; border-radius: 8px; background: var(--ds-palette-neutral-100, #ebebeb); font-size: 11px; line-height: 15px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-i-flow { display: flex; flex-direction: column; gap: 8px; }
+  .pg-i-cap { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-i-done { align-self: flex-end; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Input number — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17193-84750" target="_blank" rel="noopener">Input number</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Input-Number_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html" aria-current="page">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-input-number-0">Степпер или цифровая клавиатура</a>
+    <a class="g-nav__sub" href="#pat-input-number-1">Большие изменения — не степпер</a>
+    <a class="g-nav__sub" href="#pat-input-number-2">Кнопки «+» и «−» под палец</a>
+    <a class="g-nav__sub" href="#pat-input-number-3">Клавиатура, стрелки и прокрутка</a>
+    <a class="g-nav__sub" href="#pat-input-number-4">Формат числа: единицы и разряды</a>
+    <a class="g-nav__sub" href="#pat-input-number-5">Ошибка, подсказка и состояния</a>
+    <a class="g-nav__sub" href="#pat-input-number-6">Шаг и границы видны сразу</a>
+    <a class="g-nav__sub" href="#pat-input-number-7">Значение видно рядом со степпером</a>
+    <a class="g-nav__sub" href="#pat-input-number-8">Шаг настраивается, в том числе дробный</a>
+    <a class="g-nav__sub" href="#pat-input-number-9">Цифровая клавиатура в числовом поле</a>
+    <a class="g-nav__sub" href="#pat-input-number-10">Поле молча приводит введённое число к шагу и диапазону</a>
+    <a class="g-nav__sub" href="#pat-input-number-11">Нет удержания кнопки: 12 порций — 12 тапов</a>
+    <a class="g-nav__sub" href="#pat-input-number-12">Три степпера в строке — непонятно, что к чему относится</a>
+    <a class="g-nav__sub" href="#pat-input-number-13">Пустое поле и ноль означают разное, а выглядят одинаково</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Input number</h1>
+<p class="g-lead">Числовое поле и степпер на мобиле: «+» и «−» для мелких шагов, цифровая клавиатура для точного ввода, единицы и границы видны сразу. На этой странице только паттерны поведения; каждый пример интерактивный.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-input-number-0">
+          <h4 class="pg-pat__title">Степпер или цифровая клавиатура</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in0">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Порции</span><input class="ds-input__field" type="text" inputmode="numeric" value="3" aria-label="Порции"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Значение 4 набирается одним тапом по «+» — это дешевле, чем стирать и вводить цифру с клавиатуры (NN/g, Carbon).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> набрать число с клавиатуры на телефоне дороже одного тапа: пользователь выделяет значение, стирает, вводит новое и закрывает клавиатуру — всё это на маленькой цели в узком поле.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для малых значений (гости, количество порций) по умолчанию давать степпер, а цифровую клавиатуру оставлять вторым способом ввода.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Design Guidelines for Input Steppers (https://www.nngroup.com/articles/input-steppers) · IBM Carbon · Number input (https://carbondesignsystem.com/components/number-input/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-1">
+          <h4 class="pg-pat__title">Большие изменения — не степпер</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input ds-input--m ds-input--populated">
+    <div class="ds-input__frame"><div class="ds-input__content">
+      <span class="ds-input__label">Количество, 1–50</span>
+      <input class="ds-input__field" type="text" inputmode="numeric" value="49" placeholder="Количество, 1–50" aria-label="Количество, 1–50">
+    </div></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Диапазон 1–50 передан обычным числовым полем: сорок девять тапов по «+» заменены одним вводом — степпер для больших изменений не подходит.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чтобы задать 50 из 1, придётся тапнуть десятки раз: на мобиле это худший способ ввода, и пользователь бросает поле с неверным значением.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> если диапазон шире ~20 значений или значение непредсказуемо, ставить обычное поле с числовой клавиатурой, а степпер — только как дополнение рядом с ним.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Design Guidelines for Input Steppers (https://www.nngroup.com/articles/input-steppers) · IBM Carbon · Number input (https://carbondesignsystem.com/components/number-input/usage) · Apple HIG · Steppers (https://developer.apple.com/design/human-interface-guidelines/steppers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-2">
+          <h4 class="pg-pat__title">Кнопки «+» и «−» под палец</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in2">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Количество</span><input class="ds-input__field" type="text" inputmode="numeric" value="2" aria-label="Количество"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Кнопки «+» и «−» — цели 48 × 48 px с зазором 8 px до поля: горизонтальный степпер вместо узких кнопок вплотную к полю (NN/g: 1 × 1 см, HIG: 44 × 44 pt).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> две узкие кнопки, стоящие вплотную к полю, набираются не с первого раза, особенно при быстром повторном тапе для набора нескольких единиц.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> делать горизонтальный степпер, где каждая кнопка — цель 48×48 px, между «−», полем и «+» есть зазор; вертикальные «+» и «−» столбиком на мобиле не применять.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Design Guidelines for Input Steppers (https://www.nngroup.com/articles/input-steppers) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-3">
+          <h4 class="pg-pat__title">Клавиатура, стрелки и прокрутка</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="pg-i-flow"><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in3">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Количество</span><input class="ds-input__field" type="text" inputmode="numeric" value="1" aria-label="Количество"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><div class="pg-i-kb">Клавиатура · 216 px</div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled pg-i-done" type="button" data-i-done>Готово</button></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле со степпером и inputmode numeric стоит над клавиатурой, «+/−» не уезжают под неё: под клавиатуру отведено 216 px из 667 px, ввод закрывает «Готово».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> поле без настроек открывает то алфавитную, то числовую клавиатуру, а стрелки «вверх/вниз» и прокрутка колесом, привычные на десктопе, на телефоне недоступны — остаётся только ручной набор.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> задавать inputmode numeric и type number, сохранять работу стрелок Up/Down, а кнопки «+/−» дублировать как способ ввода — они не должны уезжать под клавиатуру.</p>
+          <p class="pg-pat__src">Источники: Material Web · text-field.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/text-field.md) · Apple HIG · Text fields (https://developer.apple.com/design/human-interface-guidelines/text-fields) · IBM Carbon · Number input (https://carbondesignsystem.com/components/number-input/usage) · Ant Design · InputNumber (https://ant.design/components/input-number/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-4">
+          <h4 class="pg-pat__title">Формат числа: единицы и разряды</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in4">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Цена</span><input class="ds-input__field" type="text" inputmode="numeric" value="1 500 ₽" aria-label="Цена"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    <p class="pg-i-sup">1 500 ₽ — рубли, разряды разделены по локали</p>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Единицы показаны суффиксом в самом поле («1 500 ₽»), разряды разделены по локали: голое «1500» не говорит, рубли это, граммы или проценты.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в поле остаётся голое «1500», и на мобиле непонятно, это рубли, граммы или проценты; разделитель разрядов в разных локалях разный, и значение читается по-разному.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выводить единицы суффиксом внутри поля (₽, %, г), разделитель разрядов брать из локали, а не хардкодить; формат дублировать в helper-тексте под полем.</p>
+          <p class="pg-pat__src">Источники: Material Web · text-field.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/text-field.md) · Apple HIG · Text fields (https://developer.apple.com/design/human-interface-guidelines/text-fields)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-5">
+          <h4 class="pg-pat__title">Ошибка, подсказка и состояния</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in5a">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Количество</span><input class="ds-input__field" type="text" inputmode="numeric" value="2" aria-label="Количество"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    <p class="pg-i-sup">Подсказка под полем</p>
+  </div><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated ds-input--error" id="in5b">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Количество</span><input class="ds-input__field" type="text" inputmode="numeric" value="0" aria-label="Количество"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    <p class="pg-i-sup pg-i-sup--error">Минимум — 1 порция</p>
+  </div><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in5c">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Количество</span><input class="ds-input__field" type="text" inputmode="numeric" value="1" aria-label="Количество" disabled></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    <p class="pg-i-sup">Недоступно</p>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Строка состояния зарезервирована под 16 px в обоих случаях: при ошибке появляются рамка, иконка и текст, а высота поля не меняется и disabled не сдвигает размеры.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при ошибке строка подсказки исчезает или добавляется новая, поле «прыгает» по высоте, и на мобиле вместе с ним уезжают кнопки формы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> резервировать строку состояния (16 px), при ошибке показывать три индикатора, высоту поля не менять; disabled-состояние не должно менять размеры поля.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Number input (https://carbondesignsystem.com/components/number-input/usage) · Material Web · _md-sys-typescale.scss (https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-sys-typescale.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-6">
+          <h4 class="pg-pat__title">Шаг и границы видны сразу</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="1" data-max="50" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in6">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Порции</span><input class="ds-input__field" type="text" inputmode="numeric" value="50" aria-label="Порции"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    <p class="pg-i-sup">от 1 до 50, шаг 1</p>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Значение 50 — верхняя граница: кнопка «+» стала серой и недоступной, а диапазон и шаг подписаны под полем (NN/g, кейс Expedia).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в поле с диапазоном 1–50 пользователь жмёт «+» и не понимает, когда кнопка перестанет работать: предел нигде не написан, а после отказа кнопки значение выглядит сломанным.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подписывать шаг и диапазон helper-текстом под полем («от 1 до 50, шаг 1»), а при достижении предела делать кнопку серой и недоступной для нажатия.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Design Guidelines for Input Steppers (https://www.nngroup.com/articles/input-steppers/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-7">
+          <h4 class="pg-pat__title">Значение видно рядом со степпером</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in7">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Гостей</span><input class="ds-input__field" type="text" inputmode="numeric" value="4" aria-label="Гостей"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Степпер и поле со значением 4 стоят рядом: кнопка значение не показывает, поэтому оно всегда видно в поле (Apple HIG, Steppers).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> степпер ставят без числового поля — рядом только название параметра, и после тапов пользователь не понимает, какое значение выставил и что именно меняется.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> степпер в мобильном ДС всегда идёт парой с полем, где видно текущее значение; отдельный степпер без значения не выпускаем.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Steppers (https://developer.apple.com/design/human-interface-guidelines/steppers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-8">
+          <h4 class="pg-pat__title">Шаг настраивается, в том числе дробный</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="0.5" data-min="0" data-max="10" data-decimals="1">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in8">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Порция, кг</span><input class="ds-input__field" type="text" inputmode="numeric" value="0,5" aria-label="Порция, кг"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Шаг 0,5 — значение 1,5 набрано двумя нажатиями: шаг задан параметром и может быть дробным (Ant Design, `step`).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шаг «+» жёстко зашит в единицу, и там, где значение меняется по 0,5 (порции, вес, литры), степпер либо бесполезен, либо ошибается на каждом тапе.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в мобильном ДС шаг степпера задавать параметром (в том числе 0,5 и 0,1), а сами кнопки «+/−» оставлять включаемыми: части полей они не нужны.</p>
+          <p class="pg-pat__src">Источники: Ant Design · InputNumber, controls / step (https://raw.githubusercontent.com/ant-design/ant-design/master/components/input-number/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-9">
+          <h4 class="pg-pat__title">Цифровая клавиатура в числовом поле</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input ds-input--m ds-input--populated">
+    <div class="ds-input__frame"><div class="ds-input__content">
+      <span class="ds-input__label">Количество</span>
+      <input class="ds-input__field" type="text" inputmode="numeric" value="12" placeholder="Количество" aria-label="Количество">
+    </div></div>
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Числовое поле с inputmode=&quot;numeric&quot;: открывается цифровая клавиатура — этого не делает 54% мобильных сайтов (Baymard).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> числовое поле открывает буквенную клавиатуру, и цифры приходится искать в третьем ряду: на телефоне это самая частая причина опечаток в количестве и суммах.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у числового поля всегда inputmode numeric (для дробных — decimal) и type number; в мобильном слое ДС это обязательное свойство компонента, а не пожелание.</p>
+          <p class="pg-pat__src">Источники: Baymard Institute · 'Touch Keyboard' Implementations (https://baymard.com/blog/mobile-touch-keyboards)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-10">
+          <h4 class="pg-pat__title">Поле молча приводит введённое число к шагу и диапазону</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input ds-input--m ds-input--populated">
+    <div class="ds-input__frame"><div class="ds-input__content">
+      <span class="ds-input__label">Количество</span>
+      <input class="ds-input__field" type="text" inputmode="numeric" value="3,5" placeholder="Количество" aria-label="Количество">
+    </div></div>
+  </div><p class="pg-i-sup">Значение должно быть кратно 0,5 · от 1 до 10</p><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Значение 3,5 не подменяется молча: поле осталось таким, каким его ввели, а под ним сообщение о кратности и допустимые границы.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Пользователь вводит 3,5 порции или 500 гостей, уходит с поля — значение молча становится 4 или 50. Ни подписи, ни ошибки: человек уверен, что ввёл одно, а в заказе стоит другое.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Если значение вне диапазона или не кратно шагу — не исправлять молча, а показать сообщение под полем («Кратко 1 шт: 3 или 4») и допустимые границы в helper-тексте.</p>
+          <p class="pg-pat__src">Источники: Ant Design InputNumber; IBM Carbon Number input; NN/g Design Guidelines for Input Steppers (https://raw.githubusercontent.com/ant-design/ant-design/master/components/input-number/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-11">
+          <h4 class="pg-pat__title">Нет удержания кнопки: 12 порций — 12 тапов</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="1" data-max="20" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in11">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Порции</span><input class="ds-input__field" type="text" inputmode="numeric" value="1" aria-label="Порции"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Кнопки «+» и «−» по 48 × 48 px, а долгое нажатие меняет значение непрерывно: поле остаётся для точного числа.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Чтобы поставить количество 12, пользователь тапает «+» двенадцать раз по цели 32 px; при быстром повторном тапе палец срывается на «−».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Долгое нажатие на «+»/«−» = непрерывное изменение с ускорением (мобильный аналог Shift-click); плюс поле ввода остаётся для точного значения.</p>
+          <p class="pg-pat__src">Источники: NN/g, Design Guidelines for Input Steppers — nngroup.com/articles/input-steppers; Apple HIG, Steppers (https://www.nngroup.com/articles/input-steppers/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-12">
+          <h4 class="pg-pat__title">Три степпера в строке — непонятно, что к чему относится</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in12a">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Гостей</span><input class="ds-input__field" type="text" inputmode="numeric" value="2" aria-label="Гостей"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="0" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in12b">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Скидка</span><input class="ds-input__field" type="text" inputmode="numeric" value="10 %" aria-label="Скидка"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У каждого степпера своя подпись и своё значение в своей строке: «Гостей 2» и «Скидка 10 %» не перепутать.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В карточке заказа рядом стоят «порций», «гостей» и «скидка»: у каждого свои «+» и «−» без подписи значения, и пользователь меняет не то число, думая, что правит количество.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Степпер всегда в одной строке с подписью и значением («Гостей 2 −/+»), не более одного степпера в видимой строке; для нескольких чисел — разные строки или поле ввода с цифровой клавиатурой.</p>
+          <p class="pg-pat__src">Источники: Apple HIG, Steppers — developer.apple.com/tutorials/data/design/human-interface-guidelines/steppers.json; NN/g, Input Steppers (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/steppers.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-input-number-13">
+          <h4 class="pg-pat__title">Пустое поле и ноль означают разное, а выглядят одинаково</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-i><div class="ds-input-number-but-icon" data-inp data-step="1" data-min="1" data-max="99" data-decimals="0">
+    <div class="ds-input-number-but-icon__container">
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Уменьшить" data-minus><span class="ds-input-number-but-icon__icon"><svg class="i-remove" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+      <div class="ds-input-number-but-icon__text">
+        <div class="ds-input ds-input--m ds-input--populated" id="in13">
+          <div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Количество</span><input class="ds-input__field" type="text" inputmode="numeric" value="1" aria-label="Количество"></div></div>
+        </div>
+      </div>
+      <button class="ds-input-number-but-icon__button" type="button" aria-label="Увеличить" data-plus><span class="ds-input-number-but-icon__icon"><svg class="i-add" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></button>
+    </div>
+    
+  </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Количество приходит со значением по умолчанию (1), а не пустым полем: «не указано» и «ноль» больше не выглядят одинаково.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Количество оставили пустым (или «0»), а на кухню уходит «0 порций»; на телефоне разницы между «не указано» и «ноль» не видно, и заказ уходит с нулём.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Числовое поле всегда имеет значение по умолчанию (для количества — 1), пустое состояние не допускать; при нуле — предупреждение под полем.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon, Number input (usage) — raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/number-input/usage.mdx (https://raw.githubusercontent.com/carbon-design-system/carbon-website/src/pages/components/number-input/usage.mdx)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  function parseVal(el) {
+    var raw = el.value.replace(/\s/g, '').replace(/[^0-9,\-.]/g, '').replace(',', '.');
+    return raw === '' ? null : parseFloat(raw);
+  }
+  function applyLimits(root) {
+    var box = root;
+    var input = box.querySelector('.ds-input__field');
+    var plus = box.querySelector('[data-plus]');
+    var minus = box.querySelector('[data-minus]');
+    var max = parseFloat(box.getAttribute('data-max'));
+    var min = parseFloat(box.getAttribute('data-min'));
+    var v = parseVal(input);
+    if (v != null && !isNaN(max)) plus.disabled = v >= max;
+    if (v != null && !isNaN(min)) minus.disabled = v <= min;
+  }
+  [].forEach.call(document.querySelectorAll('[data-inp]'), function (box) {
+    var input = box.querySelector('.ds-input__field');
+    var step = parseFloat(box.getAttribute('data-step')) || 1;
+    var min = parseFloat(box.getAttribute('data-min'));
+    var max = parseFloat(box.getAttribute('data-max'));
+    var decimals = box.getAttribute('data-decimals') === '1';
+    var out = box.closest('[data-i]') ? box.closest('[data-i]').querySelector('.pg-pat__out') : null;
+
+    function setVal(v, say) {
+      if (!isNaN(min) && v < min) v = min;
+      if (!isNaN(max) && v > max) v = max;
+      v = Math.round(v * 100) / 100;
+      input.value = decimals ? String(v).replace('.', ',') : String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      applyLimits(box);
+      if (out && say) out.textContent = 'Значение: ' + input.value;
+    }
+    function bump(d) {
+      var v = parseVal(input);
+      if (v == null) v = isNaN(min) ? 0 : min;
+      setVal(v + d * step, true);
+    }
+    box.querySelector('[data-plus]').addEventListener('click', function () { bump(1); });
+    box.querySelector('[data-minus]').addEventListener('click', function () { bump(-1); });
+
+    /* удержание: непрерывное изменение */
+    [].forEach.call(box.querySelectorAll('[data-plus], [data-minus]'), function (btn) {
+      var dir = btn.hasAttribute('data-plus') ? 1 : -1;
+      var t1 = null, t2 = null;
+      function stop() { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; }
+      btn.addEventListener('pointerdown', function () {
+        t1 = setTimeout(function () { t2 = setInterval(function () { bump(dir); }, 90); }, 350);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+      btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); } });
+    });
+
+    input.addEventListener('input', function () { applyLimits(box); });
+    /* стрелки Up/Down меняют значение — как в числовом поле */
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp') { e.preventDefault(); bump(1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); bump(-1); }
+    });
+    applyLimits(box);
+  });
+
+  [].forEach.call(document.querySelectorAll('[data-i-done]'), function (b) {
+    b.addEventListener('click', function () {
+      var out = b.closest('[data-i]').querySelector('.pg-pat__out');
+      if (out) out.textContent = 'Ввод закрыт кнопкой «Готово»';
+    });
+  });
+})();
+
+</script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+  <script src="../../../../_prototype/measure.js"></script>
+</body>
+</html>
