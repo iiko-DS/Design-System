@@ -23,7 +23,11 @@
      data-no-header         — не подключать шапку;
      data-no-sidenav        — не подключать боковое меню;
      data-mobile            — добавить мобильный слой ДС (components-mobile);
+     data-auto-mobile       — мобильный слой + автопереключение data-mode="mobile"
+                              при ширине окна ≤ 375px (components-mobile/auto-mode.js);
      data-molecules="a,b"   — подключить молекулы из DS/molecules/<имя>/ (css + js).
+   При data-mobile / data-auto-mobile дополнительно подтягивается слой
+   паттернов поведения: components-mobile/patterns.css + patterns.js.
 
    ЧТО ЗДЕСЬ МЕНЯТЬ: версии организмов (?v=) и список подключаемого — живут ТОЛЬКО здесь,
    страницам ничего дублировать не нужно. Обновили организм — подняли версию здесь — у всех
@@ -46,6 +50,7 @@
     header:    !(cs && cs.hasAttribute('data-no-header')),
     sidenav:   !(cs && cs.hasAttribute('data-no-sidenav')),
     mobile:    !!(cs && cs.hasAttribute('data-mobile')),
+    auto:      !!(cs && cs.hasAttribute('data-auto-mobile')),
     molecules: (cs && cs.getAttribute('data-molecules')) || ''
   };
 
@@ -63,7 +68,7 @@
     'components-web/fixes.css',
     'icons/icons.css'
   ];
-  if (FLAGS.mobile) CSS.push('components-mobile/modes.css', 'components-mobile/components/index.css');
+  if (FLAGS.mobile || FLAGS.auto) CSS.push('components-mobile/modes.css', 'components-mobile/components/index.css', 'components-mobile/patterns.css');
   /* Демо-страница — одним комплектом: плашка + шапка + меню (вместо отдельных подключений
      хедера и сайднава). Отдельно их не подключают — они части демо-страницы. */
   if (FLAGS.header) CSS.push('organisms/app-right-panel/app-right-panel.css?v=2', 'organisms/app-header/app-header.css?v=21');
@@ -71,6 +76,8 @@
 
   /* Иконки ДС — первыми: icons.js подменяет лигатуры на маски из icons/<раздел>/ (см. icons/icons.css) */
   var JS = ['icons/icons.js'];
+  if (FLAGS.mobile || FLAGS.auto) JS.push('components-mobile/patterns.js');
+  if (FLAGS.auto) JS.push('components-mobile/auto-mode.js');
   if (FLAGS.header) JS.push('organisms/app-right-panel/app-right-panel.js?v=1', 'organisms/app-header/app-header.js?v=20');
   if (FLAGS.sidenav) JS.push('organisms/app-sidenav/app-sidenav.js?v=15');
   /* плашка демо-страницы (общий заголовок, «Экраны», «Размер»); css подтягивает сам ds-review.js,
