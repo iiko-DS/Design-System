@@ -1,33 +1,79 @@
 /* ============================================================
-   Адаптивная версия примеров — попап «Планшет 768 / Телефон 360» (общий)
+   Адаптивная версия примеров — попап «Планшет 768 / Телефон 375» (общий)
    ------------------------------------------------------------
    Что делает:
      · в строке заголовка каждого примера (раздел «Примеры в интерфейсе»)
        ставит кнопку-иконку с подсказкой «Адаптивная версия для планшета
-       768 и телефона 360» (если у страницы уже есть своя такая кнопка —
+       768 и телефона 375» (если у страницы уже есть своя такая кнопка —
        использует её);
      · клик открывает попап с тем же живым примером: узлы .example-window
        переезжают внутрь и при закрытии возвращаются на место — состояние
        и обработчики сохраняются;
      · в попапе вкладки ДС «Планшет 768» (первая, открывается всегда) и
-       «Телефон 360»; на телефоне раскладка мобильная (класс is-phone на
-       попапе, правила — в examples.css), на планшете — десктопная в окне 768;
+       «Телефон 375»; на телефоне — мобильная раскладка (класс is-phone на
+       попапе, правила — в examples.css) плюс мобильный слой ДС
+       (data-mode="mobile" на сцене примера), на планшете — десктопная
+       раскладка в окне 768;
      · закрытие: крестик, затемнение, Esc (сначала закрывает диалог/панель
        внутри примера); фокус возвращается на иконку.
 
-   Мобильный слой ДС (data-mode="mobile") пока НЕ подключается — показ
-   на десктопных компонентах, меняется только раскладка.
+   Мобильный слой ДС: скрипт сам подтягивает components-mobile/modes.css и
+   components-mobile/components/index.css (если страница их ещё не подключила)
+   и на телефоне вешает data-mode="mobile" на сцену — компоненты переходят
+   на мобильные размеры.
    Подключение: <script src="../../examples-360.js" defer></script>
    (стили — в общем examples.css).
    ============================================================ */
 (function () {
   'use strict';
 
+  /* ── мобильный слой ДС: подтягиваем сами, если страница ещё не подключила ──
+     Порядок важен: modes.css и index.css должны идти ПОСЛЕ десктопных
+     components-web (страница подключает их в head, поэтому добавляем в конец). */
+  var cs = document.currentScript;
+  if (!cs) {
+    var scripts = document.getElementsByTagName('script');
+    for (var i = scripts.length - 1; i >= 0; i--) {
+      if (/examples-360\.js/.test(scripts[i].src || '')) { cs = scripts[i]; break; }
+    }
+  }
+  var BASE = (cs && cs.src) ? cs.src.replace(/examples-360\.js.*$/, '') : '';
+  function hasLink(marker) {
+    return !!document.querySelector('link[href*="' + marker + '"]');
+  }
+  function addCss(href) {
+    if (!href) return;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = href;
+    document.head.appendChild(l);
+  }
+  function hasScript(marker) {
+    var ss = document.getElementsByTagName('script');
+    for (var i = 0; i < ss.length; i++) {
+      if ((ss[i].getAttribute('src') || '').indexOf(marker) >= 0) return true;
+    }
+    return false;
+  }
+  function addJs(src) {
+    if (!src) return;
+    var s = document.createElement('script');
+    s.src = src;
+    s.async = false;
+    document.body.appendChild(s);
+  }
+  if (BASE) {
+    if (!hasLink('components-mobile/modes.css')) addCss(BASE + '../components-mobile/modes.css');
+    if (!hasLink('components-mobile/components/index.css')) addCss(BASE + '../components-mobile/components/index.css');
+    if (!hasLink('components-mobile/patterns.css')) addCss(BASE + '../components-mobile/patterns.css');
+    if (!hasScript('components-mobile/patterns.js')) addJs(BASE + '../components-mobile/patterns.js');
+  }
+
   /* уже есть попап (например, старая разметка страницы) — не дублируем */
   if (document.querySelector('[data-ex360-popup]')) return;
 
-  var TIP = 'Адаптивная версия для планшета 768 и телефона 360';
-  var ARIA = 'Показать пример на телефоне 360 и планшете 768';
+  var TIP = 'Адаптивная версия для планшета 768 и телефона 375';
+  var ARIA = 'Показать пример на телефоне 375 и планшете 768';
 
   /* окна примеров — только после заголовка «Примеры в интерфейсе»:
      страницы кладут примеры в свои блоки, поэтому берём все окна #main,
@@ -123,7 +169,7 @@
     '<div class="ex360__tabs">' +
       '<div class="ds-tabs ds-tabs--lvl2" role="tablist" aria-label="Ширина примера">' +
         '<button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-ex360-size="768">Планшет 768</button>' +
-        '<button type="button" class="ds-tab" role="tab" aria-selected="false" data-ex360-size="360">Телефон 360</button>' +
+        '<button type="button" class="ds-tab" role="tab" aria-selected="false" data-ex360-size="375">Телефон 375</button>' +
       '</div>' +
     '</div>' +
     '<div class="ex360__stage" data-ex360-stage></div>';
@@ -140,7 +186,12 @@
   var trigger = null;
 
   function setMode(size) {
-    popup.classList.toggle('is-phone', size === '360');
+    var phone = size === '375';
+    popup.classList.toggle('is-phone', phone);
+    /* мобильный слой ДС: на телефоне компоненты переходят на мобильные
+       размеры, на планшете — остаются десктопными */
+    if (phone) stage.setAttribute('data-mode', 'mobile');
+    else stage.removeAttribute('data-mode');
     Array.prototype.forEach.call(sizeTabs, function (t) {
       var on = t.getAttribute('data-ex360-size') === size;
       t.classList.toggle('ds-tab--active', on);

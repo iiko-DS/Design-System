@@ -57,6 +57,8 @@
   .ex-menu .ds-menu-item__label { white-space: normal; }
   .ex-menu .ds-menu-item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
   .ex-menu .ds-menu-item[aria-disabled="true"] { cursor: default; }
+  /* меню в таблице «Какой тип выбрать»: пример занимает всю ширину колонки 260 px */
+  .g-vs__demo .ds-menu-container { width: 100%; }
 
   /* состояния из набора: в css пункта классов Selected / Back selected / Negative нет
      (пробел ДС), на странице показаны на токенах компонента — как на демостенде */
@@ -188,6 +190,7 @@
     <p class="g-nav__title">Компоненты · гайд</p>
     <a href="../Badge_DS/preview.html">Badge</a>
     <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Group_DS/preview.html">Button group</a>
     <a href="../Button-Icon_DS/preview.html">Button icon</a>
     <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
     <a href="../Card_DS/preview.html">Card view</a>
@@ -202,9 +205,12 @@
     <a href="../Input-Number_DS/preview.html">Input number</a>
     <a href="../Menu_DS/preview.html" aria-current="page">Menu item</a>
     <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
     <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
     <a href="../Status_DS/preview.html">Status</a>
     <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Text-UI_DS/preview.html">Text UI</a>
     <a href="../Textarea_DS/preview.html">Textarea</a>
   </nav>
 
@@ -213,6 +219,7 @@
     <a class="g-nav__h2" href="#when">Примеры использования</a>
     <a class="g-nav__sub" href="#when">Когда использовать</a>
     <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#type">Какой тип выбрать</a>
     <a class="g-nav__sub" href="#size">Выбор размера</a>
     <a class="g-nav__sub" href="#icons">Иконки и подписи</a>
     <a class="g-nav__sub" href="#group">Группа и порядок</a>
@@ -257,6 +264,7 @@
           видел, что действие есть.</li>
         <li>Меню открывается от своей кнопки, лежит поверх содержимого и не сдвигает вёрстку;
           выбор пункта закрывает меню.</li>
+        <li>Выбор одного значения из вариантов оформляют Select; меню — для команд над объектом.</li>
       </ul>
       <div class="g-pairs">
         <div class="g-pair">
@@ -277,8 +285,8 @@
 
     <section>
       <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
-      <p class="g-cap">Пункт меню — действие внутри временного списка. Постоянные действия
-        и переходы по разделам собираются другими компонентами.</p>
+      <p class="g-cap">Пункт меню — действие внутри временного списка. Чаще всего его путают
+        с выбором значения: для выбора существует Select, для постоянного действия — кнопка.</p>
             <div class="pg-tokens-wrap">
         <table class="pg-tokens g-vs-table">
           <thead>
@@ -290,6 +298,25 @@
           </thead>
           <tbody>
             <tr>
+              <td>Select</td>
+              <td>
+                <p class="g-vs__task">Выбор значения из списка</p>
+                <p class="g-vs__why">Поле Select показывает текущее значение и открывает список вариантов; меню — команды над объектом, текущего значения у него нет</p>
+              </td>
+              <td>
+                <div class="g-vs__demo">
+                  <div class="ds-select-form ds-select-form--s ds-select-form--empty" role="button" tabindex="-1" aria-haspopup="listbox" aria-expanded="false" aria-label="Статус">
+                    <div class="ds-input ds-input--s">
+                      <div class="ds-input__frame">
+                        <div class="ds-input__content"><span class="ds-input__field">Черновик</span></div>
+                        <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_drop_down</span></span></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr>
               <td>Button</td>
               <td>
                 <p class="g-vs__task">Действие видно всегда, без клика по «⋮»</p>
@@ -299,34 +326,86 @@
                 <div class="g-vs__demo"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div>
               </td>
             </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="type">Какой тип выбрать</h2>
+      <p class="g-cap">Тип меню задаёт, что происходит при выборе пункта: команда выполняется
+        и меню закрывается, выбирается одно значение или отмечается несколько значений подряд.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
             <tr>
-              <td>Button icon</td>
+              <th scope="col">Тип</th>
+              <th scope="col">Что происходит при выборе</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Список действий</td>
               <td>
-                <p class="g-vs__task">Одно действие-иконка в строке</p>
-                <p class="g-vs__why">Одна иконка не требует меню; меню берут, когда действий несколько</p>
+                <p class="g-vs__task">Пункт выполняет действие, меню закрывается</p>
+                <p class="g-vs__why">Команды над объектом: копировать, удалить, выгрузить</p>
               </td>
               <td>
-                <div class="g-vs__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-more_vert" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div>
+                <div class="g-vs__demo">
+                  <div class="ds-menu-container ex-menu" role="menu" aria-label="Список действий">
+                    <button type="button" class="ds-menu-item" role="menuitem">
+                      <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">content_copy</span></span></span>
+                      <span class="ds-menu-item__label">Копировать</span>
+                    </button>
+                    <button type="button" class="ds-menu-item is-negative" role="menuitem">
+                      <span class="ds-menu-item__element-left"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+                      <span class="ds-menu-item__label">Удалить</span>
+                    </button>
+                  </div>
+                </div>
               </td>
             </tr>
             <tr>
-              <td>Tabs</td>
+              <td>Список с одним выбором</td>
               <td>
-                <p class="g-vs__task">Переход между разделами страницы</p>
-                <p class="g-vs__why">Табы показывают разделы постоянно и не закрываются после выбора</p>
+                <p class="g-vs__task">Выбор закрывает меню, выбранный пункт отмечен радиокнопкой</p>
+                <p class="g-vs__why">Взаимоисключающие значения: статус, сортировка</p>
               </td>
               <td>
-                <div class="g-vs__demo"><div class="ds-tabs" role="tablist"><button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true">Общие</button><button type="button" class="ds-tab" role="tab" aria-selected="false">История</button></div></div>
+                <div class="g-vs__demo">
+                  <div class="ds-menu-container ex-menu" role="menu" aria-label="Список с одним выбором">
+                    <div class="ds-menu-item" role="menuitemradio" aria-checked="true" tabindex="0">
+                      <span class="ds-menu-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" tabindex="-1" aria-hidden="true" checked><span class="ds-radio__box"></span></span></span>
+                      <span class="ds-menu-item__label">Черновик</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemradio" aria-checked="false" tabindex="0">
+                      <span class="ds-menu-item__element-left"><span class="ds-radio"><input class="ds-radio__input" type="radio" tabindex="-1" aria-hidden="true"><span class="ds-radio__box"></span></span></span>
+                      <span class="ds-menu-item__label">Проведён</span>
+                    </div>
+                  </div>
+                </div>
               </td>
             </tr>
             <tr>
-              <td>Link</td>
+              <td>Список с множественным выбором</td>
               <td>
-                <p class="g-vs__task">Переход по ссылке внутри текста</p>
-                <p class="g-vs__why">Ссылка стоит в предложении и видна сразу; пункт меню — действие в списке</p>
+                <p class="g-vs__task">Меню остаётся открытым — можно отметить несколько пунктов подряд</p>
+                <p class="g-vs__why">Наборы настроек: столбцы таблицы, каналы</p>
               </td>
               <td>
-                <div class="g-vs__demo"><div class="ds-text-ui"><span class="ds-text-ui__content"><span class="ds-text-ui__list-item">Открыть заказ</span></span></div></div>
+                <div class="g-vs__demo">
+                  <div class="ds-menu-container ex-menu" role="menu" aria-label="Список с множественным выбором">
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Товар у нас</span>
+                    </div>
+                    <div class="ds-menu-item" role="menuitemcheckbox" aria-checked="true" tabindex="0">
+                      <span class="ds-menu-item__element-left"><span class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1" aria-hidden="true" checked><span class="ds-checkbox__box"></span></span></span>
+                      <span class="ds-menu-item__label">Ед. изм.</span>
+                    </div>
+                  </div>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -469,8 +548,8 @@
           Negative.</li>
         <li>Недоступные пункты не убираются из меню: они стоят на месте и блокируются.</li>
         <li>Разделитель 1 px #E0E0E0 отделяет группы; пункты одной группы идут без линий.</li>
-        <li>Меню с одним выбором закрывается после пункта; меню с чекбоксами остаётся открытым
-          и применяет выбор сразу.</li>
+        <li>Вложенное подменю — одно уровнем: стрелка справа открывает его сбоку от пункта
+          и не перекрывает пункт; название подменю предсказывает содержимое.</li>
         <li>«Все» в меню с чекбоксами — отдельным пунктом над списком: отмечает весь список
           и показывает промежуточное состояние, когда часть значений снята.</li>
       </ul>
@@ -512,6 +591,8 @@
         <li>Регистр обычный: без капса и без «Нажмите, чтобы…» — подпись сама называет действие.</li>
         <li>Горячая клавиша — справа обычным текстом 12 px/16 px, не иконкой.</li>
         <li>Пояснение — вторая строка (label-down) 12 px/16 px; основной текст — 14 px/20 px.</li>
+        <li>Заголовок меню — только когда уточняет, о чём оно («Статус», «Столбцы»); иначе
+          заголовка нет.</li>
       </ul>
     </section>
 
@@ -617,13 +698,17 @@
           повторное нажатие закрывает его.</li>
         <li>При открытии фокус переходит на первый пункт списка, а не остаётся на триггере.</li>
         <li>Открыто одно меню за раз: нажатие на другой триггер закрывает предыдущее.</li>
-        <li>Выбор пункта закрывает меню и возвращает фокус на триггер. Исключение — меню
-          с множественным выбором («Столбцы»): оно остаётся открытым, пока его не закроют вручную.</li>
+        <li>Выбор пункта закрывает меню и возвращает фокус на триггер; в меню с множественным
+          выбором меню не закрывается (см. «Какой тип выбрать»).</li>
         <li>Нажатие вне меню закрывает его, но фокус остаётся там, куда нажали.</li>
         <li>Недоступный пункт (Disable) виден в списке, но не выбирается и пропускается
           стрелками.</li>
-        <li>Выбранный пункт не закрывает меню сразу, если в нём несколько таких пунктов:
-          пользователь отмечает несколько значений подряд.</li>
+        <li>Перед разрушительным действием — подтверждение в диалоге; если действие можно
+          отменить («Вернуть строку»), подтверждение не нужно.</li>
+        <li>У края экрана меню разворачивается в другую сторону или сдвигается — не обрезается
+          краем.</li>
+        <li>Длинное меню прокручивается своим ползунком; когда пунктов много — в контейнере
+          появляется поле поиска. Пунктов держим немного — длинный список трудно просматривать.</li>
       </ul>
     </section>
 
@@ -1232,6 +1317,7 @@
   })();
 </script>
 <script src="../../guide/toc.js"></script>
+  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>
 

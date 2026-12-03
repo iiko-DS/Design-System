@@ -72,11 +72,11 @@
 | `ds-text-ui` | 8 |
 | `ds-text-ui__content` | 8 |
 | `ds-text-ui__list-item` | 8 |
-| `ds-icon-size` | 6 |
+| `ds-icon-size` | 7 |
+| `ds-icon-size--5x` | 6 |
 | `ds-table-content-cell` | 6 |
 | `ds-table-content-cell__element` | 6 |
 | `ds-btn--text` | 5 |
-| `ds-icon-size--5x` | 5 |
 | `ds-text-body-s-14-normal-regular` | 5 |
 | `ds-btn-icon` | 4 |
 | `ds-btn-icon--m` | 4 |
