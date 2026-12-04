@@ -414,8 +414,8 @@
     '.shot img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}',
     '.shot__x{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.6);' +
       'color:#fff;font:600 11px/18px Roboto,Arial,sans-serif;cursor:pointer;padding:0}',
-    '.card__shots{display:flex;flex-wrap:wrap;gap:6px}',
-    '.card__shots img{width:96px;height:96px;object-fit:cover;border-radius:6px;border:1px solid #dcdfe4;cursor:zoom-in;display:block}',
+    '.card__shots{display:flex;flex-wrap:wrap;gap:4px}',
+    '.card__shots img{width:72px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #dcdfe4;cursor:zoom-in;display:block}',
     '.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;' +
       'pointer-events:auto;z-index:2;cursor:zoom-out}',
     '.lightbox img{max-width:92vw;max-height:92vh;border-radius:8px;background:#fff}',
