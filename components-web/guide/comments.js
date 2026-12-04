@@ -1,0 +1,1049 @@
+/* Комментарии к странице ДС: выделил текст → «＋ Комментарий» → заметка.
+   Подключение (одна строка на страницу):
+     <script src="../../guide/comments.js" data-page="components-web/components/Button_DS/preview.html"></script>
+   Необязательно: data-src="comments/<page>.comments.json" — подтянуть закоммиченные комментарии.
+   Хранение: localStorage (моментально) + экспорт/импорт JSON для коммита в репозиторий.
+   Разметка страницы не меняется: UI в Shadow DOM, подсветка — CSS Custom Highlight API. */
+(function () {
+  'use strict';
+  if (window.DSComments) return;
+
+  var SCRIPT = document.currentScript;
+  var PAGE_ID = (SCRIPT && SCRIPT.getAttribute('data-page')) || pageIdFromPath();
+  var SRC = (SCRIPT && SCRIPT.getAttribute('data-src')) || '';
+  var API = (SCRIPT && SCRIPT.getAttribute('data-api')) || '';
+  // адрес облачного хранилища по умолчанию: работает и при открытии страницы файлом
+  var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
+  var STORE_KEY = 'ds-comments:v1:' + PAGE_ID;
+  var AUTHOR_KEY = 'ds-comments:author';
+  var OPEN_HL = 'ds-comment-open';
+  var DONE_HL = 'ds-comment-done';
+  var MAX_QUOTE = 300;
+
+  var state = { items: load(), ranges: {}, orphan: {}, openId: null };
+
+  function pageIdFromPath() {
+    var p = location.pathname.replace(/^\/+/, '');
+    return p || 'index.html';
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      var d = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(d)) return d;
+      if (d && Array.isArray(d.comments)) return d.comments;
+    } catch (e) {}
+    return [];
+  }
+
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state.items)); } catch (e) {}
+  }
+
+  function uid() {
+    return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ── общий сервер (необязательный) ─────────────────────────────────
+     Включается полем "api" в comments/config.json или атрибутом data-api.
+     Контракт: GET {api}/comments[?page=] → {comments:[…]}, POST {api}/comments {page, comment}. */
+
+  function apiBase() { return API.replace(/\/+$/, ''); }
+
+  function endpoint() {
+    var base = apiBase();
+    return /\/comments$/.test(base) ? base : base + '/comments';
+  }
+
+  function pushComment(c) {
+    if (!API) return Promise.resolve(false);
+    return fetch(endpoint(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ page: PAGE_ID, comment: c })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      c.synced = true;
+      c.syncError = null;
+      persist();
+      return true;
+    }).catch(function () {
+      c.synced = false;
+      c.syncError = 'error';
+      persist();
+      return false;
+    });
+  }
+
+  function pendingItems() {
+    if (!API) return [];
+    return state.items.filter(function (c) { return c.synced !== true; });
+  }
+
+  function syncPending() {
+    var list = pendingItems();
+    if (!list.length) return Promise.resolve(0);
+    return Promise.all(list.map(function (c) { return pushComment(c); }))
+      .then(function (res) {
+        var ok = res.filter(Boolean).length;
+        if (ok) render();
+        return ok;
+      });
+  }
+
+  function pullComments() {
+    if (!API) return Promise.resolve(0);
+    return fetch(endpoint() + '?page=' + encodeURIComponent(PAGE_ID), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return 0;
+        var list = Array.isArray(data) ? data : data.comments;
+        if (!Array.isArray(list)) return 0;
+        var byId = {};
+        state.items.forEach(function (c) { byId[c.id] = c; });
+        var changed = 0;
+        list.forEach(function (c) {
+          if (!c || !c.id || !c.anchor) return;
+          var cur = byId[c.id];
+          if (!cur) { c.synced = true; byId[c.id] = c; changed++; return; }
+          if (String(c.updatedAt || c.createdAt) > String(cur.updatedAt || cur.createdAt)) {
+            c.synced = true;
+            byId[c.id] = c;
+            changed++;
+          } else if (cur.synced !== true) {
+            cur.synced = true;
+            changed++;
+          }
+        });
+        if (changed) {
+          state.items = Object.keys(byId).map(function (k) { return byId[k]; });
+          persist();
+          render();
+        }
+        return changed;
+      })
+      .catch(function () { return 0; });
+  }
+
+  function isPrivateHost() {
+    var h = location.hostname;
+    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
+      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  }
+
+  function loadConfig() {
+    if (API) return Promise.resolve(API);
+    if (!SCRIPT || !SCRIPT.src) return Promise.resolve('');
+    var fallback = function () {
+      if (!API) { API = DEFAULT_API; pullComments(); }
+      return API;
+    };
+    var url;
+    try { url = new URL('../../comments/config.json', SCRIPT.src).href; } catch (e) { return Promise.resolve(fallback()); }
+    return fetch(url, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
+        if (!api && isPrivateHost()) api = '/comments';
+        if (api) { API = api; pullComments(); return API; }
+        return fallback();
+      })
+      .catch(function () { return fallback(); });
+  }
+
+  /* ── текст и якоря ───────────────────────────────────────────────── */
+
+  var SKIP_TAGS = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
+
+  function textNodes(root) {
+    var out = [];
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentElement;
+        if (!p || SKIP_TAGS.test(p.tagName)) return NodeFilter.FILTER_REJECT;
+        if (!n.nodeValue) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n;
+    while ((n = walker.nextNode())) out.push(n);
+    return out;
+  }
+
+  function serialize(node) {
+    if (!node) return '';
+    if (node.nodeType === 3) return node.nodeValue || '';
+    return textNodes(node).map(function (n) { return n.nodeValue; }).join('');
+  }
+
+  function blockOf(node) {
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    while (el && el !== document.body) {
+      if (el.id) return el;
+      el = el.parentElement;
+    }
+    return document.querySelector('#main') || document.body;
+  }
+
+  function blockSelector(el) {
+    if (!el) return null;
+    if (!el.id) return null;
+    return '#' + (window.CSS && CSS.escape ? CSS.escape(el.id) : el.id);
+  }
+
+  function offsetIn(root, node, offset) {
+    var nodes = textNodes(root);
+    var pos = 0, i;
+    if (node.nodeType === 3) {
+      for (i = 0; i < nodes.length; i++) {
+        if (nodes[i] === node) return pos + offset;
+        pos += nodes[i].nodeValue.length;
+      }
+      return -1;
+    }
+    var before = 0;
+    for (i = 0; i < offset && i < node.childNodes.length; i++) {
+      before += serialize(node.childNodes[i]);
+    }
+    pos = 0;
+    for (i = 0; i < nodes.length; i++) {
+      if (node.contains(nodes[i])) return pos + before;
+      pos += nodes[i].nodeValue.length;
+    }
+    return serialize(root).length;
+  }
+
+  function rangeFromOffsets(root, start, end) {
+    var nodes = textNodes(root);
+    var pos = 0, range = document.createRange(), started = false;
+    for (var i = 0; i < nodes.length; i++) {
+      var len = nodes[i].nodeValue.length;
+      if (!started && start <= pos + len) {
+        range.setStart(nodes[i], Math.max(0, start - pos));
+        started = true;
+      }
+      if (started && end <= pos + len) {
+        range.setEnd(nodes[i], Math.max(0, end - pos));
+        return range;
+      }
+      pos += len;
+    }
+    if (started) {
+      var last = nodes[nodes.length - 1];
+      range.setEnd(last, last.nodeValue.length);
+      return range;
+    }
+    return null;
+  }
+
+  function anchorFromRange(range) {
+    var block = blockOf(range.startContainer);
+    var text = serialize(block);
+    var start = offsetIn(block, range.startContainer, range.startOffset);
+    var end = offsetIn(block, range.endContainer, range.endOffset);
+    if (start < 0 || end <= start) return null;
+    var quote = text.slice(start, Math.min(end, start + MAX_QUOTE));
+    var quoteEnd = start + quote.length;
+    return {
+      blockId: blockSelector(block),
+      quote: quote,
+      prefix: text.slice(Math.max(0, start - 40), start),
+      suffix: text.slice(quoteEnd, quoteEnd + 40),
+      startOffset: start
+    };
+  }
+
+  function commonSuffix(a, b) {
+    var n = 0;
+    while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++;
+    return n;
+  }
+
+  function commonPrefix(a, b) {
+    var n = 0;
+    while (n < a.length && n < b.length && a[n] === b[n]) n++;
+    return n;
+  }
+
+  function resolveAnchor(anchor) {
+    if (!anchor || !anchor.quote) return null;
+    var roots = [];
+    if (anchor.blockId) {
+      try {
+        var el = document.querySelector(anchor.blockId);
+        if (el) roots.push(el);
+      } catch (e) {}
+    }
+    var main = document.querySelector('#main') || document.body;
+    if (roots.indexOf(main) === -1) roots.push(main);
+    if (roots.indexOf(document.body) === -1) roots.push(document.body);
+
+    for (var r = 0; r < roots.length; r++) {
+      var text = serialize(roots[r]);
+      var idx = text.indexOf(anchor.quote);
+      if (idx === -1) continue;
+      var best = idx, bestScore = -1;
+      while (idx !== -1) {
+        var head = text.slice(Math.max(0, idx - 40), idx);
+        var tail = text.slice(idx + anchor.quote.length, idx + anchor.quote.length + 40);
+        var score = commonSuffix(head, anchor.prefix || '') * 2 + commonPrefix(tail, anchor.suffix || '');
+        if (score > bestScore) { bestScore = score; best = idx; }
+        idx = text.indexOf(anchor.quote, idx + 1);
+      }
+      if (bestScore < 0) bestScore = 0;
+      var range = rangeFromOffsets(roots[r], best, best + anchor.quote.length);
+      if (range) return range;
+    }
+    return null;
+  }
+
+  /* ── подсветка ───────────────────────────────────────────────────── */
+
+  function injectHighlightCSS() {
+    if (document.getElementById('ds-comments-hl')) return;
+    var st = document.createElement('style');
+    st.id = 'ds-comments-hl';
+    st.textContent =
+      '::highlight(' + OPEN_HL + '){background-color:#fff1a8;text-decoration:underline;' +
+      'text-decoration-color:#e3a008;text-decoration-thickness:1px;text-underline-offset:2px}' +
+      '::highlight(' + DONE_HL + '){background-color:rgba(0,0,0,.06);color:#8a8a8a}' +
+      '.ds-comment-flash{animation:ds-comment-flash .9s ease}' +
+      '@keyframes ds-comment-flash{0%{outline:3px solid #448aff;outline-offset:2px}' +
+      '100%{outline:0 solid transparent}}' +
+      '.ds-comments-btn{position:relative}' +
+      '.ds-comments-btn__badge{position:absolute;top:1px;right:1px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;' +
+      'border-radius:8px;background:#ff5252;color:#fff;font:600 10px/16px Roboto,Arial,sans-serif;text-align:center;' +
+      'pointer-events:none;box-shadow:0 0 0 2px #fff}' +
+      '.ds-comments-btn--float{position:fixed;right:20px;bottom:20px;z-index:2147483000;background:#fff;' +
+      'box-shadow:0 4px 12px rgba(0,0,0,.24)}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function hasHighlightAPI() {
+    return typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function';
+  }
+
+  function paint() {
+    state.ranges = {};
+    state.orphan = {};
+    if (!hasHighlightAPI()) return;
+    var openList = [], doneList = [];
+    state.items.forEach(function (c) {
+      var range = resolveAnchor(c.anchor);
+      if (!range) { state.orphan[c.id] = true; return; }
+      state.ranges[c.id] = range;
+      (c.done ? doneList : openList).push(range);
+    });
+    CSS.highlights.delete(OPEN_HL);
+    CSS.highlights.delete(DONE_HL);
+    if (openList.length) CSS.highlights.set(OPEN_HL, new Highlight(...openList));
+    if (doneList.length) CSS.highlights.set(DONE_HL, new Highlight(...doneList));
+  }
+
+  function hitTest(x, y) {
+    if (!hasHighlightAPI() || !document.caretRangeFromPoint) return null;
+    var caret = document.caretRangeFromPoint(x, y);
+    if (!caret) return null;
+    for (var id in state.ranges) {
+      var r = state.ranges[id];
+      try {
+        if (r.isPointInRange(caret.startContainer, caret.startOffset)) return id;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  /* ── UI ──────────────────────────────────────────────────────────── */
+
+  var host, root;
+
+  var CSS_UI = [
+    ':host{all:initial;display:block;width:0;height:0;overflow:visible}',
+    '*{box-sizing:border-box;font-family:Roboto,"Segoe UI",Arial,sans-serif}',
+    '.layer{position:fixed;inset:0;pointer-events:none;z-index:2147483000}',
+    '.btn{font:500 13px/18px Roboto,Arial,sans-serif;border:0;border-radius:6px;cursor:pointer;padding:6px 10px;background:#eef2ff;color:#2c4a9a}',
+    '.btn:hover{background:#e0e7ff}',
+    '.btn--primary{background:#448aff;color:#fff}',
+    '.btn--primary:hover{background:#3d7de6}',
+    '.btn--ghost{background:transparent;color:#5b6070;padding:4px 6px}',
+    '.btn--ghost:hover{background:#eef0f4}',
+    '.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:#333;color:#fff;' +
+      'padding:8px 14px;border-radius:8px;font:500 13px/18px Roboto,Arial,sans-serif;opacity:0;transition:opacity .18s ease,transform .18s ease;pointer-events:none}' +
+    '.toast.is-on{opacity:1;transform:translateX(-50%) translateY(0)}',
+    '.bubble{position:fixed;pointer-events:auto;background:#333;color:#fff;border:0;border-radius:6px;' +
+      'padding:6px 10px;font:500 12px/16px Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}',
+    '.composer{position:fixed;pointer-events:auto;width:640px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #dcdfe4;border-radius:10px;' +
+      'box-shadow:0 12px 32px rgba(0,0,0,.18);padding:16px;display:flex;flex-direction:column;gap:10px}',
+    '.composer[hidden],.bubble[hidden]{display:none!important}',
+    '.quote{font:400 13px/18px Roboto,Arial,sans-serif;color:#5b6070;background:#f6f7f9;border-left:3px solid #448aff;' +
+      'padding:8px 10px;border-radius:4px;max-height:76px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}',
+    'textarea{width:100%;min-height:160px;resize:vertical;border:1px solid #c8ccd4;border-radius:6px;padding:10px;' +
+      'font:400 14px/20px Roboto,Arial,sans-serif;color:#222;outline:none}',
+    'textarea:focus{border-color:#448aff;box-shadow:0 0 0 2px rgba(68,138,255,.18)}',
+    'input[name=author]{width:100%;border:1px solid #dcdfe4;border-radius:6px;padding:6px 8px;font:400 12px/16px Roboto,Arial,sans-serif}',
+    '.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:nowrap}',
+    '.row--split{justify-content:space-between}',
+    '.hint{font:400 11px/14px Roboto,Arial,sans-serif;color:#8a8f9c;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.panel{position:fixed;top:0;right:0;bottom:0;width:340px;max-width:92vw;background:#fff;pointer-events:auto;' +
+      'box-shadow:-8px 0 24px rgba(0,0,0,.14);display:flex;flex-direction:column;transform:translateX(102%);' +
+      'transition:transform .18s ease}',
+    '.panel[data-open="1"]{transform:none}',
+    '.panel__head{display:flex;align-items:center;gap:8px;padding:14px 12px;border-bottom:1px solid #e6e8ec}',
+    '.panel__title{font:400 14px/18px Roboto,Arial,sans-serif;color:#222;margin:0;flex:1}',
+    '.panel__body{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fafbfc}',
+    '.sync-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff4e5;border-bottom:1px solid #f0d9b5;' +
+      'font:500 12px/16px Roboto,Arial,sans-serif;color:#8a5a00}',
+    '.sync-bar__text{flex:1}',
+    '.sync-bar .btn{padding:4px 10px}',
+    '.ds-comments-btn__badge.is-warn{background:#e69500}',
+    '.panel__foot{display:flex;gap:8px;padding:10px;border-top:1px solid #e6e8ec}',
+    '.card{background:#fff;border:1px solid #e3e6ea;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}',
+    '.card[data-active="1"]{border-color:#448aff;box-shadow:0 0 0 2px rgba(68,138,255,.18)}',
+    '.card__quote{font:400 12px/16px Roboto,Arial,sans-serif;color:#6b7180;border-left:3px solid #ffd54f;padding-left:8px;' +
+      'max-height:48px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}',
+    '.card__body{font:400 13px/18px Roboto,Arial,sans-serif;color:#222;white-space:pre-wrap;word-break:break-word}',
+    '.shots{display:flex;flex-wrap:wrap;gap:6px}',
+    '.shots:empty{display:none}',
+    '.shot{position:relative;width:96px;height:96px;border-radius:6px;overflow:hidden;border:1px solid #dcdfe4;background:#f6f7f9;flex:none}',
+    '.shot img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}',
+    '.shot__x{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(0,0,0,.6);' +
+      'color:#fff;font:600 11px/18px Roboto,Arial,sans-serif;cursor:pointer;padding:0}',
+    '.card__shots{display:flex;flex-wrap:wrap;gap:6px}',
+    '.card__shots img{width:96px;height:96px;object-fit:cover;border-radius:6px;border:1px solid #dcdfe4;cursor:zoom-in;display:block}',
+    '.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;' +
+      'pointer-events:auto;z-index:2;cursor:zoom-out}',
+    '.lightbox img{max-width:92vw;max-height:92vh;border-radius:8px;background:#fff}',
+    '.card__meta{font:400 11px/14px Roboto,Arial,sans-serif;color:#8a8f9c}',
+    '.card__tools{display:flex;gap:4px;align-items:center;flex-wrap:wrap}',
+    '.card--done{opacity:.65}',
+    '.empty{font:400 12px/18px Roboto,Arial,sans-serif;color:#8a8f9c;padding:8px 4px}',
+    '.sep{font:600 11px/14px Roboto,Arial,sans-serif;color:#8a8f9c;text-transform:uppercase;letter-spacing:.04em;margin:6px 2px 0}'
+  ].join('');
+
+  function h(tag, attrs, text) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    if (text != null) el.textContent = text;
+    return el;
+  }
+
+  function buildUI() {
+    host = document.createElement('div');
+    host.id = 'ds-comments-root';
+    root = host.attachShadow({ mode: 'open' });
+
+    var style = document.createElement('style');
+    style.textContent = CSS_UI;
+    root.appendChild(style);
+
+    var layer = h('div', { class: 'layer' });
+
+    var bubble = h('button', { class: 'bubble', type: 'button', hidden: '' }, '＋ Комментарий');
+    bubble.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    bubble.addEventListener('click', function () { openComposer(bubble.__range); });
+
+    var composer = h('div', { class: 'composer', hidden: '' });
+    composer.innerHTML =
+      '<div class="quote"></div>' +
+      '<input name="author" type="text" placeholder="Ваше имя" maxlength="40">' +
+      '<textarea placeholder="Что не так или что уточнить… (можно вставить скриншот: Ctrl+V)"></textarea>' +
+      '<div class="shots"></div>' +
+      '<div class="row row--split"><span class="hint">Ctrl+V — скриншот · Ctrl+Enter — сохранить</span><span class="row">' +
+      '<button type="button" class="btn btn--ghost" data-act="shot" title="Прикрепить изображение">＋ Фото</button>' +
+      '<button type="button" class="btn btn--ghost" data-act="cancel">Отмена</button>' +
+      '<button type="button" class="btn btn--primary" data-act="save">Сохранить</button></span></div>' +
+      '<input type="file" accept="image/*" multiple hidden>';
+    var panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'Комментарии к странице' });
+    panel.innerHTML =
+      '<div class="panel__head"><h2 class="panel__title">Комментарии</h2>' +
+      '<button type="button" class="btn btn--ghost" data-act="close" aria-label="Закрыть">✕</button></div>' +
+      '<div class="sync-bar" hidden><span class="sync-bar__text"></span>' +
+      '<button type="button" class="btn btn--primary" data-act="retry">Отправить</button></div>' +
+      '<div class="panel__body"></div>' +
+      '<div class="panel__foot"><button type="button" class="btn" data-act="export">Экспорт JSON</button>' +
+      '<button type="button" class="btn" data-act="import">Импорт</button>' +
+      '<a class="btn" data-act="all" target="_blank" rel="noopener" hidden>Все комментарии</a>' +
+      '<input type="file" accept="application/json,.json" hidden></div>';
+
+    var toast = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
+
+    layer.appendChild(toast);
+    layer.appendChild(bubble);
+    layer.appendChild(composer);
+    layer.appendChild(panel);
+    root.appendChild(layer);
+
+    var pageHeader = document.querySelector('.g-topbar') || document.querySelector('.demo-bar');
+    if (pageHeader) panel.style.top = Math.round(pageHeader.getBoundingClientRect().height || 56) + 'px';
+
+    document.body.appendChild(host);
+
+    var ui = { bubble: bubble, composer: composer, panel: panel, toast: toast };
+    ui.body = panel.querySelector('.panel__body');
+    ui.textarea = composer.querySelector('textarea');
+    ui.author = composer.querySelector('input[name=author]');
+    ui.quote = composer.querySelector('.quote');
+    ui.shots = composer.querySelector('.shots');
+    ui.pending = [];
+    ui.syncBar = panel.querySelector('.sync-bar');
+    panel.querySelector('[data-act=retry]').addEventListener('click', retrySync);
+
+    var shotInput = composer.querySelector('input[type=file]');
+    composer.querySelector('[data-act=shot]').addEventListener('click', function (e) {
+      e.preventDefault();
+      shotInput.click();
+    });
+    shotInput.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(shotInput.files || []);
+      files.forEach(addPendingFile);
+      shotInput.value = '';
+    });
+    ui.textarea.addEventListener('paste', function (e) {
+      var items = (e.clipboardData && e.clipboardData.items) || [];
+      var added = 0;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].kind === 'file' && /^image\//.test(items[i].type)) {
+          var f = items[i].getAsFile();
+          if (f) { addPendingFile(f); added++; }
+        }
+      }
+      if (added) { e.preventDefault(); toast('Скриншот прикреплён'); }
+    });
+
+    composer.querySelector('[data-act=cancel]').addEventListener('click', closeComposer);
+    composer.querySelector('[data-act=save]').addEventListener('click', saveComposer);
+    ui.textarea.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveComposer(); }
+      if (e.key === 'Escape') closeComposer();
+    });
+    panel.querySelector('[data-act=close]').addEventListener('click', togglePanel);
+    panel.querySelector('[data-act=export]').addEventListener('click', exportJson);
+    var file = panel.querySelector('input[type=file]');
+    panel.querySelector('[data-act=import]').addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () { importJson(String(reader.result)); file.value = ''; };
+      reader.readAsText(f);
+    });
+
+    try { ui.author.value = localStorage.getItem(AUTHOR_KEY) || ''; } catch (e) {}
+
+    var allLink = panel.querySelector('[data-act=all]');
+    var href = catalogHref();
+    if (allLink && href) { allLink.href = href; allLink.removeAttribute('hidden'); }
+
+    return ui;
+  }
+
+  /* ── скриншоты в комментарии ──────────────────────────────────────── */
+
+  var MAX_SHOT_SIDE = 1280;
+  var MAX_SHOT_BYTES = 300 * 1024;
+  var MAX_SHOTS = 3;
+
+  function addPendingFile(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    if ((ui.pending || []).length >= MAX_SHOTS) { toast('Не больше ' + MAX_SHOTS + ' скриншотов'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, MAX_SHOT_SIDE / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        var quality = 0.82;
+        var data = canvas.toDataURL('image/jpeg', quality);
+        while (data.length > MAX_SHOT_BYTES * 1.37 && quality > 0.4) {
+          quality -= 0.12;
+          data = canvas.toDataURL('image/jpeg', quality);
+        }
+        ui.pending.push(data);
+        renderPendingShots();
+      };
+      img.onerror = function () { toast('Не удалось прочитать изображение'); };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderPendingShots() {
+    if (!ui || !ui.shots) return;
+    ui.shots.innerHTML = '';
+    ui.pending.forEach(function (src, i) {
+      var box = h('span', { class: 'shot' });
+      var img = h('img', { src: src, alt: 'Скриншот ' + (i + 1) });
+      img.addEventListener('click', function () { openLightbox(src); });
+      var x = h('button', { class: 'shot__x', type: 'button', title: 'Убрать' }, '✕');
+      x.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        ui.pending.splice(i, 1);
+        renderPendingShots();
+      });
+      box.appendChild(img);
+      box.appendChild(x);
+      ui.shots.appendChild(box);
+    });
+  }
+
+  function openLightbox(src) {
+    if (!root) return;
+    var old = root.querySelector('.lightbox');
+    if (old) old.remove();
+    var box = h('div', { class: 'lightbox' });
+    box.appendChild(h('img', { src: src, alt: 'Скриншот комментария' }));
+    box.addEventListener('click', function () { box.remove(); });
+    root.appendChild(box);
+  }
+
+  function catalogHref() {
+    var marker = 'components-web/';
+    var i = PAGE_ID.indexOf(marker);
+    if (i < 0) return null;
+    var inside = PAGE_ID.slice(i + marker.length);
+    var depth = inside.split('/').length - 1;
+    var up = '';
+    for (var k = 0; k < depth; k++) up += '../';
+    return up + 'comments.html';
+  }
+
+  var headerBtn = null;
+
+  function mountHeaderButton() {
+    var branch = document.querySelector('.g-topbar .g-branch') || document.querySelector('.demo-bar .g-branch');
+    var header = document.querySelector('.g-topbar') || document.querySelector('.demo-bar');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ds-comments-btn';
+    btn.setAttribute('aria-label', 'Комментарии к странице');
+    btn.setAttribute('title', 'Комментарии к странице');
+    btn.innerHTML =
+      '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' +
+      '<span class="material-icons i-mode_comment" data-ds-icon="1" aria-hidden="true"></span></span></span>' +
+      '<span class="ds-comments-btn__badge" hidden></span>';
+    btn.addEventListener('click', togglePanel);
+    if (branch || header) {
+      (branch || header).appendChild(btn);
+    } else {
+      btn.classList.add('ds-comments-btn--float');
+      document.body.appendChild(btn);
+    }
+    headerBtn = btn;
+    return btn;
+  }
+
+  function updateBadge(open) {
+    if (!headerBtn) return;
+    var badge = headerBtn.querySelector('.ds-comments-btn__badge');
+    if (!badge) return;
+    var pend = pendingItems().length;
+    badge.classList.remove('is-warn');
+    if (pend) {
+      badge.textContent = String(pend);
+      badge.removeAttribute('hidden');
+      badge.classList.add('is-warn');
+      headerBtn.setAttribute('title', 'Не отправлено в облако: ' + pend);
+      return;
+    }
+    badge.textContent = String(open);
+    if (open) badge.removeAttribute('hidden');
+    else badge.setAttribute('hidden', '');
+    headerBtn.setAttribute('title', 'Комментарии к странице: ' + open + ' открытых');
+  }
+
+  var toastTimer = null;
+
+  function updateSyncBar() {
+    if (!ui || !ui.syncBar) return;
+    var n = pendingItems().length;
+    if (!n) {
+      ui.syncBar.setAttribute('hidden', '');
+      return;
+    }
+    ui.syncBar.removeAttribute('hidden');
+    ui.syncBar.querySelector('.sync-bar__text').textContent = 'Не отправлено в облако: ' + n;
+    var badge = headerBtn && headerBtn.querySelector('.ds-comments-btn__badge');
+    if (badge) {
+      badge.textContent = String(n);
+      badge.classList.add('is-warn');
+      badge.removeAttribute('hidden');
+    }
+  }
+
+  function retrySync() {
+    syncPending().then(function (ok) {
+      toast(ok ? 'Отправлено в облако: ' + ok : 'Облако недоступно — данные сохранены локально, попробуйте позже');
+      render();
+    });
+  }
+
+  function toast(text) {
+    if (!ui || !ui.toast) return;
+    ui.toast.textContent = text;
+    ui.toast.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { ui.toast.classList.remove('is-on'); }, 1800);
+  }
+
+  var ui;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function render() {
+    var open = state.items.filter(function (c) { return !c.done; }).length;
+    updateBadge(open);
+    updateSyncBar();
+
+    var body = ui.body;
+    body.innerHTML = '';
+    var live = state.items.filter(function (c) { return !state.orphan[c.id]; });
+    var lost = state.items.filter(function (c) { return state.orphan[c.id]; });
+
+    if (!state.items.length) {
+      body.appendChild(h('div', { class: 'empty' }, 'Пока нет комментариев. Выделите текст на странице — появится «＋ Комментарий».'));
+    }
+    live.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+    live.forEach(function (c) { body.appendChild(card(c, false)); });
+    if (lost.length) {
+      body.appendChild(h('div', { class: 'sep' }, 'Потерянные — текст изменён'));
+      lost.forEach(function (c) { body.appendChild(card(c, true)); });
+    }
+    paint();
+  }
+
+  function card(c, lost) {
+    var el = h('div', { class: 'card' + (c.done ? ' card--done' : ''), 'data-id': c.id });
+    if (state.openId === c.id) el.setAttribute('data-active', '1');
+    el.appendChild(h('div', { class: 'card__quote' }, c.anchor && c.anchor.quote ? '«' + c.anchor.quote + '»' : ''));
+    el.appendChild(h('div', { class: 'card__body' }, c.body || ''));
+    if (c.shots && c.shots.length) {
+      var shots = h('div', { class: 'card__shots' });
+      c.shots.forEach(function (src, i) {
+        var img = h('img', { src: src, alt: 'Скриншот ' + (i + 1), title: 'Открыть' });
+        img.addEventListener('click', function (e) { e.stopPropagation(); openLightbox(src); });
+        shots.appendChild(img);
+      });
+      el.appendChild(shots);
+    }
+    el.appendChild(h('div', { class: 'card__meta' },
+      (c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) + (lost ? ' · якорь не найден' : '')));
+
+    var tools = h('div', { class: 'card__tools' });
+    var bDone = h('button', { type: 'button', class: 'btn btn--ghost' }, c.done ? 'Вернуть' : 'Снять');
+    bDone.addEventListener('click', function () { setDone(c.id, !c.done); });
+    var bCopy = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Копировать');
+    bCopy.addEventListener('click', function () { copyText(commentToText(c)); });
+    var bDel = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Удалить');
+    bDel.addEventListener('click', function () {
+      state.items = state.items.filter(function (x) { return x.id !== c.id; });
+      persist();
+      render();
+    });
+    tools.appendChild(bDone);
+    tools.appendChild(bCopy);
+    if (lost) tools.appendChild(bShowPlace(c));
+    tools.appendChild(bDel);
+    el.appendChild(tools);
+
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('button')) return;
+      focusComment(c.id);
+    });
+    return el;
+  }
+
+  function bShowPlace(c) {
+    var b = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Показать место');
+    b.addEventListener('click', function () {
+      var el = c.anchor && c.anchor.blockId ? document.querySelector(c.anchor.blockId) : null;
+      if (!el) return;
+      el.scrollIntoView({ block: 'center' });
+      el.classList.add('ds-comment-flash');
+      setTimeout(function () { el.classList.remove('ds-comment-flash'); }, 950);
+    });
+    return b;
+  }
+
+  function focusComment(id) {
+    var r = state.ranges[id];
+    if (!r) return;
+    var n = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    if (n && n.scrollIntoView) n.scrollIntoView({ block: 'center' });
+    state.openId = id;
+    render();
+  }
+
+  function commentToText(c) {
+    var q = c.anchor && c.anchor.quote ? '«' + c.anchor.quote + '»\n' : '';
+    return q + (c.body || '') + '\n— ' + (c.author || 'без имени') + ', ' + fmtDate(c.createdAt) +
+      '\nСтраница: ' + PAGE_ID + (c.anchor && c.anchor.blockId ? ' ' + c.anchor.blockId : '');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function setDone(id, done) {
+    var changed = null;
+    state.items.forEach(function (c) {
+      if (c.id === id) {
+        c.done = done;
+        c.doneAt = done ? new Date().toISOString() : null;
+        c.updatedAt = new Date().toISOString();
+        changed = c;
+      }
+    });
+    persist();
+    if (changed) pushComment(changed);
+    render();
+  }
+
+  /* ── создание ───────────────────────────────────────────────────── */
+
+  var pendingRange = null;
+
+  function showBubble(range) {
+    var rect = range.getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) return;
+    pendingRange = range.cloneRange();
+    ui.bubble.hidden = false;
+    ui.bubble.__range = pendingRange;
+    var left = Math.min(window.innerWidth - 160, Math.max(8, rect.right + 6));
+    var top = Math.max(8, rect.top - 34);
+    ui.bubble.style.left = left + 'px';
+    ui.bubble.style.top = top + 'px';
+  }
+
+  function hideBubble() {
+    pendingRange = null;
+    if (ui) {
+      ui.bubble.hidden = true;
+      ui.bubble.__range = null;
+    }
+  }
+
+  function eventInsideUI(e) {
+    var path = e.composedPath ? e.composedPath() : [];
+    return path.indexOf(host) > -1;
+  }
+
+  function onSelectionEnd(e) {
+    if (!ui) return;
+    if (e && eventInsideUI(e)) return;
+    setTimeout(function () {
+      if (ui.composer && !ui.composer.hidden) return;
+      var sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) { hideBubble(); return; }
+      var range = sel.getRangeAt(0);
+      var node = range.commonAncestorContainer;
+      var el = node.nodeType === 1 ? node : node.parentElement;
+      if (!el || (host && host.contains(el))) { hideBubble(); return; }
+      if (el.closest && el.closest('input,textarea,[contenteditable="true"]')) { hideBubble(); return; }
+      if (!serialize(blockOf(range.startContainer)).trim()) { hideBubble(); return; }
+      if (!String(sel).trim()) { hideBubble(); return; }
+      showBubble(range);
+    }, 0);
+  }
+
+  function openComposer(range) {
+    if (!range) return;
+    var anchor = anchorFromRange(range);
+    if (!anchor || !anchor.quote.trim()) return;
+    ui.composer.__anchor = anchor;
+    ui.quote.textContent = '«' + anchor.quote + '»';
+    ui.textarea.value = '';
+    ui.pending = [];
+    renderPendingShots();
+    ui.composer.hidden = false;
+    hideBubble();
+
+    var rect = range.getBoundingClientRect();
+    ui.composer.hidden = false;
+    var cw = ui.composer.offsetWidth || 640;
+    var chh = ui.composer.offsetHeight || 320;
+    var left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - cw - 12));
+    var top = rect.bottom + 10;
+    if (top + chh > window.innerHeight - 8) top = Math.max(8, rect.top - chh - 10);
+    if (top + chh > window.innerHeight - 8) top = Math.max(8, window.innerHeight - chh - 8);
+    ui.composer.style.left = left + 'px';
+    ui.composer.style.top = top + 'px';
+    ui.author.value = ui.author.value || '';
+    ui.textarea.focus();
+  }
+
+  function closeComposer() {
+    ui.composer.hidden = true;
+    ui.composer.__anchor = null;
+    ui.pending = [];
+    renderPendingShots();
+  }
+
+  function saveComposer() {
+    var anchor = ui.composer.__anchor;
+    var body = ui.textarea.value.trim();
+    var shots = (ui.pending || []).slice();
+    if (!anchor || (!body && !shots.length)) { ui.textarea.focus(); return; }
+    var author = ui.author.value.trim() || 'без имени';
+    try { localStorage.setItem(AUTHOR_KEY, author); } catch (e) {}
+    var now = new Date().toISOString();
+    var created = {
+      id: uid(), page: PAGE_ID, anchor: anchor, author: author,
+      createdAt: now, updatedAt: now, body: body, done: false
+    };
+    if (shots.length) created.shots = shots;
+    state.items.push(created);
+    persist();
+    pushComment(created);
+    closeComposer();
+    var sel = window.getSelection();
+    if (sel) sel.removeAllRanges();
+    render();
+    toast('Комментарий сохранён');
+  }
+
+  /* ── панель, экспорт, импорт ────────────────────────────────────── */
+
+  function openPanel(force) {
+    if (force === undefined) ui.panel.setAttribute('data-open', ui.panel.getAttribute('data-open') === '1' ? '0' : '1');
+    else ui.panel.setAttribute('data-open', force ? '1' : '0');
+  }
+
+  function togglePanel() {
+    openPanel();
+    if (ui.panel.getAttribute('data-open') === '1') render();
+  }
+
+  function exportJson() {
+    var payload = { page: PAGE_ID, exportedAt: new Date().toISOString(), comments: state.items };
+    var text = JSON.stringify(payload, null, 2);
+    var blob = new Blob([text], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = PAGE_ID.replace(/[\\/]+/g, '__').replace(/[^\w.\-]/g, '_') + '.comments.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    return text;
+  }
+
+  function importJson(raw) {
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return { ok: false, error: 'bad json' }; }
+    var list = Array.isArray(data) ? data : (data && data.comments);
+    if (!Array.isArray(list)) return { ok: false, error: 'no comments' };
+    var byId = {};
+    state.items.forEach(function (c) { byId[c.id] = c; });
+    var added = 0, updated = 0;
+    list.forEach(function (c) {
+      if (!c || !c.id || !c.anchor || !c.anchor.quote) return;
+      if (byId[c.id]) { updated++; } else { added++; }
+      byId[c.id] = c;
+    });
+    state.items = Object.keys(byId).map(function (k) { return byId[k]; });
+    persist();
+    render();
+    return { ok: true, added: added, updated: updated };
+  }
+
+  function mergeRemote() {
+    if (!SRC) return;
+    fetch(SRC, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        var res = importJson(JSON.stringify(data));
+        if (res.ok && (res.added || res.updated)) render();
+      })
+      .catch(function () {});
+  }
+
+  /* ── запуск ─────────────────────────────────────────────────────── */
+
+  function init() {
+    ui = buildUI();
+    mountHeaderButton();
+    injectHighlightCSS();
+    document.addEventListener('mouseup', onSelectionEnd, true);
+    document.addEventListener('keyup', function (e) {
+      if (e.key === 'Shift' || e.shiftKey) onSelectionEnd(e);
+    }, true);
+    document.addEventListener('mousedown', function (e) {
+      if (eventInsideUI(e)) return;
+      hideBubble();
+      if (ui.panel.getAttribute('data-open') === '1' && !(e.target && e.target.closest && e.target.closest('.ds-comments-btn'))) {
+        openPanel(false);
+      }
+    }, true);
+    document.addEventListener('click', function (e) {
+      if (eventInsideUI(e)) return;
+      var hit = hitTest(e.clientX, e.clientY);
+      if (hit) { state.openId = hit; openPanel(true); render(); }
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeComposer(); hideBubble(); }
+    });
+    render();
+    mergeRemote();
+    loadConfig().then(function () { syncPending(); });
+    window.addEventListener('online', function () { syncPending(); });
+    setInterval(function () { if (pendingItems().length) syncPending(); }, 45000);
+  }
+
+  window.DSComments = {
+    version: '1.0.0',
+    pageId: PAGE_ID,
+    list: function () { return state.items.slice(); },
+    add: function (quoteOrAnchor, body, author) {
+      var anchor = typeof quoteOrAnchor === 'string' ? { blockId: null, quote: quoteOrAnchor, prefix: '', suffix: '', startOffset: 0 } : quoteOrAnchor;
+      var now = new Date().toISOString();
+      var c = { id: uid(), page: PAGE_ID, anchor: anchor, author: author || 'без имени', createdAt: now, updatedAt: now, body: body || '', done: false };
+      state.items.push(c); persist(); pushComment(c); render(); return c;
+    },
+    remove: function (id) { state.items = state.items.filter(function (c) { return c.id !== id; }); persist(); render(); },
+    setDone: setDone,
+    exportJson: exportJson,
+    importJson: importJson,
+    orphanIds: function () { return Object.keys(state.orphan || {}); },
+    resolvedIds: function () { return Object.keys(state.ranges || {}); },
+    open: function () { openPanel(true); render(); },
+    close: function () { openPanel(false); },
+    loadConfig: function () { loadConfig(); },
+    clearAll: function () { state.items = []; persist(); render(); },
+    sync: {
+      pull: pullComments,
+      push: pushComment,
+      pending: function () { return pendingItems().length; },
+      retry: syncPending,
+      api: function () { return API; }
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
