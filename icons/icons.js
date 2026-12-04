@@ -8,24 +8,73 @@
   'use strict';
   var SEL = '.material-icons, .material-icons-outlined';
 
+  /* icons.css весит ~3 МБ, а этот файл connect.js подключает сразу — маски часто
+     приезжают ПОЗЖЕ, чем выполняется скрипт. Поэтому «маски пока нет» не приговор:
+     иконка прячется от лигатуры, встаёт в очередь и оживает, как только маска применилась. */
+  var RETRY_MS = 100;
+  var RETRY_LIMIT_MS = 15000;
+  var pending = [];
+  var pendingSince = 0;
+  var retryTimer = null;
+  var warned = {};
+
+  function warnOnce(name) {
+    if (warned[name] || !window.console || !console.warn) return;
+    warned[name] = true;
+    console.warn('[icons] нет иконки в ДС:', name);
+  }
+
+  function queue(el) {
+    if (pending.indexOf(el) >= 0) return;
+    if (!pending.length) pendingSince = Date.now();
+    pending.push(el);
+    scheduleRetry();
+  }
+
+  function scheduleRetry() {
+    if (retryTimer) return;
+    retryTimer = setTimeout(function () { retryTimer = null; sweepPending(); }, RETRY_MS);
+  }
+
+  function sweepPending() {
+    if (!pending.length) return;
+    var left = [];
+    for (var i = 0; i < pending.length; i++) {
+      var el = pending[i];
+      if (!document.documentElement.contains(el)) continue;
+      if (!applyOne(el)) left.push(el);
+    }
+    pending = left;
+    if (!pending.length) return;
+    if (Date.now() - pendingSince < RETRY_LIMIT_MS) { scheduleRetry(); return; }
+    /* стили иконок так и не пришли (или такой иконки нет в Figma) — прячем лигатуру */
+    for (var j = 0; j < pending.length; j++) {
+      pending[j].hidden = true;
+      warnOnce((pending[j].textContent || '').trim());
+    }
+    pending = [];
+  }
+
   function applyOne(el) {
-    if (el.getAttribute('data-ds-icon') === '1') return;
+    if (el.getAttribute('data-ds-icon') === '1') return true;
     var name = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!name) return;
+    if (!name) return true;
     var c = 'i-' + name.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
     el.classList.add(c);
     var cs = window.getComputedStyle(el);
     var mask = cs.maskImage || cs.webkitMaskImage || '';
     if (!mask || mask === 'none') {
-      /* нет в ДС — не показываем слово-лигатуру на странице и предупреждаем в консоль */
+      /* маска ещё не применилась: убираем класс, прячем слово-лигатуру и пробуем позже */
       el.classList.remove(c);
       el.hidden = true;
-      if (window.console && console.warn) console.warn('[icons] нет иконки в ДС:', name);
-      return;
+      queue(el);
+      return false;
     }
+    el.hidden = false;
     el.setAttribute('data-ds-icon', '1');
     el.setAttribute('aria-hidden', 'true');
     el.textContent = '';
+    return true;
   }
 
   function applyTo(node) {
@@ -44,6 +93,15 @@
   }
 
   function run() { apply(document.documentElement); observe(); }
+
+  /* любая догрузившаяся таблица стилей (и полная загрузка страницы) — повод пройти
+     по иконкам ещё раз: те, что ждут в очереди, в этот момент и оживают */
+  window.addEventListener('load', function (e) {
+    var t = e.target;
+    if (!t || t === window || t === document || (t.tagName && t.tagName === 'LINK')) {
+      apply(document.documentElement);
+    }
+  }, true);
 
   function observe() {
     if (!window.MutationObserver) return;
