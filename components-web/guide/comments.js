@@ -751,7 +751,7 @@
     var bDone = h('button', { type: 'button', class: 'btn btn--ghost' }, c.done ? 'Вернуть' : 'Снять');
     bDone.addEventListener('click', function () { setDone(c.id, !c.done); });
     var bCopy = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Копировать');
-    bCopy.addEventListener('click', function () { copyText(commentToText(c)); });
+    bCopy.addEventListener('click', function () { copyRich(c); });
     var bDel = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Удалить');
     bDel.addEventListener('click', function () {
       state.items = state.items.filter(function (x) { return x.id !== c.id; });
@@ -802,6 +802,39 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
     } else fallbackCopy(text);
+  }
+
+  function dataUrlToPngBlob(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('toBlob')); }, 'image/png');
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  /* текст заметки + первый скриншот картинкой — чтобы вставить в чат с ИИ */
+  function copyRich(c) {
+    var text = commentToText(c);
+    var shot = c.shots && c.shots.length ? c.shots[0] : null;
+    if (!shot || !navigator.clipboard || !window.ClipboardItem) { copyText(text); return; }
+    dataUrlToPngBlob(shot).then(function (png) {
+      var items = {};
+      items['text/plain'] = new Blob([text], { type: 'text/plain' });
+      items['image/png'] = png;
+      return navigator.clipboard.write([new ClipboardItem(items)]);
+    }).then(function () {
+      toast('Скопировано: текст и скриншот');
+    }).catch(function () {
+      copyText(text);
+      toast('Скопирован только текст');
+    });
   }
 
   function fallbackCopy(text) {
