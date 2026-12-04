@@ -56,8 +56,9 @@
     return /\/comments$/.test(base) ? base : base + '/comments';
   }
 
-  function pushComment(c) {
+  function pushComment(c, attempt) {
     if (!API) return Promise.resolve(false);
+    var tryNo = attempt || 1;
     return fetch(endpoint(), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -69,6 +70,10 @@
       persist();
       return true;
     }).catch(function () {
+      if (tryNo < 2) {
+        return new Promise(function (res) { setTimeout(res, 900); })
+          .then(function () { return pushComment(c, tryNo + 1); });
+      }
       c.synced = false;
       c.syncError = 'error';
       persist();
@@ -920,7 +925,8 @@
     if (shots.length) created.shots = shots;
     state.items.push(created);
     persist();
-    pushComment(created);
+    if (API) pushComment(created);
+    else loadConfig().then(function () { pushComment(created); });
     closeComposer();
     var sel = window.getSelection();
     if (sel) sel.removeAllRanges();
@@ -1023,7 +1029,10 @@
       var anchor = typeof quoteOrAnchor === 'string' ? { blockId: null, quote: quoteOrAnchor, prefix: '', suffix: '', startOffset: 0 } : quoteOrAnchor;
       var now = new Date().toISOString();
       var c = { id: uid(), page: PAGE_ID, anchor: anchor, author: author || 'без имени', createdAt: now, updatedAt: now, body: body || '', done: false };
-      state.items.push(c); persist(); pushComment(c); render(); return c;
+      state.items.push(c); persist();
+      if (API) pushComment(c);
+      else loadConfig().then(function () { pushComment(c); });
+      render(); return c;
     },
     remove: function (id) { state.items = state.items.filter(function (c) { return c.id !== id; }); persist(); render(); },
     setDone: setDone,
