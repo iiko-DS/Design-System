@@ -380,7 +380,7 @@
       'padding:6px 10px;font:500 12px/16px Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}',
     '.composer{position:fixed;pointer-events:auto;width:640px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #dcdfe4;border-radius:10px;' +
       'box-shadow:0 12px 32px rgba(0,0,0,.18);padding:16px;display:flex;flex-direction:column;gap:10px}',
-    '.composer[hidden],.bubble[hidden]{display:none!important}',
+    '.composer[hidden],.bubble[hidden],.sync-bar[hidden]{display:none!important}',
     '.quote{font:400 13px/18px Roboto,Arial,sans-serif;color:#5b6070;background:#f6f7f9;border-left:3px solid #448aff;' +
       'padding:8px 10px;border-radius:4px;max-height:76px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}',
     'textarea{width:100%;min-height:160px;resize:vertical;border:1px solid #c8ccd4;border-radius:6px;padding:10px;' +
