@@ -86,6 +86,16 @@
    ──────────────────────────────────────────────────────────── */
 
 [data-mode="mobile"] {
+
+  /* Стандарт тач-цели — 44×44 (решение владельца 04.12.2026, Apple HIG).
+     Одна переменная на весь мобильный слой. */
+  --ds-mobile-touch: 44px;
+  /* Единые константы мобильного слоя — правка в одном месте:
+     иконка в компонентах (Icon size / Size 6x) и радиус компонентов (Radius / 3x).
+     Компоненты ссылаются на эти переменные, поэтому смена решения здесь
+     меняет значения сразу везде. */
+  --ds-mobile-icon: 24px;
+  --ds-mobile-radius: 12px;
   /* ── Button (размер M) ─────────────────────────────────────
      Десктоп: паддинг 8/12, кегль 14 → высота 36 (HUG).
      Мобила:  паддинг 12/16, кегль 14/20 → высота 44 (HUG).
@@ -168,20 +178,31 @@
   --ds-slide-toggle-pad-left-support-10-5x: 60px;             /* 52 трека + 8 gap */
   /* Без изменений: --ds-slide-toggle-gap = 8, --ds-slide-toggle-gap-support = 4,
      ручка r9999, иконка 20, кегли 14/20 и 12/16, цвета — ось темы. */
+  /* ── Icon size (анкета 04.12.2026: Андрей и Павел — «24 px, все иконки
+     одинаковые»). Меняется только M иконка-кнопки: контейнер остаётся
+     40×40 = 8 + 24 + 8, иконка 24. Текстовые Button сохраняют иконку 20 —
+     иначе кнопка M выросла бы с 44 до 48 и разошлась с ответом q13. */
+  --ds-button-icon-m-size-icon-size: var(--ds-mobile-icon);                /* 24px */
+
+  /* ── Скругление 12 — единое (анкета 04.12.2026: Андрей и Павел).
+     Dialog 12, Chip 12, поля 12 — уже; Button, Button icon, Card
+     и Snackbar были 8. */
+  --ds-button-border-radius: var(--ds-mobile-radius);                      /* 12px */
+  --ds-button-icon-border-radius: var(--ds-mobile-radius);                 /* 12px */
+  --ds-card-border-radius: var(--ds-mobile-radius);                       /* 12px */
+  --ds-snackbar-border-radius: var(--ds-mobile-radius);                   /* 12px */
+
   /* ── Form field / Input (размер M) ─────────────────────────
-     MD3 (MDC Web $height: 56px, паддинги 16) и Angular Material
-     (form-field-container-height 56px при density 0, вертикальный паддинг 16)
-     сходятся на 56; меньше 48 в шкале Angular — это плотности, а не мобильный
-     размер. Плюс правило мобильного веба: кегль ввода не меньше 16 px, иначе
-     iOS зумит поле при фокусе (у M это уже 16, поэтому здесь ничего не меняем).
-     Паддинги 16 дают 16+16+24 = 56 — высота приходит сама.
-     S остаётся 36 (это как раз минимум Angular при density −5), XS — 28.
-     Источники: рекомендации платформ.
+     Анкета «Мобильная версия ДС» (04.12.2026, Полина и Андрей):
+     высота поля на мобиле — 48, как на десктопе. Паддинги M — 12/12
+     (tokens.css): 12 + 24 (Body M) + 12 = 48. Отдельных мобильных
+     значений у поля больше нет.
+     S остаётся 36, XS — 28.
      ──────────────────────────────────────────────────────────── */
-  --ds-form-field-m-size-pad-input-top: var(--ds-space-4x);    /* 16px */
-  --ds-form-field-m-size-pad-input-bottom: var(--ds-space-4x); /* 16px */
-  --ds-form-field-m-size-pad-input-left: var(--ds-space-4x);   /* 16px */
-  --ds-form-field-m-size-pad-input-right: var(--ds-space-4x);  /* 16px */
+  --ds-form-field-m-size-pad-input-top: var(--ds-space-3x);    /* 12px */
+  --ds-form-field-m-size-pad-input-bottom: var(--ds-space-3x); /* 12px */
+  --ds-form-field-m-size-pad-input-left: var(--ds-space-3x);   /* 12px */
+  --ds-form-field-m-size-pad-input-right: var(--ds-space-3x);  /* 12px */
 }
 
 
@@ -216,6 +237,13 @@
   --ds-button-icon-xs-size-pad-left: var(--ds-space-1x);
   --ds-button-icon-xs-size-pad-right: var(--ds-space-1x);
 
+  /* ── Иконка и скругление — значения tokens.css ─────────────── */
+  --ds-button-icon-m-size-icon-size: var(--ds-icon-size-size-5x);      /* 20px */
+  --ds-button-border-radius: var(--ds-radius-2x);                      /* 8px */
+  --ds-button-icon-border-radius: var(--ds-radius-2x);                 /* 8px */
+  --ds-card-border-radius: var(--ds-radius-2x);                       /* 8px */
+  --ds-snackbar-border-radius: var(--ds-space-2x);                    /* 8px */
+
   /* ── Slide toggle: значения tokens.css ───────────────────── */
   --ds-slide-toggle-knob-width: var(--ds-size-4x);            /* 16px */
   --ds-slide-toggle-knob-height: var(--ds-size-4x);           /* 16px */
@@ -229,11 +257,9 @@
   --ds-slide-toggle-pad-left-support-10-5x: 42px;             /* 34 трека + 8 gap */
 
   /* ── Form field / Input (размер M): значения tokens.css ────────
-     Мобильный режим поднимает паддинги M до Space/4x (16). Внутри
-     вложенного [data-mode="desktop"] правило компонента считает
-     padding как токен − бордер, поэтому без сброса десктопная колонка
-     получала 15 вместо 11. См. components-mobile/components/
-     Form-Field-Input_DS/form-field-mobile.css. */
+     С 04.12.2026 мобильный режим не меняет паддинги поля M (12/12) —
+     значения те же, что в tokens.css; сброс оставлен для стендов,
+     где блок data-mode="desktop" вложен в мобильную страницу. */
   --ds-form-field-m-size-pad-input-top: var(--ds-space-3x);    /* 12px */
   --ds-form-field-m-size-pad-input-bottom: var(--ds-space-3x); /* 12px */
   --ds-form-field-m-size-pad-input-left: var(--ds-space-3x);   /* 12px */
