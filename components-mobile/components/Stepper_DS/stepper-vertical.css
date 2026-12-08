@@ -61,16 +61,27 @@
   margin-left: calc(var(--ds-size-6x) / 2 - 0.5px);        /* 11.5px */
 }
 
-/* Шаг — строка с тач-целью 48 px.
-   На десктопе шаг 24 px (маркер + текст в одну строку). На мобиле шаг
-   становится строкой списка: та же высота маркера (24) и тот же текст
-   (14/400), но строка — 48 px, потому что шаги у Angular Material это
-   tablist/tab/tabpanel, то есть нажимаемые строки, и хедер шага там
-   задан высотой ($header-height: 72px, минимум $header-minimum-height: 42px,
-   плотностная шкала 72 → 68 → 64 → 60 → 42). 48 — ориентир Material для
-   тач-зоны из плана; 42 у Angular — минимум, ниже которого опускать нельзя.
-   Источники: рекомендации платформ. */
+/* Шаг — размеры как на десктопе (маркер 24, текст 14/20).
+   Анкета «Мобильная версия ДС» (04.12.2026): qbadge — «Stepper как на
+   десктопе» (24). 44 — только невидимая тач-зона (::after ниже),
+   размер компонента она не меняет. */
 .ds-stepper.ds-stepper--vertical .ds-step {
-  min-height: 48px;
   align-items: center;                /* маркер и текст по центру строки */
+}
+
+/* Горизонтальный шаг остаётся 32 px по виду (как на десктопе), но
+   получает невидимую тач-зону 44×44 — минимум q2 для нажимаемой строки. */
+[data-mode="mobile"] .ds-step:not([data-mode="desktop"] *) {
+  position: relative;
+}
+[data-mode="mobile"] .ds-step:not([data-mode="desktop"] *)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  min-width: var(--ds-mobile-touch);
+  min-height: var(--ds-mobile-touch);
+  transform: translate(-50%, -50%);
+  background: none;
+  border-radius: inherit;
 }

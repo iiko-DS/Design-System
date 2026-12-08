@@ -3,46 +3,41 @@
    ------------------------------------------------------------
    Что меняется
    ------------
-   1. Строки: 36 px -> 52 px (данные) и 36 -> 56 (шапка). Это официальные
-      токены MD3, которые же берёт Angular Material: строка заголовка 56,
-      строка данных 52, футер 52.
-   2. Паддинг ячейки 16 px — рабочее значение Angular Material; у нас в
-      токенах ячейки 8.
-   3. Содержимое таблицы на телефоне прокручивается по горизонтали или
-      превращается в карточки — это структура страницы (типовой подход:
-      данные карточками/списками, горизонтальный скролл как запасной вариант).
-   4. Редактирование ячеек, фильтры и сортировка — в шторке снизу.
+   Ничего по размерам: на мобиле таблица остаётся в десктопных размерах.
 
-   Откуда числа
-   ------------
-   Это случай, где платформенная рекомендация практически одна: MD3 отдаёт
-   только токены (56 / 52 / 52 dp, обводки 1 dp, title-small и body-medium) без
-   страницы спецификации, iOS HIG — только стили без чисел, а всю рабочую
-   обвязку (паддинг ячейки 16, высоты 56/52/52) даёт Angular Material.
+   Решение заказчика 05.12.2026 (дословно): «У нас таблица в мобильной версии
+   не меняет размеров. Она, что в десктопной, что в мобильной будет одна и та
+   же по размеру… Там идут чисто десктопные размеры».
 
-   Источники: рекомендации платформ.
+   Отсюда: шапка 36, строка данных 36, Input cell / Select cell 36,
+   form field cell 40, чипс в ячейке 24, паддинг текстовой ячейки 8, иконка
+   в ячейке 20 (24 в ячейку с паддингом 8 не помещается). Всё это приходит из
+   базовых cell-компонентов components-web/components/Table_DS и здесь не
+   переопределяется.
+
+   Паддинг ячейки — не константа (заказчик, 05.12.2026: «в этой ячейке может
+   быть всё, что угодно… падинки могут меняться»). В ячейке с контролом
+   вертикальный паддинг 4, чтобы кнопка 28 входила в строку 36
+   (4 + 28 + 4 = 36); у ячейки формы он 0; у текстовой — 8. Правило живёт в
+   components-web/components/Table_DS/table-content-cell.css.
+
+   Что на мобиле меняется по сути (не размеры):
+   - содержимое таблицы прокручивается по горизонтали или раскладывается
+     карточками — это структура страницы, а не компонент;
+   - редактирование ячеек, фильтры и сортировка живут в Dialog.
+
    Подключение: components-mobile/components/index.css
    ============================================================ */
 
-[data-mode="mobile"] .ds-table-header-row,
-[data-mode="mobile"] .ds-table-header-cell {
-  min-height: 56px;
+/* Таблица держит десктопные размеры и по тексту: мобильная шкала
+   (`.ds-text-ui` 16 / 24) внутри ячеек не применяется — иначе строка 36
+   превращается в 40, а шапка 36 — в 64. Внутри ячейки нужен десктопный
+   Body S 14 / 20, как в `.ds-table-*-cell__label`. */
+[data-mode="mobile"] .ds-table-content-cell .ds-text-ui,
+[data-mode="mobile"] .ds-table-content-cell .ds-text-ui__list-item,
+[data-mode="mobile"] .ds-table-header-cell .ds-text-ui,
+[data-mode="mobile"] .ds-table-header-cell .ds-text-ui__list-item {
+  font-size: var(--ds-font-body-s-14-normal-regular-size);
+  line-height: var(--ds-font-body-s-14-normal-regular-line);
 }
 
-[data-mode="mobile"] .ds-table-content-row,
-[data-mode="mobile"] .ds-table-content-cell,
-[data-mode="mobile"] .ds-input-cell,
-[data-mode="mobile"] .ds-select-cell,
-[data-mode="mobile"] .ds-form-field-cell,
-[data-mode="mobile"] .ds-table-chips-input {
-  min-height: 52px;
-}
-
-[data-mode="mobile"] .ds-table-content-cell,
-[data-mode="mobile"] .ds-table-header-cell,
-[data-mode="mobile"] .ds-input-cell,
-[data-mode="mobile"] .ds-select-cell,
-[data-mode="mobile"] .ds-element-form-field__input-cell {
-  padding-left: var(--ds-space-4x);
-  padding-right: var(--ds-space-4x);
-}
