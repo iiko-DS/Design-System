@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snackbar — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Snackbar — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Snackbar_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/snackbar.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+.pat__panel { width: 100%; }
+/* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
+.pg-pat__phone .pat__phone { min-width: 0; }
+
+  .pat__panel .ds-snackbar--complex .ds-snackbar__label { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .pat__panel .ds-snackbar--complex .ds-snackbar__button { flex: 0 0 auto; white-space: nowrap; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Snackbar — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=54373-10303" target="_blank" rel="noopener">Snackbar</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Snackbar_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html" aria-current="page">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-snackbar-0">Длительность: уходит сам и слишком рано</a>
+    <a class="g-nav__sub" href="#pat-snackbar-1">Текст длиннее двух строк</a>
+    <a class="g-nav__sub" href="#pat-snackbar-2">Снекбар накрывает нижние действия</a>
+    <a class="g-nav__sub" href="#pat-snackbar-3">Одновременно только одно сообщение</a>
+    <a class="g-nav__sub" href="#pat-snackbar-4">Действие «Отменить» и доступность</a>
+    <a class="g-nav__sub" href="#pat-snackbar-5">Снекбаром не заменяют остальные уведомления</a>
+    <a class="g-nav__sub" href="#pat-snackbar-6">Одно сообщение на экране</a>
+    <a class="g-nav__sub" href="#pat-snackbar-7">Второе сообщение вытесняет первое</a>
+    <a class="g-nav__sub" href="#pat-snackbar-8">Одна строка про операцию</a>
+    <a class="g-nav__sub" href="#pat-snackbar-9">Снекбар не накрывает кнопку</a>
+    <a class="g-nav__sub" href="#pat-snackbar-10">«Отменить» живёт до действия</a>
+    <a class="g-nav__sub" href="#pat-snackbar-11">Одно действие в снекбаре</a>
+    <a class="g-nav__sub" href="#pat-snackbar-12">Новое сообщение закрывает старое</a>
+    <a class="g-nav__sub" href="#pat-snackbar-13">Длинное действие — под текстом</a>
+    <a class="g-nav__sub" href="#pat-snackbar-14">Ошибку внизу легко пропустить</a>
+    <a class="g-nav__sub" href="#pat-snackbar-15">Плашку можно закрыть вручную</a>
+    <a class="g-nav__sub" href="#pat-snackbar-16">Три секунды — мало для чтения</a>
+    <a class="g-nav__sub" href="#pat-snackbar-17">Ошибка ушла вместе со снекбаром, а пользователь всё ещё ждёт</a>
+    <a class="g-nav__sub" href="#pat-snackbar-18">Ошибку формы показывают тостом внизу — поле не видно</a>
+    <a class="g-nav__sub" href="#pat-snackbar-19">Подтверждение вне зоны внимания — действие повторили</a>
+    <a class="g-nav__sub" href="#pat-snackbar-20">Сообщений много — их перестают читать</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Snackbar</h1>
+<p class="g-lead">Снекбар — одна строка о выполненной операции внизу экрана: одно действие, не перекрывает кнопки и не заменяет постоянные сообщения об ошибке. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-snackbar-0">
+          <h4 class="pg-pat__title">Длительность: уходит сам и слишком рано</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Однострочный снекбар без действия: высота 48 px, сам уходит через 4–10 с (по умолчанию 5 с) — кнопки в нём нет, значит, вернуться к сообщению нельзя.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне снекбар живёт несколько секунд и закрывается без участия пользователя — прочитать текст и попасть в кнопку действия за это время успевает не каждый; тот, кто читает медленно или увеличенным шрифтом, теряет сообщение совсем.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС зафиксировать таймер 4–10 с (по умолчанию 5 с) только для сообщений без действия, а снекбар с «Отменить»/«Повторить» таймера не получает — он закрывается по действию или свайпом.</p>
+          <p class="pg-pat__src">Источники: Google Material Components Web · Snackbar (raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-snackbar/README.md) · Compose Material 3 · SnackbarDuration (raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SnackbarHost.kt) · Angular Material · Snack bar (raw.githubusercontent.com/angular/components/main/src/material/snack-bar/snack-bar.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-1">
+          <h4 class="pg-pat__title">Текст длиннее двух строк</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--complex ds-snackbar--dark"><div class="ds-snackbar__body"><span class="ds-snackbar__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-snackbar__label">Не удалось сохранить заказ</span><span class="ds-snackbar__button">Повторить</span></div></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Подробнее</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Двухстрочный тёмный снекбар: 68 px и одно действие 48 px; текст в две строки, длиннее — уже не снекбар, а плашка со ссылкой «Подробнее».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на 375 px длинная формулировка про отсутствие связи со складом превращает однострочную плашку в трёх-четырёхстрочный блок, который перекрывает половину экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать в ДС два варианта — однострочный 48 px и двухстрочный 68 px; всё, что длиннее двух строк, уходит в плашку или шторку с ссылкой «Подробнее», а не раздувает снекбар.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Notification usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/notification/usage.mdx) · Material Design 3 · токены Snackbar (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-snackbar.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-2">
+          <h4 class="pg-pat__title">Снекбар накрывает нижние действия</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Стол 4</span><span class="ds-list-item__text">Стейк рибай · 1 480 ₽</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">12:20</span></div></div></div><div class="ds-snackbar ds-snackbar--single ds-snackbar--light" style="margin-top:8px"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Новый заказ</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Плашка стоит над футером с отступом 8 px: строка заказа видна, кнопка «Новый заказ» остаётся доступной и не перекрыта.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в мобильном iiko главное действие живёт внизу (футер формы, кнопка на всю ширину), и всплывающая плашка встаёт ровно поверх него — по кнопке в этот момент не нажать, а на телефоне её и не видно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ставить снекбар с отступом 8 px от краёв и не поверх футера: плашка идёт в потоке над кнопкой, а закрытие свайпом работает всегда.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Notification usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/notification/usage.mdx) · Google Material Components Android · dimens (raw.githubusercontent.com/material-components/material-components-android/master/lib/java/com/google/android/material/snackbar/res/values/dimens.xml) · Angular Material · snack-bar-container.scss (raw.githubusercontent.com/angular/components/main/src/material/snack-bar/snack-bar-container.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-3">
+          <h4 class="pg-pat__title">Одновременно только одно сообщение</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Одно сообщение на экран: второй снекбар вытесняет первый, а не встаёт поверх него; важная ошибка для этого слота не используется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> за секунду прилетают два сообщения («Сохранено», «Нет связи»), и на телефоне они либо накладываются друг на друга, либо пользователь видит только последнее и теряет контекст.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС — очередь на одно сообщение: новый текст вытесняет предыдущий без наложения, а важные ошибки вообще не отдавать снекбару (для них — плашка в контенте, которую не смывает таймер).</p>
+          <p class="pg-pat__src">Источники: Angular Material · Snack bar (raw.githubusercontent.com/angular/components/main/src/material/snack-bar/snack-bar.md) · IBM Carbon · Notification usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/notification/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-4">
+          <h4 class="pg-pat__title">Действие «Отменить» и доступность</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span><span class="ds-snackbar__button">Отменить</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Одно действие «Отменить» шириной не меньше 48 px: пока оно есть, таймер 4–10 с не ставится — снекбар живёт до решения пользователя.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> снекбар с «Отменить» — единственный шанс откатить действие, но фокус в него не переводится, и с экранным диктором до кнопки ещё нужно добраться; сама кнопка при этом узкая — на палец в тесной плашке.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> действие — не уже 48 px и одно на плашку; сообщение дублируем в aria-live (polite), а отменяемое действие таймером не отправляем — ждём решения пользователя.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Snack bar (raw.githubusercontent.com/angular/components/main/src/material/snack-bar/snack-bar.md) · Google Material Components Android · design_layout_snackbar.xml (raw.githubusercontent.com/material-components/material-components-android/master/lib/java/com/google/android/material/snackbar/res/layout/design_layout_snackbar.xml) · Google Material Components Web · Snackbar (raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-snackbar/README.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-5">
+          <h4 class="pg-pat__title">Снекбаром не заменяют остальные уведомления</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Снекбар показывает только исход короткого действия: ошибки уходят к полям, а системные новости — в плашку в контенте, которую не смывает таймер.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> соблазн сообщать всплывающей плашкой всё подряд — успех, ошибку валидации, системную новость; на телефоне такие сообщения часто не замечают, и опереться на них как на канал нельзя.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> снекбар — только подтверждение и отмена короткого действия; ошибки валидации — у полей и в сводке ошибок над заголовком, системные новости — в плашке в контенте.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Notification banner (design-system.service.gov.uk/components/notification-banner/) · Apple HIG · Alerts (developer.apple.com/design/human-interface-guidelines/alerts) · Apple HIG · компоненты (developer.apple.com/design/human-interface-guidelines/components)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-6">
+          <h4 class="pg-pat__title">Одно сообщение на экране</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Внизу экрана один снекбар: второе сообщение не встаёт поверх первого, а заменяет его.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> два сохранения подряд ставят два снекбара в один слот, и одно сообщение перекрывает другое.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать один слот снекбара: новое сообщение заменяет предыдущее, очередь сообщений не выстраивается.</p>
+          <p class="pg-pat__src">Источники: Material Design 1, Snackbars &amp; toasts (https://m1.material.io/components/snackbars-toasts.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-7">
+          <h4 class="pg-pat__title">Второе сообщение вытесняет первое</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Показан единственный слот: предыдущее сообщение сворачивается вниз до появления нового, две плашки не накладываются.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> два сообщения появляются в одном месте, и понять, к какому действию относится каждое, уже невозможно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать новое сообщение после того, как предыдущее свернулось вниз, — без наложения двух плашек.</p>
+          <p class="pg-pat__src">Источники: Material Design 1, Snackbars &amp; toasts (Consecutive snackbars) (https://m1.material.io/components/snackbars-toasts.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-8">
+          <h4 class="pg-pat__title">Одна строка про операцию</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Позиция «Маргарита» удалена</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Однострочный светлый снекбар высотой 48 px: текст говорит только про выполненную операцию и нижнюю строку списка не закрывает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в снекбар попадает объяснение в две строки, из-за чего плашка становится выше и закрывает нижнюю строку списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать одну строку прямо про выполненную операцию: на мобиле однострочный снекбар 48 dp, двухстрочный — 80 dp.</p>
+          <p class="pg-pat__src">Источники: Material Design 1, Snackbars &amp; toasts (Mobile specs) (https://m1.material.io/components/snackbars-toasts.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-9">
+          <h4 class="pg-pat__title">Снекбар не накрывает кнопку</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Стол 4</span><span class="ds-list-item__text">Стейк рибай · 1 480 ₽</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">12:20</span></div></div></div><div class="ds-snackbar ds-snackbar--single ds-snackbar--light" style="margin-top:8px"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span></div></div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Новый заказ</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Плашка стоит над кнопкой «Новый заказ» с отступом 8 px: нижнее действие остаётся доступным, пока сообщение на экране.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> плашка всплывает точно на месте нижней кнопки, и нажать её нельзя, пока сообщение висит на экране.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> поднимать нижнюю кнопку на высоту плашки или ставить снекбар выше футера с отступом.</p>
+          <p class="pg-pat__src">Источники: Material Design 1, Snackbars &amp; toasts (https://m1.material.io/components/snackbars-toasts.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-10">
+          <h4 class="pg-pat__title">«Отменить» живёт до действия</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Позиция «Маргарита» удалена</span><span class="ds-snackbar__button">Отменить</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Снекбар с «Отменить» держится, а не гаснет по таймеру: он уходит, когда пользователь делает другое действие, и удаление можно вернуть.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подтверждение удаления с «Отменить» исчезает по таймеру, и вернуть удалённое уже нельзя.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> пока показывается отмена, таймер не ставить: сообщение уходит после того, как пользователь займётся другим действием.</p>
+          <p class="pg-pat__src">Источники: Material Design 1, Confirmation &amp; acknowledgement (Android) (https://m1.material.io/patterns/confirmation-acknowledgement.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-11">
+          <h4 class="pg-pat__title">Одно действие в снекбаре</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span><span class="ds-snackbar__button">Отменить</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В снекбаре одна кнопка «Отменить»: выбор из двух вариантов уходит в диалог, а не в плашку внизу экрана.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в плашку добавляют вторую кнопку, и выбор из двух вариантов уезжает в нижнюю часть экрана, где его легко пропустить.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать в снекбаре одно действие; если вариантов два и больше — это уже диалог, а не снекбар.</p>
+          <p class="pg-pat__src">Источники: Material Design 1, Snackbars &amp; toasts (https://m1.material.io/components/snackbars-toasts.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-12">
+          <h4 class="pg-pat__title">Новое сообщение закрывает старое</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--complex ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-snackbar__label">Не удалось сохранить заказ</span><span class="ds-snackbar__button">Повторить</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Показано одно сообщение: предыдущее закрывается перед показом нового, очередь из устаревших результатов не выстраивается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> сообщения выстраиваются в очередь, и на экране по очереди мелькают уже устаревшие результаты операций.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> новое сообщение сначала закрывает предыдущее, без очереди из старых результатов.</p>
+          <p class="pg-pat__src">Источники: Material Components for Android, Snackbar (https://raw.githubusercontent.com/material-components/material-components-android/master/docs/components/Snackbar.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-13">
+          <h4 class="pg-pat__title">Длинное действие — под текстом</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--complex ds-snackbar--dark"><div class="ds-snackbar__body" style="flex-direction:column;align-items:flex-start;gap:4px"><span class="ds-snackbar__label">Не удалось сохранить заказ</span><span class="ds-snackbar__button">Повторить отправку на кухню</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Длинное действие «Повторить отправку на кухню» перенесено под текст сообщения: строки не сжимают друг друга.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинная подпись кнопки сжимает текст сообщения, и в плашке обрезаются обе строки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> переносить длинное действие под текст сообщения (stacked-вариант), а короткое держать рядом с текстом.</p>
+          <p class="pg-pat__src">Источники: Material Components for the Web (MDC), Snackbar (stacked) (https://raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-snackbar/README.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-14">
+          <h4 class="pg-pat__title">Ошибку внизу легко пропустить</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--complex ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-snackbar__label">Не удалось загрузить заказы</span><span class="ds-snackbar__button">Повторить</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Ошибка показана двухстрочной плашкой с «Повторить» и без автоскрытия: такое сообщение внизу экрана не пропустить.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> ошибка уходит в плашку внизу, гаснет через несколько секунд, и пользователь продолжает ждать результат.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ошибки и блокирующие состояния показывать не исчезающим снекбаром, а сообщением, которое держится, — с действием для повтора.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group, Indicators, Validations, and Notifications (https://www.nngroup.com/articles/indicators-validations-notifications/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-15">
+          <h4 class="pg-pat__title">Плашку можно закрыть вручную</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span><span class="ds-snackbar__button">Закрыть</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У плашки есть кнопка «Закрыть»: сообщение можно убрать сразу, а не ждать, пока закончится таймер автоскрытия.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> плашка перекрывает контент и авто-скрывается по таймеру, а закрыть её раньше нечем.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> давать ручное закрытие — кнопку или свайп, чтобы плашку не приходилось ждать.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System, Notification (Toast) (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/notification/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-16">
+          <h4 class="pg-pat__title">Три секунды — мало для чтения</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-snackbar ds-snackbar--complex ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Заказ №1042 сохранён</span><span class="ds-snackbar__button">Подробнее</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Сообщение живёт в одном слоте и дольше трёх секунд: текст и действие успеваешь прочитать и нажать.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> короткий таймер съедает сообщение раньше, чем его прочитают, а несколько плашек одновременно читаются ещё хуже.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать таймер в диапазоне 4–10 с и один слот сообщения, не превышая число одновременных плашек.</p>
+          <p class="pg-pat__src">Источники: Ant Design, Message (duration = 3, maxCount) (https://ant.design/components/message)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-17">
+          <h4 class="pg-pat__title">Ошибка ушла вместе со снекбаром, а пользователь всё ещё ждёт</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #E0E0E0;border-radius:12px"><span style="font-size:16px;line-height:24px;font-weight:500">Смена не загрузилась</span><span style="font-size:14px;line-height:20px;color:#616161">Ошибка остаётся в контенте, пока её не уберут: плашка на 5 секунд сообщением не считается.</span><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text" type="button"><span class="ds-btn__label">Повторить</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Ошибка живёт в контенте с кнопкой «Повторить»: пока экран пустой, сообщение остаётся на месте, а не тает через 5 секунд внизу экрана.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> «Не удалось загрузить смену» показывают плашкой внизу, которая тает через 5 секунд; пользователь в этот момент смотрит в середину экрана, продолжает ждать загрузки и считает, что экран грузится.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ошибку, из-за которой экран пустой, держать в контенте — состояние «Не удалось загрузить» с кнопкой «Повторить»; снекбару оставлять подтверждения там, где содержимое осталось на месте.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Indicators, Validations, and Notifications: Pick the Correct Communication Option (Kim Flaherty) (https://www.nngroup.com/articles/indicators-validations-notifications/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-18">
+          <h4 class="pg-pat__title">Ошибку формы показывают тостом внизу — поле не видно</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-input ds-input--m ds-input--error" style="width:280px"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Время доставки</span><input class="ds-input__field" type="text" value="25:80"></div></div><div class="ds-input__support-row"><span class="ds-input__support">Формат ЧЧ:ММ — ошибка стоит у поля, а не плашкой внизу экрана</span><span class="ds-input__hint"></span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Ошибка показана у самого поля и подписана форматом: сообщение не улетает вниз экрана, где его нельзя сопоставить с полем, которое нужно исправить.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> ошибку ввода показывают всплывающим сообщением внизу экрана, а само поле — в середине формы: прочитать сообщение и исправить значение одновременно нельзя, а когда плашка исчезла, вернуть её нечем.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ошибки ввода показывать у поля и в сводке над содержимым, а снекбар не использовать как канал ошибок формы — в нём не больше двух строк текста.</p>
+          <p class="pg-pat__src">Источники: Smashing Magazine · Designing Better Error Messages UX (Vitaly Friedman) (https://www.smashingmagazine.com/2022/08/error-messages-ux-design/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-19">
+          <h4 class="pg-pat__title">Подтверждение вне зоны внимания — действие повторили</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Стейк рибай</span><span class="ds-list-item__text">1 480 ₽</span></div><div class="ds-list-container__element-right"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text" type="button"><span class="ds-btn__label">Добавлено · ещё</span></button></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подтверждение стоит у точки действия: подпись кнопки меняется на «Добавлено · ещё», поэтому второй тап не добавляет позицию повторно.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пользователь добавляет позицию и смотрит на кнопку внизу, а подтверждение всплывает сверху: сообщение не замечают и добавляют позицию второй раз, а иногда уходят проверять заказ.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подтверждение ставить у точки действия (рядом с кнопкой или в самой строке), а при повторяющихся действиях менять саму кнопку («Добавлено · ещё») вместо вспышки в углу экрана.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Indicators, Validations, and Notifications (Kim Flaherty) (https://www.nngroup.com/articles/indicators-validations-notifications/) · Nielsen Norman Group · Adding an Item to a Shopping Cart: Provide Clear, Persistent Feedback (Page Laubheimer) (https://www.nngroup.com/articles/cart-feedback/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-snackbar-20">
+          <h4 class="pg-pat__title">Сообщений много — их перестают читать</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">print</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Заказ №1042</span><span class="ds-list-item__text">Отправлено на печать</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">12:20</span></div></div></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Нет связи</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Рутинное подтверждение живёт в самой строке («Отправлено на печать»), а не плашкой: когда снекбаров десятки, перестают читать и важное «Нет связи».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> за смену проходят десятки плашек («Сохранено», «Отправлено на печать», «Гость добавлен»), и пользователь перестаёт читать их целиком — включая важное «Нет связи».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> рутинные подтверждения не озвучивать снекбаром — состояние менять тихо в самой строке; снекбар в ДС остаётся редким событием для того, что требует внимания или решения.</p>
+          <p class="pg-pat__src">Источники: Smashing Magazine · Design Guidelines For Better Notifications UX (Vitaly Friedman) (https://www.smashingmagazine.com/2025/07/design-guidelines-better-notifications-ux/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  window.__demo.on(document, '.pat__panel .ds-snackbar__button', 'click', function (el) {
+    var s = el.closest('.ds-snackbar');
+    if (s) s.style.display = 'none';
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

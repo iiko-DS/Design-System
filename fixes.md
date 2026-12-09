@@ -1862,4 +1862,14 @@ Balsamiq, текстовое описание) — прототип всегда
     · **Что нужно в компоненте:** либо `.ds-elements-2--selected` объявить после `--default` (и добавить заливку), либо в разметке всегда использовать `__date` для выбранного слота; сейчас комбинация двух классов даёт «обычный» вид. (CSS)
 
 319. **Button Toggle (мобильный слой): горизонтальная прокрутка противоречит M3 и HIG (01.12.2026)** — проверено по первоисточникам: M3 segmented buttons — 2–5 сегментов, «Don’t use more than five… consider using another component, such as chips», перенос строк запрещён, прокрутка не предусмотрена (`m3.material.io/components/segmented-buttons/guidelines`); Apple HIG — «no more than about five segments on iPhone», прокрутки нет (`developer.apple.com/design/human-interface-guidelines/segmented-controls`); Angular Material — overflow/wrap/scroll не документированы (`material.angular.dev/components/button-toggle/overview`). В коде `components-mobile/components/Button-Toggle_DS/button-toggle-mobile.css` задаёт `.ds-button-toggle { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }` — это локальное решение ДС, а не платформенный паттерн; рекомендации в том же файле говорят «4–5 → scrollable tabs/chips, 6+ → dropdown/bottom sheet». Что нужно: убрать прокрутку и ограничить набор 2–5 сегментами (больше — Chips/Tabs или шторка/dropdown) либо оставить как осознанное отклонение с записью в описании компонента. В опросе правило про количество сегментов вынесено отдельным вопросом, Button Toggle из вопроса о прокрутке убран. (CSS + правило)
+## 08.12.2026 · Button icon — мобильный контейнер 36 vs 40 (R70)
 
+В мобильном слое у Button icon нет своего CSS-файла (components-mobile/components/Button-Icon_DS/ — только стенд),
+поэтому M остаётся десктопным: 36 × 36, иконка 20, радиус 12, тач-слой 44 (--ds-mobile-touch).
+Решение анкеты R70 предполагало 8 + 24 + 8 = 40 при иконке 24. Тексты гайда и стенда приведены к факту (36/44).
+Нужно решение владельца: доводить компонент до 40/24 или закреплять 36/20.
+
+## 08.12.2026 · Тексты стендов расходятся с их же таблицами замеров
+
+Например, Table: текст «36 → 56 / 52, паддинг 16», а таблица ниже — 36 / 36, паддинг 8.
+Гайды уже сверены с замером; тексты рекомендаций на стендах — следующий проход.

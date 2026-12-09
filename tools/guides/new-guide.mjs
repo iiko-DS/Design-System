@@ -92,9 +92,7 @@ const html = `<!DOCTYPE html>
   </nav>
 
   <main class="g-main" id="main">
-    <h1 class="g-title">${name}
-      <span class="g-title__date">Мобильный гайд · обновлён __.__.____</span>
-    </h1>
+    <h1 class="g-title">${name}</h1>
     <p class="g-lead">TODO: одна фраза о компоненте с ключевыми числами и перечень разделов.</p>
 
     <section hidden aria-hidden="true">

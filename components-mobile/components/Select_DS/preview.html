@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Select — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Select — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Select_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/select.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+
+  /* ── демо Select: обвязка страницы, не стили компонента ───────────── */
+  .pg-sel-sheet { width: 100%; min-width: 0; }
+  .pg-sel-sheet[hidden] { display: none !important; }
+  .pg-sel-sheet--clip .ds-select-container__content { max-height: 256px; overflow-y: auto; }
+  .pg-sel-sheet--half .ds-select-container__content { max-height: 170px; overflow: hidden; }
+  .pg-sel-sheet__title { display: block; padding: 12px 16px 4px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-sel-search { border: 0; background: none; outline: none; padding: 0; width: 100%; font: inherit; color: inherit; }
+  .pg-sel-trigger .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* нативный select в форме — суть паттерна pat-select-12: список открывает система */
+  .pg-sel-native-select { appearance: none; -webkit-appearance: none; border: 0; background: none; padding: 0; width: 100%; cursor: pointer; }
+  .pg-sel-row2 { display: flex; gap: 8px; align-items: flex-start; }
+  .pg-sel-row2 > * { flex: 1 1 0; min-width: 0; }
+  .pg-sel-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .pg-sel-trigger--chips .ds-input__field { white-space: normal; overflow: visible; }
+  .pg-sel-sheet .ds-select-item { cursor: pointer; }
+  .pg-sel-sheet .ds-select-item.pg-active { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+  /* В ДС у подписи пункта nowrap без обрезки — длинный текст выходит за пункт (журнал №321). */
+  .pg-sel-sheet .ds-select-item__content { min-width: 0; }
+  .pg-sel-sheet .ds-select-item__label { overflow: hidden; text-overflow: ellipsis; }
+  .pg-sel-group { display: flex; flex-direction: column; gap: 8px; }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Select — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=57734-6008" target="_blank" rel="noopener">Select</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Select_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html" aria-current="page">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-select-0">Панель списка ограничена по высоте</a>
+    <a class="g-nav__sub" href="#pat-select-1">Высота селекта «пляшет» относительно поля ввода</a>
+    <a class="g-nav__sub" href="#pat-select-2">Длинное значение в триггере и длинный пункт</a>
+    <a class="g-nav__sub" href="#pat-select-3">Много опций: поиск внутри списка и порции</a>
+    <a class="g-nav__sub" href="#pat-select-4">Мультивыбор и подтверждение выбора</a>
+    <a class="g-nav__sub" href="#pat-select-5">Селект — крайняя мера</a>
+    <a class="g-nav__sub" href="#pat-select-6">Что ломается в селекте на телефоне</a>
+    <a class="g-nav__sub" href="#pat-select-7">Маленькие тач-зоны раскрытого селекта</a>
+    <a class="g-nav__sub" href="#pat-select-8">Длинный список — единственный повод</a>
+    <a class="g-nav__sub" href="#pat-select-9">Список не уходит за нижний край</a>
+    <a class="g-nav__sub" href="#pat-select-10">Размер селекта в тесной форме</a>
+    <a class="g-nav__sub" href="#pat-select-11">Селект или dropdown — не смешивать</a>
+    <a class="g-nav__sub" href="#pat-select-12">Форма на телефоне: кастомный список вместо нативного селекта</a>
+    <a class="g-nav__sub" href="#pat-select-13">Два-три значения в селекте — лишний экран вместо радиокнопок</a>
+    <a class="g-nav__sub" href="#pat-select-14">Панель селекта у нижнего края раскрывается вверх и накрывает своё поле</a>
+    <a class="g-nav__sub" href="#pat-select-15">Список выбора открыт шторкой: свайп вниз закрывает её без подтверждения</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Select</h1>
+<p class="g-lead">Селект на мобиле — шторка снизу: поле со стрелкой, список пунктами Select и кнопки внизу шторки. На этой странице только паттерны поведения; каждый пример интерактивный: откройте поле, выберите пункт, закройте шторку.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-select-0">
+          <h4 class="pg-pat__title">Панель списка ограничена по высоте</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel0" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Категория</span>
+                    <span class="ds-input__field">Категория</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet pg-sel-sheet--clip" id="sel0-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Пицца" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Пицца</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Паста" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Паста</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Салаты" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Салаты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Супы" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Супы</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Десерты" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Десерты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Напитки" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Напитки</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Гарниры" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Гарниры</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Соусы" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Соусы</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Список опций — шторкой снизу на всю ширину (343 px) с ограничением 80 % экрана вместо панели 275 px у поля: выбранное значение остаётся в триггере и не теряется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> выпадающая панель селекта на телефоне упирается в края экрана и в свой максимум: в Angular Material панель ограничена `$mat-select-panel-max-height: 275px`, а опция внутри — `min-height: 48px`, то есть длинный список начинает прокручиваться внутри панели у поля.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле список опций открываем шторкой снизу на всю ширину (верхние углы скруглены, высота не больше 80 % экрана), а не панелью 275 px у поля; значение остаётся в триггере и не теряется.</p>
+          <p class="pg-pat__src">Источники: Angular Material · select.scss (raw.githubusercontent.com/angular/components/main/src/material/select/select.scss) · Material Web · Select (raw.githubusercontent.com/material-components/material-web/main/docs/components/select.md) · MD3-токены меню (raw.githubusercontent.com/material-components/material-web/main/tokens/_md-comp-menu.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-1">
+          <h4 class="pg-pat__title">Высота селекта «пляшет» относительно поля ввода</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="pg-sel-row2">
+            <div class="ds-input ds-input--m ds-input--empty" id="sel1-input"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Адрес</span><input class="ds-input__field" type="text" placeholder="Адрес" aria-label="Адрес"></div></div></div><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel1" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Оплата</span>
+                    <span class="ds-input__field">Оплата</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div></div><div class="ds-select-container pg-sel-sheet" id="sel1-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения" hidden>
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Карта" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Карта</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Наличные" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Наличные</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="QR-код" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">QR-код</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле ввода и селект в одной строке формы одной высоты — 48 px (в компактном режиме минимальная 36 px), поэтому строка не разъезжается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> селект рядом с полем ввода выглядит ниже или выше него, и строка формы разъезжается: у поля ввода фиксированная высота — `$height: 56px !default`, у Angular form-field 56 / 52 / 48 / 44 / 40 / 36 px по плотности 0…−5.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> высота селекта в ДС равна высоте поля ввода — 48 px, минимальная 36 px в компактном режиме; так строка формы из поля и селекта стоит ровно.</p>
+          <p class="pg-pat__src">Источники: Material Components · textfield variables (raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-textfield/_variables.scss) · Angular Material · _m3-form-field.scss (raw.githubusercontent.com/angular/components/main/src/material/form-field/_m3-form-field.scss) · Apple HIG · Pickers (developer.apple.com/design/human-interface-guidelines/pickers) · Apple HIG · Pop-up buttons (developer.apple.com/design/human-interface-guidelines/pop-up-buttons)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-2">
+          <h4 class="pg-pat__title">Длинное значение в триггере и длинный пункт</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--populated pg-sel-trigger" id="sel2" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--populated">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label">Блюдо</span>
+                    <span class="ds-input__field">Пицца Маргарита с томатами и моцареллой</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel2-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Четыре сыра с грушей и грецким орехом" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label">Четыре сыра с грушей и грецким орехом</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Пепперони с острым перцем чили и базиликом" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label">Пепперони с острым перцем чили и базиликом</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Маргарита" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label">Маргарита</span><span class="ds-select-item__label-down">Классика</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Значение в триггере — одна строка 14 / 20 px с многоточием, пункт списка — до двух строк: длинные названия ищем поиском в шторке, а не растягиваем пункт до трёх строк.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинное название категории не влезает ни в триггер, ни в пункт списка: опция в Angular — min-height 48 px, то есть фактически одна строка на пункт, а MD3 показывает выбранный пункт над меню и внутри триггера места под многоточие почти не остаётся.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> значение в триггере — одна строка 14 / 20 px с многоточием; пункт списка — до двух строк; если названия длинные по природе (варианты блюда), даём поиск внутри шторки, а не переносим пункт в три строки.</p>
+          <p class="pg-pat__src">Источники: Angular Material · option.scss (raw.githubusercontent.com/angular/components/main/src/material/core/option/option.scss) · Material Web · Select (raw.githubusercontent.com/material-components/material-web/main/docs/components/select.md) · Ant Design · Select (raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md) · Apple HIG · Pickers (developer.apple.com/design/human-interface-guidelines/pickers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-3">
+          <h4 class="pg-pat__title">Много опций: поиск внутри списка и порции</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel3" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Блюдо</span>
+                    <span class="ds-input__field">Блюдо</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel3-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__search"><div class="ds-search ds-search--s"><span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><input class="ds-search__text pg-sel-search" type="search" placeholder="Поиск" aria-label="Поиск по списку"></div></div><div class="ds-divider"></div><div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 01" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 01</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 02" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 02</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 03" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 03</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 04" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 04</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 05" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 05</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 06" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 06</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 07" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 07</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 08" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 08</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 09" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 09</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 10" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 10</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-more role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label">Показать ещё</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 11" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 11</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 12" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 12</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 13" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 13</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 14" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 14</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 15" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 15</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 16" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 16</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 17" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 17</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 18" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 18</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 19" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 19</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 20" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 20</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 21" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 21</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 22" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 22</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 23" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 23</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 24" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 24</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 25" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 25</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 26" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 26</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 27" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 27</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 28" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 28</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 29" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 29</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Блюдо 30" role="option" aria-selected="false" data-extra hidden><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Блюдо 30</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Опций больше восьми — в шторке строка поиска, дальше первые 10 результатов и «Показать ещё»: нативный multi-select внутри формы не используем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в списке из 30 категорий искать скроллом долго: Ant Design держит у выпадающего списка высоту `listHeight` 256 px по умолчанию и внутренний виртуальный скролл, а для длинных наборов советует поиск по вводу.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> если опций больше восьми — строка поиска внутри шторки, дальше первые 10 результатов и «Показать ещё»; нативный `&lt;select multiple&gt;` внутри формы не используем (Angular Material прямо не рекомендует его в mat-form-field).</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md) · Material Web · Menu (raw.githubusercontent.com/material-components/material-web/main/docs/components/menu.md) · Angular Material · select.md (raw.githubusercontent.com/angular/components/main/src/material/select/select.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-4">
+          <h4 class="pg-pat__title">Мультивыбор и подтверждение выбора</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel data-multi data-stay><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger pg-sel-trigger--chips" id="sel4" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Категории</span>
+                    <span class="ds-input__field pg-sel-chips"><span class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Пицца</span></span><span class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Паста</span></span><span class="ds-chips__chip-text">+3</span></span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel4-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Пицца" role="option" aria-selected="true"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Пицца</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Паста" role="option" aria-selected="true"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Паста</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Салаты" role="option" aria-selected="true"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Салаты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Супы" role="option" aria-selected="true"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Супы</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Десерты" role="option" aria-selected="true"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Десерты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Напитки" role="option" aria-selected="false"><span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></span><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Напитки</span><span class="ds-select-item__label-down">Label down</span></div></div></div><div class="ds-divider"></div><div class="ds-select-container__button-group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined ds-select-container__button" type="button" data-sel-cancel>Отмена</button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-select-container__button" type="button" data-sel-apply>Применить</button></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В триггере два чипса и «+3», полный список — в шторке с чекбоксами, под ней ряд «Отмена» и «Применить»: шторка не закрывается по тапу на опцию.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> мультиселект с чипсами в триггере на 375 px переполняется и ломает строку формы: у MD3 нет варианта селекта с несколькими значениями в триггере, а нативный multi-select в Angular не рекомендуется внутри mat-form-field.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в триггере показываем максимум два чипса и «+N», полный список — в шторке с чекбоксами; шторка не закрывается по тапу на опцию, а под ней стоит ряд кнопок «Отмена» и подтверждение.</p>
+          <p class="pg-pat__src">Источники: Angular Material · select.md (raw.githubusercontent.com/angular/components/main/src/material/select/select.md) · Ant Design · Select (raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md) · Apple HIG · Pickers (developer.apple.com/design/human-interface-guidelines/pickers)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-5">
+          <h4 class="pg-pat__title">Селект — крайняя мера</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ оплаты">
+            <label class="ds-radio"><input class="ds-radio__input" type="radio" name="sel5-pay" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Карта</span></label><label class="ds-radio"><input class="ds-radio__input" type="radio" name="sel5-pay"><span class="ds-radio__box"></span><span class="ds-radio__label">Наличные</span></label><label class="ds-radio"><input class="ds-radio__input" type="radio" name="sel5-pay"><span class="ds-radio__box"></span><span class="ds-radio__label">QR-код</span></label>
+          </div><div class="ds-slide-toggle ds-slide-toggle__row"><span class="ds-slide-toggle__title">Сохранить карту</span><input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Сохранить карту" checked><span class="ds-slide-toggle__track"></span></div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На выбор из трёх вариантов отвечают радиокнопки, а не селект: до пяти вариантов в ДС показываем списком с выбором одним касанием, селект остаётся крайней мерой.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> селект ставят первым решением для любого выбора, хотя на телефоне его раскрытый список трудно листать и закрывать — в исследовании GOV.UK это самая проблемная форма выбора.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> перед селектом проверяем альтернативы — до 5 вариантов показываем радиокнопками (ds-radio-group), бинарный выбор — переключателем, и только для действительно длинного списка берём селект с поиском внутри шторки.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Select · When to use / When not to use (https://raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/select/index.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-6">
+          <h4 class="pg-pat__title">Что ломается в селекте на телефоне</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel6" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Категория</span>
+                    <span class="ds-input__field">Категория</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel6-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <span class="pg-sel-sheet__title">Выбор категории</span><div class="ds-select-container__search"><div class="ds-search ds-search--s"><span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><input class="ds-search__text pg-sel-search" type="search" placeholder="Поиск" aria-label="Поиск по списку"></div></div><div class="ds-divider"></div><div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Пицца" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Пицца</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Паста" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Паста</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Салаты" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Салаты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Супы" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Супы</span><span class="ds-select-item__label-down">Label down</span></div></div></div><div class="ds-divider"></div><div class="ds-select-container__button-group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined ds-select-container__button" type="button" data-sel-cancel>Отмена</button></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Раскрытый список — своя шторка с заголовком, «Отмена» и печатью в строку поиска: закрыть без выбора можно, пинч-зум и угадывание прокрутки не нужны.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у раскрытого списка селекта на телефоне сразу несколько провалов — его не могут закрыть без выбора, в нём пытаются печатать, не догадываются, что список прокручивается, и пинч-зумят опции, чтобы прочитать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> раскрытый список в ДС — свой, а не нативный: шторка снизу с заголовком, строкой поиска и кнопкой «Отмена», опции 68 px; закрыть список можно без выбора, а печатать нужно в строку поиска, а не в список.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Select · Known issues and gaps (https://raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/select/index.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-7">
+          <h4 class="pg-pat__title">Маленькие тач-зоны раскрытого селекта</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel7" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Категория</span>
+                    <span class="ds-input__field">Категория</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel7-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Пицца" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Пицца</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Паста" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Паста</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Салаты" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Салаты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Супы" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Супы</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Строка опции занимает всю ширину шторки и не ниже 68 px — тач-зона предсказуема, в отличие от раскрытого нативного списка.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> нативный раскрытый список не стилизуется, поэтому строки внутри него мелкие, а прокрутка тяжёлая — палец попадает в соседнюю опцию.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> раскрытый список рисуем своим компонентом (ds-select-container): опция занимает всю ширину и не ниже 68 px, паддинги 8 / 16 px; нативный раскрытый список на мобиле не используем.</p>
+          <p class="pg-pat__src">Источники: ONS Service Manual · Select (https://service-manual.ons.gov.uk/design-system/components/select)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-8">
+          <h4 class="pg-pat__title">Длинный список — единственный повод</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel8" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Кухня</span>
+                    <span class="ds-input__field">Кухня</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel8-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения" hidden>
+              <div class="ds-select-container__search"><div class="ds-search ds-search--s"><span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-search" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span><input class="ds-search__text pg-sel-search" type="search" placeholder="Поиск" aria-label="Поиск по списку"></div></div><div class="ds-divider"></div><div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Итальянская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Итальянская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Японская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Японская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Русская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Русская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Кавказская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Кавказская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Китайская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Китайская</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Триггер в пустом состоянии и шторка со строкой поиска: селект взят под длинный список категорий, а не как выбор по умолчанию.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> селект оправдан только длиной списка, но и там остаётся последней мерой — выбирать в нём медленнее, чем в списке с поиском.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> порог в ДС — до 8 вариантов показываем списком или радиокнопками; от 8 вариантов, если нужен свой ввод, — автокомплит; и только длинный список без свободного ввода — селект с поиском внутри шторки.</p>
+          <p class="pg-pat__src">Источники: NHS digital service manual · Select (https://service-manual.nhs.uk/design-system/components/select)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-9">
+          <h4 class="pg-pat__title">Список не уходит за нижний край</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel9" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Категория</span>
+                    <span class="ds-input__field">Категория</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel9-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Пицца" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Пицца</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Паста" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Паста</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Салаты" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Салаты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Супы" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Супы</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Десерты" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Десерты</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Напитки" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Напитки</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Список открыт шторкой снизу на всю ширину, а не панелью у поля: у нижнего края экрана ни одна опция не обрезается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> панель опций открывается под полем и у нижнего края экрана обрезается — последние варианты не видны вообще.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле панель у поля не оставляем вовсе — опции открываются шторкой снизу с ограничением 80 % высоты, поэтому нижний край список не режет; на десктопе положение пересчитывается у границы окна.</p>
+          <p class="pg-pat__src">Источники: MUI · Select (https://mui.com/material-ui/react-select/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-10">
+          <h4 class="pg-pat__title">Размер селекта в тесной форме</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel10" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Размер M</span>
+                    <span class="ds-input__field">Размер M</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-form ds-select-form--s ds-select-form--empty pg-sel-trigger" id="sel10s" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--s ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Размер S</span>
+                    <span class="ds-input__field">Размер S</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-form ds-select-form--xs ds-select-form--empty pg-sel-trigger" id="sel10xs" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--xs ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>XS</span>
+                    <span class="ds-input__field">XS</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel10-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения" hidden>
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Карта" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Карта</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Наличные" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Наличные</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="QR-код" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">QR-код</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Уменьшенный селект (ds-select-form--s, высота 40 px) в длинной форме: строка занимает меньше места по вертикали, а тач-зона остаётся не ниже 36 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в длинной форме на 375 px селект обычной высоты съедает целую строку, и форма не влезает по вертикали.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС у селекта есть компактный размер s (36 px) — модификатор ds-select-form--s (xs из мобильного набора убран); ниже 36 px высоту кликабельной строки не опускаем, чтобы по ней попадал палец.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Select · размеры (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/select/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-11">
+          <h4 class="pg-pat__title">Селект или dropdown — не смешивать</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-form ds-select-form--m ds-select-form--empty pg-sel-trigger" id="sel11" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--empty">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label" hidden>Заказ</span>
+                    <span class="ds-input__field">Заказ</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel11-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения" hidden>
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Заказ №1187" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Заказ №1187</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Заказ №1188" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Заказ №1188</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Заказ №1189" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Заказ №1189</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><div class="pg-pat__chips" data-chips>
+            <div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Все заказы</span></div>
+            <div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-chip><span class="ds-chips__label">Сортировать</span></div>
+          </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Выбор значения — в селекте, фильтр — отдельными чипсами рядом: действие и выбор значения не живут в одном списке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в одном списке смешаны выбор значения и действие: пункт «Все заказы» меняет фильтр, «Сортировать» ничего не выбирает, и в триггере остаётся непонятное значение.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> селект отвечает только за выбор значения и держит выбранное в триггере, а фильтр и сортировка — отдельными чипсами или меню действий; в одном списке эти роли не смешиваются.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Select · Select versus Dropdown (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/select/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-12">
+          <h4 class="pg-pat__title">Форма на телефоне: кастомный список вместо нативного селекта</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-input ds-input--m ds-input--empty"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label" hidden>Адрес</span><input class="ds-input__field" type="text" placeholder="Адрес доставки" aria-label="Адрес доставки"></div></div></div><div class="ds-select-form ds-select-form--m pg-sel-native">
+            <div class="ds-input ds-input--m ds-input--populated">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label">Время</span>
+                  <select class="ds-input__field pg-sel-native-select" aria-label="Время"><option>09:00</option><option>12:00</option><option>15:00</option><option>18:00</option><option>21:00</option></select>
+                </div>
+                <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+              </div>
+            </div>
+          </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В форме — один нативный выбор: поле с подписью и стрелкой открывает системный список поверх своего контекста, а не кастомную панель, которую на телефоне пришлось бы докручивать под клавиатурой.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> На 375 px человек заполняет форму адреса и времени: кастомный список раскрывается поверх полей, его надо докручивать пальцем, а низ закрыт клавиатурой. Нативный системный выбор открывается сам, поверх своего контекста и не ломает форму.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В формах (адрес, время, комментарий) оставляем нативный select; кастомный список берём только там, где реально нужны поиск, иконки или группировка, и внутри него не воспроизводим системное колесо.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System · Dropdown · Usage (https://carbondesignsystem.com/components/dropdown/usage/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-13">
+          <h4 class="pg-pat__title">Два-три значения в селекте — лишний экран вместо радиокнопок</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ оплаты">
+            <label class="ds-radio"><input class="ds-radio__input" type="radio" name="sel13-pay" checked><span class="ds-radio__box"></span><span class="ds-radio__label">Картой</span></label><label class="ds-radio"><input class="ds-radio__input" type="radio" name="sel13-pay"><span class="ds-radio__box"></span><span class="ds-radio__label">Наличными</span></label>
+          </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Способ оплаты из двух значений показан радиокнопками прямо в форме: один тап вместо раскрытия списка — селект включаем только от четырёх опций.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Способ оплаты из двух вариантов спрятан в выпадающий список: человек тапает поле, ждёт раскрытия, попадает пальцем в другой пункт — вместо одного тапа по радиокнопке. На 375 px это полноценный лишний шаг ради двух строк.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> До трёх вариантов — радиокнопки или сегменты прямо в форме; селект включаем от четырёх значений, а на короткий список селект в макете не ставим.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System · Select · Usage; Apple HIG · Pickers (https://carbondesignsystem.com/components/select/usage/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-14">
+          <h4 class="pg-pat__title">Панель селекта у нижнего края раскрывается вверх и накрывает своё поле</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel><div class="ds-select-container pg-sel-sheet pg-sel-sheet--half" id="sel14-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Бар" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Бар</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Веранда" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Веранда</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Зал" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Зал</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Терраса" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Терраса</span><span class="ds-select-item__label-down">Label down</span></div></div></div>
+            </div><div class="ds-select-form ds-select-form--m ds-select-form--populated pg-sel-trigger" id="sel14" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--populated">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label">Зона</span>
+                    <span class="ds-input__field">Бар</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Панель раскрывается в свободную сторону с зазором и не закрывает триггер: строка «Бар» с выбранным значением остаётся видна, а последний пункт показан наполовину — видно, что список продолжается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Селект стоит внизу формы: раскрытая панель разворачивается вверх и закрывает само поле с подписью, поэтому человек уже не видит, что выбрал, и тапает по полю повторно — раскрывая список заново.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Панель раскрываем в свободную сторону, но она не закрывает триггер: минимум 8 px зазора и всегда видимая строка с выбранным значением; последний пункт показываем обрезанным наполовину, чтобы было видно, что список продолжается.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System · Dropdown · Usage (https://carbondesignsystem.com/components/dropdown/usage/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-select-15">
+          <h4 class="pg-pat__title">Список выбора открыт шторкой: свайп вниз закрывает её без подтверждения</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone" data-sel data-stay><div class="ds-select-form ds-select-form--m ds-select-form--populated pg-sel-trigger" id="sel15" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" data-sel-trigger>
+              <div class="ds-input ds-input--m ds-input--populated">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label">Кухня</span>
+                    <span class="ds-input__field">Итальянская</span>
+                  </div>
+                  <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
+                </div>
+              </div>
+            </div><div class="ds-select-container pg-sel-sheet" id="sel15-sheet" role="dialog" aria-modal="true" aria-label="Выбор значения" data-swipe-close data-swipe-out="Шторка закрыта свайпом — значение не изменилось">
+              <div class="ds-select-container__content"><div class="ds-select-item ds-select-item--false" data-opt data-value="Итальянская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Итальянская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Японская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Японская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Русская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Русская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Кавказская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Кавказская</span><span class="ds-select-item__label-down">Label down</span></div></div><div class="ds-select-item ds-select-item--false" data-opt data-value="Китайская" role="option" aria-selected="false"><div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__label">Китайская</span><span class="ds-select-item__label-down">Label down</span></div></div></div><div class="ds-divider"></div><div class="ds-select-container__button-group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined ds-select-container__button" type="button" data-sel-cancel>Отмена</button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-select-container__button" type="button" data-sel-apply>Готово</button></div>
+            </div><p class="pg-pat__out" aria-live="polite"></p></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В шторке выбора — явные «Отмена» и «Готово»: закрытие свайпом сохраняет последнее подтверждённое значение, а не подсвеченный пункт, и не считается выбором.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Список кухонь открыт нижней шторкой: свайп вниз, начатый чуть выше ручки или сбоку, закрывает шторку — выбранное значение не применилось. На Android тот же жест может вытащить шторку уведомлений, и человек вообще теряет приложение.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В шторке выбора — явные «Готово» и «Отмена»; закрытие свайпом сохраняет последнее подтверждённое значение, а не подсвеченный пункт, и не считается выбором.</p>
+          <p class="pg-pat__src">Источники: NN/g · Bottom Sheets: Definition and UX Guidelines (https://www.nngroup.com/articles/bottom-sheet/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  function norm(s) { return (s || '').toLowerCase().replace(/ё/g, 'е'); }
+
+  [].forEach.call(document.querySelectorAll('[data-sel]'), function (root) {
+    var trigger = root.querySelector('[data-sel-trigger]');
+    var sheet = root.querySelector('.pg-sel-sheet');
+    var out = root.querySelector('.pg-pat__out');
+    var field = trigger ? trigger.querySelector('.ds-input__field') : null;
+    var label = trigger ? trigger.querySelector('.ds-input__label') : null;
+
+    function say(t) { if (out) out.textContent = t || ''; }
+    function open() { if (!sheet) return; sheet.hidden = false; if (trigger) trigger.setAttribute('aria-expanded', 'true'); }
+    function close(msg) { if (!sheet) return; sheet.hidden = true; if (trigger) trigger.setAttribute('aria-expanded', 'false'); if (msg) say(msg); }
+
+    function setValue(v) {
+      if (!field || !label) return;
+      field.textContent = v;
+      label.hidden = false;
+      trigger.classList.remove('ds-select-form--empty'); trigger.classList.add('ds-select-form--populated');
+      var inp = trigger.querySelector('.ds-input');
+      if (inp) { inp.classList.remove('ds-input--empty'); inp.classList.add('ds-input--populated'); }
+    }
+
+    if (trigger) {
+      trigger.addEventListener('click', function () { if (sheet && sheet.hidden) open(); else close(); });
+      trigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trigger.click(); }
+      });
+    }
+
+    /* свайп вниз по шторке закрывает без подтверждения */
+    if (sheet) {
+      var startY = null;
+      sheet.addEventListener('pointerdown', function (e) { startY = e.clientY; });
+      sheet.addEventListener('pointerup', function (e) {
+        if (startY != null && e.clientY - startY > 40 && sheet.hasAttribute('data-swipe-close')) {
+          startY = null;
+          close(sheet.getAttribute('data-swipe-out') || '');
+          return;
+        }
+        startY = null;
+      });
+
+      sheet.addEventListener('click', function (e) {
+        if (e.target.closest('[data-sel-apply]')) {
+          var chosen = [].slice.call(sheet.querySelectorAll('[data-opt][aria-selected="true"]'));
+          var names = chosen.map(function (o) { return o.getAttribute('data-value'); });
+          if (names.length && !root.hasAttribute('data-multi')) setValue(names[0]);
+          close((root.hasAttribute('data-multi') ? 'Применено: ' : 'Выбрано: ') + names.join(', '));
+          return;
+        }
+        if (e.target.closest('[data-sel-cancel]')) { close('Закрыто без выбора'); return; }
+
+        var more = e.target.closest('[data-more]');
+        if (more) {
+          [].slice.call(sheet.querySelectorAll('[data-extra]')).forEach(function (el) { el.hidden = false; });
+          more.hidden = true;
+          return;
+        }
+
+        var opt = e.target.closest('[data-opt]');
+        if (!opt) return;
+        if (root.hasAttribute('data-multi')) {
+          var sel = opt.getAttribute('aria-selected') !== 'true';
+          opt.setAttribute('aria-selected', sel ? 'true' : 'false');
+          var cb = opt.querySelector('.ds-checkbox__input');
+          if (cb) cb.checked = sel;
+          return; /* шторка не закрывается по тапу на опцию */
+        }
+        [].slice.call(sheet.querySelectorAll('[data-opt]')).forEach(function (el) {
+          el.classList.remove('pg-active'); el.setAttribute('aria-selected', 'false');
+        });
+        opt.setAttribute('aria-selected', 'true'); opt.classList.add('pg-active');
+        var v = opt.getAttribute('data-value');
+        /* data-stay: тап только отмечает пункт; подтверждает «Готово», а свайп/«Отмена»
+           сохраняют последнее подтверждённое значение (R90, pat-select-15) */
+        if (root.hasAttribute('data-stay')) { say('Отмечено: «' + v + '»'); return; }
+        setValue(v);
+        close('Выбрано: «' + v + '»');
+      });
+
+      var q = sheet.querySelector('.pg-sel-search');
+      if (q) {
+        q.addEventListener('input', function () {
+          var t = norm(q.value.trim());
+          var opts = [].slice.call(sheet.querySelectorAll('[data-opt]'));
+          var more = sheet.querySelector('[data-more]');
+          if (!t) {
+            /* пусто — снова первые 10 и пункт «Показать ещё» */
+            opts.forEach(function (el) {
+              el.hidden = !!el.hasAttribute('data-extra');
+            });
+            if (more) more.hidden = false;
+            return;
+          }
+          opts.forEach(function (el) {
+            el.hidden = norm(el.getAttribute('data-value')).indexOf(t) < 0;
+          });
+          if (more) more.hidden = true;
+        });
+      }
+    }
+
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sheet && !sheet.hidden) { e.stopPropagation(); close('Закрыто без выбора'); }
+    });
+  });
+
+  /* чипсы-фильтры: клик переключает выбранное состояние компонента Chips */
+  [].forEach.call(document.querySelectorAll('[data-chip]'), function (c) {
+    function tgl() { c.classList.toggle('ds-chips--outlined'); }
+    c.addEventListener('click', tgl);
+    c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tgl(); } });
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

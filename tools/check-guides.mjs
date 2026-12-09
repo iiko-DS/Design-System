@@ -2,17 +2,14 @@
 // Запуск: node tools/check-guides.mjs
 import { startServer, openBrowser, sleep } from './lib/page-runner.mjs';
 import fs from 'node:fs';
+import path from 'node:path';
+import { COMPONENT_ORDER } from './components-order.mjs';
 
-const COMPONENTS = [
-  ['Button', 'Button_DS'],
-  ['Button icon', 'Button-Icon_DS'],
-  ['Button toggle', 'Button-Toggle_DS'],
-  ['Checkbox', 'Checkbox_DS'],
-  ['Radio', 'Radio-Button_DS'],
-  ['Slide toggle', 'Slide-Toggle_DS'],
-  ['Input', 'Form-Field-Input_DS'],
-  ['Textarea', 'Textarea_DS'],
-];
+const ROOT = 'C:/Users/asukharev/GitHub/iiko-DS/Design-System';
+const MOB = path.join(ROOT, 'components-mobile/components');
+const COMPONENTS = COMPONENT_ORDER
+  .filter(([dir]) => fs.existsSync(path.join(MOB, dir, 'preview.html')))
+  .map(([dir, name]) => [name, dir]);
 const SIZES = [[375, 812], [390, 844], [320, 640], [430, 932]];
 
 const { server, port } = await startServer('C:/Users/asukharev/GitHub/iiko-DS/Design-System');
@@ -37,7 +34,10 @@ for (const [name, folder] of COMPONENTS) {
       if (m.doc > m.vw) row.ok = false;
     }
     const info = await browser.eval(`(function(){
-      var text = document.body.innerText;
+      /* паттерны — дословно из лаборатории (R70/R88): слова проверяем в наших текстах */
+      var clone = document.body.cloneNode(true);
+      [].forEach.call(clone.querySelectorAll('.pg-pat, .g-toc, .g-tocmob__panel'), function(x){ x.parentNode && x.parentNode.removeChild(x); });
+      var text = clone.textContent;
       return {
         patterns: document.querySelectorAll('.pg-pat').length,
         parts: document.querySelectorAll('.pg-part').length,
@@ -45,12 +45,13 @@ for (const [name, folder] of COMPONENTS) {
         anchors: Array.prototype.filter.call(document.querySelectorAll('.g-nav a'), function(a){ return a.hash && !document.querySelector(a.hash); }).length,
         forbidden: ['зазор','не подтверждено','в макете нет','отличия от десктопа','набора _mob'].filter(function(w){ return text.toLowerCase().indexOf(w.toLowerCase()) >= 0; }),
         hidden: !!document.querySelector('section[hidden] #when'),
+        fullSections: !!document.querySelector('#anatomy, #sizes'),
         specHidden: !!document.querySelector('table.g-spec[hidden]'),
         errors: (window.__errs||[]).slice(0,5)
       };
     })()`);
     Object.assign(row, info);
-    if (info.anchors || info.forbidden.length || info.errors.length || !info.hidden) row.ok = false;
+    if (info.anchors || info.forbidden.length || info.errors.length || (info.fullSections && !info.hidden)) row.ok = false;
   } catch (e) {
     row.ok = false;
     row.errors.push('fail: ' + e.message.slice(0, 200));

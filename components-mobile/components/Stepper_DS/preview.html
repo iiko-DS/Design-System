@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stepper — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Stepper — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Stepper_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/stepper.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+
+  /* Две кнопки-ссылки в вертикальном баннере — в одну строку не влезают
+     (button-mobile.css: у M подпись 14/20 и паддинги 12/16), строка переносится. */
+  #pat-stepper-20 .ds-banner__buttons { flex-wrap: wrap; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Stepper — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=62211-63755" target="_blank" rel="noopener">Stepper</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Stepper_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html" aria-current="page">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-stepper-0">Горизонтальный шаговый индикатор на 375 px</a>
+    <a class="g-nav__sub" href="#pat-stepper-1">Подписи шагов не влезают — остаются номера</a>
+    <a class="g-nav__sub" href="#pat-stepper-2">Пальцем в шаг не попасть</a>
+    <a class="g-nav__sub" href="#pat-stepper-3">Ошибка и «необязательный» шаг</a>
+    <a class="g-nav__sub" href="#pat-stepper-4">Возврат назад и порядок прохождения</a>
+    <a class="g-nav__sub" href="#pat-stepper-5">Ориентир выбираем сами</a>
+    <a class="g-nav__sub" href="#pat-stepper-6">Мало шагов — точки</a>
+    <a class="g-nav__sub" href="#pat-stepper-7">Много шагов — прогресс-бар</a>
+    <a class="g-nav__sub" href="#pat-stepper-8">Вертикальный степпер для узкого экрана</a>
+    <a class="g-nav__sub" href="#pat-stepper-9">Длинные подписи в степпере</a>
+    <a class="g-nav__sub" href="#pat-stepper-10">Один степпер на страницу</a>
+    <a class="g-nav__sub" href="#pat-stepper-11">Автоповорот при 532 px</a>
+    <a class="g-nav__sub" href="#pat-stepper-12">Подписи кнопок перехода по делу</a>
+    <a class="g-nav__sub" href="#pat-stepper-13">Выход на середине теряет данные</a>
+    <a class="g-nav__sub" href="#pat-stepper-14">Видно маршрут и текущий шаг</a>
+    <a class="g-nav__sub" href="#pat-stepper-15">Не для процесса из двух шагов</a>
+    <a class="g-nav__sub" href="#pat-stepper-16">Прогресс между сессиями</a>
+    <a class="g-nav__sub" href="#pat-stepper-17">Шаг можно переоткрыть и править</a>
+    <a class="g-nav__sub" href="#pat-stepper-18">Системная «Назад» выбрасывает из мастера</a>
+    <a class="g-nav__sub" href="#pat-stepper-19">Не видно, сколько шагов всего и какая часть пути пройдена</a>
+    <a class="g-nav__sub" href="#pat-stepper-20">Ошибка второго шага всплывает на последнем</a>
+    <a class="g-nav__sub" href="#pat-stepper-21">На одном и том же месте кнопка делает разное</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Stepper</h1>
+<p class="g-lead">Шаги мастера на телефоне идут вертикально: маркер и подпись, нажимается вся строка шага. Ниже — паттерны поведения из лаборатории рекомендаций: примеры живые, тап по шагу делает его текущим, «Назад» и «Далее» двигают счётчик.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-stepper-0">
+          <h4 class="pg-pat__title">Горизонтальный шаговый индикатор на 375 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">3</span><span>Оплата</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вертикальный степпер вместо горизонтального: три шага занимают 343 px тела экрана, подписи не сжимаются (у Ant Design порог переключения — 532 px).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> горизонтальная цепочка из 4–5 шагов с подписями на 375 px не помещается — подписи сжимаются до нечитаемого, либо цепочка уезжает за край и последний шаг не виден.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле у ДС один вариант — вертикальный степпер; точку переключения берём свою (375 px, у Ant Design 532 px) и горизонтальный вариант в мобильном слое не показываем.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Stepper (raw.githubusercontent.com/angular/components/main/src/material/stepper/stepper.md) · Ant Design · Steps (ant.design/components/steps)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-1">
+          <h4 class="pg-pat__title">Подписи шагов не влезают — остаются номера</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">3</span><span>Оплата</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подписи в одно слово («Стол», «Гости», «Оплата») и номер шага 24 px: минимум под подпись у Angular — 50 px, иконка шага — 16 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в узкой колонке степпера подписи «Оформление заказа», «Подтверждение оплаты» не влезают в строку шага и обрезаются на середине слова.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подпись шага — одно-два слова; на мобиле подпись остаётся у всех шагов, но короткая («Стол», «Гости», «Оплата»), а полное название живёт в заголовке содержимого шага.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Progress indicator (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/progress-indicator/usage.mdx) · Angular Material · _stepper-variables.scss (raw.githubusercontent.com/angular/components/main/src/material/stepper/_stepper-variables.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-2">
+          <h4 class="pg-pat__title">Пальцем в шаг не попасть</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span class="pat__hit"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Стол</span></button></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пунктиром — зона нажатия 44 × 44 px вокруг шага: маркер 24 px, нажимается вся строка шага (Apple требует 44 × 44 pt).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в iiko по шагам часто ходят назад и вперёд (вернуться к столу, к гостям), а маркер шага — 8–16 px; попасть в него с первого раза почти случайно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> кликабельная область шага — вся строка (не меньше 44 px по высоте), визуальный маркер при этом 24 px; маркер без увеличенной зоны нажатия в мобильный ДС не выпускаем.</p>
+          <p class="pg-pat__src">Источники: Google Material Components Web · Touch target (raw.githubusercontent.com/material-components/material-components-web/master/packages/mdc-touch-target/_touch-target.scss) · Apple HIG · Accessibility (developer.apple.com/design/human-interface-guidelines/accessibility) · IBM Carbon · Progress indicator (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/progress-indicator/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-3">
+          <h4 class="pg-pat__title">Ошибка и «необязательный» шаг</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step" type="button"><span class="ds-step__icon"><span class="material-icons" style="font-size:24px;line-height:1">check</span></span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step ds-step--error" type="button"><span class="ds-step__num">3</span><span>Оплата — ошибка, необязательный шаг</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пройденный шаг — иконкой, активный — номером 24 px, шаг с ошибкой — знаком и текстом «Оплата — ошибка, необязательный шаг» (у Ant Design четыре статуса: wait, process, finish, error).</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шаг с ошибкой выглядит как пройденный, а «необязательный» — как обязательный; пользователь не понимает, куда возвращаться.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у шага в ДС четыре состояния (ожидает, активен, пройден, ошибка) плюс пометка «необязательный»; ошибку показываем и знаком на маркере, и текстом в самом шаге, а не только цветом.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Steps (ant.design/components/steps) · IBM Carbon · Progress indicator (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/progress-indicator/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-4">
+          <h4 class="pg-pat__title">Возврат назад и порядок прохождения</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">1 из 6</span><div class="ds-stepper-button__group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Назад</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Далее</span></button></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Панель «1 из 6» с кнопками «Назад» и «Далее» в одну строку: возврат на шаг назад доступен всегда, счётчик показывает место в цепочке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне пользователь уходит с шага на шаг случайно (свайп, системный «назад») и теряет уже введённое; линейный мастер из 5 шагов на маленьком экране ломается на первом же возврате.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> если шагов больше трёх и между ними ходят туда-сюда — не линейный степпер, а список шагов с сохранением черновика; в линейном мастере кнопки «Назад» и «Далее» стоят одной парой внизу и данные шага не теряются.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Task list (raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/task-list/index.md) · Angular Material · Stepper (raw.githubusercontent.com/angular/components/main/src/material/stepper/stepper.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-5">
+          <h4 class="pg-pat__title">Ориентир выбираем сами</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">3</span><span>Оплата</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вертикальный степпер (72 px на хедер у Angular, до 42 px по плотности): числа взяты из реализации, потому что ни MD3, ни HIG компонента-мастера не дают.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у степпера нет платформенного эталона — размеры и поведение берутся из одной реализации, и об этом стоит сказать вслух, а не ссылаться на «Material».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> числами для ДС считаем значения из Angular Material (хедер 72 px, минимальная высота 42 px, толщина линии 1 px, вертикальный отступ контента 36 px), но помечаем их как решение ДС на базе реализации, а не как платформенную норму.</p>
+          <p class="pg-pat__src">Источники: Material Web · список токенов (github.com/material-components/material-web/tree/main/tokens) · Apple HIG · Steppers (developer.apple.com/design/human-interface-guidelines/steppers) · Angular Material · _stepper-variables.scss (raw.githubusercontent.com/angular/components/main/src/material/stepper/_stepper-variables.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-6">
+          <h4 class="pg-pat__title">Мало шагов — точки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span style="width:8px;height:8px;border-radius:50%;background:#1976D2"></span><span style="width:8px;height:8px;border-radius:50%;background:#E0E0E0"></span><span style="width:8px;height:8px;border-radius:50%;background:#E0E0E0"></span><span style="font-size:14px;line-height:20px">Шаг 1 из 3</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Три точки и подпись «Шаг 1 из 3» вместо ряда с названиями: при небольшом числе шагов MD1 советует компактную индикацию.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне рисуют полноценный степпер с подписями, хотя шагов всего два-три и места под них хватает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> при небольшом числе шагов показывать компактные точки, а не ряд подписей во всю ширину.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Steppers (Mobile step dots) (https://m1.material.io/components/steppers.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-7">
+          <h4 class="pg-pat__title">Много шагов — прогресс-бар</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">3 из 12</span></div><div style="height:4px;border-radius:2px;background:#E0E0E0"><div style="width:25%;height:4px;border-radius:2px;background:#1976D2"></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вместо списка шагов — счётчик «3 из 12» и прогресс-бар: когда шагов много и они добавляются по ходу, MD1 советует прогресс.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> шаги добавляются по ходу процесса, и степпер каждый раз перерисовывается, сбивая пользователя с толку.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для длинных и ветвящихся процессов использовать прогресс-бар со счётчиком, а не список шагов, меняющийся на ходу.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Steppers (Mobile step progress bar) (https://m1.material.io/components/steppers.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-8">
+          <h4 class="pg-pat__title">Вертикальный степпер для узкого экрана</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Смена</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Касса</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">3</span><span>Отчёт</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Шаги развёрнуты вертикально во всю ширину 343 px: подписи не сжимаются — MD1 считает вертикальный степпер основным для мобилы.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> горизонтальный степпер не помещается в 375 px, и подписи шагов обрезаются или сжимаются до нечитаемых.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на телефоне разворачивать шаги вертикально: подпись рядом с номером, под текст отдаётся вся ширина экрана.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Steppers (Vertical steppers) (https://m1.material.io/components/steppers.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-9">
+          <h4 class="pg-pat__title">Длинные подписи в степпере</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Гости</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подписи в одно слово — «Стол», «Гости»: длинные названия шагов MD1 советует не использовать, они не влезают в узкую раскладку.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в шаги вписывают подписи в два-три слова, и на телефоне они наезжают друг на друга или обрезаются.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> оставлять подписи шагов короткими, в одно-два слова, а длинные названия выносить в заголовок текущего шага.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Steppers (Horizontal steppers) (https://m1.material.io/components/steppers.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-10">
+          <h4 class="pg-pat__title">Один степпер на страницу</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Смена</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Касса</span></button></div><div style="min-height:20px;font-size:14px;line-height:20px">Подшаги идут содержимым текущего шага, второго степпера на экране нет.</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На экране один степпер: подшаги показаны содержимым шага, а не вторым индикатором — MD1 запрещает вложенные и множественные степперы.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на экране оказывается два степпера, один внутри другого, и пользователь не понимает, какой процесс где заканчивается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать на экране один степпер, а вложенные шаги показывать содержимым текущего шага, а не вторым индикатором.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Steppers (https://m1.material.io/components/steppers.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-11">
+          <h4 class="pg-pat__title">Автоповорот при 532 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">1</span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">3</span><span>Оплата</span></button></div><div style="min-height:20px;font-size:14px;line-height:20px">Ширина 375 px — порог Ant Design 532 px пройден: ориентация вертикальная</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Степпер повёрнут вертикально, потому что 375 px меньше порога 532 px: у Ant Design responsive включён по умолчанию.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> ориентацию степпера выбирают вручную и забывают про узкие экраны, где горизонтальная раскладка не помещается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> переключать степпер на вертикаль по порогу ширины 532 px, а не надеяться на ручной выбор ориентации.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Steps (responsive по умолчанию true) (https://ant.design/components/steps)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-12">
+          <h4 class="pg-pat__title">Подписи кнопок перехода по делу</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">2 из 6</span><div class="ds-stepper-button__group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">К столу</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">К гостям</span></button></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Кнопки названы по шагам — «К столу» и «К гостям»: переход назад доступен всегда, счётчик показывает место в цепочке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> кнопки перехода названы «Далее» и «Назад», и на телефоне непонятно, что именно произойдёт после нажатия.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> называть кнопки по действию шага («К оплате», «К гостям»), а не абстрактными «Далее» и «Назад».</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Wizards: Definition and Design Recommendations (https://www.nngroup.com/articles/wizards/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-13">
+          <h4 class="pg-pat__title">Выход на середине теряет данные</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">3 из 6</span><div class="ds-stepper-button__group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Назад</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Далее</span></button></div></div><div style="min-height:20px;font-size:14px;line-height:20px">Введённое сохранено: при выходе работа не пропадёт</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Перед выходом введённое сохраняется: возврат начнётся с третьего шага — работа и предыдущие шаги не теряются.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пользователь выходит на третьем шаге, введённое пропадает, и цепочку приходится проходить заново.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> предупреждать о потере данных при выходе и сохранять введённое, чтобы возврат начинался с того же шага.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Wizards: Definition and Design Recommendations (https://www.nngroup.com/articles/wizards/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-14">
+          <h4 class="pg-pat__title">Видно маршрут и текущий шаг</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step" type="button"><span class="ds-step__num">1</span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step" type="button"><span class="ds-step__num">3</span><span>Оплата</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Весь маршрут из трёх шагов виден сразу, текущий «Гости» подсвечен: пользователь знает и своё место, и сколько осталось.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на экране только текущий шаг, и пользователь не знает, сколько шагов впереди и где он сейчас находится.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать список шагов целиком и подсвечивать текущий, чтобы маршрут читался с первого взгляда.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Wizards: Definition and Design Recommendations (https://www.nngroup.com/articles/wizards/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-15">
+          <h4 class="pg-pat__title">Не для процесса из двух шагов</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="font-size:20px;line-height:28px;font-weight:500">Оплата</div><div style="min-height:20px;font-size:14px;line-height:20px">Второй и последний шаг — индикатор не нужен</div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Подтвердить</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Форма из двух шагов обходится без степпера: место занимают заголовок «Оплата» и кнопка действия — Carbon не советует индикатор короче трёх шагов.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> степпер ставят на форму из двух шагов, и индикатор занимает место, ничего не добавляя к навигации.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на двух шагах обходиться без степпера: заголовок экрана и кнопка действия вместо индикатора.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System · Progress indicator (When not to use) (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/progress-indicator/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-16">
+          <h4 class="pg-pat__title">Прогресс между сессиями</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">4 из 9</span><div class="ds-stepper-button__group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Назад</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Далее</span></button></div></div><div style="min-height:20px;font-size:14px;line-height:20px">Прогресс сохранён: вернётесь — продолжите с четвёртого шага</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Счётчик «4 из 9» и сохранённый прогресс: процесс длиннее одной сессии, возврат начинается с того же шага.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинный процесс нельзя закончить за один раз, и при возврате пользователь не понимает, на чём остановился.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> сохранять прогресс по шагам и при возврате открывать экран на том же шаге.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Task list (https://design-system.service.gov.uk/components/task-list/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-17">
+          <h4 class="pg-pat__title">Шаг можно переоткрыть и править</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper ds-stepper--vertical"><button class="ds-step" type="button"><span class="ds-step__icon"><span class="material-icons" style="font-size:24px;line-height:1">check</span></span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">2</span><span>Гости</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Пройденный шаг «Стол» отмечен галочкой и остаётся нажимаемым: тап по нему возвращает в редактирование — editable step из MD1.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> пройденный шаг закрыт наглухо, и чтобы поправить данные, пользователь начинает процесс заново.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> делать пройденные шаги редактируемыми: тап по шагу возвращает в него в рамках сессии.</p>
+          <p class="pg-pat__src">Источники: Material Design 1 · Steppers (Editable steps) (https://m1.material.io/components/steppers.html)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-18">
+          <h4 class="pg-pat__title">Системная «Назад» выбрасывает из мастера</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">Шаг 3 из 4</span><div class="ds-stepper-button__group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Назад</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Далее</span></button></div></div><div style="font-size:14px;line-height:20px">Системная «Назад» возвращает на шаг 2, а не закрывает форму</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Переходы шагов пишутся в историю: системная «Назад» возвращает на предыдущий шаг, а не наружу из формы.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Мастер из четырёх шагов живёт на одном экране: пользователь на третьем шаге хочет вернуться ко второму, жмёт системную «Назад» — и оказывается на списке заказов, весь ввод пропал.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В ДС фиксируем: «Назад» возвращает на предыдущий шаг, а не наружу из формы; каждый переход пишем в историю, а выход из мастера — отдельным действием с подтверждением и сохранением черновика.</p>
+          <p class="pg-pat__src">Источники: Baymard Institute · Always Collapse Completed Accordion Checkout Steps into Summaries (https://baymard.com/blog/accordion-checkout-usability)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-19">
+          <h4 class="pg-pat__title">Не видно, сколько шагов всего и какая часть пути пройдена</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="font-size:16px;line-height:24px;font-weight:500">Шаг 2 из 5</div><div class="ds-stepper ds-stepper--vertical"><button class="ds-step" type="button"><span class="ds-step__icon"><span class="material-icons" style="font-size:24px;line-height:1">check</span></span><span>Стол</span></button><span class="ds-stepper__divider"></span><button class="ds-step ds-step--selected" type="button"><span class="ds-step__num">2</span><span>Гости</span></button><span class="ds-stepper__divider"></span><button class="ds-step ds-step--disabled" type="button"><span class="ds-step__num">3</span><span>Оплата</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вертикальный степпер подписан «Шаг 2 из 5»: общее число шагов и место в процессе видны словом, а не только по номерам.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В вертикальном степпере на телефоне видны номера 1–2–3, но не сказано, сколько шагов всего и где общий прогресс: непонятно, форма только началась или позади большая часть.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В ДС шаг всегда подписывается текстом «Шаг 2 из 5» вместе с подписью действия; номера маркеров оставляем, но общее число показываем словом, а не долей полоски.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Progress indicator (https://carbondesignsystem.com/components/progress-indicator/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-20">
+          <h4 class="pg-pat__title">Ошибка второго шага всплывает на последнем</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-banner ds-banner--negative ds-banner--vertical" style="min-height:52px"><div class="ds-banner__row"><span class="ds-banner__icon"><span class="material-icons" style="font-size:24px">error</span></span><span>Проверьте форму — 2 ошибки</span></div><div class="ds-banner__buttons" style="justify-content:flex-end"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text" type="button"><span class="ds-btn__label">Шаг 2: не указан стол</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text" type="button"><span class="ds-btn__label">Шаг 3: сумма оплаты</span></button></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Сводка ошибок стоит вверху экрана со ссылками на шаги: тап возвращает на нужный шаг и ставит фокус в поле.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Проверка идёт при отправке: пользователь на последнем шаге, а ошибка — в поле второго шага, которое давно уехало с экрана. Он видит только «Проверьте форму» и не знает, куда возвращаться.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Сводку ошибок показываем вверху содержимого с ссылками, которые возвращают на нужный шаг и ставят фокус в поле; заголовок «Проверьте форму» без ссылок не используем.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Error summary (https://design-system.service.gov.uk/components/error-summary/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-stepper-21">
+          <h4 class="pg-pat__title">На одном и том же месте кнопка делает разное</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-stepper-button"><span class="ds-stepper-button__counter">Шаг 4 из 4</span><div class="ds-stepper-button__group"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Назад</span></button><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Далее</span></button></div></div><div style="font-size:14px;line-height:20px">«Закрыть» мастер — отдельное действие с подтверждением</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У шага только «Назад» и «Далее», и они не меняют роль и место между шагами: закрыть мастер можно лишь явным действием с подтверждением.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В шторке-мастере внизу слева сначала «Отмена», на втором шаге там же «Назад», на последнем — «Готово»: пользователь нажимает привычное место и закрывает форму вместо возврата.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> На мобиле у шага не больше двух действий («Назад», «Далее»), они не меняют роль и место между шагами; закрыть мастер можно только явным «Закрыть» с подтверждением.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Sheets (https://developer.apple.com/design/human-interface-guidelines/sheets)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  var D = window.__demo;
+  /* Шаг — строка мастера: активным может быть только один в своём степпере. */
+  D.on(document, '.pat__panel .ds-step', 'click', function (el) {
+    if (el.classList.contains('ds-step--disabled')) return;
+    var box = el.closest('.ds-stepper');
+    var list = box ? box.querySelectorAll('.ds-step') : [el];
+    [].forEach.call(list, function (x) { x.classList.remove('ds-step--selected'); });
+    el.classList.add('ds-step--selected');
+  });
+  /* Stepper button: акцентная кнопка — «Далее», вторичная — «Назад». */
+  D.on(document, '.pat__panel .ds-stepper-button__group .ds-btn', 'click', function (el) {
+    var box = el.closest('.ds-stepper-button');
+    var c = box && box.querySelector('.ds-stepper-button__counter');
+    if (!c) return;
+    var m = c.textContent.match(/([0-9]+)\s+из\s+([0-9]+)/);
+    if (!m) return;
+    var n = Number(m[1]) + (/ds-btn--accent/.test(el.className) ? 1 : -1);
+    n = Math.min(Number(m[2]), Math.max(1, n));
+    c.textContent = c.textContent.replace(m[0], String(n) + ' из ' + m[2]);
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>
