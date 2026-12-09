@@ -121,6 +121,18 @@ export async function openBrowser(chromePath = 'C:\\Program Files\\Google\\Chrom
       await sleep(waitMs); // дать подгрузиться шрифтам/скриптам
     },
     eval: (expr) => cdp.eval(expr),
-    close() { cdp.close(); try { proc.kill(); } catch { } },
+    close() {
+      cdp.close();
+      try { proc.kill(); } catch { }
+      // Профиль Chrome — временный (см. mkdtemp выше). Без уборки он остаётся в %TEMP%
+      // навсегда: за несколько прогонов набралось 726 папок и диск кончился (ENOSPC).
+      // Ждём, пока Windows отпустит файлы, и пробуем несколько раз.
+      let tries = 0;
+      const drop = () => {
+        try { fs.rmSync(profile, { recursive: true, force: true }); }
+        catch { if (++tries < 10) setTimeout(drop, 400); }
+      };
+      setTimeout(drop, 400);
+    },
   };
 }
