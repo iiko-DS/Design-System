@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Badge — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Badge — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Badge_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/badge.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Badge — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: Badge</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Badge_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html" aria-current="page">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-badge-0">Точка 6 px и счётчик 16 px — целиться некуда</a>
+    <a class="g-nav__sub" href="#pat-badge-1">Счётчик больше 99</a>
+    <a class="g-nav__sub" href="#pat-badge-2">Бейдж обрезается краем иконки и контейнера</a>
+    <a class="g-nav__sub" href="#pat-badge-3">Бейдж — это только про непрочитанное</a>
+    <a class="g-nav__sub" href="#pat-badge-4">Доступность: цифра не читается без подписи</a>
+    <a class="g-nav__sub" href="#pat-badge-5">Порог переполнения 99</a>
+    <a class="g-nav__sub" href="#pat-badge-6">Ноль по умолчанию не показываем</a>
+    <a class="g-nav__sub" href="#pat-badge-7">Точка, когда числа нет</a>
+    <a class="g-nav__sub" href="#pat-badge-8">Бейдж только про непрочитанное</a>
+    <a class="g-nav__sub" href="#pat-badge-9">Число не про уведомления</a>
+    <a class="g-nav__sub" href="#pat-badge-10">Ноль убирает бейдж целиком</a>
+    <a class="g-nav__sub" href="#pat-badge-11">Бейдж на элементе навигации</a>
+    <a class="g-nav__sub" href="#pat-badge-12">Бейдж только для критичного</a>
+    <a class="g-nav__sub" href="#pat-badge-13">Отдельные строки для скринридера</a>
+    <a class="g-nav__sub" href="#pat-badge-14">Что вообще можно в бейдж</a>
+    <a class="g-nav__sub" href="#pat-badge-15">Счётчик непрочитанного не сбрасывается</a>
+    <a class="g-nav__sub" href="#pat-badge-16">Бейдж и всплывающее сообщение дублируют друг друга</a>
+    <a class="g-nav__sub" href="#pat-badge-17">На одном экране несколько счётчиков сразу</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Badge</h1>
+<p class="g-lead">Бейдж на телефоне неинтерактивен: счётчик и точка, а нажатие висит на родительской иконке. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и один из них живой — тап по иконке обнуляет счётчик.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-badge-0">
+          <h4 class="pg-pat__title">Точка 6 px и счётчик 16 px — целиться некуда</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 5 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">5</span></span><span class="ds-badge ds-badge--point ds-badge--negative"></span><span class="ds-badge ds-badge--counter ds-badge--negative">12</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Нажатие — на иконке с зоной 44 × 44 (пунктир), сам бейдж неинтерактивен: точка 8 × 8 и счётчик 19 × 18 — целиться в них нельзя.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бейдж ставят как кнопку («нажми на колокольчик с точкой»), но его размер 6–16 px, и попасть в него пальцем невозможно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать бейдж неинтерактивным, а нажатие вешать на родительскую иконку с зоной 44 px; если бейдж всё-таки кликабелен, давать ему невидимую зону 44 px.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Badge (https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-badge.scss) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons) · Nielsen Norman Group (https://www.nngroup.com/articles/touch-target-size/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-1">
+          <h4 class="pg-pat__title">Счётчик больше 99</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 1247 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">99+</span></span><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 0 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Счётчик обрезан до «99+» и шапку не растягивает; у иконки без непрочитанного бейджа нет вовсе — при нуле не остаётся красная точка.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> значение «1 247» растягивает бейдж на пол-шапки и ломает вёрстку; обратный случай — при нуле остаётся красная точка «непрочитанного».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> максимум «99+», скрытие при 0 и при отсутствии значения, отдельный режим «точка» без числа, если нужен только факт непрочитанного.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Badge (https://raw.githubusercontent.com/ant-design/ant-design/master/components/badge/index.en-US.md) · Angular Material · Badge (https://raw.githubusercontent.com/angular/components/main/src/material/badge/badge.ts)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-2">
+          <h4 class="pg-pat__title">Бейдж обрезается краем иконки и контейнера</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span style="position:relative;display:inline-flex;padding:6px 10px 10px 6px;width:fit-content"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 5 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:4px">5</span></span><div class="pat__phone-row"><span style="position:relative;display:inline-flex;padding:6px 10px 10px 6px"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 5 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:4px">5</span></span><span style="font-size:14px;line-height:20px">Новые заказы</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Бейдж смещён на −6 px внутрь контейнера иконки, и под него оставлено место 10 px: overflow его не срезает, подпись рядом он не задевает — бейдж только на иконке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бейдж на иконке в шапке уезжает за край экрана или наезжает на соседнюю иконку, а в списке — на текст подписи.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ставить бейдж только на иконки, смещение −6 / −12 px задавать токеном и оставлять в контейнере иконки место под бейдж, чтобы overflow его не срезал.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Badge M3 tokens (https://raw.githubusercontent.com/angular/components/main/src/material/badge/_m3-badge.scss) · Angular Material · Badge (https://raw.githubusercontent.com/angular/components/main/src/material/badge/badge.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-3">
+          <h4 class="pg-pat__title">Бейдж — это только про непрочитанное</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span style="position:relative;display:inline-flex;width:fit-content"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 5 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">5</span></span><div class="ds-banner ds-banner--neutral ds-banner--horizontal"><span class="ds-banner__icon"><span class="material-icons" style="font-size:24px">info</span></span><span class="ds-banner__row">5 новых заказов ждут подтверждения</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Бейдж остаётся счётчиком непрочитанного («5»), а то же сообщение продублировано строкой: цифра в углу иконки — не единственный способ сказать о пяти заказах.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бейдж используют как «цветной статус» или дублируют им цифру из текста, и смысл сигнала теряется.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> бейдж — счётчик непрочитанного; важную информацию дублировать текстом или статусом в строке, а не только цифрой в углу иконки.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Notifications (https://developer.apple.com/design/human-interface-guidelines/notifications) · Apple HIG · Tab bars (https://developer.apple.com/design/human-interface-guidelines/tab-bars)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-4">
+          <h4 class="pg-pat__title">Доступность: цифра не читается без подписи</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="5 непрочитанных уведомлений"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">5</span></span><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">5 непрочитанных</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У иконки доступное имя «5 непрочитанных уведомлений», и та же цифра стоит текстом: скринридер читает «5», а не пустоту.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> скринридер произносит «5» или вообще ничего, потому что бейдж нарисован псевдоэлементом без текста.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> aria-label у родителя вида «5 непрочитанных», число выводить текстом (label-small по MD3), а не только цветом; при нуле убирать и бейдж, и подпись.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Badge (https://raw.githubusercontent.com/angular/components/main/src/material/badge/badge.md) · Apple HIG · Notifications (https://developer.apple.com/design/human-interface-guidelines/notifications)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-5">
+          <h4 class="pg-pat__title">Порог переполнения 99</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 1247 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">99+</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Счётчик обрезан до «99+»: число больше порога не растягивает бейдж, порог 99 задан по умолчанию у Ant Design.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> счётчик растёт без предела, и трёхзначное число растягивает бейдж и ломает строку навигации.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> ограничивать счётчик порогом 99 и показывать «99+», оставив сам порог настраиваемым.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Badge (Overflow Count) (https://ant.design/components/badge)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-6">
+          <h4 class="pg-pat__title">Ноль по умолчанию не показываем</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: непрочитанных нет"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span style="font-size:14px;line-height:20px">Ноль — бейджа нет</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> При нуле непрочитанного бейджа нет вовсе: ни «0», ни красной точки — так работает showZero по умолчанию у Ant Design.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при нуле на иконке остаётся красная точка или «0», и пользователь идёт в раздел, где ничего нового нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> не показывать бейдж при нуле и не заводить для этого отдельное состояние: счётчик ноль значит «бейджа нет».</p>
+          <p class="pg-pat__src">Источники: Ant Design · Badge (showZero · по умолчанию false) (https://ant.design/components/badge)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-7">
+          <h4 class="pg-pat__title">Точка, когда числа нет</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Есть новые уведомления"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--point ds-badge--negative" style="position:absolute;top:0;right:0"></span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Красная точка без числа: количество непрочитанных неизвестно, поэтому показываем факт новизны, а не цифру.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> количество неизвестно, но в бейдж всё равно вписывают число или многоточие, и смысл искажается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> когда количество неизвестно или неважно, ставить точку без числа, а не выдумывать цифру.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Badge (dot) (https://ant.design/components/badge)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-8">
+          <h4 class="pg-pat__title">Бейдж только про непрочитанное</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 5 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">5</span></span><span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Заказов за день — 42</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Бейдж «5» — это непрочитанные уведомления, а метрика «Заказов за день — 42» стоит текстом: бейдж не для произвольных чисел.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бейдж используют для произвольных чисел — заказов за день, позиций в стоп-листе, — и его значение размывается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> числовой бейдж оставлять только для непрочитанных уведомлений, остальные метрики показывать текстом или статусом.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Notifications (Badges) (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/notifications.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-9">
+          <h4 class="pg-pat__title">Число не про уведомления</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 3 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">3</span></span><span style="font-size:14px;line-height:20px">Смена закроется 08.08, 23:00</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Дата «08.08, 23:00» стоит текстом, а бейдж «3» — счётчик непрочитанного: числа не про уведомления бейджем не показывают.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в бейдж кладут дату, время или курс, и пользователь читает это как счётчик непрочитанного.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> не ставить в бейдж числа, не связанные с уведомлениями: такие данные показывать подписью внутри раздела.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Notifications (Badges) (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/notifications.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-10">
+          <h4 class="pg-pat__title">Ноль убирает бейдж целиком</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: непрочитанных нет"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span style="font-size:14px;line-height:20px">Обнулили — бейджа и уведомлений нет</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> После обнуления бейдж исчез совсем: ноль непрочитанного не оставляет ни числа, ни точки на иконке.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> счётчик выставляют в нуль, а бейдж остаётся на иконке, и пользователь продолжает искать новые уведомления.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> при обнулении счётчика убирать бейдж и связанные уведомления целиком, а не хранить состояние «ноль».</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Notifications (Badges) (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/notifications.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-11">
+          <h4 class="pg-pat__title">Бейдж на элементе навигации</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Заказы: 5 новых"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">receipt_long</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">5</span></span><span style="font-size:14px;line-height:20px">Заказы</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Бейдж «5» стоит на иконке раздела «Заказы»: он указывает на новое там, куда ведёт элемент навигации.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бейдж вешают на произвольный блок или заголовок, и он теряет привязку к разделу, куда надо перейти.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> показывать бейдж на элементе навигации — вкладке или иконке раздела, — а не в теле страницы.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Tab bars (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/tab-bars.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-12">
+          <h4 class="pg-pat__title">Бейдж только для критичного</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 2 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">2</span></span><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Отчёты"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">bar_chart</span></span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Бейдж только у уведомлений, у отчётов его нет: отметки на всём подряд перестают замечать.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бейджи ставят на все разделы подряд, и через день пользователь перестаёт их замечать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> вешать бейдж только на то, что требует внимания сейчас, остальные разделы оставлять без отметок.</p>
+          <p class="pg-pat__src">Источники: Apple Human Interface Guidelines · Tab bars (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/tab-bars.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-13">
+          <h4 class="pg-pat__title">Отдельные строки для скринридера</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Непрочитанных больше 99"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">99+</span></span></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><span class="ds-badge ds-badge--counter ds-badge--negative" aria-label="Непрочитанных: 99 плюс">99+</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У иконки отдельное доступное имя «Непрочитанных больше 99»: скринридер произносит фразу, а не «99 плюс».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> доступное имя бейджа собирают автоматически, и скринридер читает «99 плюс» или молчит о бейдже без числа.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> задавать три текста доступности — количество, «превышает максимум» и «без числа», — а не оставлять озвучку на автогенерацию.</p>
+          <p class="pg-pat__src">Источники: Material Components for Android · Badges (content descriptions) (https://raw.githubusercontent.com/material-components/material-components-android/master/docs/components/BadgeDrawable.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-14">
+          <h4 class="pg-pat__title">Что вообще можно в бейдж</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Заказы: 12 новых"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">receipt_long</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">12</span></span><span style="font-size:14px;line-height:20px">Новых заказов — 12</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В бейдже одно значение — число 12 на иконке раздела, и та же цифра стоит подписью: бейдж не смешивает число, метку и статус.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в бейдж пихают метку, число и статус сразу, и компонент перестаёт читаться однозначно.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать в бейдже одну вещь — число или короткую метку, — и использовать его на элементах навигации и иконках.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Badges (overview) (https://m3.material.io/components/badges/overview)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-15">
+          <h4 class="pg-pat__title">Счётчик непрочитанного не сбрасывается</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: 3 непрочитанных"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">notifications</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">3</span></span><span style="font-size:14px;line-height:20px">Открыли список — счётчик обнулился</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Счётчик обнуляется в момент просмотра списка, а не при следующей загрузке экрана: цифра всегда означает непрочитанное сейчас.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В шапке горит «12» новых сообщений: пользователь открывает раздел и читает всё, а счётчик остаётся — цифра перестаёт что-либо значить, и её перестают замечать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Счётчик в ДС — производное от непрочитанных: обнуляется в момент просмотра списка, а не при следующей загрузке экрана; при нуле бейджа нет вовсе.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Notifications (https://developer.apple.com/design/human-interface-guidelines/notifications)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-16">
+          <h4 class="pg-pat__title">Бейдж и всплывающее сообщение дублируют друг друга</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:8px;width:100%"><div style="font-size:14px;line-height:20px;font-weight:500">Новое сообщение</div><div style="font-size:14px;line-height:20px">Предыдущее сообщение</div></div><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Сообщения: 1 непрочитанное"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">chat</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">1</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Сообщение появилось строкой в открытом списке и счётчиком на иконке: всплывающая плашка про то же событие не показывается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Пользователь в приложении: приходит сообщение — одновременно меняется счётчик в шапке и всплывает плашка «Новое сообщение», хотя список обновляется прямо перед ним.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> При открытом разделе — только изменение в списке (новый элемент, счётчик), без всплывающего сообщения; бейдж и снекбар про одно и то же событие не показываем вместе.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Notifications (https://developer.apple.com/design/human-interface-guidelines/notifications)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-badge-17">
+          <h4 class="pg-pat__title">На одном экране несколько счётчиков сразу</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="pat__hit"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Заказы: 12 новых"><span class="ds-btn-icon__icon"><span class="material-icons" style="font-size:24px">receipt_long</span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:0;right:0">12</span></span><span style="font-size:14px;line-height:20px">Заказы — 12</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Бейдж один — на иконке раздела; в строке списка та же цифра стоит текстом и не спорит с ним за внимание.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Бейдж на уведомлениях в шапке, бейдж на «Заказах» в таббаре, статусные точки в списке: пользователь не понимает, куда идти и что важнее.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Один счётчик на экран: если бейдж есть на разделе, он не дублируется строкой в списке. Перед добавлением бейджа отвечаем на чек-лист NN/g.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Indicators, Validations, and Notifications (Kim Flaherty) (https://www.nngroup.com/articles/indicators-validations-notifications/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  var D = window.__demo;
+  /* Счётчик — производное от непрочитанных: просмотр обнуляет его, при нуле бейджа нет. */
+  D.on(document, '.pat__panel .pat__hit', 'click', function (hit) {
+    var b = hit.querySelector('.ds-badge');
+    if (!b) return;
+    b.hidden = true;
+    var btn = hit.querySelector('.ds-btn-icon');
+    if (btn) btn.setAttribute('aria-label', 'Непрочитанных нет');
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

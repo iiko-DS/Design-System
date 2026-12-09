@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chips — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Chips — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Chips_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/chips.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+
+  /* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
+  .pg-pat__phone .pat__phone { min-width: 0; }
+  /* R89: набор в одну строку реально прокручивается (группа по содержимому, а не по ширине родителя) */
+  .pg-pat__phone .pat__phone-row { scrollbar-width: none; }
+  .pg-pat__phone .pat__phone-row::-webkit-scrollbar { height: 0; }
+  .pg-pat__phone .pat__phone-row .ds-chips-group { flex: 0 0 auto; min-width: max-content; }
+  /* R89: шторка фильтров — тёмная подложка экрана, панель снизу со скруглением, грабером и заголовком */
+  .pg-sheet { position: relative; display: flex; flex-direction: column; width: 100%; border-radius: 12px; overflow: hidden; }
+  .pg-sheet[hidden] { display: none; }
+  .pg-sheet__scrim { height: 40px; background: rgba(0, 0, 0, 0.32); }
+  .pg-sheet__panel { display: flex; flex-direction: column; gap: 8px; margin-top: -12px; padding: 8px 12px 12px; border-radius: 16px 16px 0 0; background: #fff; box-shadow: 0 -1px 0 var(--ds-color-stroke-default, #e0e0e0); }
+  .pg-sheet__grab { width: 32px; height: 4px; margin: 0 auto; border-radius: 999px; background: var(--ds-color-brand-neutral-light, #e0e0e0); }
+  .pg-sheet__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-sheet__active { min-height: 0; }
+  .pg-sheet__actions { display: flex; flex-direction: column; gap: 8px; }
+  .pg-sheet__actions .ds-btn { width: 100%; }
+  .ds-chips[role="button"] { cursor: pointer; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Chips — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=17168-83542" target="_blank" rel="noopener">Chips</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Chips_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html" aria-current="page">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-chips-0">Контейнер 32 px, а палец целится в 44 px</a>
+    <a class="g-nav__sub" href="#pat-chips-1">Набор чипов не влезает в 375 px</a>
+    <a class="g-nav__sub" href="#pat-chips-2">Полный набор фильтров в шторке</a>
+    <a class="g-nav__sub" href="#pat-chips-3">Длинная подпись в чипе</a>
+    <a class="g-nav__sub" href="#pat-chips-4">Выбранный, снимаемый и недоступный чип</a>
+    <a class="g-nav__sub" href="#pat-chips-5">Чипы фильтров и экранная клавиатура</a>
+    <a class="g-nav__sub" href="#pat-chips-6">Зазор между чипами 8 px</a>
+    <a class="g-nav__sub" href="#pat-chips-7">Набор переносится на вторую строку</a>
+    <a class="g-nav__sub" href="#pat-chips-8">Цель 44 px и зазор 8 px</a>
+    <a class="g-nav__sub" href="#pat-chips-9">Подпись не переносится внутри чипа</a>
+    <a class="g-nav__sub" href="#pat-chips-10">Лишние чипы — за «Ещё»</a>
+    <a class="g-nav__sub" href="#pat-chips-11">Одна функция на чип</a>
+    <a class="g-nav__sub" href="#pat-chips-12">Съём у фильтра не обязателен</a>
+    <a class="g-nav__sub" href="#pat-chips-13">Минимальная цель чипа</a>
+    <a class="g-nav__sub" href="#pat-chips-14">Плотные мелкие чипы не нажать</a>
+    <a class="g-nav__sub" href="#pat-chips-15">Список перестраивается по кнопке, а не на каждый тап</a>
+    <a class="g-nav__sub" href="#pat-chips-16">Выбранные чипы пропали от тапа вне панели</a>
+    <a class="g-nav__sub" href="#pat-chips-17">Свайп по чипу: прокрутить полосу или снять фильтр</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Chips</h1>
+<p class="g-lead">Чип на телефоне остаётся компактным, а цель нажатия вокруг него — не меньше тач-минимума; набор в одну строку прокручивается вбок. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выбирает чип, крестик снимает фильтр.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-chips-0">
+          <h4 class="pg-pat__title">Контейнер 32 px, а палец целится в 44 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Чип остаётся высотой 32 px, а строка набора — 44 px с зазором 8 px: палец попадает в полосу 44 × 44, а не в сам контейнер.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чип — это контейнер 32 dp (MD3 фиксирует одно значение для всех четырёх типов: assist/filter/input/suggestion), тогда как минимальная область нажатия на мобиле — 44 px; на 375 px разница в 12 px на чип превращается в промах по соседнему фильтру.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> видимую высоту чипа оставить 32 px, а строку и сетку чипов верстать с min-height 48 px и зазором 8 px (IBM Carbon: «When tags are placed in groups, it is recommended to have 8px of space between them on the top, bottom, left, and right»).</p>
+          <p class="pg-pat__src">Источники: Material Web · chips/internal/_shared.scss (https://raw.githubusercontent.com/material-components/material-web/main/chips/internal/_shared.scss) · Google Accessibility (https://support.google.com/accessibility/android/answer/7101858) · IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-1">
+          <h4 class="pg-pat__title">Набор чипов не влезает в 375 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="min-height:48px;overflow-x:auto"><div class="ds-chips-group" style="flex-wrap:nowrap;gap:8px"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Без лука</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Острая нота</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Гриль</span></div><div class="ds-chips ds-chips--outlined" data-sheet-open role="button" tabindex="0" aria-haspopup="dialog"><span class="ds-chips__icon"><span class="material-icons i-tune" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Ещё</span></div></div></div></div><div class="pg-sheet" role="dialog" aria-modal="true" aria-label="Фильтры" data-sheet hidden><div class="pg-sheet__scrim" aria-hidden="true"></div><div class="pg-sheet__panel"><span class="pg-sheet__grab" aria-hidden="true"></span><p class="pg-sheet__title">Фильтры</p><div class="pg-sheet__active ds-chips-group" style="flex-wrap:wrap;gap:4px"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div></div><div class="ds-chips-group" style="flex-wrap:wrap;gap:8px"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Без лука</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Острая нота</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Гриль</span></div></div><div class="pg-sheet__actions"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button" data-sheet-apply><span class="ds-btn__label">Найти</span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button" data-sheet-reset><span class="ds-btn__label">Сбросить</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Набор фильтров — одной строкой 48 px с горизонтальной прокруткой, шестым чипом «Ещё» с иконкой tune: в 343 px тела экрана строка не переносится.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чипы существуют только набором («Chips should always appear in a set»), и 4–6 фильтров на узком экране занимают две-три строки, выдавливая список вниз; третья строка чипов обычно уже не читается как фильтры.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать одну строку набора с горизонтальной прокруткой, последним чипом — «Ещё» с иконкой tune, открывающий шторку со всеми фильтрами; переносить набор на вторую строку вместо прокрутки не нужно.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage) · Material Web · chip.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-2">
+          <h4 class="pg-pat__title">Полный набор фильтров в шторке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pg-sheet" role="dialog" aria-modal="true" aria-label="Фильтры"><div class="pg-sheet__scrim" aria-hidden="true"></div><div class="pg-sheet__panel"><span class="pg-sheet__grab" aria-hidden="true"></span><p class="pg-sheet__title">Фильтры</p><div class="pg-sheet__active ds-chips-group" style="flex-wrap:wrap;gap:4px"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Приправа</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Острая нота</span></div></div><div class="ds-chips-group" style="flex-wrap:wrap;gap:8px"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Приправа</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Без лука</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Острая нота</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Гриль</span></div></div><div class="pg-sheet__actions"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button" data-sheet-apply><span class="ds-btn__label">Найти</span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button" data-sheet-reset><span class="ds-btn__label">Сбросить</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В шторке весь набор из 6 фильтров виден сеткой с зазором 8 px, ниже «Найти» и «Сбросить» на всю ширину: ни один чип не уезжает за край.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> за горизонтальной прокруткой не видно, сколько фильтров есть на самом деле, а активный фильтр легко уезжает за край экрана и перестаёт быть заметным.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в шторке показывать весь набор чипов сеткой с зазором 8 px, ниже — «Найти» акцентом и «Сбросить» текстом на всю ширину; активные фильтры дублировать строкой над списком.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage) · Material Web · chip.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-3">
+          <h4 class="pg-pat__title">Длинная подпись в чипе</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px"><div class="ds-chips ds-chips--outlined" style="max-width:140px"><span class="ds-chips__label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Оплата картой, наличные</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Наличные</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Длинное значение обрезано по max-width 140 px с многоточием, высота чипа 32 px и кегль 14 px не меняются — полный текст читается в шторке фильтров.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинное значение фильтра («Оплата картой, наличные») растягивает чип, и в строку помещается один-два фильтра вместо четырёх; MD3 максимальную ширину чипа не задаёт вообще.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> обрезать подпись чипа с ellipsis и явным max-width, а полный текст показывать в шторке фильтров; высоту 32 px и кегль 14 px при этом не менять.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage) · Angular Material · chips (_m3-chip.scss) (https://raw.githubusercontent.com/angular/components/main/src/material/chips/_m3-chip.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-4">
+          <h4 class="pg-pat__title">Выбранный, снимаемый и недоступный чип</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons" style="font-size:24px">check</span></span><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:24px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined ds-chips--disabled"><span class="ds-chips__label">Приправа</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Выбранный чип помечен заливкой и иконкой check, а не только цветом; у «×» своя цель 44 px, недоступный чип остаётся высотой 32 px и меняет только цвет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> фильтр-чип одновременно и выбор, и кнопка удаления: на 375 px состояние «выбран» часто читается только по цвету, а «×» рядом с подписью — цель заметно меньше 44 px.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выбранный чип помечать заливкой и иконкой check (не только цветом), у снимаемого «×» делать собственную цель 44 px, а disabled не менять высоту 32 px — только цвет и прозрачность.</p>
+          <p class="pg-pat__src">Источники: Material Web · chip.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md) · Angular Material · chips (_m3-chip.scss) (https://raw.githubusercontent.com/angular/components/main/src/material/chips/_m3-chip.scss) · IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-5">
+          <h4 class="pg-pat__title">Чипы фильтров и экранная клавиатура</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="flex-wrap:nowrap;overflow-x:auto;min-height:48px;height:48px"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div></div><div style="height:160px;background:#F5F5F5;border-radius:8px"></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Строка фильтров держит фиксированные 48 px и не растёт, при открытой клавиатуре сжимается список под ней — 160 px против 216 px клавиатуры.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> набор фильтров обычно стоит над строкой поиска; когда открывается клавиатура, фильтры плюс поиск съедают всю верхнюю часть экрана, и список под ними исчезает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> строку чипов держать фиксированной высоты 48 px — она не переносится и не растёт; при открытой клавиатуре сжимается список, а не строка фильтров, и активные фильтры остаются видимыми.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage) · Material Web · chip.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-6">
+          <h4 class="pg-pat__title">Зазор между чипами 8 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="gap:8px;flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Три чипа с зазором 8 px по всем сторонам — рекомендованное расстояние внутри группы тегов у IBM Carbon.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чипы-фильтры стоят вплотную, и палец снимает соседний фильтр вместо нужного — особенно когда видимая высота чипа 32 px, а цель нажатия 44 px.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> зазор между чипами — 8 px по всем четырём сторонам (и в строке фильтров, и в сетке шторки); чипы вплотную в ДС не ставим.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag usage (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tag/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-7">
+          <h4 class="pg-pat__title">Набор переносится на вторую строку</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="flex-wrap:wrap;gap:8px;width:100%"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Бекон</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Томаты</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Базилик</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В шторке набор фильтров переносится сеткой: Carbon прямо разрешает тегам переноситься на новую строку, если они не помещаются в одну.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в сетке фильтров шторки чипы переносятся на вторую и третью строку, и последний ряд подписей уже не читается как фильтры.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в строке фильтров над списком переноса нет (одна строка 48 px с прокруткой), а в шторке «Все фильтры» набор переносится сеткой с зазором 8 px — там перенос допустим, потому что ничего не сжимает.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag usage (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tag/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-8">
+          <h4 class="pg-pat__title">Цель 44 px и зазор 8 px</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px;align-items:center"><span class="pat__hit"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div></span><span class="pat__hit"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Два чипа с зазором 8 px: пунктиром показана цель 44 × 44 px вокруг каждого чипа, как требует Google Accessibility.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> два выбранных чипа стоят рядом с зазором 4 px, и вместо нужного фильтра палец выключает соседний.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> цель 44 × 44 px у чипа и не меньше 8 dp между целями; видимую высоту чипа 32 px оставляем, недостающее добираем прозрачным слоем и зазором.</p>
+          <p class="pg-pat__src">Источники: Google Android Accessibility / Material Design (https://support.google.com/accessibility/android/answer/7101858)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-9">
+          <h4 class="pg-pat__title">Подпись не переносится внутри чипа</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px;align-items:center"><div class="ds-chips ds-chips--outlined" style="max-width:140px"><span class="ds-chips__label" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Оплата картой, наличные</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Длинное значение обрезано многоточием по max-width 140 px: подпись остаётся одной строкой, как требует Carbon.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подпись «Оплата картой, наличные» переносится внутри чипа на две строки, чип превращается в квадрат и ломает всю строку фильтров.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подпись чипа обрезается по max-width с многоточием, двух строк внутри чипа не появляется; полный текст значения показываем в шторке фильтров.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag usage (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tag/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-10">
+          <h4 class="pg-pat__title">Лишние чипы — за «Ещё»</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="gap:8px;flex-wrap:nowrap;overflow-x:auto"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__icon"><span class="material-icons" style="font-size:24px">tune</span></span><span class="ds-chips__label">Ещё</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полоса фильтров заканчивается чипом «Ещё» с иконкой tune: он открывает шторку со всеми фильтрами, а не показывает ещё одно значение.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> активные фильтры уезжают за правый край прокрутки, и человек не видит, что фильтр включён — список выглядит отфильтрованным без причины.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> последним чипом в строке ставим «Ещё» с иконкой tune, он открывает шторку со всем набором и снятием фильтров; активные фильтры дублируем строкой над списком.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag usage (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tag/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-11">
+          <h4 class="pg-pat__title">Одна функция на чип</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="gap:8px;flex-wrap:wrap"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons" style="font-size:24px">check</span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:24px">close</span></span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Слева чип-фильтр с галочкой (только выбор), справа чип со съёмом (только удаление): двух функций у одного чипа нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чип с подписью «Сыр» одновременно фильтр, кнопка удаления и переход в карточку ингредиента — случайные нажатия снимают фильтр.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у чипа одна роль — либо выбор значения (фильтр), либо снятие; переход в карточку и удаление живут в шторке фильтров, а не в теле чипа.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Tag usage (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tag/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-12">
+          <h4 class="pg-pat__title">Съём у фильтра не обязателен</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="gap:8px;flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:24px">close</span></span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У невыбранного фильтра «Сыр» крестика нет, у выбранного «Соус» он появился: снимаемость — опция чипа, а не постоянная его часть.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у каждого чипа-фильтра стоит крестик, и вместо выбора значения человек снимает фильтр целиком.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у невыбранного фильтра крестика нет (тап по чипу выбирает), крестик появляется только у выбранного; в поле ввода меток чип всегда снимаемый.</p>
+          <p class="pg-pat__src">Источники: Material Web · Chip (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-13">
+          <h4 class="pg-pat__title">Минимальная цель чипа</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="min-height:48px;align-items:center"><span class="pat__hit"><div class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__label">Малый</span></div></span><span class="pat__hit"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Обычный</span></div></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Малый и обычный варианты чипа нажимаются одной и той же целью 44 px — пунктир на обоих: минимальный размер цели у Android-чипа задан компонентом.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чип 32 px стоит отдельно от остальных, и палец уходит мимо него на соседний элемент списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> минимум цели чипа фиксируем в спецификации ДС числом 44 px — независимо от визуального размера варианта.</p>
+          <p class="pg-pat__src">Источники: Material Components for Android · Chip (https://raw.githubusercontent.com/material-components/material-components-android/master/docs/components/Chip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-14">
+          <h4 class="pg-pat__title">Плотные мелкие чипы не нажать</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:4px;flex-wrap:wrap;min-height:48px;align-items:center"><div class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__label">Остро</span></div><div class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__label">Веган</span></div><div class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__label">Без лука</span></div><div class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__label">Халяль</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Мелкие чипы с зазором 4 px — так выглядят читаемые метки, но нажимать по ним нельзя: под фильтры в ДС отводится вариант 32 px с зазором 8 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> строка из восьми мелких чипов-тегов в карточке блюда: между подписями 4 px, попасть в нужный тег пальцем не получается.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> мелкий вариант чипа допускаем только там, где чип не нажимают (метка-статус в строке), а интерактивные фильтры всегда 32 px с зазором 8 px и целью 44 px.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Touch Targets on Touchscreens (https://www.nngroup.com/articles/touch-target-size/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-15">
+          <h4 class="pg-pat__title">Список перестраивается по кнопке, а не на каждый тап</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="ds-chips-group" style="gap:8px;flex-wrap:wrap"><div class="ds-chips ds-chips--filled" role="button" tabindex="0"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0"><span class="ds-chips__label">Острое</span></div></div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button" data-show><span class="ds-btn__label">Показать 12</span></button><div class="ds-list-container" data-result><div class="ds-list-item"><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-item"><span class="ds-list-item__text">Паста «Карбонара»</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Тап по чипу только помечает фильтр, а список перестраивается по кнопке «Показать 12»: серия тапов подряд больше не перезагружает список и не сдвигает его под пальцем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чипы-фильтры применяются мгновенно; человек тапает по трём чипам подряд, список перезагружается трижды и прыгает вверх — палец в этот момент попадает по четвёртому чипу, который он не выбирал.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> на мобиле чипы-фильтры собираются пакетно — выбранные чипы только помечаются, а список перестраивается по кнопке «Показать N»; если фильтрация мгновенная, сохраняем позицию списка и не перезагружаем его во время серии тапов.</p>
+          <p class="pg-pat__src">Источники: Katie Sherwin · Nielsen Norman Group · User Intent Affects Filter Design (https://www.nngroup.com/articles/applying-filters/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-16">
+          <h4 class="pg-pat__title">Выбранные чипы пропали от тапа вне панели</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group"><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Хлеб</span></div></div><div style="display:flex;gap:8px"><button class="ds-btn ds-btn--neutral ds-btn--outlined ds-btn--m" type="button" style="flex:1">Сбросить</button><button class="ds-btn ds-btn--accent ds-btn--m" type="button" style="flex:1">Показать 12</button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Выбранные чипы сохраняются, пока панель фильтров открыта: набор применяется по кнопке, а закрытие слоя тапом по фону не выбрасывает выбранные значения.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> набор фильтров открыт слоем поверх списка; человеку кажется, что он тапает по фону, чтобы вернуться к списку, — слой закрывается вместе со всеми выбранными чипами.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выбор в панели фильтров применяем по кнопке и сохраняем при закрытии тапом по фону; тап вне слоя — «отмена» только для несохранённого, а при изменениях ДС показывает подтверждение (по образцу Apple: несохранённые изменения при закрытии слоя требуют подтверждения).</p>
+          <p class="pg-pat__src">Источники: NN/g · изучение мобильных приложений (Overstock.com) (https://www.nngroup.com/articles/accidental-overlay-dismissal/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-17">
+          <h4 class="pg-pat__title">Свайп по чипу: прокрутить полосу или снять фильтр</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="overflow-x:auto"><div class="ds-chips-group" style="flex-wrap:nowrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Хлеб</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Острое</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Веган</span></div></div></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полоса чипов прокручивается свайпом по горизонтали, а снятие фильтра живёт на крестике внутри чипа: на один жест — одно действие, свайпа на снятие нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чипы не влезают в строку и прокручиваются по горизонтали; если у чипа есть свайп-снятие, тот же жест иногда снимает фильтр вместо прокрутки, а вертикальный свайп рядом прокручивает список.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в полосе чипов свайп оставляем только для прокрутки; фильтр снимается по крестику внутри чипа (цель 44 px) или в шторке фильтров; свайп-в-сторону как способ снятия фильтра в ДС не используем.</p>
+          <p class="pg-pat__src">Источники: Angie Li · Nielsen Norman Group · Using Swipe to Trigger Contextual Actions (https://www.nngroup.com/articles/contextual-swipe/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  var D = window.__demo;
+  /* Чип-фильтр: тап включает/выключает выбранное состояние (filled + check из ДС). */
+  D.on(document, '.pat__panel .ds-chips', 'click', function (el, e) {
+    if (e.target.closest('.ds-chips__close')) return;
+    if (el.classList.contains('ds-chips--disabled')) return;
+    var on = el.classList.toggle('ds-chips--filled');
+    var icon = el.querySelector('.ds-chips__icon');
+    if (on && !icon) {
+      var box = document.createElement('span');
+      box.className = 'ds-chips__icon';
+      var ic = document.createElement('span');
+      ic.className = 'material-icons';
+      ic.textContent = 'check';
+      box.appendChild(ic);
+      el.insertBefore(box, el.firstChild);
+    } else if (!on && icon) {
+      icon.remove();
+    }
+  });
+  /* R96 / pat-chips-15: список перестраивается только кнопкой «Показать N», а не тапом по чипу. */
+  D.on(document, '.pat__panel [data-show]', 'click', function (btn) {
+    var panel = btn.closest('.pat__panel');
+    var list = panel && panel.querySelector('[data-result]');
+    if (!list) return;
+    var on = panel.querySelectorAll('.ds-chips--filled').length;
+    var items = ['Пицца «Маргарита»', 'Паста «Карбонара»', 'Салат «Цезарь»', 'Суп «Том Ям»'];
+    list.innerHTML = items.slice(0, Math.max(1, Math.min(items.length, on + 1))).map(function (t) {
+      return '<div class="ds-list-item"><span class="ds-list-item__text">' + t + '</span></div>';
+    }).join('');
+    btn.querySelector('.ds-btn__label').textContent = 'Показать ' + (on + 1) * 6;
+  });
+  /* Крестик: снимаем ровно этот чип, тап по телу чипа не удаляет. */
+  D.on(document, '.pat__panel .ds-chips__close', 'click', function (el, e) {
+    e.stopPropagation();
+    var chip = el.closest('.ds-chips');
+    if (chip) chip.remove();
+  });
+  /* «Сбросить» в шторке фильтров снимает все выбранные чипы. */
+  var resetCard = document.querySelector('#pat-chips-16');
+  if (resetCard) {
+    var reset = [].filter.call(resetCard.querySelectorAll('.ds-btn'), function (b) {
+      return /Сбросить/.test(b.textContent);
+    })[0];
+    if (reset) reset.addEventListener('click', function () {
+      [].forEach.call(resetCard.querySelectorAll('.ds-chips'), function (c) {
+        c.classList.remove('ds-chips--filled');
+      });
+    });
+  }
+  /* R89: строка активных фильтров над списком — дублирует выбранные чипы шторки. */
+  function syncActive(chipEl) {
+    var sheetEl = chipEl.closest('.pg-sheet');
+    if (!sheetEl) return;
+    var act = sheetEl.querySelector('.pg-sheet__active');
+    if (!act) return;
+    act.innerHTML = '';
+    [].forEach.call(sheetEl.querySelectorAll('.ds-chips-group:not(.pg-sheet__active) .ds-chips'), function (c) {
+      if (!c.classList.contains('ds-chips--filled')) return;
+      act.appendChild(c.cloneNode(true));
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.pg-sheet'), function (sheetEl) {
+    [].forEach.call(sheetEl.querySelectorAll('.ds-chips-group:not(.pg-sheet__active) .ds-chips'), function (c) {
+      c.addEventListener('click', function () { syncActive(c); });
+    });
+  });
+  /* R89: «Ещё» открывает шторку фильтров, «Найти» — закрывает, «Сбросить» — снимает все фильтры. */
+  D.on(document, '[data-sheet-open]', 'click', function (el, e) {
+    e.preventDefault();
+    var a = el.closest('.pg-pat');
+    var s = a && a.querySelector('[data-sheet]');
+    if (s) s.hidden = false;
+  });
+  D.on(document, '[data-sheet-apply]', 'click', function (el) {
+    var s = el.closest('[data-sheet]');
+    if (s) s.hidden = true;
+  });
+  D.on(document, '[data-sheet-reset]', 'click', function (el) {
+    var root = el.closest('.pg-sheet');
+    if (!root) return;
+    [].forEach.call(root.querySelectorAll('.ds-chips-group:not(.pg-sheet__active) .ds-chips'), function (c) {
+      c.classList.remove('ds-chips--filled');
+      var ic = c.querySelector('.ds-chips__icon');
+      if (ic) ic.remove();
+    });
+    var act = root.querySelector('.pg-sheet__active');
+    if (act) act.innerHTML = '';
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

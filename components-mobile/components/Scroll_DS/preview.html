@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scroll — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Scroll — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Scroll_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/scroll.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+
+  /* Пример «контент за краем»: корпус фиксированной высоты, список прокручивается внутри. */
+  .pg-s-scroll .phone__body { min-height: 0; overflow-y: auto; }
+  /* Пример «лента шире экрана»: ряд карточек прокручивается вбок, а не вылезает за страницу. */
+  #pat-scroll-18 .pat__phone > div { overflow-x: auto; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Scroll — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=53615-15339" target="_blank" rel="noopener">Scroll</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Scroll_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html" aria-current="page">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-scroll-0">Компонента «скроллбар» нет ни у одной платформы</a>
+    <a class="g-nav__sub" href="#pat-scroll-1">Прокрутка подсказывается обрезкой контента, а не полосой</a>
+    <a class="g-nav__sub" href="#pat-scroll-2">Вертикальная прокрутка внутри вертикальной</a>
+    <a class="g-nav__sub" href="#pat-scroll-3">Длинные списки: виртуальная прокрутка с явным размером строки</a>
+    <a class="g-nav__sub" href="#pat-scroll-4">Бесконечная прокрутка вместо кнопки «Показать ещё»</a>
+    <a class="g-nav__sub" href="#pat-scroll-5">Индикатор появляется при прокрутке</a>
+    <a class="g-nav__sub" href="#pat-scroll-6">Контент за краем надо показать</a>
+    <a class="g-nav__sub" href="#pat-scroll-7">Своя прокрутка: упругость и инерция</a>
+    <a class="g-nav__sub" href="#pat-scroll-8">Два индикатора на одной оси</a>
+    <a class="g-nav__sub" href="#pat-scroll-9">Липкий заголовок отделяем фоном</a>
+    <a class="g-nav__sub" href="#pat-scroll-10">Память на длинном списке</a>
+    <a class="g-nav__sub" href="#pat-scroll-11">Батч больше — тап запаздывает</a>
+    <a class="g-nav__sub" href="#pat-scroll-12">Джанк при прокрутке списка</a>
+    <a class="g-nav__sub" href="#pat-scroll-13">Бесконечная лента и поиск</a>
+    <a class="g-nav__sub" href="#pat-scroll-14">Ниже экрана смотрят реже</a>
+    <a class="g-nav__sub" href="#pat-scroll-15">Шапка группы липкая</a>
+    <a class="g-nav__sub" href="#pat-scroll-16">Крупный заголовок сжимается при прокрутке — и шапка прыгает</a>
+    <a class="g-nav__sub" href="#pat-scroll-17">Нижняя навигация и кнопки прячутся при прокрутке</a>
+    <a class="g-nav__sub" href="#pat-scroll-18">Контент шире экрана обрезан асимметрично — непонятно, есть ли продолжение</a>
+    <a class="g-nav__sub" href="#pat-scroll-19">Свайп по детали ломается, если деталь прокручивается</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Scroll</h1>
+<p class="g-lead">Прокрутка на телефоне — поведение, а не компонент: системная полоса скрыта, продолжение списка видно по обрезке у края корпуса, а длинные ленты отдаются порциями. Ниже — паттерны поведения из лаборатории рекомендаций, примеры живые: списки прокручиваются внутри корпуса, «Показать ещё» добавляет позиции.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-scroll-0">
+          <h4 class="pg-pat__title">Компонента «скроллбар» нет ни у одной платформы</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="ds-scroll"><div class="ds-scroll__background"><span class="ds-scroll__knob"></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полоса ДС — 184 px с паддингами 2 px — это вариант для десктопных панелей: у MD3 и iOS HIG компонента «скроллбар» нет, на мобиле полоса не занимает ширину контента.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> видимая полоса прокрутки по умолчанию противоречит мобильным платформам: m3.material.io/components/scroll, /components/scrollbars и /styles/scrollbars отдают 404, у Apple страницы scroll-bars тоже нет, а HIG описывает прокрутку как поведение: «The scroll view itself has no appearance, but it can display a translucent scroll indicator that typically appears after people begin scrolling the view's content».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> полосу ДС (184 px с паддингами 2 px) держим как вариант для десктопных панелей; на мобиле полоса скрыта до начала прокрутки и не занимает ширину контента, а вместо неё работает край экрана.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (developer.apple.com/design/human-interface-guidelines/scroll-views) · Android ViewConfiguration (android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/android/view/ViewConfiguration.java) · Material Design 3 · HTTP 404 (m3.material.io/components/scrollbars)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-1">
+          <h4 class="pg-pat__title">Прокрутка подсказывается обрезкой контента, а не полосой</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">icecream</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Десерт</span><span class="ds-list-item__text">Тирамису</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">480 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Нижняя строка обрезана у границы тела экрана (343 px) — по обрезке видно, что список продолжается; затемняющей плашки под шапкой нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> если полосы не видно в покое, человек не понимает, что список продолжается: Apple — «Because scroll indicators aren't always visible, it can be helpful to make it obvious when content extends beyond the view».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС край списка слегка обрезается под шапкой или уходит в safe-area — так видно, что контент продолжается; затемнение под шапкой не рисуем, а scroll edge effect не подменяем плашкой-оверлеем.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (developer.apple.com/design/human-interface-guidelines/scroll-views)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-2">
+          <h4 class="pg-pat__title">Вертикальная прокрутка внутри вертикальной</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile" style="position:relative;height:250px;overflow:hidden"><div class="phone__body"><div class="phone__row">Заказ №1042 · 3 позиции</div><div class="phone__row">Стол 7 · смена 12 сентября</div></div><div class="phone__scrim"></div><div class="phone__sheet"><p class="phone__sheet-title">Добавить блюдо</p><p class="phone__sheet-text">Прокручивается только содержимое шторки</p><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Прокручивается только содержимое шторки: тело экрана (343 px) под затемнением зафиксировано — второго вертикального скролла внутри первого нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> самый частый мобильный баг — скролл внутри скролла, когда палец «залипает» то на списке, то на странице: Apple — «Avoid putting a scroll view inside another scroll view with the same orientation».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у шторки и диалога прокручивается только их содержимое, а тело экрана под ними не скроллится; горизонтальные чипсы-фильтры — единственное исключение и внутрь вертикального скролла той же оси они не вкладываются.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (developer.apple.com/design/human-interface-guidelines/scroll-views) · Angular CDK · Overlay (raw.githubusercontent.com/angular/components/main/src/cdk/overlay/overlay.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-3">
+          <h4 class="pg-pat__title">Длинные списки: виртуальная прокрутка с явным размером строки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div></div><div class="phone__row">itemSize = 72 px · буфер 100 / 250 px</div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><span class="ds-text-ui__label-down">Колонка «Сумма» плавает при прокрутке</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Строки фиксированной высоты 72 px (itemSize) и буферы 100 / 250 px: виртуальный список рисует только видимое, высота строки не «плавает» — прокрутка не прыгает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> меню на 200+ позиций тормозит прокрутку и жрёт память телефона: Angular CDK просто не соберётся без размера элемента — «Error: cdk-virtual-scroll-viewport requires the &quot;itemSize&quot; property to be set», плюс у буферов есть инвариант: `maxBufferPx` не может быть меньше `minBufferPx`.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для длинных списков задаём фиксированную высоту строки (itemSize = 72 px) и буферы; высота строки не должна «плавать» — иначе виртуальный список рвётся и прокрутка прыгает.</p>
+          <p class="pg-pat__src">Источники: Angular CDK · Scrolling (raw.githubusercontent.com/angular/components/main/src/cdk/scrolling/scrolling.md) · Angular CDK · virtual-scroll-viewport (raw.githubusercontent.com/angular/components/main/src/cdk/scrolling/virtual-scroll-viewport.ts) · Ant Design · Select (raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-4">
+          <h4 class="pg-pat__title">Бесконечная прокрутка вместо кнопки «Показать ещё»</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div></div><div class="phone__row">Показано 20 из 240</div><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Показать ещё 20</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вместо бесконечной ленты — счётчик «Показано 20 из 240» и кнопка «Показать ещё»: конец списка достижим, футер с итогами на месте, позиция прокрутки сохраняется при возврате.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> бесконечный поток позиций не даёт дойти до конца списка: NN/g среди проблем называет «Illusion of completeness», «Inability to access the end of the page» и «Difficulty Refinding Content» — после перехода на карточку и возврата назад пользователь оказывается в начале списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> вместо бесконечного скролла — порции по 20 позиций и кнопка «Показать ещё N» в конце; позиция прокрутки сохраняется при возврате, футер с итогами остаётся достижимым, а виртуальный список не подменяет собой доступность.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Infinite Scrolling (nngroup.com/articles/infinite-scrolling-tips) · Apple HIG · Lists and tables (developer.apple.com/design/human-interface-guidelines/lists-and-tables) · Angular CDK · virtual-scroll-viewport (raw.githubusercontent.com/angular/components/main/src/cdk/scrolling/virtual-scroll-viewport.ts)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-5">
+          <h4 class="pg-pat__title">Индикатор появляется при прокрутке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="ds-scroll"><div class="ds-scroll__background"><span class="ds-scroll__knob"></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Полоса ДС показана отдельным элементом: Apple HIG описывает индикатор как полупрозрачный, появляющийся уже после начала прокрутки.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> полосу прокрутки держат видимой постоянно, и она занимает ширину контента даже в покое.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> индикатор прокрутки показываем полупрозрачным и только после начала движения, а не постоянно.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/scroll-views.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-6">
+          <h4 class="pg-pat__title">Контент за краем надо показать</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">icecream</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Десерт</span><span class="ds-list-item__text">Тирамису</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">480 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Нижняя строка обрезана у границы тела экрана: обрезка подсказывает, что контент продолжается, — ведь индикатор прокрутки виден не всегда.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в покое полосы не видно, и человек не понимает, что список продолжается ниже края экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> край списка слегка обрезаем у границы экрана — по обрезке видно, что контент продолжается.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/scroll-views.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-7">
+          <h4 class="pg-pat__title">Своя прокрутка: упругость и инерция</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">icecream</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Десерт</span><span class="ds-list-item__text">Тирамису</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">480 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Прокрутка списка сохраняет упругую остановку и инерцию: Apple HIG просит не подменять привычное поведение своей реализацией.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> свою прокрутку пишут с нуля и ломают привычную упругость и инерцию — жест ощущается чужим.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в своей прокрутке сохраняем упругую остановку у края и системную инерцию — индикатор ведёт себя как в платформе.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (Support default scrolling gestures) (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/scroll-views.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-8">
+          <h4 class="pg-pat__title">Два индикатора на одной оси</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="ds-scroll"><div class="ds-scroll__background"><span class="ds-scroll__knob"></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Показан один индикатор по вертикальной оси: второй индикатор на той же оси дублировал бы положение и путал пользователя.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на одном экране рядом живут полоса прокрутки и точки-индикатор страниц, и оба показывают положение по одной оси.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> по одной оси оставляем один индикатор: либо полоса, либо точки страниц, а не оба сразу.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/scroll-views.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-9">
+          <h4 class="pg-pat__title">Липкий заголовок отделяем фоном</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">icecream</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Десерт</span><span class="ds-list-item__text">Тирамису</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">480 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Шапка отделена от прокручиваемых строк непрозрачной подложкой — так решается отделение закреплённых элементов, о котором говорит Apple HIG.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> липкая шапка при прокрутке сливается со строками под ней, и непонятно, где кончается сама шапка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у липкой шапки и закреплённых заголовков таблицы делаем непрозрачную подложку, отделяющую их от прокручиваемого контента.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Scroll views (scroll edge effect) (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/scroll-views.json)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-10">
+          <h4 class="pg-pat__title">Память на длинном списке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div></div><div class="phone__row">itemSize = 72 px · буфер 100 / 250 px</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Список показан со строками фиксированной высоты: при виртуализации нужно следить за расходом памяти, иначе приложение падает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> длинный список держит в памяти все элементы сразу, и на слабом телефоне приложение падает по памяти.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> для длинных списков задаём окно виртуализации и не храним в памяти данные за пределами видимых элементов.</p>
+          <p class="pg-pat__src">Источники: React Native · Optimizing FlatList Configuration (https://reactnative.dev/docs/optimizing-flatlist-configuration)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-11">
+          <h4 class="pg-pat__title">Батч больше — тап запаздывает</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div></div><div class="phone__row">itemSize = 72 px · буфер 100 / 250 px</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Строки отрисовываются порциями: слишком большой батч блокирует поток, и тап по строке запаздывает.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> за раз отрисовывают слишком много элементов, и нажатия по списку обрабатываются с задержкой.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> размер батча при прокрутке держим небольшим, чтобы обработка нажатий не ждала отрисовки.</p>
+          <p class="pg-pat__src">Источники: React Native · Optimizing FlatList Configuration (maxToRenderPerBatch) (https://reactnative.dev/docs/optimizing-flatlist-configuration)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-12">
+          <h4 class="pg-pat__title">Джанк при прокрутке списка</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div></div><div class="phone__row">itemSize = 72 px · буфер 100 / 250 px</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Длинный список — типичный источник рывков при прокрутке: Android Developers советует начинать проверку производительности именно с него.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> прокрутка длинного списка рвётся рывками, а причину просадок ищут где угодно, кроме самого списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> просадки кадров проверяем в первую очередь на длинных списках и таблицах, а не на статичных экранах.</p>
+          <p class="pg-pat__src">Источники: Android Developers · Slow rendering / jank (Visual inspection) (https://developer.android.com/topic/performance/vitals/render)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-13">
+          <h4 class="pg-pat__title">Бесконечная лента и поиск</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div></div><div class="phone__row">Показано 20 из 240</div><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Показать ещё 20</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вместо бесконечной ленты — счётчик и кнопка «Показать ещё»: разыскивать прежнюю позицию в бесконечной странице неэффективно.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в бесконечной ленте нельзя вернуться к уже найденной позиции — она осталась на много экранов выше.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> вместо бесконечной ленты — порции позиций и кнопка «Показать ещё», а позиция прокрутки сохраняется при возврате.</p>
+          <p class="pg-pat__src">Источники: NN/g · Infinite Scrolling is Not for Every Website (https://www.nngroup.com/articles/infinite-scrolling/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-14">
+          <h4 class="pg-pat__title">Ниже экрана смотрят реже</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">icecream</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Десерт</span><span class="ds-list-item__text">Тирамису</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">480 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Список показан коротким: чем длиннее страница, тем реже смотрят её нижнюю часть — цена прокрутки снижает внимание.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> важный блок ставят в самый низ длинной страницы, и до него почти никто не доходит.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> важное поднимаем в начало страницы, а длинный хвост сокращаем — сама прокрутка снижает внимание к низу страницы.</p>
+          <p class="pg-pat__src">Источники: NN/g · Scrolling and Attention (https://www.nngroup.com/articles/scrolling-and-attention/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-15">
+          <h4 class="pg-pat__title">Шапка группы липкая</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">icecream</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Десерт</span><span class="ds-list-item__text">Тирамису</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">480 ₽</span></div></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Заголовок группы закреплён над прокручиваемыми строками и отделён фоновой подложкой — так советует Carbon для contained list.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> при прокрутке длинного списка заголовки групп уезжают вместе со строками, и строки теряют подпись.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> заголовок группы остаётся липким и получает фоновую подложку, отделяющую его от прокручиваемых строк.</p>
+          <p class="pg-pat__src">Источники: Carbon Design System (IBM) · Contained list, Scrolling (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/contained-list/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-16">
+          <h4 class="pg-pat__title">Крупный заголовок сжимается при прокрутке — и шапка прыгает</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Меню</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Компактная шапка 56 px над прокручиваемым списком: крупный заголовок сворачивается в стандартный и разворачивается на самом верху, не сдвигая строки под пальцем.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> На 375 px заголовок раздела занимает две строки; как только человек начинает прокручивать список, он схлопывается в мелкий заголовок в шапке, а при возврате наверх разворачивается обратно — и список под пальцем прыгает на высоту заголовка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> У липкой шапки два состояния с фиксированной компактной высотой (56 px), переход — без изменения высоты всего списка, чтобы палец не терял строку; крупный заголовок возвращаем только на самом верху.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Toolbars (https://developer.apple.com/design/human-interface-guidelines/toolbars)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-17">
+          <h4 class="pg-pat__title">Нижняя навигация и кнопки прячутся при прокрутке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="phone__head"><span class="material-icons">arrow_back</span><div class="phone__title">Заказы</div><span class="material-icons">more_vert</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div></div></div><div class="phone__row">Нижняя навигация прячется, действие — нет</div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Принять заказ</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> При прокрутке прячется только нижняя навигация, а кнопка действия остаётся на месте: за действием не приходится прокручивать список наверх.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Человек листает длинное меню — нижняя навигация исчезает, и вместе с ней пропадает вход в другие разделы; действие возвращается, только если проскроллить вверх, о чём человек не знает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> На прокрутке вниз скрываем только то, что дублируется жестом (нижнюю навигацию), и не прячем действия, за которыми человек иначе пойдёт наверх. Возвращаем панель и при прокрутке вверх, и при остановке.</p>
+          <p class="pg-pat__src">Источники: Gmail Help (Android) · Change your Gmail settings; Apple HIG · Toolbars (https://support.google.com/mail/answer/6562?co=GENIE.Platform%3DAndroid&amp;hl=en)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-18">
+          <h4 class="pg-pat__title">Контент шире экрана обрезан асимметрично — непонятно, есть ли продолжение</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;gap:8px;align-items:flex-start"><div class="ds-card ds-card--outlined" style="flex:0 0 auto;width:200px"><div class="ds-card__header"><span class="ds-card__label-up">Стол 12</span><h3 class="ds-card__title">Заказ №128</h3><span class="ds-card__label-down">20:40 · зал</span></div><div class="ds-card__content"><span class="ds-card__label-up">Маргарита, 2 шт.</span></div></div><div class="ds-card ds-card--outlined" style="flex:0 0 auto;width:112px"><div class="ds-card__header"><span class="ds-card__label-up">Стол 7</span><h3 class="ds-card__title">Заказ №129</h3><span class="ds-card__label-down">20:52 · зал</span></div><div class="ds-card__content"><span class="ds-card__label-up">Пепперони, 1 шт.</span></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Горизонтальная лента карточек обрезана одинаково с обеих сторон: видно, что контент продолжается, а не заканчивается на краю.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Горизонтальная лента карточек на 375 px обрезана вплотную к правому краю: не ясно, есть ли продолжение и в какую сторону листать, а если обрезана только одна сторона, лента выглядит законченной.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Оставляем «огрызок» следующей карточки одинаковой ширины справа и слева и делаем прокрутку очевидной обрезкой; одностороннюю обрезку в макете не оставляем.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Layout (https://developer.apple.com/design/human-interface-guidelines/layout)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-scroll-19">
+          <h4 class="pg-pat__title">Свайп по детали ломается, если деталь прокручивается</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pg-s-scroll" data-mode="mobile" style="height:168px;overflow:hidden"><div class="phone__head"><span class="material-icons">keyboard_arrow_left</span><div class="phone__title">Меню</div><span class="material-icons">keyboard_arrow_right</span></div><div class="phone__body"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div><div class="ds-list-container__divider"></div></div></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><div style="display:flex;gap:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Предыдущий</span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Следующий</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В шапке длинной детали — явные «предыдущий / следующий»: сама деталь прокручивается, поэтому свайп-листание с ней конкурирует и ломается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В списке заказов человек свайпом листает карточки, открывает один заказ и пытается тем же свайпом уйти к следующему — но карточка длинная и прокручивается, поэтому жест листает текст внутри, а не переключает заказ.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Свайп-листание между деталями включаем только для коротких деталей; для длинных ставим в шапку явные «предыдущий/следующий» и не конкурируем со свайпом прокрутки внутри содержимого.</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Lists and tables (https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  var D = window.__demo;
+  /* «Показать ещё 20»: счётчик «Показано N из M» растёт порцией по 20. */
+  D.on(document, '.pat__panel .ds-btn', 'click', function (el) {
+    var panel = el.closest('.pat__panel');
+    var row = panel && panel.querySelector('.phone__row');
+    if (!row) return;
+    var m = row.textContent.match(/Показано ([0-9]+) из ([0-9]+)/);
+    if (!m) return;
+    var n = Math.min(Number(m[2]), Number(m[1]) + 20);
+    row.textContent = 'Показано ' + n + ' из ' + m[2];
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

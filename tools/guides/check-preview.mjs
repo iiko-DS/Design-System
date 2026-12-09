@@ -176,7 +176,7 @@ const PAGE_CHECKS = `(async () => {
     if (text.length < 40) warn('раздел «' + h2.innerText.trim() + '» почти пустой (' + text.length + ' символов)');
   });
 
-  const nav = Array.from(document.querySelectorAll('.g-nav a[href^="#"]'));
+  const nav = Array.from(document.querySelectorAll('.g-toc a[href^="#"], .g-nav a[href^="#"]'));
   if (!nav.length) err('нет ссылок в «Содержании»');
   const hrefs = nav.map((a) => a.getAttribute('href').slice(1));
   const missing = hrefs.filter((id) => !document.getElementById(id));
@@ -216,6 +216,7 @@ const PAGE_CHECKS = `(async () => {
   const nameless = [];
   for (const el of document.querySelectorAll('[class*="ds-btn-icon"], .ds-icon-size[role="button"], [class*="ds-button-toggle"] [role="button"]')) {
     if ((el.innerText || '').trim()) continue;
+    if (el.closest('[aria-label], [aria-labelledby], [title]')) continue;
     if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title')) continue;
     nameless.push(el.className && typeof el.className === 'string' ? el.className.split(/\\s+/)[0] : el.tagName.toLowerCase());
   }

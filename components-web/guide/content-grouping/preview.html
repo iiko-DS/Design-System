@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Принципы группировки контента — гайд · дизайн-система iiko</title>
+<!--
+  Гайд «Принципы группировки контента»: контент-зона экрана, заголовки H1–H4, отступы между
+  блоками и элементами, карточка, правило «в карточке или без».
+  Все значения сняты с раздела «Принципы группировки контента» в гайдах ДС: текстовые слои
+  и все 41 иллюстрация с измерительными метками.
+  Примеры повторяют вид раздела: те же блоки «Элемент», «Группа», «Карточка» и те же метки
+  отступов — короткий красный штрих и число рядом.
+  Токены и классы — из components-web (tokens.css, components/*_DS/*.css).
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../../components/Button_DS/button.css">
+<link rel="stylesheet" href="../../components/Button-Icon_DS/button-icon.css">
+<link rel="stylesheet" href="../../components/Form-Field-Input_DS/input.css">
+<link rel="stylesheet" href="../../components/Form-Field-Input_DS/field-label.css">
+<link rel="stylesheet" href="../../components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../components/Slide-Toggle_DS/slide-toggle.css">
+<link rel="stylesheet" href="../../components/Card_DS/card-view.css">
+<link rel="stylesheet" href="../../components/Divider_DS/divider.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../guide.css?v=15">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<script src="../../../icons/icons.js" defer></script>
+<style>
+  /* ── обвязка раскладки и измерительных меток (не стили компонентов ДС) ── */
+  .cg-page { --cg-mark: var(--ds-color-icon-negative, #ff5252); }
+
+  /* вертикальная метка отступа: короткий штрих и число рядом */
+  .cg-m { position: relative; }
+  .cg-m::before {
+    content: '';
+    position: absolute;
+    left: var(--cg-mark-x, 40px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 14px;
+    max-height: calc(100% - 2px);
+    background: var(--cg-mark);
+  }
+  .cg-m::after {
+    content: attr(data-v) 'px';
+    position: absolute;
+    left: calc(var(--cg-mark-x, 40px) + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--cg-mark);
+    font-size: 14px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  /* горизонтальная метка: короткая черта и число под ней */
+  .cg-mh { position: relative; }
+  .cg-mh::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 3px;
+    background: var(--cg-mark);
+  }
+  .cg-mh::after {
+    content: attr(data-v) 'px';
+    position: absolute;
+    left: 50%;
+    top: calc(50% + 6px);
+    transform: translateX(-50%);
+    color: var(--cg-mark);
+    font-size: 14px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  /* метка с числом над полосой: ставится в реальный отступ, не меняя его */
+  .cg-mh--top::after {
+    top: auto;
+    bottom: calc(100% + 2px);
+  }
+  /* короткий отрезок и подпись: схема отступа между элементами */
+  .cg-seg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--ds-size-9x, 36px);
+    padding: 0 var(--ds-space-3x, 12px);
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: var(--ds-radius-2x, 8px);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ds-color-text-secondary, #616161);
+    white-space: nowrap;
+  }
+  .cg-dimrow { display: flex; align-items: center; }
+
+  /* полоса заголовка: высота всегда 36 px */
+  .cg-row36 {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2x, 8px);
+    box-sizing: border-box;
+    height: var(--ds-size-9x, 36px);
+    min-width: 0;
+  }
+  .cg-row36__right { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); margin-left: auto; flex: none; }
+  .cg-row36__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* полоса подзаголовка: та же высота 36 px, серая подложка как в макете */
+  .cg-band {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--ds-size-9x, 36px);
+    padding: 0 var(--ds-space-4x, 16px);
+    border-radius: var(--ds-radius-2x, 8px);
+    background: var(--ds-palette-neutral-100, #ebebeb);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    color: var(--ds-color-text-primary, #333333);
+  }
+
+  /* блок-заглушка «Элемент» / «Группа» как в макете */
+  .cg-el {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: var(--ds-space-4x, 16px);
+    border-radius: var(--ds-radius-2x, 8px);
+    background: var(--ds-palette-neutral-100, #ebebeb);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ds-color-text-secondary, #616161);
+  }
+  .cg-el--tall { min-height: 96px; align-items: flex-start; }
+
+  /* карточка-контейнер примера: обводка и внутренние поля 16 px */
+  .cg-card {
+    box-sizing: border-box;
+    padding: var(--ds-space-4x, 16px);
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: var(--ds-radius-4x, 16px);
+  }
+
+  /* две колонки рядом: контент, мерка 32 px, контент */
+  .cg-cols2 { display: grid; grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr); align-items: stretch; }
+
+  /* схема контент-зоны: доли колонок равны значениям макета */
+  .cg-zones {
+    display: flex;
+    height: 96px;
+    overflow: hidden;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: var(--ds-radius-2x, 8px);
+  }
+  .cg-zones > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--ds-color-text-secondary, #616161);
+    text-align: center;
+  }
+  .cg-zones__side { flex: 200 0 0; background: var(--ds-palette-neutral-100, #ebebeb); }
+  .cg-zones__pad {
+    flex: 30 0 0;
+    background: repeating-linear-gradient(135deg, var(--ds-palette-neutral-50, #f5f5f5) 0 4px, var(--ds-color-surface-default, #fff) 4px 8px);
+  }
+  .cg-zones__pad > b {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: var(--cg-mark);
+    font-size: 11px;
+    line-height: 11px;
+    font-weight: 400;
+  }
+  .cg-zones__content { flex: 1180 0 0; background: var(--ds-palette-accent-50, #f0f5ff); color: var(--ds-color-text-accent, #448aff); }
+
+  /* горизонтальные мерки под полосой: сегменты по тем же долям */
+  .cg-dims { display: flex; height: 24px; margin: var(--ds-space-1x, 4px) 0 var(--ds-space-4x, 16px); }
+  .cg-dims > span { position: relative; min-width: 0; }
+  .cg-dims > span > i {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 4px;
+    height: 3px;
+    background: var(--cg-mark);
+  }
+  .cg-dims > span > b {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    color: var(--cg-mark);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  /* вертикальные мерки контент-зоны */
+  .cg-zone-v { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .cg-zone-v__bar { width: 3px; background: var(--cg-mark); flex: none; }
+  .cg-zone-v__txt { color: var(--cg-mark); font-size: 14px; line-height: 18px; }
+
+  /* форма */
+  .cg-form { display: flex; flex-direction: column; max-width: 420px; }
+  .cg-form--wide { max-width: none; }
+  .cg-label { display: block; font-size: 16px; line-height: 24px; color: var(--ds-color-text-primary, #333333); }
+  .cg-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-4x, 16px); }
+
+  .cg-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-4x, 16px); margin: 0 0 var(--ds-space-4x, 16px); }
+  .cg-pairs .g-stage { margin: 0; }
+  .cg-pairs .g-do, .cg-pairs .g-dont { display: flex; flex-direction: column; }
+  .cg-pairs .g-do > p:last-child, .cg-pairs .g-dont > p:last-child { margin-top: auto; padding-top: var(--ds-space-3x, 12px); }
+
+  .cg-mock {
+    box-sizing: border-box;
+    width: 1180px;
+    max-width: 100%;
+    padding: var(--ds-space-2x, 8px);
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: var(--ds-radius-2x, 8px);
+    background: var(--ds-color-surface-default, #fff);
+  }
+  .cg-mock__screen { display: flex; }
+  .cg-mock__side {
+    flex: 0 0 200px;
+    min-height: 260px;
+    padding-top: var(--ds-space-5x, 20px);
+    border-radius: var(--ds-radius-2x, 8px) 0 0 var(--ds-radius-2x, 8px);
+    background: var(--ds-palette-neutral-100, #ebebeb);
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--ds-color-text-secondary, #616161);
+    text-align: center;
+  }
+  /* отступы контент-зоны по гайду: 30 px по бокам — токена нет, значение из гайда */
+  .cg-mock__zone { flex: 1 1 auto; min-width: 0; padding: var(--ds-space-5x, 20px) 0 0 30px; }
+
+  .cg-table-mock { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x, 8px); overflow: hidden; }
+  .cg-table-mock__row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px); border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); font-size: 14px; line-height: 20px; }
+  .cg-table-mock__row:last-child { border-bottom: 0; }
+  .cg-table-mock__head { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-secondary, #616161); font-size: 12px; line-height: 16px; }
+
+  @media (max-width: 900px) {
+    .cg-two, .cg-pairs { grid-template-columns: minmax(0, 1fr); }
+    .cg-cols2 { grid-template-columns: minmax(0, 1fr); }
+    .cg-cols2 .cg-mh { min-height: 32px; }
+    .cg-mock__side { display: none; }
+    .cg-mock__zone { padding: var(--ds-space-4x, 16px); }
+    .cg-m { --cg-mark-x: 6px; }
+  }
+</style>
+</head>
+<body class="cg-page">
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+  <span class="g-topbar__title">Принципы группировки контента — гайд</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Разделы дизайн-системы">
+    <p class="g-nav__title">Компоненты</p>
+    <a href="../../components/index.html">Каталог компонентов</a>
+    <a href="../../iiko-ds-spec.md">Спека ДС</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#zone">Правила</a>
+    <a class="g-nav__sub" href="#zone">Контент-зона</a>
+    <a class="g-nav__sub" href="#titles">Заголовки H1–H4</a>
+    <a class="g-nav__sub" href="#text">Текст</a>
+    <a class="g-nav__sub" href="#gaps">Отступы между контентом</a>
+    <a class="g-nav__sub" href="#elements">Отступы между элементами</a>
+    <a class="g-nav__sub" href="#cards">Карточка</a>
+    <a class="g-nav__sub" href="#when-card">В карточке или без</a>
+    <a class="g-nav__sub" href="#matrix">Сводная таблица</a>
+    <a class="g-nav__sub" href="#open">Открытые вопросы</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-page">Экран: шапка, заголовок и блоки</a>
+    <a class="g-nav__sub" href="#ex-form">Форма в карточке</a>
+    <a class="g-nav__sub" href="#ex-nocard">Таблица и одно поле без карточки</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Принципы группировки контента</h1>
+
+    <p class="g-lead">Правила отступов и компоновки экрана: где начинается контент, какой высоты
+      заголовок, сколько отбивать между блоками и элементами, когда нужна карточка. Числа сняты
+      с гайда ДС и перепроверены по измерительным меткам на иллюстрациях — чтобы одинаковые отступы
+      повторялись во всех прототипах, а не зависели от автора страницы.</p>
+
+    <!-- ── Правила ───────────────────────────────────────────────────── -->
+
+    <section class="panel" id="zone">
+      <h2 class="g-sect-title">Контент-зона</h2>
+      <p class="g-cap">Экран делится на три зоны: боковое меню, шапка и контент-зона. Контент
+        начинается не от края экрана, а от края меню и отбивается от шапки, низа и боков.</p>
+
+      <div class="g-stage">
+        <div class="cg-zone-v" aria-hidden="true">
+          <span class="cg-zone-v__bar" style="height: 20px;"></span>
+          <span class="cg-zone-v__txt">20px — от шапки до контента</span>
+        </div>
+
+        <div class="cg-zones" aria-hidden="true">
+          <span class="cg-zones__side">меню 200 px</span>
+          <span class="cg-zones__pad"><b>30</b></span>
+          <span class="cg-zones__content">контент 1180 px</span>
+          <span class="cg-zones__pad"><b>30</b></span>
+        </div>
+
+        <div class="cg-dims" aria-hidden="true">
+          <span style="flex: 200 0 0;"><i></i><b>200px</b></span>
+          <span style="flex: 30 0 0;"><i></i></span>
+          <span style="flex: 1180 0 0;"><i></i><b>1180px</b></span>
+          <span style="flex: 30 0 0;"><i></i></span>
+        </div>
+
+        <div class="cg-zone-v" aria-hidden="true">
+          <span class="cg-zone-v__bar" style="height: 24px;"></span>
+          <span class="cg-zone-v__txt">24px — от контента до низа экрана</span>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Отступы контент-зоны по размерам экрана</caption>
+          <thead>
+            <tr><th scope="col">Экран</th><th scope="col">Контент-зона</th><th scope="col">Рабочая ширина</th><th scope="col">Отступы</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1440 × 900</td><td>1240 px</td><td>1180 px</td><td>20 px сверху, 30 px по бокам, 24 px снизу, меню 200 px</td></tr>
+            <tr><td>768 × 1024</td><td>736 px</td><td>704 px</td><td>20 px сверху, 16 px по бокам, 24 px снизу</td></tr>
+            <tr><td>375 × 812</td><td>343 px</td><td>311 px</td><td>20 px сверху, 16 px по бокам, 24 px снизу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="g-rules">
+        <li>Контент-зона — это ширина экрана минус меню: 1440 px − 200 px = 1240 px.</li>
+        <li>Рабочая ширина — контент-зона минус боковые отступы: 1240 px − 30 px − 30 px = 1180 px.</li>
+        <li>Шапка в отступ не входит: 20 px отсчитываются от низа шапки.</li>
+        <li>На планшете и телефоне боковые отступы сжимаются с 30 px до 16 px, верх и низ не меняются.</li>
+      </ul>
+
+      <p class="g-note">В спеке ДС для контейнера записана другая пара — 32 px по бокам и 24 px сверху
+        и снизу. Для экранов действуют значения этого гайда; расхождение ждёт сведения, запись в
+        <code>fixes.md</code>.</p>
+    </section>
+
+    <section class="panel" id="titles">
+      <h2 class="g-sect-title">Заголовки H1–H4</h2>
+      <p class="g-cap">Заголовок любого уровня занимает строку высотой 36 px: справа от него могут
+        стоять поиск, иконки и кнопки, и они не должны менять высоту строки.</p>
+
+      <div class="g-stage">
+        <div class="cg-row36">
+          <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" aria-label="Назад">
+            <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">arrow_back</span></span></span>
+          </button>
+          <span class="ds-text-header-m-24-normal-medium cg-row36__title">Настройки карты</span>
+          <span class="cg-mh cg-mh--top" data-v="36" style="flex: 0 0 40px; align-self: stretch;" aria-hidden="true"></span>
+          <span class="cg-row36__right">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--negative ds-btn-icon--outlined" aria-label="Удалить">
+              <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+            </button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled">
+              <span class="ds-btn__label">Сохранить</span>
+            </button>
+          </span>
+        </div>
+
+        <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+
+        <div class="cg-el cg-el--tall">Контент страницы начинается через 16 px под заголовком</div>
+      </div>
+      <p class="g-note">Число 36 px в строке — её высота, число 16 px — отступ вниз. Кнопка «назад»
+        стоит слева от текста, действия — справа; высота строки от них не меняется.</p>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Уровни заголовков: чем собирается, типографика и отступ вниз</caption>
+          <thead>
+            <tr><th scope="col">Уровень</th><th scope="col">Компонент</th><th scope="col">Текст</th><th scope="col">Вниз</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>H1</td><td>Title + Search + Button</td><td>24 px / 32 medium</td><td>16 px</td></tr>
+            <tr><td>H2</td><td>текст, компонент появится позже</td><td>20 px / 28 medium</td><td>16 px</td></tr>
+            <tr><td>H3</td><td>Title actions table</td><td>16 px / 24 medium</td><td>8 px</td></tr>
+            <tr><td>H4</td><td>текст</td><td>14 px / 20 medium</td><td>8 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="g-rules">
+        <li>От H1 до следующего заголовка H2 — 16 px, как и от H2 до карточки.</li>
+        <li>Кнопки справа собираются в группы: поиск, затем иконки, затем кнопки.</li>
+        <li>Между группами 24 px; если кнопок мало, соседние ставятся с отступом 8 px.</li>
+      </ul>
+
+      <div class="g-stage">
+        <div class="cg-row36">
+          <span class="ds-text-header-s-20-normal-medium cg-row36__title">Заказы поставщику</span>
+          <span class="cg-row36__right" style="gap: 0;">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--text" aria-label="Поиск">
+              <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">search</span></span></span>
+            </button>
+            <span class="cg-mh cg-mh--top" data-v="24" style="flex: 0 0 24px; align-self: stretch;" aria-hidden="true"></span>
+            <span class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Скачать">
+                <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">download</span></span></span>
+              </button>
+              <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Обновить">
+                <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">sync</span></span></span>
+              </button>
+            </span>
+            <span class="cg-mh cg-mh--top" data-v="24" style="flex: 0 0 24px; align-self: stretch;" aria-hidden="true"></span>
+            <span class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Создать группу</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            </span>
+          </span>
+        </div>
+      </div>
+      <p class="g-note">Поиск отделён от иконок на 24 px, иконки от кнопок — тоже на 24 px.
+        Внутри группы иконок и внутри пары кнопок — 8 px.</p>
+
+      <div class="g-stage">
+        <div class="cg-dimrow" style="align-items: center;">
+          <span class="cg-seg">Иконка</span>
+          <span class="cg-mh cg-mh--top" data-v="8" style="flex: 0 0 8px; align-self: stretch; min-height: 36px;" aria-hidden="true"></span>
+          <span class="cg-seg">Иконка</span>
+          <span class="cg-mh cg-mh--top" data-v="8" style="flex: 0 0 8px; align-self: stretch; min-height: 36px;" aria-hidden="true"></span>
+          <span class="cg-seg">Кнопка</span>
+          <span class="cg-mh cg-mh--top" data-v="8" style="flex: 0 0 8px; align-self: stretch; min-height: 36px;" aria-hidden="true"></span>
+          <span class="cg-seg">Главная кнопка</span>
+        </div>
+      </div>
+      <p class="g-note">Внутри одной группы соседи стоят через 8 px: так собирается и группа иконок,
+        и пара кнопок.</p>
+    </section>
+
+    <section class="panel" id="text">
+      <h2 class="g-sect-title">Текст</h2>
+      <p class="g-cap">Подпись к полю, чекбоксу или переключателю — обычный текст, без рамки и без
+        отдельного компонента. Высота по содержимому.</p>
+
+      <div class="g-stage">
+        <div class="cg-form">
+          <span class="cg-label">Продолжительность поставки</span>
+          <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <span class="ds-input__label">В днях</span>
+                <input class="ds-input__field" type="text" value="3" aria-label="Продолжительность поставки в днях">
+              </div>
+            </div>
+            <div class="ds-input__support-row"><span class="ds-input__support">Support text</span><span class="ds-input__hint">Hint text</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Подпись — 16 px / 24 regular, до поля 8 px. Внутри поля своя типографика:
+        подпись 12 px / 16, значение 16 px / 24, служебный текст 12 px / 16.</p>
+
+      <ul class="g-rules">
+        <li>Подпись живёт отдельно от поля: рамки, фона и состояния «ошибка» у неё нет.</li>
+        <li>Если нужна подпись внутри рамки, это состояние поля «Label up», а не отдельный текст.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="gaps">
+      <h2 class="g-sect-title">Отступы между контентом</h2>
+      <p class="g-cap">Заголовки и блоки вкладываются друг в друга по смыслу. Чем ближе соседи
+        по смыслу, тем меньше отступ: 8 px внутри карточки до содержимого, 16 px от заголовка,
+        24 px между карточками, 32 px между большими блоками.</p>
+
+      <div class="g-stage">
+        <div class="cg-row36">
+          <span class="ds-text-header-s-20-normal-medium cg-row36__title">Заголовок H1</span>
+          <span class="cg-row36__right">
+            <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--negative ds-btn-icon--outlined" aria-label="Удалить">
+              <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">delete</span></span></span>
+            </button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Добавить</span></button>
+          </span>
+        </div>
+
+        <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+
+        <div class="cg-band">Заголовок H2</div>
+
+        <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+
+        <div class="cg-card">
+          <div class="cg-row36"><span class="ds-text-body-m-16-normal-medium cg-row36__title">Заголовок H3</span></div>
+          <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+        </div>
+
+        <div class="cg-m" data-v="24" style="height: var(--ds-space-6x, 24px);" aria-hidden="true"></div>
+
+        <div class="cg-card">
+          <div class="cg-row36"><span class="ds-text-body-m-16-normal-medium cg-row36__title">Заголовок H3</span></div>
+          <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+        </div>
+
+        <div class="cg-m" data-v="32" style="height: var(--ds-space-8x, 32px);" aria-hidden="true"></div>
+
+        <div class="cg-band">Заголовок H2</div>
+
+        <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+
+        <div class="cg-card">
+          <div class="cg-row36"><span class="ds-text-body-m-16-normal-medium cg-row36__title">Заголовок H3</span></div>
+          <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+        </div>
+
+        <div class="cg-m" data-v="32" style="height: var(--ds-space-8x, 32px);" aria-hidden="true"></div>
+
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+        </div>
+      </div>
+      <p class="g-note">Порядок чисел сверху вниз: 16 px от H1 до H2, 16 px от H2 до карточки,
+        8 px от заголовка карточки до содержимого, 16 px между элементами внутри карточки,
+        24 px между карточками, 32 px до следующего блока H2 и 32 px до кнопки под блоком.
+        Строка каждого заголовка — 36 px, она держит высоту одинаковой и с кнопками, и без них.</p>
+
+      <p class="g-subtitle">Две колонки рядом</p>
+      <div class="g-stage">
+        <div class="cg-cols2">
+          <div class="cg-el cg-el--tall">Группа</div>
+          <div class="cg-mh" data-v="32" style="align-self: stretch;" aria-hidden="true"></div>
+          <div class="cg-el cg-el--tall">Группа</div>
+        </div>
+      </div>
+      <p class="g-note">Между колонками 32 px. Если соседние блоки относятся к одному смыслу,
+        они собираются в группу и отбиваются на 16 px.</p>
+
+      <ul class="g-rules">
+        <li>Между подблоками внутри группы — 24 px.</li>
+        <li>Между большими блоками и до кнопки под блоком — 32 px.</li>
+        <li>Контент разбивается по смыслу: одна тема — один блок.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="elements">
+      <h2 class="g-sect-title">Отступы между элементами</h2>
+      <p class="g-cap">Расстояния между полями и переключателями внутри одной формы. Значения
+        совпадают с токенами групп ДС, поэтому форма собирается без ручных поправок.</p>
+
+      <p class="g-subtitle">Поля ввода: 16 px по вертикали и 16 px в строке</p>
+      <div class="g-stage">
+        <div class="cg-form cg-form--wide">
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <span class="ds-input__label">Название заведения</span>
+                <input class="ds-input__field" type="text" value="Yuliya’s" aria-label="Название заведения">
+              </div>
+            </div>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="cg-two">
+            <div class="ds-input ds-input--m ds-input--populated">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label">Адрес</span>
+                  <input class="ds-input__field" type="text" value="Ленина, 12" aria-label="Адрес">
+                </div>
+              </div>
+            </div>
+            <div class="ds-input ds-input--m ds-input--populated">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label">Телефон</span>
+                  <input class="ds-input__field" type="text" value="+7 900 000-00-00" aria-label="Телефон">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="g-subtitle">Чекбоксы и радио: 8 px в группе, 16 px между группами, 32 px в строке</p>
+      <div class="g-stage">
+        <div class="cg-form cg-form--wide">
+          <div class="ds-checkbox-group ds-checkbox-group--vertical">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Основной склад</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Бар</span></label>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="ds-checkbox-group ds-checkbox-group--vertical">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Производство</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label>
+          </div>
+          <div class="cg-m" data-v="32" style="height: var(--ds-space-8x, 32px);" aria-hidden="true"></div>
+          <div class="ds-checkbox-group ds-checkbox-group--horizontal">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Завтрак</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Обед</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Ужин</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="g-stage">
+        <div class="cg-dimrow">
+          <span class="cg-seg">Чекбокс</span>
+          <span class="cg-mh cg-mh--top" data-v="8" style="flex: 0 0 8px; align-self: stretch; min-height: 36px;" aria-hidden="true"></span>
+          <span class="cg-seg">Чекбокс</span>
+        </div>
+      </div>
+      <p class="g-note">Внутри группы соседние пункты стоят через 8 px; это же значение работает
+        для радио и для пунктов внутри выпадающих списков.</p>
+
+      <p class="g-subtitle">Переключатели: 16 px по вертикали</p>      <div class="g-stage">
+        <div class="cg-form">
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox" checked>
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Требуется подтверждение</span>
+            </label>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="ds-slide-toggle">
+            <label class="ds-slide-toggle__row">
+              <input class="ds-slide-toggle__input" type="checkbox">
+              <span class="ds-slide-toggle__track"></span>
+              <span class="ds-slide-toggle__title">Печатать цены в чеке</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Расстояния между элементами формы</caption>
+          <thead>
+            <tr><th scope="col">Элементы</th><th scope="col">В группе</th><th scope="col">Между группами</th><th scope="col">В строке</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Поля ввода</td><td>16 px</td><td>16 px</td><td>16 px</td></tr>
+            <tr><td>Чекбоксы и радио</td><td>8 px</td><td>16 px</td><td>32 px</td></tr>
+            <tr><td>Переключатели</td><td>16 px</td><td>16 px</td><td>по раскладке строки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="g-note">Смешанный набор идёт по тем же значениям: 16 px между разными типами,
+        8 px между однотипными пунктами внутри группы.</p>
+    </section>
+
+    <section class="panel" id="cards">
+      <h2 class="g-sect-title">Карточка</h2>
+      <p class="g-cap">Карточка отделяет группу контента обводкой. Заголовок живёт внутри карточки,
+        вложенная карточка — тоже обводкой, без тени. Внутренние поля — 16 px со всех сторон.</p>
+
+      <div class="g-stage">
+        <div class="cg-card" style="max-width: 640px;">
+          <div class="cg-row36"><span class="ds-text-body-m-16-normal-medium cg-row36__title">Кто может создавать заказы</span></div>
+          <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+        </div>
+      </div>
+      <p class="g-note">Внутри карточки: 16 px до первого элемента, 16 px между элементами,
+        от заголовка вниз 8 px при высоте строки заголовка 36 px. Слева и справа тоже 16 px.</p>
+
+      <p class="g-subtitle">Карточка в карточке</p>
+      <div class="g-stage">
+        <div class="cg-card" style="max-width: 640px;">
+          <div class="cg-el">Элемент</div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="cg-card" style="border-radius: var(--ds-radius-2x, 8px); background: var(--ds-palette-neutral-50, #f5f5f5);">
+            <div class="cg-el" style="background: var(--ds-color-surface-default, #fff);">Элемент во вложенной карточке</div>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="cg-el">Элемент</div>
+        </div>
+      </div>
+      <p class="g-note">Вложенная карточка отделяется только обводкой и отбивается на 16 px сверху
+        и снизу; внутри неё те же 16 px.</p>
+
+      <div class="cg-pairs">
+        <div class="g-dont">
+          <p class="g-dont__title">Неправильно: заголовок над карточкой</p>
+          <div class="g-stage">
+            <div class="g-col">
+              <p class="ds-text-header-s-20-normal-medium" style="margin: 0;">Настройки заказа</p>
+              <div class="cg-card" style="width: 100%;"><div class="cg-el">Элемент</div></div>
+            </div>
+          </div>
+          <p>Заголовок отделён от того, что он озаглавливает.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно: заголовок в карточке</p>
+          <div class="g-stage">
+            <div class="cg-card" style="width: 100%;">
+              <div class="cg-row36"><span class="ds-text-header-s-20-normal-medium">Настройки заказа</span></div>
+            </div>
+          </div>
+          <p>Отступ сверху над заголовком 16 px.</p>
+        </div>
+
+        <div class="g-dont">
+          <p class="g-dont__title">Неправильно: тень у карточки</p>
+          <div class="g-stage g-stage--muted">
+            <div class="ds-card ds-card--shadow" style="padding: 16px;">
+              <span class="ds-text-body-m-16-normal-regular">Карточка с тенью</span>
+            </div>
+          </div>
+          <p>Тень спорит с обводками внутри карточки.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно: обводка у карточки</p>
+          <div class="g-stage g-stage--muted">
+            <div class="ds-card ds-card--outlined" style="padding: 16px;">
+              <span class="ds-text-body-m-16-normal-regular">Карточка с обводкой</span>
+            </div>
+          </div>
+          <p>Обводка отбивает блок и не спорит с содержимым.</p>
+        </div>
+      </div>
+
+      <ul class="g-rules">
+        <li>Скругление карточки — 16 px, внутренние поля 16 px со всех сторон.</li>
+        <li>Оформление — обводка. Тень у карточки не используется.</li>
+        <li>Скругление по гайду — 16 px; в коде карточки стоит 8 px, внутренние поля там же другие. Расхождение в открытых вопросах.</li>
+        <li>Обводок на экране должно быть немного: разделитель под вкладками вместе с обводками карточек, полей и кнопки внутри карточки перегружает вид.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="when-card">
+      <h2 class="g-sect-title">В карточке или без</h2>
+      <p class="g-cap">Карточка нужна, когда она разделяет контент, а не когда просто добавляет рамку.
+        Вопрос перед использованием: карточка помогает разделить контент или обрамляет одиночный
+        элемент?</p>
+
+      <div class="cg-pairs">
+        <div class="g-dont">
+          <p class="g-dont__title">Неправильно: одно поле в карточке</p>
+          <div class="g-stage">
+            <div class="cg-card">
+              <div class="ds-input ds-input--m ds-input--populated">
+                <div class="ds-input__frame">
+                  <div class="ds-input__content">
+                    <span class="ds-input__label">Название заведения</span>
+                    <input class="ds-input__field" type="text" value="Yuliya’s" aria-label="Название заведения в карточке">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Одно поле в карточке — лишняя рамка.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно: одно поле без карточки</p>
+          <div class="g-stage">
+            <div class="ds-input ds-input--m ds-input--populated">
+              <div class="ds-input__frame">
+                <div class="ds-input__content">
+                  <span class="ds-input__label">Название заведения</span>
+                  <input class="ds-input__field" type="text" value="Yuliya’s" aria-label="Название заведения">
+                </div>
+              </div>
+            </div>
+          </div>
+          <p>Контента мало — рамка не нужна.</p>
+        </div>
+
+        <div class="g-dont">
+          <p class="g-dont__title">Неправильно: таблица в карточке</p>
+          <div class="g-stage">
+            <div class="cg-card">
+              <div class="cg-table-mock">
+                <div class="cg-table-mock__row cg-table-mock__head"><span>Заказ</span><span>Сумма</span><span>Статус</span></div>
+                <div class="cg-table-mock__row"><span>№ 1042</span><span>2 400 ₽</span><span>Готов</span></div>
+              </div>
+            </div>
+          </div>
+          <p>Двойная рамка вокруг таблицы перегружает экран.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно: таблица без карточки</p>
+          <div class="g-stage">
+            <div class="cg-table-mock">
+              <div class="cg-table-mock__row cg-table-mock__head"><span>Заказ</span><span>Сумма</span><span>Статус</span></div>
+              <div class="cg-table-mock__row"><span>№ 1042</span><span>2 400 ₽</span><span>Готов</span></div>
+            </div>
+          </div>
+          <p>Таблицы не оборачиваются в карточки.</p>
+        </div>
+
+        <div class="g-dont">
+          <p class="g-dont__title">Неправильно: шаг с карточкой, шаг без</p>
+          <div class="g-stage">
+            <div class="g-col">
+              <div class="cg-card" style="width: 100%;"><div class="cg-el">Шаг 1 — в карточке</div></div>
+              <div class="cg-el" style="width: 100%; background: transparent; border: 1px dashed var(--ds-color-stroke-default, #e0e0e0);">Шаг 2 — без карточки</div>
+            </div>
+          </div>
+          <p>Контент скачет от шага к шагу.</p>
+        </div>
+        <div class="g-do">
+          <p class="g-do__title">Правильно: карточки на всех шагах</p>
+          <div class="g-stage">
+            <div class="g-col">
+              <div class="cg-card" style="width: 100%;"><div class="cg-el">Шаг 1 — в карточке</div></div>
+              <div class="cg-card" style="width: 100%;"><div class="cg-el">Шаг 2 — в карточке</div></div>
+            </div>
+          </div>
+          <p>Встретилась карточка в степпере — она есть на всех шагах.</p>
+        </div>
+      </div>
+
+      <ul class="g-rules">
+        <li>Карточка нужна: блоков на странице много; блок — отдельная сущность (товар, пользователь, акция).</li>
+        <li>Карточка не нужна: контента мало; на странице один основной блок; таблицы.</li>
+        <li>Исключение: если в степпере на одном шаге есть карточка, она ставится на всех шагах.</li>
+        <li>Одна тема — один блок: две темы в одном блоке разбиваются на два.</li>
+      </ul>
+    </section>
+
+    <section class="panel" id="matrix">
+      <h2 class="g-sect-title">Сводная таблица: что где лежит</h2>
+      <p class="g-cap">Все значения гайда и токен ДС, которым значение берётся. Если токена нет —
+        так и написано: значит, значение придётся вынести в токен отдельной задачей.</p>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Значения, у которых есть токен ДС</caption>
+          <thead>
+            <tr><th scope="col">Значение</th><th scope="col">Токен</th><th scope="col">Где применяется</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>8 px</td><td><code>--ds-space-2x</code></td><td>от заголовка карточки вниз, подпись до поля, между иконками и кнопками в группе, между чекбоксами в группе</td></tr>
+            <tr><td>16 px</td><td><code>--ds-space-4x</code></td><td>от H2 вниз, между полями, внутренние поля карточки, между группами чекбоксов</td></tr>
+            <tr><td>24 px</td><td><code>--ds-space-6x</code></td><td>между группами кнопок, между карточками, от контента до низа экрана</td></tr>
+            <tr><td>32 px</td><td><code>--ds-space-8x</code></td><td>между большими блоками, между колонками, до кнопки под блоком, чекбоксы в строке</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Значения, у которых токена нет</caption>
+          <thead>
+            <tr><th scope="col">Значение</th><th scope="col">Где применяется</th><th scope="col">Что делать</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>20 px</td><td>верх контент-зоны на всех экранах</td><td><code>--ds-space-5x</code></td></tr>
+            <tr><td>30 px</td><td>боковые отступы контент-зоны на 1440</td><td>токена нет: в шкале 28 px и 32 px. Нужен токен или переход на 32 px</td></tr>
+            <tr><td>36 px</td><td>высота строки заголовка любого уровня</td><td><code>--ds-size-9x</code></td></tr>
+            <tr><td>200 px</td><td>ширина бокового меню на 1440</td><td>токена нет: значение навигации, не контента</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="g-note">Скругление карточки 16 px по гайду соответствует
+        <code>--ds-radius-4x</code>, но в коде карточки стоит <code>--ds-radius-2x</code> (8 px).</p>
+    </section>
+
+    <section class="panel" id="open">
+      <h2 class="g-sect-title">Открытые вопросы</h2>
+      <p class="g-cap">Здесь собрано то, что в гайде помечено как «описать в будущем», и расхождения
+        кода с этими правилами. Пока вопрос не решён, страница не выдумывает значение.</p>
+
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Вопросы и расхождения</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Состояние</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Простой контент: ссылка, списки, иерархия текста</td><td>правила расположения не описаны</td></tr>
+            <tr><td>Ширина контента 720 px для коротких форм</td><td>обсуждается; открыто, укорачивать ли шапку и таблицы</td></tr>
+            <tr><td>Шаблоны компоновок и их отступы</td><td>от таблицы 24 px без заголовка и 16 px с заголовком; заголовок со степпером — один блок плюс 24 px; от баннера 24 px для большого, 16 px для маленького. Черновая цепочка «элементов страницы»: заголовок, степпер, вкладки — по 16 px, фильтры до чипсов 8 px, чипсы до тумблера 16 px, тумблер до таблицы 8 px. Отступы ещё будут обдумываться</td></tr>
+            <tr><td>Карточка: скругление и внутренние поля</td><td>гайд — радиус 16 px, поля 16 px со всех сторон. Код — радиус 8 px, шапка 16 px сверху и по бокам при 8 px снизу, содержимое 12 px сверху и снизу при 16 px по бокам. Ждёт решения</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Примеры ───────────────────────────────────────────────────── -->
+
+    <section class="panel" id="examples">
+      <h2 class="g-sect-title">Примеры в интерфейсе</h2>
+      <p class="g-cap">Собранный экран: правила выше применены вместе — контент-зона, заголовок,
+        блоки и карточки. Каждый пример живой, его можно потрогать.</p>
+
+      <h3 id="ex-page">Экран: шапка, заголовок и блоки</h3>
+      <p class="g-cap">Меню, контент-зона с отступами, заголовок 36 px с кнопкой справа, ниже блоки
+        с отступом 32 px.</p>
+      <div class="g-stage">
+        <div class="cg-mock">
+          <div class="cg-mock__screen">
+            <div class="cg-mock__side" aria-hidden="true">меню 200 px</div>
+            <div class="cg-mock__zone">
+              <div class="cg-row36" style="margin-bottom: 16px;">
+                <span class="ds-text-header-m-24-normal-medium cg-row36__title">Электронная карта</span>
+                <span class="cg-row36__right">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled">
+                    <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">add</span></span></span>
+                    <span class="ds-btn__label">Создать</span>
+                  </button>
+                </span>
+              </div>
+
+              <div class="cg-card" style="margin-bottom: 32px;">
+                <div class="cg-row36"><span class="ds-text-header-s-20-normal-medium">Заказы за день</span></div>
+                <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+                <div class="cg-el">Контент начинается через 8 px под заголовком</div>
+              </div>
+
+              <div class="cg-card">
+                <div class="cg-row36"><span class="ds-text-header-s-20-normal-medium">Склады</span></div>
+                <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+                <div class="cg-el">Между блоками 32 px</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Проверьте: строка заголовка 36 px, от него до содержимого 8 px,
+        между блоками 32 px, контент не прилипает к меню.</p>
+
+      <h3 id="ex-form">Форма в карточке</h3>
+      <p class="g-cap">Карточка с заголовком внутри, поля через 16 px, чекбоксы в строке через 32 px,
+        кнопки группой справа.</p>
+      <div class="g-stage">
+        <div class="cg-card" style="max-width: 560px;">
+          <div class="cg-row36"><span class="ds-text-header-s-20-normal-medium cg-row36__title">Новое заведение</span></div>
+          <div class="cg-m" data-v="8" style="height: var(--ds-space-2x, 8px);" aria-hidden="true"></div>
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <span class="ds-input__label">Название</span>
+                <input class="ds-input__field" type="text" value="Yuliya’s" aria-label="Название">
+              </div>
+            </div>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <span class="ds-input__label">Адрес</span>
+                <input class="ds-input__field" type="text" value="Ленина, 12" aria-label="Адрес">
+              </div>
+            </div>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="ds-checkbox-group ds-checkbox-group--horizontal">
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Доставка</span></label>
+            <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Самовывоз</span></label>
+          </div>
+          <div class="cg-m" data-v="16" style="height: var(--ds-space-4x, 16px);" aria-hidden="true"></div>
+          <div class="ds-card__footer__action ds-card__footer--right" style="padding: 0;">
+            <span class="ds-btn-group ds-btn-group--horizontal">
+              <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Отмена</span></button>
+              <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Проверьте: заголовок внутри карточки, 8 px до первого поля, поля через 16 px,
+        чекбоксы в строке через 32 px, главная кнопка справа.</p>
+
+      <h3 id="ex-nocard">Таблица и одно поле без карточки</h3>
+      <p class="g-cap">Таблицу не оборачиваем в карточку, одиночное поле — тоже. Контент идёт прямо
+        на фоне страницы.</p>
+      <div class="g-stage">
+        <div class="cg-table-mock" style="margin-bottom: 32px;">
+          <div class="cg-table-mock__row cg-table-mock__head"><span>Заказ</span><span>Сумма</span><span>Статус</span></div>
+          <div class="cg-table-mock__row"><span>№ 1042</span><span>2 400 ₽</span><span>Готов</span></div>
+          <div class="cg-table-mock__row"><span>№ 1043</span><span>1 150 ₽</span><span>В работе</span></div>
+        </div>
+        <div class="cg-form">
+          <div class="ds-input ds-input--m ds-input--populated">
+            <div class="ds-input__frame">
+              <div class="ds-input__content">
+                <span class="ds-input__label">Поиск по заказам</span>
+                <input class="ds-input__field" type="text" value="1042" aria-label="Поиск по заказам">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="g-note">Проверьте: у таблицы и поля нет общей рамки-карточки, между таблицей и полем 32 px.</p>
+    </section>
+  </main>
+</div>
+
+<script src="../guide.js?v=6"></script>
+</body>
+</html>

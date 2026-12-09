@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Status — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Status — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Status_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/status.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+#pat-status-3 .ds-status--text .ds-status__label { white-space: normal; }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Status — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: Status</span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Status_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html" aria-current="page">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-status-0">Компонента «Status» нет ни у одной платформы</a>
+    <a class="g-nav__sub" href="#pat-status-1">Цвет — не единственный носитель смысла</a>
+    <a class="g-nav__sub" href="#pat-status-2">Размеры знака: 16 px в плашке, точка 8 px на иконке</a>
+    <a class="g-nav__sub" href="#pat-status-3">Бейдж с числом — только на крупной иконке</a>
+    <a class="g-nav__sub" href="#pat-status-4">Загрузка: спиннер против скелета</a>
+    <a class="g-nav__sub" href="#pat-status-5">Спиннер без подписи и его цвет</a>
+    <a class="g-nav__sub" href="#pat-status-6">Статус не кнопка и не ссылка</a>
+    <a class="g-nav__sub" href="#pat-status-7">Смысл статуса не только в цвете</a>
+    <a class="g-nav__sub" href="#pat-status-8">Цвет плюс короткий дескриптор</a>
+    <a class="g-nav__sub" href="#pat-status-9">Капс в статусе читается хуже</a>
+    <a class="g-nav__sub" href="#pat-status-10">Точка статуса не без текста</a>
+    <a class="g-nav__sub" href="#pat-status-11">Пассивный статус легко пропустить</a>
+    <a class="g-nav__sub" href="#pat-status-12">Плашку принимают за кнопку</a>
+    <a class="g-nav__sub" href="#pat-status-13">Выполненное — без заливки</a>
+    <a class="g-nav__sub" href="#pat-status-14">Статус написан языком бэкенда</a>
+    <a class="g-nav__sub" href="#pat-status-15">Статус не меняется неделями</a>
+    <a class="g-nav__sub" href="#pat-status-16">Текст статуса остался от прошлого состояния</a>
+    <a class="g-nav__sub" href="#pat-status-17">Статус в строке таблицы ломается на узком экране</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Status</h1>
+<p class="g-lead">Статус на телефоне — знак и короткая подпись, есть плашка и текстовая форма. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-status-0">
+          <h4 class="pg-pat__title">Компонента «Status» нет ни у одной платформы</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;flex-direction:column;gap:16px"><span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">edit</span></span><span class="ds-status__label">Черновик</span></span><span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">check_circle</span></span><span class="ds-status__label">Готово</span></span><span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-status__label">Ждёт проверки</span></span><span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-status__label">Ошибка</span></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Четыре состояния ДС (черновик, готово, ждёт проверки, ошибка): у каждого свой знак и подпись — так компонент живёт без платформенного эталона.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на 375 px статус рисуют «как принято у нас», и он расходится с платформами: у MD3 страницы /components/status нет (404), у Apple HIG есть только категория Status из четырёх элементов, у Angular отдельного статуса тоже нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> зафиксировать в ДС свой минимальный набор (знак + подпись + семантика цвета) и записать, что он опирается на решение ДС и паттерн Carbon, а не на платформенный компонент.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Status indicator pattern (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/patterns/status-indicator-pattern/index.mdx) · Material Design 3 · Progress indicators (m3.material.io/components/progress-indicators/specs) · Apple HIG · Status (developer.apple.com/design/human-interface-guidelines) · Angular Material · badge (raw.githubusercontent.com/angular/components/main/src/material/badge/_m3-badge.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-1">
+          <h4 class="pg-pat__title">Цвет — не единственный носитель смысла</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;flex-direction:column;gap:16px"><span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">edit</span></span><span class="ds-status__label">Черновик</span></span><span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">check_circle</span></span><span class="ds-status__label">Готово</span></span><span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-status__label">Ждёт проверки</span></span><span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-status__label">Ошибка</span></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Смысл читается текстом, а не цветом: у каждого статуса своя подпись «Черновик», «Готово», «Ждёт проверки», «Ошибка», цвет — только усиление.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на улице и на ярком свете «зелёная/красная» точка на телефоне не различается, а в тёмной теме цветные статусы выцветают — смысл сообщения теряется целиком.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> статус в ДС — всегда пара «знак + короткая подпись» («Просрочен», «Готов») в предложном регистре; цвет усиливает, но не заменяет текст.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Status indicator pattern (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/patterns/status-indicator-pattern/index.mdx) · GOV.UK Design System · Task list (raw.githubusercontent.com/alphagov/govuk-design-system/main/src/components/task-list/index.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-2">
+          <h4 class="pg-pat__title">Размеры знака: 16 px в плашке, точка 8 px на иконке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;flex-direction:column;gap:16px"><span class="ds-status ds-status--accent ds-status--text"><span class="ds-status__label">Отправлено</span></span><span class="ds-status ds-status--negative ds-status--text"><span class="ds-status__label">3 заказа просрочены</span></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Текстовая форма без плашки: подпись без плашки и без знака, кегль 12 px — статус не перетягивает внимание со строки заказа.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в списке заказов статус пытаются сделать заметнее — крупнее, с тенью, со своим цветом в каждой строке; строки начинают «кричать», а статус всё равно не читается, потому что он часть строки, а не акцент экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> знак внутри компонента — иконка 16 px (как в ДС), точка 8 px — для мелких иконок; размер статуса строку не раздувает; размер статуса строку не раздувает.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Status indicator pattern (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/patterns/status-indicator-pattern/index.mdx) · Material Design 3 · токены circular progress (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-circular-progress-indicator.scss) · Material Web · Icon (raw.githubusercontent.com/material-components/material-web/main/docs/components/icon.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-3">
+          <h4 class="pg-pat__title">Бейдж с числом — только на крупной иконке</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel" style="display:flex;align-items:center;gap:24px"><div style="position:relative;display:inline-flex"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--filled" type="button" aria-label="Уведомления: 12 новых" style="width:48px;height:48px"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-notifications" data-ds-icon="1" aria-hidden="true"></span></span></span></button><span class="ds-badge ds-badge--counter ds-badge--negative" style="position:absolute;top:-6px;right:-6px">12</span></div><div style="position:relative;display:inline-flex"><button class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" type="button" aria-label="Уведомления: есть новые" style="width:40px;height:40px"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-notifications" data-ds-icon="1" aria-hidden="true"></span></span></span></button><span class="ds-badge ds-badge--point ds-badge--negative" style="position:absolute;top:0;right:0"></span></div><div class="ds-status ds-status--filled ds-status--neutral"><span class="ds-status__label">99+</span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Число стоит подписью рядом со знаком, а не бейджем на мелкой иконке: больше 99 — «99+», потому что числовой бейдж в Carbon допустим только на кнопке 48 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на маленькую иконку в шапке вешают счётчик — число наползает на значок и на соседей, а на узком экране ещё и обрезается: «1 248» превращается в «1 2…».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС бейдж с числом — только на иконке-кнопке 48 px; для мелких иконок — точка 6 px без числа; значения больше 99 показываем как «99+».</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Status indicator pattern (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/patterns/status-indicator-pattern/index.mdx) · Angular Material · badge M3 токены (raw.githubusercontent.com/angular/components/main/src/material/badge/_m3-badge.scss) · Ant Design · Badge (ant.design/components/badge)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-4">
+          <h4 class="pg-pat__title">Загрузка: спиннер против скелета</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">sync</span></span><span class="ds-status__label">Обновляем данные</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Текстовый статус «Обновляем данные» на время запроса; спиннера и скелета в ДС нет — это находка для библиотеки, а до тех пор состояние показывается статусом и подписью.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> на телефоне крутят спиннер там, где данные придут через секунду, и наоборот — рисуют пустые ячейки мгновенно; пользователь либо ждёт «вечный» прогресс, либо видит «нет данных», которых пока просто нет.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> до пары секунд — скелет строки, дольше — полноэкранный индикатор; для сохранения в конкретной строке — один маленький inline-индикатор, а не «лестница» спиннеров.</p>
+          <p class="pg-pat__src">Источники: IBM Carbon · Loading pattern (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/patterns/loading-pattern/index.mdx) · IBM Carbon · Inline loading (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/inline-loading/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-5">
+          <h4 class="pg-pat__title">Спиннер без подписи и его цвет</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span class="ds-status ds-status--accent ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">sync</span></span><span class="ds-status__label">Обновляем данные</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Цвет статуса — из темы (accent), а не белый на белом: круговой индикатор в MD3 — 48 px при толщине 4 px, у нас его роль пока играет текстовый статус.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> рядом со спиннером не пишут, что именно грузится, а на светлой теме iiko белый индикатор не видно вовсе — ожидание выглядит как зависание.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> цвет индикатора брать из темы (accent на нейтральной плашке), толщину не задавать руками — круг 48 px и трек 4 px по токенам, а к долгой загрузке добавлять текст состояния («Descriptive loading text for the action is optional, but encouraged»).</p>
+          <p class="pg-pat__src">Источники: Apple HIG · Progress indicators (developer.apple.com/design/human-interface-guidelines/progress-indicators) · Angular Material · progress-spinner (raw.githubusercontent.com/angular/components/main/src/material/progress-spinner/progress-spinner.scss) · Material Design 3 · токены linear progress (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-linear-progress-indicator.scss) · IBM Carbon · Inline loading (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/inline-loading/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-6">
+          <h4 class="pg-pat__title">Статус не кнопка и не ссылка</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__label">Ждёт проверки</span></span><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Проверить</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Статус «Ждёт проверки» — неинтерактивная плашка, а переход даёт отдельная кнопка «Проверить» рядом.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> плашку статуса делают кликабельной, и пользователь жмёт её в ожидании фильтра или перехода в раздел.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> оставлять статус неинтерактивным: если нужен переход, рядом ставить отдельную ссылку или кнопку.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Tag (https://design-system.service.gov.uk/components/tag/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-7">
+          <h4 class="pg-pat__title">Смысл статуса не только в цвете</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;flex-direction:column;gap:16px"><span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">check_circle</span></span><span class="ds-status__label">Готово</span></span><span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-status__label">Ошибка</span></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У «Готово» и «Ошибки» свой знак и своя подпись: смысл читается и без цвета — иначе информация теряется для части пользователей.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> статусы различают только цветом, и пользователь с нарушением цветовосприятия не отличает «Готово» от «Ошибки».</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> подписывать статус текстом и знаком, а цвет оставлять усилением, а не единственным различием.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Tag (Using colour with tags) (https://design-system.service.gov.uk/components/tag/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-8">
+          <h4 class="pg-pat__title">Цвет плюс короткий дескриптор</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span style="font-size:14px;line-height:20px">Печать чека</span><span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__label">Готово</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Короткий дескриптор «Готово» в одну строку со знаком и цветом: статус читается быстрым взглядом по списку.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в статус пишут длинную формулировку, и на телефоне плашка переносится на две строки и ломает строку списка.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать в подписи одно-два слова плюс цвет, чтобы статус читался одним взглядом в строке списка.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Task list (Statuses) (https://design-system.service.gov.uk/components/task-list/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-9">
+          <h4 class="pg-pat__title">Капс в статусе читается хуже</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span style="font-size:14px;line-height:20px">Отправка отчёта</span><span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__label">Ошибка</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись «Ошибка» набрана обычным регистром: капс GOV.UK называет причиной худшей читаемости статусов.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подпись статуса пишут капсом, и на маленьком экране слово теряет узнаваемость и различается только по длине.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> писать подписи обычным регистром с заглавной буквы, без капса даже для коротких слов.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Task list (Formatting of statuses) (https://design-system.service.gov.uk/components/task-list/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-10">
+          <h4 class="pg-pat__title">Точка статуса не без текста</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span style="width:8px;height:8px;border-radius:50%;background:#2E7D32"></span><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Смена закрыта</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Точка статуса идёт вместе с текстом «Смена закрыта»: цветной маркер без подписи ничего не сообщает — так у Ant Design.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> статус показывают цветной точкой без подписи, и цвет становится единственным носителем смысла.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> всегда подписывать точку статуса коротким текстом, а не оставлять цветной маркер без пояснения.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Badge (status + text) (https://ant.design/components/badge)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-11">
+          <h4 class="pg-pat__title">Пассивный статус легко пропустить</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span class="ds-status ds-status--negative ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">error</span></span><span class="ds-status__label">Ошибка синхронизации</span></span><div class="ds-banner ds-banner--neutral ds-banner--horizontal"><span class="ds-banner__icon"><span class="material-icons" style="font-size:24px">info</span></span><span class="ds-banner__row">Заказы за 8 августа не ушли на кухню</span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Тот же статус продублирован баннером: пассивную плашку легко пропустить, критичное состояние требует заметного сигнала.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> критичное изменение показывают только статусом в строке, и пользователь его не замечает, потому что действия не требуется.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> критичное дублировать активным сигналом — баннером, шторкой или счётчиком на иконке, а не только плашкой статуса.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Indicators · Validations · and Notifications (https://www.nngroup.com/articles/indicators-validations-notifications/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-12">
+          <h4 class="pg-pat__title">Плашку принимают за кнопку</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span style="font-size:14px;line-height:20px">Заказ 1042</span><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Готово</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Светлая плашка с тёмным текстом вместо тёмной заливки: исследование GOV.UK показало, что тёмные статусы принимают за кнопки.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> тёмная плашка с белым текстом выглядит как кнопка, и пользователь пытается по ней нажать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> делать плашку светлой с тёмным текстом, чтобы она не выглядела как кнопка действия.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Tag (Research on this component) (https://design-system.service.gov.uk/components/tag/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-13">
+          <h4 class="pg-pat__title">Выполненное — без заливки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;flex-direction:column;gap:16px"><span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Выполнено</span></span><span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-status__label">Ждёт проверки</span></span></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> «Выполнено» — текстом без фона, цветная плашка достаётся тому, что требует действия: так внимание уходит к незавершённому.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> завершённые задачи подсвечены ярче незавершённых, и внимание уходит не туда, где нужны действия.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> «выполнено» оставлять текстом без фона, а цветную плашку резервировать под то, что требует действия.</p>
+          <p class="pg-pat__src">Источники: GOV.UK Design System · Task list (Formatting of statuses) (https://design-system.service.gov.uk/components/task-list/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-14">
+          <h4 class="pg-pat__title">Статус написан языком бэкенда</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row"><span style="font-size:14px;line-height:20px">Заказ 1042</span><span class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__label">Готовим</span></span></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><span class="ds-status ds-status--filled ds-status--positive"><span class="ds-status__label">В пути</span></span></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Статус — одно бытовое слово из словаря ДС («Готовим», «В пути»), а не код бэкенда: пользователю не нужен перевод.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> В строке заказа стоит «Fulfilled» или «Label created» — пользователь не понимает, заказ готов или только собирается, и звонит в поддержку, чтобы ему перевели.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В ДС заводим словарь статусов из одного-двух бытовых слов («Готовим», «В пути», «Отдан гостю») и запрещаем выводить статусные коды бэкенда в интерфейс.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Status Trackers and Progress Updates: 16 Design Guidelines (Maria Rosala) (https://www.nngroup.com/articles/status-tracker-progress-update/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-15">
+          <h4 class="pg-pat__title">Статус не меняется неделями</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><span class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-status__label">В обработке</span></span><div style="font-size:12px;line-height:16px;color:#616161">Обновлено 2 часа назад</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Под статусом стоит время последнего обновления: видно, что процесс идёт, а не завис — пользователь не звонит в поддержку.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Статус «В обработке» висит с одной и той же датой три недели: пользователь считает, что заказ потерян или система зависла, и звонит — хотя процесс идёт.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> В строке статуса показываем, когда он менялся («обновлено 2 часа назад»), и обновляем статус при каждом событии, даже мелком («Принят в обработку»).</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Status Trackers and Progress Updates: 16 Design Guidelines (Maria Rosala) (https://www.nngroup.com/articles/status-tracker-progress-update/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-16">
+          <h4 class="pg-pat__title">Текст статуса остался от прошлого состояния</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><span class="ds-status ds-status--positive ds-status--filled"><span class="ds-status__icon"><span class="material-icons" style="font-size:24px">check_circle</span></span><span class="ds-status__label">Оплачен</span></span><div style="font-size:14px;line-height:20px">Готовим заказ к выдаче — сообщим, когда можно забрать</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подпись под статусом относится именно к текущему состоянию и меняется вместе с ним: отработавшее сообщение уходит в историю обновлений.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> У заказа статус «Ожидает оплаты», а под ним старая подсказка «Мы сообщим, если оплата не пройдёт», хотя оплата уже прошла — на телефоне это читается как противоречие и подрывает доверие к экрану.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> Подпись и «следующий шаг» привязаны к текущему статусу и меняются вместе с ним; отработавшее сообщение уходит в историю, а не остаётся под статусом.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Status Trackers and Progress Updates (Maria Rosala) (https://www.nngroup.com/articles/status-tracker-progress-update/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-status-17">
+          <h4 class="pg-pat__title">Статус в строке таблицы ломается на узком экране</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div style="display:flex;align-items:center;justify-content:space-between;width:100%"><span style="font-size:14px;line-height:20px">Заказ 1042</span><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Готов</span></span></div><div style="font-size:12px;line-height:16px;color:#616161">2 часа назад</div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> На 375 px статус и время стоят строкой карточки, а не колонкой таблицы: подпись не переносится и список сканируется.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> Статус с датой и временем пытаются вписать колонкой таблицы: колонки сжимаются, дата и время переносятся на вторую строку, список перестаёт сканироваться.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> На 375 px статус с датой выводим не колонкой таблицы, а частью строки карточки: статус и относительное время («2 часа назад») одной строкой, полная дата — в деталях записи.</p>
+          <p class="pg-pat__src">Источники: Nielsen Norman Group · Status Trackers and Progress Updates (Maria Rosala) (https://www.nngroup.com/articles/status-tracker-progress-update/)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

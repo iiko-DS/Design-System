@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ru" data-mode="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chips Input — мобильный гайд компонента ДС</title>
+<!--
+  Мобильный гайд компонента Chips Input — ТОЛЬКО раздел «Паттерны поведения»
+  (R70, 30.11.2026; R71: примеры интерактивные; R76: демо собираются из компонентов
+  ДС и повторяют текущий «Пример» мобильного стенда Chips-Input_DS/demo.html).
+
+  Источник текстов — лаборатория рекомендаций:
+  components-mobile/prototypes/recommendations-lab/chips-input.html
+  Текст карточки (заголовок · Пример · Что происходит · Что делать нам · источник)
+  перенесён дословно и сверяется скриптом tools/guides/pipeline.
+-->
+<link rel="stylesheet" href="../../../components-web/font.css">
+<link rel="stylesheet" href="../../../components-web/tokens.css">
+<link rel="stylesheet" href="../../modes.css">
+<link rel="stylesheet" href="../../../components-web/styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../../../components-web/components/index.css">
+<link rel="stylesheet" href="../../../components-web/fixes.css">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
+<link rel="stylesheet" href="../../../icons/icons.css">
+<link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
+<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
+<style>
+  /* ── обвязка страницы (не стили компонента) ─────────────────────────── */
+  .g-main .g-sect-title { margin-top: 40px; }
+  .pg-pats { display: flex; flex-direction: column; gap: 16px; margin: 0 0 20px; max-width: 640px; }
+  .pg-pat {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 14px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .pg-pat__title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+  /* Пример показываем внутри условной мобильной подложки (как экран телефона):
+     белая поверхность 375, белое кольцо и обводка. Значения — как в гайдах
+     Button/Checkbox (.g-stage--phone), обвязка страницы, не компонент. */
+  .pg-pat__stage {
+    display: flex; flex-direction: column; gap: 10px; align-items: stretch;
+    width: 100%; max-width: 375px; box-sizing: border-box; margin: 6px auto;
+    padding: 12px; border-radius: 24px;
+    background: var(--ds-color-surface-default, #fff);
+    box-shadow: 0 0 0 8px var(--ds-color-surface-default, #fff), 0 0 0 9px var(--ds-color-stroke-default, #E0E0E0);
+    overflow: hidden;
+  }
+  .pg-pat__stage > * { min-width: 0; box-sizing: border-box; }
+  .pg-pat__stage .pg-pat__phone,
+  .pg-pat__stage .pat__phone { width: 100%; max-width: 100%; }
+  .pg-pat__phone { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 0 auto; }
+  .pg-pat__note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__note b { font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__src { display: none; margin: 0; font-size: 11px; line-height: 15px; color: #9e9e9e; }
+  .pg-pat__phone [hidden] { display: none !important; }
+  .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
+  .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
+
+  /* Крестик съёма — интерактивный элемент чипа (цель — сам чип 48 px). */
+  .pat__panel .ds-chips__close { cursor: pointer; }
+  
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Chips Input — мобильный гайд</span>
+
+<span class="g-topbar__note">Компонент · мобильный · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52916-14622" target="_blank" rel="noopener">Chips Input</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Chips-Input_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Гайды компонентов">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html" aria-current="page">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
+    <a class="g-nav__sub" href="#pat-chips-input-0">Много чипов — поле растёт и уезжает</a>
+    <a class="g-nav__sub" href="#pat-chips-input-1">Крестик съёма — отдельная цель</a>
+    <a class="g-nav__sub" href="#pat-chips-input-2">Ввод по разделителям и клавиатура</a>
+    <a class="g-nav__sub" href="#pat-chips-input-3">Выбор значения: список под полем или шторка</a>
+    <a class="g-nav__sub" href="#pat-chips-input-4">Чип и набираемый текст — не одно и то же</a>
+    <a class="g-nav__sub" href="#pat-chips-input-5">Счётчик меток вместо простыни</a>
+    <a class="g-nav__sub" href="#pat-chips-input-6">Заглушка «+5» открывает список</a>
+    <a class="g-nav__sub" href="#pat-chips-input-7">Ввод по разделителям</a>
+    <a class="g-nav__sub" href="#pat-chips-input-8">Стрелки и пробел в поле меток</a>
+    <a class="g-nav__sub" href="#pat-chips-input-9">Чип без действия — только снятие</a>
+    <a class="g-nav__sub" href="#pat-chips-input-10">Ряд меток внутри рамки поля</a>
+    <a class="g-nav__sub" href="#pat-chips-input-11">Долгое нажатие в подсказках</a>
+    <a class="g-nav__sub" href="#pat-chips-input-12">Метки — сетка для скринридера</a>
+    <a class="g-nav__sub" href="#pat-chips-input-13">Вставка из буфера: «Сыр, Соус, Хлеб» одним чипом</a>
+    <a class="g-nav__sub" href="#pat-chips-input-14">Набранный чип потерялся при закрытии шторки</a>
+    <a class="g-nav__sub" href="#pat-chips-input-15">Значения нет в справочнике — список подсказок пуст</a>
+  </nav>
+
+  <main class="g-main" id="main">
+    <h1 class="g-title">Chips Input</h1>
+<p class="g-lead">Поле меток на телефоне: чипы внутри рамки поля, метка создаётся запятой или кнопкой «Добавить». На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — ввод превращается в чип, крестик снимает метку.</p>
+
+    <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
+    <section>
+      <h2 class="g-sect-title" id="patterns">Паттерны поведения</h2>
+      <p class="g-cap">Правила поведения на телефоне и сценарии из прототипа рекомендаций: каждый — с живым примером, правилом и источником.</p>
+
+      <div class="pg-pats">
+
+        <article class="pg-pat" id="pat-chips-input-0">
+          <h4 class="pg-pat__title">Много чипов — поле растёт и уезжает</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Бекон</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Оливки</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">+5 ещё</span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> После пяти чипов поле не растёт: шестой заменяет «+5 ещё», чипы переносятся на вторую строку, а поле ввода остаётся видимым над клавиатурой.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> после 8–10 чипов поле ввода растёт на пол-экрана, кнопка добавления уезжает вниз, форма перестаёт помещаться и перекрывается клавиатурой.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> после 5–6 чипов показывать «+5 ещё» (открывает шторку со списком и удалением), поле не растить больше 3–4 строк и держать его видимым над клавиатурой.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md) · Material Design 3 · Input chip (https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-input-chip.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-1">
+          <h4 class="pg-pat__title">Крестик съёма — отдельная цель</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У крестика чипа своя зона 44 px, а клик по телу чипа значение не снимает: «Сыр» снимается по «×», а не случайным касанием.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чип снимают тапом по крестику 18 px внутри чипа 32 px; вместо съёма открывается выбор значения или снимается соседний чип.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у крестика своя зона не меньше 44 px, клик по телу чипа не удаляет; удаление дублировать действием «Снять» в списке подсказок и в шторке.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Chips (https://raw.githubusercontent.com/material-components/material-web/main/chips/internal/_shared.scss) · Material Design 3 · Input chip (https://raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-comp-input-chip.scss)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-2">
+          <h4 class="pg-pat__title">Ввод по разделителям и клавиатура</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input" style="width:100%"><div class="ds-chips-input__frame"><div class="ds-chips-input__content"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><input type="text" value="Соус" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div><div class="pat__phone-row"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Добавить</span></button></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Готово</span></button></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Рядом с полем кнопка «Добавить», активная при непустом вводе: чип создаётся по запятой, по «Готово» и по кнопке, а не только по Enter.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чтобы получить чип, нужно набрать текст и нажать Enter или запятую; на мобиле Enter — это «Готово», и чип не создаётся.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> рядом с полем — кнопка «Добавить», активная при непустом вводе; создание чипа по запятой, по «Готово» и по кнопке, а не только по Enter.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Chips (https://raw.githubusercontent.com/angular/components/main/src/material/chips/chips.md) · Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-3">
+          <h4 class="pg-pat__title">Выбор значения: список под полем или шторка</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div><div style="background:#FFFFFF;border:1px solid #E0E0E0;border-radius:12px;padding:8px 0;display:flex;flex-direction:column"><span style="font-size:14px;line-height:20px;font-weight:500;padding:8px 16px">Выбрано: 2</span></div><div style="min-height:0;display:flex;flex-direction:column"><div class="ds-menu-item" style="min-height:48px;width:auto"><span class="ds-menu-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span><div style="display:flex;flex-direction:column"><span class="ds-menu-item__text" style="background:none">Приправа</span></div></div><div class="ds-menu-item" style="min-height:48px;width:auto"><span class="ds-menu-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span><div style="display:flex;flex-direction:column"><span class="ds-menu-item__text" style="background:none">Оливки</span></div></div></div><div class="pat__phone-row"><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Готово</span></button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Значения выбираются шторкой снизу: строки по 48 px, счётчик выбранных «Выбрано: 2» в заголовке, закрытие — тапом по scrim и кнопкой «Готово».</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> подсказки открываются абсолютным списком под полем, их накрывает клавиатура, и до нижних вариантов не добраться.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выбирать значения шторкой снизу, высота строки в списке — не меньше 48 px, счётчик выбранных — в заголовке шторки, закрытие — тапом по scrim и кнопкой «Готово».</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md) · IBM Carbon · Dropdown (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/dropdown/usage.mdx)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-4">
+          <h4 class="pg-pat__title">Чип и набираемый текст — не одно и то же</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Начните вводить название" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Подтверждённое значение — чип с рамкой и крестиком, набираемый текст — в поле с подсказкой «Начните вводить название»: видно, что уже сохранено, а что ещё нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> значения и ещё не подтверждённый текст перемешаны: непонятно, что уже сохранено в форме, а что просто набрано и потеряется при уходе с экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> чипы — только подтверждённые значения (с рамкой и крестиком), набираемый текст — в поле ввода с плейсхолдером «Начните вводить название», пустое состояние — с подсказкой, а не с пустой рамкой.</p>
+          <p class="pg-pat__src">Источники: Material Design 3 · Chips (https://m3.material.io/components/chips) · Angular Material · Chips (https://raw.githubusercontent.com/angular/components/main/src/material/chips/chips.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-5">
+          <h4 class="pg-pat__title">Счётчик меток вместо простыни</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки · 12</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">+10</span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В поле видны две метки и счётчик «+10», а общее число стоит в подписи поля — поле не растёт на пол-экрана, как при выводе всех меток.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> после десяти меток поле ввода выросло на пол-экрана, а сколько значений выбрано — из подписей не сосчитать.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в поле показываем не больше пяти значений и строку «+5» со счётчиком; общее число выбранных дублируем в подписи поля («Метки · 12»).</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-6">
+          <h4 class="pg-pat__title">Заглушка «+5» открывает список</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__icon"><span class="material-icons" style="font-size:18px">unfold_more</span></span><span class="ds-chips__label">+5</span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Заглушка «+5» с иконкой unfold_more — это нажимаемая кнопка, открывающая шторку со скрытыми метками и их удалением.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> часть меток не видна, и по полю нельзя понять, сколько их всего и можно ли их посмотреть.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> заглушка «+5» — это кнопка: тап открывает шторку со всеми значениями и удалением, а не просто текст внутри рамки поля.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-7">
+          <h4 class="pg-pat__title">Ввод по разделителям</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Сыр, соус, приправа" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Ввод «Сыр, соус, приправа» превращается в две метки по запятой, а курсор остаётся в поле — разделитель работает так же, как tokenSeparators у Ant Design.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чтобы добавить вторую метку, нужно вернуться в поле и набрать текст заново — курсор после первой метки стоит не там, где ждёт палец.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> после разделителя (запятая, пробел) метка создаётся, а курсор остаётся в поле; подсказки при этом не закрываются.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-8">
+          <h4 class="pg-pat__title">Стрелки и пробел в поле меток</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons" style="font-size:18px">check</span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Метка «Сыр» выбрана с клавиатуры (пробел), «Соус» снимается тем же пробелом, а стрелки переставляют фокус между метками.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> метки в поле не выбираются клавиатурой: стрелки двигают курсор по тексту, а пробел просто вводит пробел.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в поле меток стрелки влево-вправо ходят по меткам, пробел выбирает и снимает метку; ввод текста начинается только тогда, когда фокус стоит в самом поле ввода.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Chips (https://raw.githubusercontent.com/angular/components/main/src/material/chips/chips.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-9">
+          <h4 class="pg-pat__title">Чип без действия — только снятие</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> У каждой метки в поле один орган управления — крестик съёма; перехода по телу чипа здесь нет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> у метки в поле две иконки — переход и крестик, и человек тапает по телу чипа, чтобы открыть значение, а вместо этого выходит из формы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у метки в поле одно действие — снятие крестиком; открытие значения делаем в шторке списка, а не тапом по телу чипа.</p>
+          <p class="pg-pat__src">Источники: Material Web · Chip (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-10">
+          <h4 class="pg-pat__title">Ряд меток внутри рамки поля</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Первая</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Вторая</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Третья</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Четвёртая</span></div><input type="text" placeholder="Ещё" style="border:0;background:none;font:inherit;color:inherit;outline:none"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Четыре метки живут внутри одной рамки поля и переносятся строками — тот же смысл, что у контейнера из Angular Material.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> метки в поле разъезжаются — часть в одну строку с текстом, часть во вторую, и непонятно, где заканчиваются выбранные значения.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> роль такого контейнера у нас играет рамка поля с содержимым, которое переносится строками; отдельного «ряда меток» без рамки в ДС нет.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Chips (https://raw.githubusercontent.com/angular/components/main/src/material/chips/chips.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-11">
+          <h4 class="pg-pat__title">Долгое нажатие в подсказках</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content"><input type="text" value="сы" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div><div class="ds-list-item"><div class="ds-list-item__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">label</span></span></div><div class="ds-list-item__content"><span class="ds-list-item__label-up">Сыр</span><span class="ds-list-item__text">Долгое нажатие — «Скрыть подсказку»</span></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> В списке подсказок строка «Сыр» скрывается долгим нажатием, как в Gmail для Android: значение при этом не выбирается.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> под списком подсказок стоит значение, которое человек не выбирал (например, чужой контакт), и убрать его можно только выбором.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у строки подсказки в шторке поля меток долгое нажатие открывает «Скрыть подсказку»; само значение при этом не выбирается.</p>
+          <p class="pg-pat__src">Источники: Gmail для Android · Скрыть подсказку (https://support.google.com/mail/answer/2819488?hl=en&amp;co=GENIE.Platform%3DAndroid)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-12">
+          <h4 class="pg-pat__title">Метки — сетка для скринридера</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки, выбрано 3</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span><span class="ds-chips__close"><span class="material-icons" style="font-size:18px">close</span></span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Поле меток с подписью, в которой названо назначение и число выбранных значений: набор меток читается как сетка, а не как текст абзаца.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> скринридер читает поле меток как обычный текст, и незрячий пользователь не понимает, что внутри рамки набор значений, а не абзац.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> содержимое поля получает роль сетки, метки — роль строки такой сетки, а рамка — подпись с числом выбранных («Метки, выбрано 3»), чтобы скринридер называл поле по назначению.</p>
+          <p class="pg-pat__src">Источники: Angular Material · Chips (https://raw.githubusercontent.com/angular/components/main/src/material/chips/chips.md)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-13">
+          <h4 class="pg-pat__title">Вставка из буфера: «Сыр, Соус, Хлеб» одним чипом</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Хлеб</span></div><input type="text" placeholder="Добавить метку" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Вставленный текст «Сыр, Соус, Хлеб» разобран по разделителям на три метки, курсор остался в поле: значения не приходится набирать заново по одному.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> человек копирует список значений из другого приложения и вставляет его; на 375 px появляется один чип с запятыми внутри, и пять значений приходится набирать заново вручную.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС задать разделители (запятая, точка с запятой, перенос строки) и разбирать вставленный текст на отдельные чипы; дубли отбрасывать, а число добавленных показывать в снекбаре («добавлено 5 меток»).</p>
+          <p class="pg-pat__src">Источники: Raluca Budiu · Nielsen Norman Group · A Checklist for Designing Mobile Input Fields (https://www.nngroup.com/articles/mobile-input-checklist/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-14">
+          <h4 class="pg-pat__title">Набранный чип потерялся при закрытии шторки</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content" style="flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Бекон</span></div><input type="text" value="Сыр козий" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div><div style="display:flex;gap:8px"><button class="ds-btn ds-btn--neutral ds-btn--text ds-btn--m" type="button" style="flex:1">Закрыть</button><button class="ds-btn ds-btn--accent ds-btn--m" type="button" style="flex:1">Добавить</button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Набранное значение стоит в поле до нажатия «Добавить», и кнопка действия рядом с ним: закрытие слоя не выбрасывает текст молча.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> в шторке меток человек набрал «бекон» и не нажал «Добавить»; свайп вниз закрывает шторку — текст исчезает, а в поле остаются только ранее добавленные чипы.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> неподтверждённый текст не теряем — при закрытии слоя ДС спрашивает «Сохранить метку?» либо превращает текст в чип автоматически; кнопка «Добавить» всегда видна над клавиатурой и не даёт молча уйти с непустым полем.</p>
+          <p class="pg-pat__src">Источники: NN/g · Accidental Dismissal of Overlays (https://www.nngroup.com/articles/accidental-overlay-dismissal/)</p>
+        </article>
+
+        <article class="pg-pat" id="pat-chips-input-15">
+          <h4 class="pg-pat__title">Значения нет в справочнике — список подсказок пуст</h4>
+          <div class="pg-pat__stage">
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-input" style="width:100%"><span class="ds-chips-input__label">Метки</span><div class="ds-chips-input__frame"><div class="ds-chips-input__content"><input type="text" value="Сыр козий" style="border:0;background:none;font:inherit;color:inherit;outline:none;width:100%"></div></div></div><div style="border-top:1px solid #E6E8EB;padding:12px 16px"><p style="font-size:14px;line-height:20px;margin:0 0 8px">Ничего не найдено — проверьте написание</p><button class="ds-btn ds-btn--neutral ds-btn--text ds-btn--m" type="button">Создать метку «Сыр козий»</button></div></div></div></div>
+          </div>
+          <p class="pg-pat__note"><i>Пример:</i> Под полем — понятное пустое состояние с действием «Создать метку «Сыр козий»»: человек видит, что совпадений нет, и может завести новое значение вместо тупика.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> человек вводит «Сыр козий», совпадений нет, выпадающий список пустой и без пояснения; непонятно, это опечатка, запрещённое значение или можно создать новое.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> пустое состояние списка пишем словами («Ничего не найдено — проверить написание или создать «Сыр козий»») с действием создания; тот же текст используем в шторке выбора значений и в пустом состоянии поля.</p>
+          <p class="pg-pat__src">Источники: Ant Design · Select (notFoundContent) (https://raw.githubusercontent.com/ant-design/ant-design/master/components/select/index.en-US.md)</p>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+(function () {
+  window.__demo = window.__demo || {};
+  window.__demo.activate = function (root, sel, cls) {
+    var items = [].slice.call((root || document).querySelectorAll(sel));
+    items.forEach(function (el) {
+      el.addEventListener('click', function () {
+        var scoped = el.closest('.pat__panel') || root || document;
+        [].forEach.call(scoped.querySelectorAll(sel), function (x) { x.classList.remove(cls); });
+        el.classList.add(cls);
+      });
+    });
+  };
+  window.__demo.toggle = function (root, sel, cls) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener('click', function () { el.classList.toggle(cls); });
+    });
+  };
+  window.__demo.on = function (root, sel, ev, fn) {
+    [].forEach.call((root || document).querySelectorAll(sel), function (el) {
+      el.addEventListener(ev, function (e) { fn(el, e); });
+    });
+  };
+})();
+
+(function () {
+  var D = window.__demo;
+
+  function addChip(input, text) {
+    var value = String(text || '').trim();
+    if (!value) return false;
+    var content = input.closest('.ds-chips-input__content');
+    if (!content) return false;
+    var chip = document.createElement('div');
+    chip.className = 'ds-chips ds-chips--outlined';
+    var label = document.createElement('span');
+    label.className = 'ds-chips__label';
+    label.textContent = value;
+    var close = document.createElement('span');
+    close.className = 'ds-chips__close';
+    var icon = document.createElement('span');
+    icon.className = 'material-icons';
+    icon.style.fontSize = '18px';
+    icon.textContent = 'close';
+    close.appendChild(icon);
+    chip.appendChild(label);
+    chip.appendChild(close);
+    content.insertBefore(chip, input);
+    return true;
+  }
+
+  /* Разделитель запятая и «Готово» (Enter) создают метку, курсор остаётся в поле. */
+  D.on(document, '.pat__panel .ds-chips-input__content input, .pat__panel .ds-chips-input-2__content input', 'keydown', function (el, e) {
+    if (e.key !== ',' && e.key !== 'Enter') return;
+    if (addChip(el, el.value)) {
+      e.preventDefault();
+      el.value = '';
+    }
+  });
+
+  /* Крестик снимает ровно эту метку. */
+  D.on(document, '.pat__panel .ds-chips__close', 'click', function (el, e) {
+    e.stopPropagation();
+    var chip = el.closest('.ds-chips');
+    if (chip) chip.remove();
+  });
+
+  /* «Добавить» / «Готово» / «Создать метку» превращают набранный текст в чип. */
+  D.on(document, '.pat__panel .ds-btn', 'click', function (el) {
+    var text = (el.textContent || '').trim();
+    if (!/^(Добавить|Готово|Создать метку)/.test(text)) return;
+    var panel = el.closest('.pat__panel');
+    var input = panel && panel.querySelector('.ds-chips-input__content input, .ds-chips-input-2__content input');
+    if (!input) return;
+    if (addChip(input, input.value)) input.value = '';
+  });
+})();
+
+</script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
+<script src="../../../icons/icons.js" defer></script>
+<script src="../../../components-web/guide/search-index.js"></script>
+<script src="../../../components-web/guide/guide.js?v=13"></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+</body>
+</html>

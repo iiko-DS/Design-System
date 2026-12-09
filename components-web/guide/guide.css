@@ -1,4 +1,4 @@
-/* Каркас страницы-гайда компонента ДС.
+﻿/* Каркас страницы-гайда компонента ДС.
    Один файл на все гайды: components-web/components/<Name>_DS/preview.html.
    Здесь только обвязка страницы (топбар, содержание, типографика, блоки примеров).
    Компоненты внутри примеров собираются классами ДС и токенами — свои стили им не пишем. */
@@ -1077,3 +1077,65 @@ h4:hover > .g-anchor,
     color: var(--ds-color-text-secondary, #616161);
   }
 }
+
+/* Шапка на узком экране: переключатель платформы и подпись раздела скрываются,
+   иначе строка шапки шире экрана (проверка check-preview на 375) */
+@media (max-width: 700px) {
+  .g-platform-toggle { display: none; }
+  .g-topbar__note { display: none; }
+  .g-topbar { flex-wrap: nowrap; overflow: hidden; padding: 0 16px; }
+  .g-branch { margin-left: auto; }
+
+  .g-vs-table { table-layout: fixed; width: 100%; }
+  .g-vs-table th, .g-vs-table td { min-width: 0; overflow-wrap: anywhere; }
+  .g-vs-table .g-vs__demo { width: auto; min-width: 0; max-width: 100%; }
+  /* Примеры на узком экране: длинный текст переносится, ряды кнопок и вкладок — тоже */
+  .ex-tbl .ds-text-ui__list-item,
+  .ex-tbl .ds-text-ui__label-up,
+  .ex-tbl .ds-text-ui__label-down { white-space: normal !important; overflow-wrap: anywhere; }
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell,
+  .ex-tbl .ds-table-header-cell__label,
+  .ex-tbl .ds-table-content-cell__label { overflow-wrap: anywhere; min-width: 0; }
+  .g-vs__demo .ds-tabs,
+  .g-vs__demo .ds-btn-group,
+  .g-vs__demo .ds-button-toggle { flex-wrap: wrap; }
+  /* Шапка: подпись раздела сжимается, переключатель Гайды/Стенды остаётся целиком */
+  .g-topbar__title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-branch { flex: none; }
+  /* Колонки примеров с фиксированной шириной на узком экране сжимаются поровну */
+  .ex-tbl [class*="ex-c-"] { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+  /* Ячейки примеров и полоса действий таблицы на узком экране сжимаются, а не рвут страницу */
+  .ex-tbl .ds-table-header-cell,
+  .ex-tbl .ds-table-content-cell { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+  .ex-tbl .ds-table-content-cell__label,
+  .ex-tbl .ds-table-header-cell__label { white-space: normal !important; overflow-wrap: anywhere; }
+  .tha__right { width: auto !important; max-width: 100%; flex-wrap: wrap; }
+  /* Боковое меню в примерах не шире экрана */
+  .ds-sidenav-view, .ds-sidenav-item, .ds-sidenav-header, .ds-sidenav-footer { max-width: 100%; box-sizing: border-box; }
+  /* Широкие таблицы примеров прокручиваются внутри себя, а не растягивают страницу */
+  .ex-tbl:not(:has(.ex-pop)) { overflow-x: auto; }
+  /* Всплывающий слой у края экрана прижимается к правому краю, а не уходит за него */
+  .ex-pop { left: auto !important; right: 0 !important; max-width: calc(100vw - 32px); }
+  /* Примеры с фиксированной шириной компонента не растягивают страницу */
+  .g-do, .g-dont, .g-do *, .g-dont * { min-width: 0; }
+  .ds-card { max-width: 100%; }
+  .ds-chips-group { flex-wrap: wrap; max-width: 100%; }
+  .pg-tokens:not(.g-vs-table) { display: block; overflow-x: auto; }
+  /* На узком экране таблица «Отличие от похожих» читается карточками: столбцы друг под другом */
+  .g-vs-table thead { display: none; }
+  .g-vs-table, .g-vs-table tbody, .g-vs-table tr, .g-vs-table td { display: block; width: auto; }
+  .g-vs-table tr { padding: 12px 0; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .g-vs-table td { padding: 0 0 8px; border: 0; }
+  .g-vs-table td:last-child { padding-bottom: 0; }
+  .g-vs__demo { max-width: 100%; }
+  /* Подписи примеров и площадок — 12/16 на всех страницах; вступление раздела (сразу под H2) остаётся 16/24 */
+  .g-main p.snap-cap { font-size: 12px; line-height: 16px; }
+  .g-main h2.g-sect-title + p.snap-cap { font-size: 16px; line-height: 24px; }
+}
+/* ── подписи примеров ─────────────────────────────────────────────────
+   Один размер на всех страницах: подпись примера/площадки — 12/16,
+   вступление раздела (сразу под H2) — 16/24. Правило вне медиазапросов,
+   иначе на десктопе не применяется. */
+.g-main p.snap-cap { font-size: 12px; line-height: 16px; }
+.g-main h2.g-sect-title + p.snap-cap { font-size: 16px; line-height: 24px; }

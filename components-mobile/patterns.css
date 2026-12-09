@@ -1,0 +1,93 @@
+/* ============================================================
+   components-mobile — Паттерны поведения (общие стили)
+   ------------------------------------------------------------
+   Стили сквозных мобильных паттернов (desktop-to-mobile-plan.md):
+     · шторка снизу (bottom sheet) — основной контейнер оверлеев;
+     · полноэкранный оверлей — для сложных задач;
+     · горизонтальный скролл при переполнении (чипы/табы/сегменты);
+     · подсказка по долгому нажатию (long-press);
+     · safe-area снизу.
+   Поведения конкретных компонентов — в components/<Имя>_DS/patterns.js,
+   рантайм — в patterns.js (этот файл стилей к ним привязан и подтягивается
+   вместе с ними из connect.js / examples-360.js).
+   Подключать ПОСЛЕ tokens.css и components-mobile/modes.css.
+   ============================================================ */
+
+/* ── Горизонтальный скролл при переполнении ───────────────────
+   Вешается классом .ds-mob-hscroll на ряд, который на узком экране
+   должен скроллиться, а не переноситься (чипы, табы, сегменты). */
+.ds-mob-hscroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--ds-space-2x, 8px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.ds-mob-hscroll::-webkit-scrollbar { display: none; }
+
+/* ── Шторка снизу (bottom sheet) ──────────────────────────────
+   position:absolute — чтобы шторка раскрывалась под ширину экрана
+   устройства (панели #panel в прототипе), а не на всю ширину окна.
+   Вне панели (обычная страница) раскрывается на всю страницу. */
+.ds-mob-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  margin: 0;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--ds-radius-4x, 16px) var(--ds-radius-4x, 16px) 0 0;
+  background: var(--ds-color-surface-default, #ffffff);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+  max-height: calc(100% - 56px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.ds-mob-sheet--full {
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+.ds-mob-sheet[hidden] { display: none; }
+
+/* затемнение и шторка: атрибут hidden должен работать поверх десктопного
+   display:flex у .ds-backdrop и position:fixed у шторки */
+.ds-backdrop[hidden],
+.ds-mob-sheet[hidden] { display: none !important; }
+
+/* автоматическое затемнение шторки (создаёт patterns.js) — слой
+   под шторкой, по размеру экрана устройства (панели), а не окна */
+.ds-mob-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/* ── Подсказка по долгому нажатию (long-press) ────────────────
+   Один общий элемент с классом .ds-mob-tooltip, позицию и текст
+   задаёт patterns.js (data-mob-longpress). */
+.ds-mob-tooltip {
+  position: fixed;
+  z-index: 1400;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #263136;
+  color: #ffffff;
+  font: 400 12px/16px var(--ds-font-family, Roboto, sans-serif);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  transform: translate(-50%, -100%);
+  margin-top: -8px;
+}
+.ds-mob-tooltip.is-on { opacity: 1; }
+
+/* ── safe-area снизу (футеры, фиксированные панели) ─────────── */
+.ds-mob-safe-bottom {
+  padding-bottom: calc(var(--ds-space-4x, 16px) + env(safe-area-inset-bottom, 0px));
+}

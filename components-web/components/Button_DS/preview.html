@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="../Button_DS/button.css">
 <link rel="stylesheet" href="../Menu_DS/menu-item.css">
 <link rel="stylesheet" href="../../fixes.css">
-<link rel="stylesheet" href="../../guide/guide.css?v=15">
+<link rel="stylesheet" href="../../guide/guide.css?v=19">
 <link rel="stylesheet" href="../../examples.css?v=3">
 <!-- организмы ДС — готовые крупные блоки, берём как есть (разметка + свои css/js) -->
 <link rel="stylesheet" href="../../../organisms/app-table-header-actions/table-header-actions.css?v=2">
@@ -198,7 +198,12 @@
     .g-branch { margin: 0 0 0 auto; }
   }
 
-</style>
+  /* Таблица «Отличие» на узком экране: колонки сжимаются, пример не рвёт ширину */
+  @media (max-width: 700px) {
+    .g-vs-table { table-layout: fixed; width: 100%; }
+    .g-vs-table td, .g-vs-table th { min-width: 0; overflow-wrap: anywhere; }
+    .g-vs-table .g-vs__demo { width: auto; min-width: 0; max-width: 100%; }
+  }</style>
 <link rel="stylesheet" href="../../../components-web/components/Tabs_DS/tabs.css">
 </head>
 <body>
@@ -225,7 +230,10 @@
 <div class="g-page g-page--toc">
     <nav class="g-nav" aria-label="Компоненты">
     <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
     <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
     <a href="../Button_DS/preview.html" aria-current="page">Button</a>
     <a href="../Button-Group_DS/preview.html">Button group</a>
     <a href="../Button-Icon_DS/preview.html">Button icon</a>
@@ -234,36 +242,33 @@
     <a href="../Checkbox_DS/preview.html">Checkbox</a>
     <a href="../Chips_DS/preview.html">Chips</a>
     <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
     <a href="../Dialog_DS/preview.html">Dialog</a>
     <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
     <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
     <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
     <a href="../Icon-Size_DS/preview.html">Icon size</a>
     <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
     <a href="../Menu_DS/preview.html">Menu item</a>
     <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
     <a href="../Search_DS/preview.html">Search</a>
     <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
     <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
     <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
     <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
     <a href="../Text-UI_DS/preview.html">Text UI</a>
     <a href="../Textarea_DS/preview.html">Textarea</a>
-    <a href="../Autocomplete_DS/demo.html">Autocomplete</a>
-    <a href="../Backdrop_DS/demo.html">Backdrop</a>
-    <a href="../Banners_DS/demo.html">Banners</a>
-    <a href="../Datepicker_DS/demo.html">Datepicker</a>
-    <a href="../Expansion-Panel_DS/demo.html">Expansion panel</a>
-    <a href="../List_DS/demo.html">List</a>
-    <a href="../Logo_DS/demo.html">Logo</a>
-    <a href="../Scroll_DS/demo.html">Scroll</a>
-    <a href="../Sidenav_DS/demo.html">Sidenav</a>
-    <a href="../Snackbar_DS/demo.html">Snackbar</a>
-    <a href="../Stepper_DS/demo.html">Stepper</a>
-    <a href="../Tabs_DS/demo.html">Tabs</a>
-    <a href="../Timepicker_DS/demo.html">Timepicker</a>
-    <a href="../Tree_DS/demo.html">Tree</a>
-    <a href="../UI-Components_DS/demo.html">UI components</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
   </nav>
 
   <nav class="g-toc" aria-label="Содержание страницы">
@@ -271,13 +276,13 @@
     <a class="g-nav__h2" href="#when">Примеры использования</a>
     <a class="g-nav__sub" href="#when">Когда использовать</a>
     <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
-    <a class="g-nav__sub" href="#roles">Выбор типа</a>
+    <a class="g-nav__sub" href="#type">Выбор типа</a>
     <a class="g-nav__sub" href="#size">Выбор размера</a>
     <a class="g-nav__sub" href="#accent">Акцентные кнопки</a>
     <a class="g-nav__sub" href="#group">Группа и порядок</a>
     <a class="g-nav__sub" href="#danger">Опасные действия</a>
-    <a class="g-nav__sub" href="#text">Тексты и правила</a>
-    <a class="g-nav__sub" href="#states">Поведение</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
     <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
     <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
     <a class="g-nav__sub" href="#ex-header">Кнопки в шапке раздела</a>
@@ -301,8 +306,8 @@
     <p class="g-lead">Кнопка запускает действие: сохранить, добавить, удалить, отправить. Правила — сверху, живые примеры — снизу: какую роль выбрать, какого размера кнопка, сколько акцента можно на экран, как собрать группу, что делать с опасными действиями, что писать в подписи и как отвечать на нажатие. Всё, что можно нажать, — настоящие компоненты ДС.</p>
 
     <!-- ═══ 1. Когда использовать ═════════════════════════════════════════ -->
-    <section class="panel" id="when">
-      <h2 class="g-sect-title">Когда использовать</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
       <p class="snap-cap">Кнопка запускает действие на текущей странице; переход по адресу — Link, а выбор «нажата / не нажата» — Button toggle: кнопка сама ничего не запоминает.</p>
       <ul class="g-rules">
         <li><b>Одно главное действие на область.</b> Акцентная заливка — одна: в шапке блока, в подвале панели или диалога. Остальные действия остаются кнопками, но вес у них ниже.</li>
@@ -310,12 +315,13 @@
         <li><b>Выбор «нажата / не нажата» — Button toggle.</b> Кнопка не хранит выбранное состояние: после нажатия возвращается в Default.</li>
         <li><b>Иконка — слот рядом с подписью, а не замена подписи.</b> Действие одной иконкой — Button icon.</li>
         <li><b>Не кнопка:</b> сортировка и фильтр в шапке таблицы — Icon size, пункт меню — Menu item.</li>
+        <li><b>Старый набор кнопок оставлен для экранов,</b> которые ещё не перевели на актуальный: на новых экранах берут кнопку из этого набора.</li>
       </ul>
     </section>
 
-    <section class="panel" id="choose">
-      <h2 class="g-sect-title">Отличие от похожих компонентов</h2>
-      <p class="snap-cap">Если сомневаетесь, что взять: кнопка всегда означает «сейчас произойдёт действие», а не «откроется адрес» и не «запомнится выбор».</p>
+    <section class="panel">
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Если сомневаетесь, что взять: кнопка всегда означает «сейчас произойдёт действие», а не «откроется адрес» и не «запомнится выбор».</p>
             <div class="pg-tokens-wrap">
         <table class="pg-tokens g-vs-table">
           <thead>
@@ -327,7 +333,7 @@
           </thead>
           <tbody>
             <tr>
-              <td>Link (Text / UI Link)</td>
+              <td>Text UI в состоянии «Ссылка»</td>
               <td>
                 <p class="g-vs__task">Перейти по адресу, в том числе внешнему</p>
                 <p class="g-vs__why">Кнопка запускает действие, а не открывает страницу — иначе ломается привычка «кнопка = сделает»</p>
@@ -337,13 +343,13 @@
               </td>
             </tr>
             <tr>
-              <td>Button icon · Button group</td>
+              <td>Button icon</td>
               <td>
-                <p class="g-vs__task">Действие одной иконкой, без подписи · Несколько действий рядом</p>
-                <p class="g-vs__why">У кнопки подпись обязательна; иконка — слот, а не замена текста · Группа задаёт раскладку и gap: 8 px — вес действий задают кнопки внутри</p>
+                <p class="g-vs__task">Действие одной иконкой, без подписи</p>
+                <p class="g-vs__why">У кнопки подпись обязательна: иконка — слот к тексту, а не замена текста</p>
               </td>
               <td>
-                <div class="g-vs__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-edit" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button><div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button></div></div>
+                <div class="g-vs__demo"><button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Изменить"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-edit" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></button></div>
               </td>
             </tr>
             <tr>
@@ -357,13 +363,13 @@
               </td>
             </tr>
             <tr>
-              <td>Icon size · Menu item</td>
+              <td>Menu item</td>
               <td>
-                <p class="g-vs__task">Сортировка и фильтр в шапке таблицы · Пункт меню</p>
-                <p class="g-vs__why">В шапке таблицы это не кнопка, а иконка-действие: у ячейки нет фона ховера, действует вся площадь · Кнопка в меню ломает высоту строки и навигацию стрелками</p>
+                <p class="g-vs__task">Действие внутри открытого меню</p>
+                <p class="g-vs__why">Кнопка в меню ломает высоту строки и навигацию стрелками — в меню действует пункт</p>
               </td>
               <td>
-                <div class="g-vs__demo"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-filter_list" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><div class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Изменить</span></div></div>
+                <div class="g-vs__demo"><div class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Изменить</span></div></div>
               </td>
             </tr>
           </tbody>
@@ -371,8 +377,8 @@
       </div>
     </section>
 
-    <section class="panel" id="roles">
-      <h2 class="g-sect-title">Выбор типа</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="type">Выбор типа</h2>
       <p class="snap-cap">Роль задаётся парой «стиль + тип»: Filled — заметная, Outlined — второй план, Text — без фона, для плотных мест. Цвет отвечает не за важность, а за смысл действия.</p>
 
       <div class="g-stage">
@@ -453,8 +459,8 @@
       <p class="g-note"><b>Высота кнопки — по содержимому</b> — подпись и отступы; иконка в слоте высоту не меняет.</p>
     </section>
 
-    <section class="panel" id="accent">
-      <h2 class="g-sect-title">Акцентные кнопки</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="accent">Акцентные кнопки</h2>
       <p class="snap-cap">Акцент — не «самая красивая кнопка», а указатель «делай это». Когда акцентных две, указателя нет: пользователь выбирает наугад.</p>
       <div class="g-cols">
         <div class="g-do">
@@ -481,8 +487,8 @@
       </ul>
     </section>
 
-    <section class="panel" id="group">
-      <h2 class="g-sect-title">Группа и порядок</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
       <p class="snap-cap">Две кнопки и больше — это Button group: она задаёт раскладку и <code>gap: 8 px</code> из токена, своих <code>margin</code> между кнопками не ставят.</p>
       <div class="g-cols">
         <div class="g-do">
@@ -533,8 +539,8 @@
       </div>
     </section>
 
-    <section class="panel" id="danger">
-      <h2 class="g-sect-title">Опасные действия</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="danger">Опасные действия</h2>
       <p class="snap-cap">Цвет выбирается по обратимости: необратимое — Negative с подтверждением, обратимое, но требующее внимания — Warning.</p>
       <ul class="g-rules">
         <li><b>Negative Filled — только в диалоге подтверждения.</b> Диалог спрашивает и называет действие буквально: «Удалить 4 позиции», а не «Да».</li>
@@ -544,8 +550,8 @@
       </ul>
     </section>
 
-    <section class="panel" id="text">
-      <h2 class="g-sect-title">Тексты и правила</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
       <p class="snap-cap">Подпись называет действие в совершенном виде — что произойдёт по нажатию и когда закончится.</p>
       <div class="g-cols">
         <div class="g-do">
@@ -581,8 +587,8 @@
       </div>
     </section>
 
-    <section class="panel" id="states">
-      <h2 class="g-sect-title">Поведение</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
       <p class="snap-cap">Пять состояний: Default, Hover, Press, Disable, Loading — все живые: наведите курсор и нажмите.</p>
       <div class="g-stage">
         <div class="gd-states">
@@ -616,8 +622,8 @@
       </ul>
     </section>
 
-    <section class="panel" id="a11y">
-      <h2 class="g-sect-title">Доступность и клавиатура</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
       <ul class="g-rules">
         <li><b>Клавиатура:</b> Tab обходит каждую кнопку, Enter и Space нажимают. Выключенная кнопка вне табуляции.</li>
         <li><b>Кнопка-иконка без подписи</b> обязана иметь имя для чтения с экрана — действием («Удалить», «Снять выбор»), а не именем иконки.</li>
@@ -626,15 +632,15 @@
       </ul>
     </section>
 
-    <section class="panel" id="examples">
-      <h2 class="g-sect-title">Примеры в интерфейсе</h2>
+    <section class="panel">
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
       <p class="snap-cap">Примеры того, где кнопка стоит в интерфейсе и что происходит по нажатию. Все элементы на экране — компоненты дизайн-системы, поведение живое: можно навести, нажать и посмотреть результат.</p>
     </section>
 
     <!-- 1. Шапка раздела — слева заголовок Header S (20/500), справа поиск (Search XS, круг 36)
          и две кнопки Button M: «Выгрузить» (Neutral Outlined, иконка download),
          «Создать» (главное действие раздела — Accent Filled, иконка add) -->
-    <section class="panel">
+    <div class="panel">
       <div class="ex-h">
         <h3 class="g-subtitle" id="ex-header">Кнопки в шапке раздела</h3>
         <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ex-h-tip" data-ex360-open="ex-header" data-tip="Адаптивная версия для планшета 768 и телефона 360" aria-label="Показать пример на телефоне 360 и планшете 768"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">devices</span></span></span></button>
@@ -654,13 +660,13 @@
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- 2. Полоса над таблицей — организм app-table-header-actions (вариант «Title+actions»):
          действия справа: «Скачать» и «Комментарий» — текстовые нейтральные, «Добавить товар» —
          акцентная заливка (главное действие); таблица только читается. Источник — макет
          «Склад_Заказ товаров» (файл f8sLLb404Caj45VM8p9Roh): Title actions table 99×36 / 139×36 / 155×36 -->
-    <section class="panel">
+    <div class="panel">
 
       <div class="ex-h">
         <h3 class="g-subtitle" id="ex-order">Кнопки в полосе над таблицей</h3>
@@ -710,12 +716,12 @@
           <div class="ds-table-content-cell ex-o-sum"><div class="ds-table-content-cell__element"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">0,00 ₽</span></div></div></div></div></div>
         </div>
       </template>
-    </section>
+    </div>
 
     <!-- 3. Действия над таблицей — организм app-table-header-actions (вариант «Выбрано: N»)
          + таблица ДС: выбор строк, счётчик, удаление и панель редактирования записи.
          Данные — из макета «Номенклатура V2» (файл D1eaJOyfQcFLia61g1vK8l) -->
-    <section class="panel">
+    <div class="panel">
 
       <div class="ex-h">
         <h3 class="g-subtitle" id="ex-bulk">Кнопки выбора в полосе над таблицей</h3>
@@ -812,12 +818,12 @@
         </aside>
         </template>
       </div>
-    </section>
+    </div>
 
     <!-- 4. Кнопки внизу панели — организм app-right-panel с подвалом:
          акцент один — у завершающего действия; «Сохранить» остаётся второстепенным.
          Сохранение недоступно, пока не заполнено обязательное поле -->
-    <section class="panel">
+    <div class="panel">
 
       <div class="ex-h">
         <h3 class="g-subtitle" id="ex-stoly">Кнопки в заголовке блока</h3>
@@ -900,11 +906,11 @@
           </div>
         </aside>
       </div>
-    </section>
+    </div>
 
     <!-- 5. Модальное окно — Dialog view ДС (500, r12): шапка с крестиком, текст, подвал.
          Текст и подписи — из макета «Персонал» (файл X6Xe0rVuWrUbTFCi9quqWl, Dialog alert 3923:11900) -->
-    <section class="panel">
+    <div class="panel">
 
       <div class="ex-h">
         <h3 class="g-subtitle" id="ex-generate">Кнопка в строке с полем</h3>
@@ -929,12 +935,12 @@
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- 7. Заголовок блока — панель «Столы»: в баре блока (Title actions table) «Добавить»
          акцентной заливкой с плюсом; в карточке стола — «Удалить стол» красным текстом с иконкой
          (макет «Редактор схемы залов», FRcbFVpO8jDF7X24eoWuC5, кадр 2205:4197: 110×36 и 136×36) -->
-    <section class="panel">
+    <div class="panel">
 
       <div class="ex-h">
         <h3 class="g-subtitle" id="ex-dialog">Кнопки в модальном окне</h3>
@@ -973,14 +979,11 @@
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- 6. Кнопка в паре с полем — «Пароль» и «Пин-код» с кнопкой «Сгенерировать новый»
          (макет «Персонал», X6Xe0rVuWrUbTFCi9quqWl, Frame 833 4268:16948): поле и кнопка по 36,
          по нажатию кнопка уходит в Loading на 1,5 с и заполняет связанное поле -->
-    <section class="panel">
-
-    </section>
 
     </main>
 </div>

@@ -293,3 +293,34 @@
   })();
   });
 })();
+
+/* ── Тач-индикатор в примерах ────────────────────────────────────
+   В карточках паттернов (.pg-pat) вместо курсора-руки показываем кружок
+   44×44 под указателем: видно, где тач-зона. Только демо, не вся страница.
+   Table — не трогаем (закон: таблицу не трогать). */
+(function () {
+  if (location.pathname.indexOf('/Table_DS/') >= 0) return;
+  var dot = document.createElement('div');
+  dot.className = 'pg-touch-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(dot); });
+  if (document.readyState !== 'loading') document.body.appendChild(dot);
+  var SEL = 'button, [role="button"], [role="option"], [role="tab"], [role="switch"], ' +
+    '[role="checkbox"], [role="radio"], .ds-chips, .ds-tab, .ds-menu-item, .ds-select-item, ' +
+    '.ds-input__icon, .ds-search__right-icon, [data-open], [data-cancel], [data-done], ' +
+    '[data-chip], [data-more]';
+  function track(e) {
+    var card = e.target.closest && e.target.closest('.pg-pat');
+    var hit = card && e.target.closest(SEL);
+    if (hit) {
+      dot.style.left = e.clientX + 'px';
+      dot.style.top = e.clientY + 'px';
+      dot.classList.add('is-on');
+    } else {
+      dot.classList.remove('is-on');
+    }
+  }
+  document.addEventListener('pointermove', track);
+  document.addEventListener('mousemove', track);
+  document.addEventListener('pointerdown', function () { dot.classList.remove('is-on'); });
+})();
