@@ -37,6 +37,11 @@ const SHARED_CSS = `
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 `;
 
 export function renderPage({ name, folder, figma, lead, patterns, cards, css, script, headExtra }) {
@@ -72,6 +77,7 @@ export function renderPage({ name, folder, figma, lead, patterns, cards, css, sc
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
 <link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 ${headExtra || ''}
 <style>${SHARED_CSS}${css || ''}
@@ -126,6 +132,7 @@ ${cards}
 <script>
 ${script || ''}
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>

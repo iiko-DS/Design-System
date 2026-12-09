@@ -47,7 +47,8 @@ for (const layer of LAYERS) {
       const { body } = navBlock(present.map(([d, l]) => [d, l, file]), title, dir);
       const nav = `${openTag}\n    <p class="g-nav__title">${title}</p>\n${body}\n  `;
       const next = html.slice(0, start) + nav + html.slice(end);
-      if (next !== html) {
+      // сравниваем без учёта переводов строк: в файлах CRLF, меню собирается с LF
+      if (next !== html && next.replace(/\r\n/g, '\n') !== html.replace(/\r\n/g, '\n')) {
         mismatched.push(path.relative(DS, page).replace(/\\/g, '/'));
         if (!CHECK) { fs.writeFileSync(page, next, 'utf8'); changed.push(path.relative(DS, page).replace(/\\/g, '/')); }
       }
@@ -77,7 +78,7 @@ for (const layer of LAYERS) {
       stats[layer].catalog = shown;
       const nav = `${openTag}\n    <p class="g-nav__title">Компоненты</p>\n${lines.join('\n')}\n  `;
       const next = html.slice(0, start) + nav + html.slice(end);
-      if (next !== html) {
+      if (next !== html && next.replace(/\r\n/g, '\n') !== html.replace(/\r\n/g, '\n')) {
         mismatched.push(path.relative(DS, catalog).replace(/\\/g, '/'));
         if (!CHECK) { fs.writeFileSync(catalog, next, 'utf8'); changed.push(path.relative(DS, catalog).replace(/\\/g, '/')); }
       }

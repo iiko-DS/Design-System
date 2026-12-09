@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Все комментарии — дизайн-система iiko</title>
+<!-- Сборщик комментариев: локальные заметки этого браузера (localStorage всех страниц ДС)
+     + закоммиченные в репозиторий (comments/_index.json). Без сервера. -->
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="components/index.css">
+<link rel="stylesheet" href="../icons/icons.css">
+<link rel="stylesheet" href="guide/guide.css?v=19">
+<style>
+  .c-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px; }
+  .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 20px; }
+  .c-chip { font: 500 13px/18px Roboto, Arial, sans-serif; padding: 6px 12px; border-radius: 16px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
+  .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
+  .c-search { height: 32px; min-width: 240px; flex: 1 1 240px; max-width: 360px; padding: 0 10px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 13px/18px Roboto, Arial, sans-serif; }
+  .c-actions { display: flex; gap: 8px; margin-left: auto; }
+  .c-stats { font: 400 13px/18px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 16px; }
+  .c-group { margin: 0 0 24px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 10px; background: #fff; }
+  .c-group__head { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .c-group__title { font: 500 14px/20px Roboto, Arial, sans-serif; margin: 0; }
+  .c-group__title a { color: #448aff; text-decoration: none; }
+  .c-group__title a:hover { text-decoration: underline; }
+  .c-group__path { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); }
+  .c-group__count { margin-left: auto; font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); }
+  .c-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border-top: 1px solid #f0f1f3; }
+  .c-item:first-of-type { border-top: 0; }
+  .c-item--done { opacity: .6; }
+  .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #6b7180; border-left: 3px solid #ffd54f; padding-left: 8px; }
+  .c-body { font: 400 14px/20px Roboto, Arial, sans-serif; color: #222; white-space: pre-wrap; word-break: break-word; }
+  .c-shots { display: flex; flex-wrap: wrap; gap: 4px; }
+  .c-shots img { width: 72px; height: 48px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }  .c-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+  .c-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; background: #fff; }
+  .c-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px); background: #333; color: #fff;
+    padding: 8px 14px; border-radius: 8px; font: 500 13px/18px Roboto, Arial, sans-serif; opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease; z-index: 20; }
+  .c-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .c-toolbar--filters { gap: 8px 14px; margin-top: -8px; }
+  .c-field { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #616161; }
+  .c-select { height: 32px; padding: 0 8px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
+    font: 400 13px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
+  .c-pending { margin-left: auto; font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
+    border: 1px solid #f0d9b5; border-radius: 8px; padding: 4px 8px; display: inline-flex; gap: 8px; align-items: center; }
+  .c-pending[hidden] { display: none; }
+  .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
+  .c-item__flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 2px 6px; }
+  .c-meta { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; }
+  .c-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  [hidden] { display: none !important; }
+  .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 24px 4px; }
+  .c-repo { font: 500 10px/14px Roboto, Arial, sans-serif; color: #2c4a9a; background: #e8f0ff; border-radius: 6px; padding: 2px 6px; }
+</style>
+</head>
+<body>
+<header class="g-topbar">
+  <a class="g-home" href="../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+  <span class="g-topbar__title">Все комментарии</span>
+  <span class="g-topbar__note">Собираются в облако — список у всех один</span>
+</header>
+
+<main class="c-wrap" id="main">
+  <h1 class="g-title">Все комментарии</h1>
+  <p class="g-lead">Сюда собираются заметки со всех страниц ДС. Комментарии уходят в общее облачное хранилище:
+    что написали вы или коллеги из любого браузера — видно всем в этом списке. Кнопка «Обновить» перечитывает
+    его. Это рабочий список правок: отработали — «Снять» или «Удалить».</p>
+
+  <div class="c-toolbar">
+    <button type="button" class="c-chip" data-filter="all" aria-pressed="true">Все</button>
+    <button type="button" class="c-chip" data-filter="open" aria-pressed="false">Открытые</button>
+    <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Снятые</button>
+    <input type="search" class="c-search" placeholder="Поиск по тексту, цитате, автору, странице" aria-label="Поиск">
+    <span class="c-actions">
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт всех</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
+      <input type="file" accept="application/json,.json" hidden>
+    </span>
+  </div>
+
+  <div class="c-toolbar c-toolbar--filters">
+    <label class="c-field"><span>Платформа</span>
+      <select class="c-select" data-f="platform">
+        <option value="">Все</option>
+        <option value="desktop">Десктоп</option>
+        <option value="mobile">Мобильный</option>
+        <option value="other">Другое</option>
+      </select>
+    </label>
+    <label class="c-field"><span>Тип</span>
+      <select class="c-select" data-f="kind">
+        <option value="">Все</option>
+        <option value="guide">Гайд</option>
+        <option value="stand">Стенд</option>
+        <option value="other">Другое</option>
+      </select>
+    </label>
+    <label class="c-field"><span>Компонент</span>
+      <select class="c-select" data-f="comp">
+        <option value="">Все</option>
+      </select>
+    </label>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
+    <span class="c-pending" hidden></span>
+  </div>
+
+  <p class="c-stats" role="status"></p>
+  <div id="list"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var PREFIX = 'ds-comments:v1:';
+  var AUTHOR_KEY = 'ds-comments:author';
+  var repoComments = [];
+  var repoLoaded = false;
+  var remoteComments = [];
+  var API = '';
+  var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
+  var serverState = 'выключен';
+  var filter = 'all';
+  var query = '';
+  var facet = { platform: '', kind: '', comp: '' };
+
+  var listEl = document.getElementById('list');
+  var statsEl = document.querySelector('.c-stats');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function readLocal() {
+    var out = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(PREFIX) !== 0) continue;
+      var page = key.slice(PREFIX.length);
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+      var arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.comments) ? raw.comments : []);
+      arr.forEach(function (c) {
+        if (c && c.id) out.push({ c: c, page: c.page || page, repo: false });
+      });
+    }
+    return out;
+  }
+
+  function readRepo() {
+    return repoComments.map(function (c) { return { c: c, page: c.page || '', repo: true }; });
+  }
+
+  function readRemote() {
+    return remoteComments.map(function (c) { return { c: c, page: c.page || '', repo: false, remote: true }; });
+  }
+
+  function apiBase() { return API.replace(/\/+$/, ''); }
+
+  function endpoint() {
+    var base = apiBase();
+    return /\/comments$/.test(base) ? base : base + '/comments';
+  }
+
+  function pushOne(c, page) {
+    if (!API || !c) return;
+    try {
+      fetch(endpoint(), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page: page || c.page || '', comment: c })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function deleteRemote(id) {
+    if (!API) return;
+    try { fetch(endpoint() + '?id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(function () {}); } catch (e) {}
+  }
+
+  function isPrivateHost() {
+    var h = location.hostname;
+    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
+      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  }
+
+  function loadApi(force) {
+    var q = new URLSearchParams(location.search).get('api');
+    if (q) { API = q.trim(); return loadRemote(); }
+    if (API && !force) return Promise.resolve();
+    var fallback = function () {
+      if (API && !force) return;
+      API = DEFAULT_API;
+      return loadRemote();
+    };
+    return fetch('../comments/config.json?v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
+        if (!api && isPrivateHost()) api = '/comments';
+        if (api) { API = api; return loadRemote(); }
+        return fallback();
+      })
+      .catch(fallback);
+  }
+
+  function loadRemote() {
+    if (!API) return Promise.resolve();
+    return fetch(endpoint(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) { serverState = 'недоступен'; render(); return; }
+        var list = Array.isArray(data) ? data : data.comments;
+        remoteComments = Array.isArray(list) ? list.filter(function (c) { return c && c.id && c.anchor; }) : [];
+        serverState = 'подключён';
+        render();
+      })
+      .catch(function () { serverState = 'недоступен'; render(); });
+  }
+
+  function pageHref(page, blockId) {
+    if (!page) return null;
+    var href = page.indexOf('components-web/') === 0 ? page.slice('components-web/'.length) : '../' + page;
+    if (blockId) href += blockId;
+    return href;
+  }
+
+  function pageTitle(page) {
+    var m = /components\/([^/]+)\/(preview|demo)\.html$/.exec(page || '');
+    if (m) return m[1].replace(/_DS$/, '') + (m[2] === 'demo' ? ' — стенд' : ' — гайд');
+    return page || 'без страницы';
+  }
+
+  function metaOf(page) {
+    var platform = /components-mobile\//.test(page) ? 'mobile' : (/components-web\//.test(page) ? 'desktop' : 'other');
+    var kind = /\/demo\.html$/.test(page) ? 'stand' : (/\/preview\.html$/.test(page) ? 'guide' : 'other');
+    var m = /components\/([^/]+)\//.exec(page || '');
+    var comp = m ? m[1].replace(/_DS$/, '') : '';
+    return { platform: platform, kind: kind, comp: comp };
+  }
+
+  var PLATFORM_RU = { desktop: 'Десктоп', mobile: 'Мобильный', other: 'Другое' };
+  var KIND_RU = { guide: 'Гайд', stand: 'Стенд', other: 'Другое' };
+
+  function matches(rec) {
+    if (filter === 'open' && rec.c.done) return false;
+    if (filter === 'done' && !rec.c.done) return false;
+    var meta = metaOf(rec.page);
+    if (facet.platform && meta.platform !== facet.platform) return false;
+    if (facet.kind && meta.kind !== facet.kind) return false;
+    if (facet.comp && meta.comp !== facet.comp) return false;
+    if (!query) return true;
+    var hay = [rec.c.body, rec.c.author, rec.page, rec.c.anchor && rec.c.anchor.quote].join(' ').toLowerCase();
+    return hay.indexOf(query) > -1;
+  }
+
+  function savePage(page, arr) {
+    try {
+      if (arr.length) localStorage.setItem(PREFIX + page, JSON.stringify(arr));
+      else localStorage.removeItem(PREFIX + page);
+    } catch (e) {}
+  }
+
+  function updateLocal(rec, fn) {
+    var key = PREFIX + (rec.page || '');
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e) {}
+    if (!Array.isArray(arr)) arr = [];
+    arr = fn(arr) || arr;
+    savePage(rec.page, arr);
+    var changed = null;
+    arr.forEach(function (x) { if (x.id === rec.c.id) changed = x; });
+    if (changed) {
+      changed.updatedAt = new Date().toISOString();
+      pushOne(changed, rec.page);
+    }
+    render();
+  }
+
+  function toast(text) {
+    var el = document.querySelector('.c-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'c-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add('is-on');
+    clearTimeout(toast.__t);
+    toast.__t = setTimeout(function () { el.classList.remove('is-on'); }, 2200);
+  }
+
+  function aiPrompt(rec) {
+    var c = rec.c;
+    var block = c.anchor && c.anchor.blockId ? c.anchor.blockId : '';
+    var quote = c.anchor && c.anchor.quote ? c.anchor.quote : '';
+    var shots = (c.shots || []).length;
+    var lines = [
+      'Правка страницы дизайн-системы.',
+      'Страница: ' + rec.page,
+      block ? 'Блок: ' + block : '',
+      quote ? 'Цитата: «' + quote + '»' : '',
+      'Замечание: ' + (c.body || '(только скриншот)'),
+      'Автор: ' + (c.author || 'без имени') + ' · ' + fmtDate(c.createdAt),
+      shots ? 'Скриншотов приложено: ' + shots + (shots ? ' (первый вставлен в буфер обмена картинкой)' : '') : '',
+      'Задача: внеси ровно эту правку в указанном месте страницы, ничего больше не меняй.'
+    ];
+    return lines.filter(Boolean).join('\n');
+  }
+
+  function dataUrlToPngBlob(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        canvas.toBlob(function (b) { b ? resolve(b) : reject(new Error('toBlob')); }, 'image/png');
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function copyForAI(rec) {
+    var text = aiPrompt(rec);
+    var hasShot = !!(rec.c.shots && rec.c.shots.length);
+    var done = function (withImage, fallback) {
+      toast(withImage ? 'Текст и скриншот скопированы — вставляйте в ИИ'
+        : (fallback ? 'Скопирован текст (картинку браузер не отдал)' : 'Текст для ИИ скопирован'));
+    };
+    if (!navigator.clipboard || (!window.ClipboardItem && hasShot)) { copyTextPlain(text); done(false, false); return; }
+    if (!hasShot) {
+      navigator.clipboard.writeText(text).then(function () { done(false, false); }, function () { copyTextPlain(text); done(false, true); });
+      return;
+    }
+    dataUrlToPngBlob(rec.c.shots[0]).then(function (png) {
+      var items = {};
+      items['text/plain'] = new Blob([text], { type: 'text/plain' });
+      items['image/png'] = png;
+      return navigator.clipboard.write([new ClipboardItem(items)]);
+    }).then(function () { done(true, false); })
+      .catch(function () {
+        navigator.clipboard.writeText(text).then(function () { done(false, true); }, function () { copyTextPlain(text); done(false, true); });
+      });
+  }
+
+  function copyTextPlain(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+
+  function allRecords() {
+    var seen = {}, all = [];
+    readRemote().concat(readLocal(), readRepo()).forEach(function (r) {
+      if (seen[r.c.id]) return;
+      seen[r.c.id] = 1;
+      all.push(r);
+    });
+    return all;
+  }
+
+  function fillComponentFilter(all) {
+    var sel = document.querySelector('[data-f=comp]');
+    if (!sel) return;
+    var comps = {};
+    all.forEach(function (r) {
+      var c = metaOf(r.page).comp;
+      if (c) comps[c] = 1;
+    });
+    var names = Object.keys(comps).sort(function (a, b) { return a.localeCompare(b); });
+    var current = sel.value;
+    var wanted = '';
+    for (var i = 0; i < names.length; i++) wanted += '<option value="' + esc(names[i]) + '">' + esc(names[i]) + '</option>';
+    sel.innerHTML = '<option value="">Все</option>' + wanted;
+    if (current && names.indexOf(current) > -1) sel.value = current;
+  }
+
+  function updatePendingBar(all) {
+    var bar = document.querySelector('.c-pending');
+    if (!bar) return;
+    var n = all.filter(function (r) { return !r.repo && !r.remote && r.c.synced !== true && API; }).length;
+    if (!n) { bar.setAttribute('hidden', ''); return; }
+    bar.removeAttribute('hidden');
+    bar.innerHTML = 'Не отправлено в облако: ' + n + ' <button type="button">Отправить</button>';
+    bar.querySelector('button').addEventListener('click', function () { retryAllPending(); });
+  }
+
+  function retryAllPending() {
+    var all = readLocal();
+    var pending = all.filter(function (r) { return r.c.synced !== true; });
+    if (!pending.length) { toast('Все комментарии уже в облаке'); return; }
+    var start = (serverState === 'подключён') ? Promise.resolve() : loadApi(true);
+    start.then(function () {
+      return Promise.all(pending.map(function (r) {
+        return fetch(endpoint(), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ page: r.page, comment: r.c })
+        }).then(function (res) {
+          if (!res.ok) return false;
+          savePage(r.page, (function () {
+            var arr = [];
+            try { arr = JSON.parse(localStorage.getItem(PREFIX + r.page) || '[]') || []; } catch (e) {}
+            if (!Array.isArray(arr)) arr = [];
+            arr.forEach(function (x) { if (x.id === r.c.id) x.synced = true; });
+            return arr;
+          })());
+          return true;
+        }).catch(function () { return false; });
+      }));
+    }).then(function (res) {
+      var ok = res ? res.filter(Boolean).length : 0;
+      toast(ok ? 'Отправлено: ' + ok : 'Облако недоступно — данные остались локально, ничего не потеряно');
+      return loadRemote();
+    }).then(function () { render(); });
+  }
+
+  function render() {
+    var all = allRecords();
+    var visible = all.filter(matches);
+    fillComponentFilter(all);
+    var open = all.filter(function (r) { return !r.c.done; }).length;
+    var pages = {};
+    all.forEach(function (r) { pages[r.page] = 1; });
+    statsEl.textContent = 'Комментариев: ' + all.length + ' (открытых ' + open + ', снятых ' + (all.length - open) + ') · ' +
+      'страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
+      (repoLoaded ? ' · из репозитория: ' + repoComments.length : '') +
+      (visible.length !== all.length ? ' · показано: ' + visible.length : '');
+    updatePendingBar(all);
+
+    listEl.innerHTML = '';
+    if (!visible.length) {
+      var empty = document.createElement('p');
+      empty.className = 'c-empty';
+      empty.textContent = all.length
+        ? 'Под фильтр ничего не подошло.'
+        : 'Комментариев пока нет. Откройте гайд, выделите текст и оставьте заметку — она появится здесь.';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    var groups = {};
+    visible.forEach(function (r) { (groups[r.page] = groups[r.page] || []).push(r); });
+    Object.keys(groups).sort().forEach(function (page) {
+      var items = groups[page].sort(function (a, b) { return String(b.c.createdAt).localeCompare(String(a.c.createdAt)); });
+      var box = document.createElement('section');
+      box.className = 'c-group';
+      var href = pageHref(page);
+      box.innerHTML = '<div class="c-group__head"><h2 class="c-group__title">' +
+        (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(pageTitle(page)) + '</a>' : esc(pageTitle(page))) +
+        '</h2><span class="c-group__path">' + esc(page) + '</span>' +
+        '<span class="c-group__count">' + items.length + '</span></div>';
+      items.forEach(function (r) {
+        box.appendChild(item(r));
+      });
+      listEl.appendChild(box);
+    });
+  }
+
+  function item(rec) {
+    var c = rec.c;
+    var el = document.createElement('div');
+    el.className = 'c-item' + (c.done ? ' c-item--done' : '');
+    var quote = c.anchor && c.anchor.quote ? '<div class="c-quote">«' + esc(c.anchor.quote) + '»</div>' : '';
+    var shots = (c.shots && c.shots.length)
+      ? '<div class="c-shots">' + c.shots.map(function (s, i) {
+          return '<img src="' + esc(s) + '" alt="Скриншот ' + (i + 1) + '" data-shot="1">';
+        }).join('') + '</div>'
+      : '';
+    el.innerHTML = quote +
+      '<div class="c-body">' + esc(c.body || '') + '</div>' + shots +
+      '<div class="c-meta">' + esc(c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) +
+      (rec.repo ? ' <span class="c-repo">репозиторий</span>' : '') +
+      (rec.remote ? ' <span class="c-repo">с сервера</span>' : '') + '</div>';
+
+    var tools = document.createElement('div');
+    tools.className = 'c-tools';
+
+    if (!rec.repo) {
+      var bDone = btn(c.done ? 'Вернуть' : 'Снять', 'text');
+      bDone.addEventListener('click', function () { toggleDone(rec); });
+      tools.appendChild(bDone);
+    }
+    var bAI = btn('→ ИИ', 'filled');
+    bAI.title = 'Скопировать готовый запрос для ИИ (со скриншотом)';
+    bAI.addEventListener('click', function () { copyForAI(rec); });
+    tools.appendChild(bAI);
+
+    var bExp = btn('Экспорт', 'text');
+    bExp.title = 'Скачать этот комментарий файлом JSON';
+    bExp.addEventListener('click', function () { exportOne(rec); });
+    tools.appendChild(bExp);
+
+    var href = pageHref(rec.page, c.anchor && c.anchor.blockId);
+    if (href) {
+      var bOpen = btn('Открыть страницу', 'text');
+      bOpen.addEventListener('click', function () { window.open(href, '_blank', 'noopener'); });
+      tools.appendChild(bOpen);
+    }
+
+    if (!rec.repo) {
+      var bDel = btn('Удалить', 'text');
+      bDel.addEventListener('click', function () {
+        if (rec.remote) deleteRemote(c.id);
+        updateLocal(rec, function (arr) { return arr.filter(function (x) { return x.id !== c.id; }); });
+      });
+      tools.appendChild(bDel);
+    }
+    el.appendChild(tools);
+    return el;
+  }
+
+  function toggleDone(rec) {
+    var c = rec.c;
+    var next = Object.assign({}, c, {
+      done: !c.done,
+      doneAt: c.done ? null : new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    });
+    if (rec.remote) {
+      for (var i = 0; i < remoteComments.length; i++) {
+        if (remoteComments[i].id === c.id) remoteComments[i] = next;
+      }
+      pushOne(next, rec.page);
+    }
+    updateLocal({ c: c, page: rec.page }, function (arr) {
+      var found = false;
+      arr.forEach(function (x) {
+        if (x.id === c.id) { x.done = next.done; x.doneAt = next.doneAt; x.updatedAt = next.updatedAt; found = true; }
+      });
+      if (!found) {
+        next.page = rec.page;
+        arr.push(next);
+      }
+      return arr;
+    });
+    render();
+  }
+
+  function btn(label, kind) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    var style = kind || 'text';
+    b.className = style === 'filled'
+      ? 'ds-btn ds-btn--m ds-btn--accent ds-btn--filled'
+      : 'ds-btn ds-btn--m ds-btn--neutral ds-btn--' + style;
+    var s = document.createElement('span');
+    s.className = 'ds-btn__label';
+    s.textContent = label;
+    b.appendChild(s);
+    return b;
+  }
+
+  function exportOne(rec) {
+    var c = Object.assign({}, rec.c);
+    c.page = rec.page;
+    var data = { exportedAt: new Date().toISOString(), exportedBy: localStorage.getItem(AUTHOR_KEY) || '', comments: [c] };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'comment-' + (c.id || 'comment') + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    toast('Комментарий выгружен в файл');
+  }
+
+  function exportAll() {
+    var seen = {};
+    var comments = [];
+    allRecords().forEach(function (r) {
+      if (seen[r.c.id]) return;
+      seen[r.c.id] = 1;
+      var c = Object.assign({}, r.c);
+      c.page = r.page;
+      c.source = r.repo ? 'repo' : (r.remote ? 'cloud' : 'local');
+      comments.push(c);
+    });
+    var data = { exportedAt: new Date().toISOString(), exportedBy: localStorage.getItem(AUTHOR_KEY) || '', comments: comments };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ds-comments-all.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    toast('Выгружено комментариев: ' + comments.length);
+  }
+
+  function importAll(raw) {
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    var list = Array.isArray(data) ? data : (data && data.comments);
+    if (!Array.isArray(list)) return;
+    var byPage = {};
+    list.forEach(function (c) {
+      if (!c || !c.id || !c.anchor || !c.anchor.quote) return;
+      var page = c.page || '';
+      (byPage[page] = byPage[page] || []).push(c);
+    });
+    Object.keys(byPage).forEach(function (page) {
+      var key = PREFIX + page;
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e) {}
+      if (!Array.isArray(arr)) arr = [];
+      var ids = {};
+      arr.forEach(function (c) { ids[c.id] = 1; });
+      byPage[page].forEach(function (c) { if (!ids[c.id]) arr.push(c); });
+      savePage(page, arr);
+    });
+    render();
+  }
+
+  document.querySelectorAll('.c-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.getAttribute('data-filter');
+      document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === chip)); });
+      render();
+    });
+  });
+
+  document.querySelectorAll('.c-select').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      facet[sel.getAttribute('data-f')] = sel.value;
+      render();
+    });
+  });
+  document.querySelector('[data-act=reset]').addEventListener('click', function () {
+    facet.platform = facet.kind = facet.comp = '';
+    query = '';
+    filter = 'all';
+    document.querySelectorAll('.c-select').forEach(function (s) { s.value = ''; });
+    document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-filter') === 'all')); });
+    document.querySelector('.c-search').value = '';
+    render();
+  });
+
+  var search = document.querySelector('.c-search');
+  search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); render(); });
+
+  document.querySelector('[data-act=refresh]').addEventListener('click', function () { loadRepo(); loadRemote(); });
+  document.addEventListener('click', function (e) {
+    var img = e.target && e.target.getAttribute && e.target.getAttribute('data-shot') ? e.target : null;
+    if (!img) return;
+    var box = document.createElement('div');
+    box.className = 'c-lightbox';
+    var big = document.createElement('img');
+    big.src = img.getAttribute('src');
+    big.alt = img.getAttribute('alt') || 'Скриншот';
+    box.appendChild(big);
+    box.addEventListener('click', function () { box.remove(); });
+    document.body.appendChild(box);
+  });
+  document.querySelector('[data-act=export]').addEventListener('click', exportAll);
+  var file = document.querySelector('.c-toolbar input[type=file]');
+  document.querySelector('[data-act=import]').addEventListener('click', function () { file.click(); });
+  file.addEventListener('change', function () {
+    var f = file.files && file.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { importAll(String(reader.result)); file.value = ''; };
+    reader.readAsText(f);
+  });
+
+  function loadRepo() {
+    fetch('../comments/_index.json', { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (data) {
+      if (!data) return;
+      var list = Array.isArray(data) ? data : (data && data.comments);
+      repoComments = Array.isArray(list) ? list.filter(function (c) { return c && c.id && c.anchor; }) : [];
+      repoLoaded = true;
+      render();
+    }).catch(function () {});
+  }
+
+  render();
+  loadRepo();
+  loadApi();
+})();
+</script>
+</body></html>

@@ -48,25 +48,10 @@
     l.href = href;
     document.head.appendChild(l);
   }
-  function hasScript(marker) {
-    var ss = document.getElementsByTagName('script');
-    for (var i = 0; i < ss.length; i++) {
-      if ((ss[i].getAttribute('src') || '').indexOf(marker) >= 0) return true;
-    }
-    return false;
-  }
-  function addJs(src) {
-    if (!src) return;
-    var s = document.createElement('script');
-    s.src = src;
-    s.async = false;
-    document.body.appendChild(s);
-  }
+
   if (BASE) {
     if (!hasLink('components-mobile/modes.css')) addCss(BASE + '../components-mobile/modes.css');
     if (!hasLink('components-mobile/components/index.css')) addCss(BASE + '../components-mobile/components/index.css');
-    if (!hasLink('components-mobile/patterns.css')) addCss(BASE + '../components-mobile/patterns.css');
-    if (!hasScript('components-mobile/patterns.js')) addJs(BASE + '../components-mobile/patterns.js');
   }
 
   /* уже есть попап (например, старая разметка страницы) — не дублируем */

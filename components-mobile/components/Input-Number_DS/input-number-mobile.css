@@ -5,7 +5,7 @@
    -----------------------------------------
    На мобиле стрелок ↑↓ нет: вместо блока Control arrow button
    (20×36, кнопки 20×17, глиф 12) у M — боковые кнопки +/− 40×40
-   с тач-зоной 48. Кнопка 40 = 10 + 20 + 10 (как Button icon M в
+   с тач-зоной 44 (стандарт 04.12.2026). Кнопка 40 = 10 + 20 + 10 (как Button icon M в
    button-mobile.css), тач-слой — невидимый ::after, тот же приём.
    Поле между кнопками — Input M (ds-input--m): 56 и паддинги
    8/16/8/16 приходят из form-field-mobile.css (PB-8002), здесь
@@ -35,9 +35,13 @@
    Подключение: components-mobile/components/index.css
    ============================================================ */
 
-/* ── 1. Корень M-степпера: ширина по строке ─────────────────── */
+/* ── 1. Корень M-степпера: ширина по строке, высота по полю ──────
+   min-height: 0 — в базовом input-number-but-icon.css корень держит
+   min-height 56 под десктопную сборку; на мобиле поле M теперь 48
+   (анкета 04.12.2026), и 56 давали лишние 8 px под строкой. */
 [data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) {
   width: 100%;
+  min-height: 0;
 }
 
 /* ── 2. S/XS: кнопки остаются десктопными ───────────────────
@@ -71,15 +75,15 @@
   cursor: pointer;
 }
 
-/* ── 5. Тач-зона 44: невидимый слой вокруг кнопки ──────────── */
+/* ── 5. Тач-зона 48: невидимый слой вокруг кнопки ──────────── */
 [data-mode="mobile"] .ds-input-number-but-icon:has(.ds-input--m):not([data-mode="desktop"] *) .ds-input-number-but-icon__button::after {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  /* 44 — тач-цель на мобиле (решение заказчика 01.12.2026; было 48) */
-  min-width: 44px;
-  min-height: 44px;
+  /* 44 — стандарт тач-цели (решение владельца 04.12.2026) */
+  min-width: var(--ds-mobile-touch);
+  min-height: var(--ds-mobile-touch);
   transform: translate(-50%, -50%);
   background: none;                        /* слой только расширяет область нажатия */
   border-radius: inherit;

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expansion panel — гайд компонента ДС</title>
+<!--
+  Страница компонента Expansion panel (веб). Процесс: .ai/process-component-page.md, канон разделов — .ai/sections-order.md.
+  Сверху правила применения, снизу живые примеры. Все элементы — компоненты ДС;
+  свои классы — только обвязка окна примера (ширины, отступы, раскладка).
+  demo.html, css ДС, токены и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+<link rel="stylesheet" href="../Expansion-Panel_DS/expansion.css">
+<link rel="stylesheet" href="../Expansion-Panel_DS/expansion-content.css">
+<link rel="stylesheet" href="../Expansion-Panel_DS/expansion-group-panel.css">
+<link rel="stylesheet" href="../Dialog_DS/dialog-view.css">
+<link rel="stylesheet" href="../Dialog_DS/dialog-header.css">
+<link rel="stylesheet" href="../Dialog_DS/dialog-content.css">
+<link rel="stylesheet" href="../Dialog_DS/dialog-footer.css">
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=19">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<script src="../../../icons/icons.js" defer></script>
+
+<style>
+  /* Обвязка страницы и примеров: только раскладка — ширины, позиции. */
+  #main [hidden] { display: none !important; }
+  .g-rules--no li::before { content: '\2014'; }
+  .ex-pad { padding: 16px; }
+  .ex-stack { display: flex; flex-direction: column; gap: 16px; }
+  .ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-col { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .example-window { overflow: visible; }
+
+  /* Шапка страницы: одна строка, без переносов; на узком экране подпись скрывается. */
+  .g-topbar { flex-wrap: nowrap; height: 56px; padding: 0 24px; overflow: hidden; }
+  .g-home, .g-back { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-home:hover, .g-back:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }
+  .g-topbar__note { flex: 0 1 auto; }
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; min-width: 0; }
+  .g-branch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0;
+    padding: 0 16px; border: 0; border-radius: var(--ds-button-border-radius, 8px); font-size: 14px; line-height: 20px;
+    font-weight: 500; text-decoration: none; }
+  .g-branch .ds-btn[aria-current="page"] { color: #fff; }
+  @media (max-width: 900px) {
+    .g-topbar { padding: 0 16px; }
+    .g-topbar__note { display: none; }
+  }
+  @media (max-width: 700px) {
+    .g-platform-toggle { display: none; }
+    .g-branch .ds-btn { padding: 0 12px; }
+  }
+  /* Панели в примерах: ширину задаёт окно, группа не выходит за него. */
+  .ex-exp-stack { gap: 12px; }
+  .ex-exp-stack .ds-expansion,
+  .ex-exp-group { width: 100%; max-width: 597px; }
+  .ds-expansion__header { cursor: pointer; }
+  .ds-expansion__header:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .ex-exp-group .ds-expansion { border-radius: 0; border: 0; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .ex-exp-group .ds-expansion:first-child { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+  .ex-exp-group .ds-expansion:last-child { border-bottom: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+
+  /* Обвязка примера соседнего компонента в «Отличии». */
+  .ex-gvs-dialog { width: 100%; max-width: 236px; min-width: 0; background: var(--ds-color-surface-default, #ffffff); }
+
+  /* Обвязка окна диалога: габариты и отступы, стили самого компонента — в css ДС. */
+  .ex-dialog { width: 100%; max-width: 360px; min-width: 0; margin: 0 auto; }
+  .ex-dialog .ds-dialog-header,
+  .ex-dialog .ds-dialog-content,
+  .ex-dialog .ds-dialog-view__footer { width: auto; min-width: 0; }
+  .ex-dialog-head { display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 8px; }
+  .ex-dialog-head .ds-dialog-header__label { white-space: normal; }
+  .ex-dialog-slot { padding: 0 16px 8px; }
+  .ex-dialog-actions { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px;
+    height: auto; padding: 8px 16px 16px; }
+  .ex-gvs-dialog .ex-dialog-head,
+  .ex-gvs-dialog .ex-dialog-actions { padding: 8px; gap: 4px; }
+  .ex-gvs-dialog .ds-dialog-header__label { white-space: normal; }
+
+  .ex-dialog .ds-dialog-content__label,
+  .ex-dialog .ds-dialog-header__description { white-space: normal; }
+
+  /* Мини-список в «Отличии»: строки столбиком. */
+  .ex-list-col { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Expansion panel — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=52937-1329" target="_blank" rel="noopener">Expansion panel</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Expansion-Panel_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Group_DS/preview.html">Button group</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html" aria-current="page">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Text-UI_DS/preview.html">Text UI</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#kind">Выбор типа</a>
+    <a class="g-nav__sub" href="#details">Детали вида</a>
+    <a class="g-nav__sub" href="#group">Группа и порядок</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-settings">Expansion panel с настройками уведомлений</a>
+    <a class="g-nav__sub" href="#ex-hint">Expansion panel-подсказка с акцентной обводкой</a>
+    <a class="g-nav__sub" href="#ex-group">Expansion panel в группе настроек точки</a>
+    <a class="g-nav__sub" href="#ex-doc">Expansion panel в документе: дополнительные поля</a>
+    <a class="g-nav__sub" href="#ex-faq">Expansion panel в справке: вопросы по разделу</a>
+  </nav>
+
+  <main class="g-main" id="main">
+<div class="g-title-row">
+      <h1 class="g-title">Expansion panel</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Expansion panel — раскрывающаяся панель: заголовок остаётся на месте, содержимое
+      показывается по нажатию. Экономит высоту, когда блоков настроек несколько. Сверху — правила,
+      ниже — живые панели, которые открываются и закрываются.</p>
+
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Панель прячет второстепенное содержимое за понятным заголовком. Пользователь
+        видит список тем и раскрывает только нужную.</p>
+      <ul class="g-rules">
+        <li>Блоки настроек на одной странице: уведомления, доступ, интеграции.</li>
+        <li>Длинное описание или справка, которая нужна не всем.</li>
+        <li>Фильтры и дополнительные параметры отчёта — под заголовком «Дополнительно».</li>
+        <li>Заголовок панели всегда виден: по нему понятно, что внутри, без раскрытия.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Панель раскрывает содержимое на месте, не меняя экран; вкладки переключают
+        разделы, диалог блокирует работу.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Tabs</td>
+              <td>
+                <p class="g-vs__task">Разделы равнозначны и между ними ходят</p>
+                <p class="g-vs__why">Вкладки показывают один раздел и прячут остальные целиком — панель так не делает</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-tabs" role="tablist" aria-label="Разделы карточки"><button class="ds-tab ds-tab--active" role="tab" aria-selected="true">Общие</button><button class="ds-tab" role="tab" aria-selected="false">Товары</button></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Dialog</td>
+              <td>
+                <p class="g-vs__task">Нужно решение в отдельном окне</p>
+                <p class="g-vs__why">Диалог останавливает работу страницы, панель — нет</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-dialog-view ex-gvs-dialog" role="dialog" aria-label="Подтверждение"><div class="ds-dialog-header"><div class="ex-dialog-head"><div class="ds-dialog-header__title-container"><span class="ds-dialog-header__label">Удалить документ?</span></div></div></div><div class="ds-dialog-view__footer"><div class="ex-dialog-actions"><button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined"><span class="ds-btn__label">Отмена</span></button></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>List</td>
+              <td>
+                <p class="g-vs__task">Перечень строк без скрытого содержимого</p>
+                <p class="g-vs__why">Список показывает всё сразу и не раскрывает вложенный блок</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ex-list-col"><div class="ds-list-item"><div class="ds-list-item__content"><span class="ds-list-item__text">Общие настройки</span></div></div><div class="ds-list-item"><div class="ds-list-item__content"><span class="ds-list-item__text">Доставка</span></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="kind">Выбор типа</h2>
+      <p class="g-cap">Default — обычная панель настроек. Info — подсказка с пунктирной обводкой
+        и акцентной иконкой.</p>
+      <div class="g-stage">
+        <div class="ex-stack ex-exp-stack">
+          <div class="ds-expansion ds-expansion--open" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="true" aria-controls="exp-a">
+              <span class="ds-expansion__title">Настройки уведомлений</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-a">Панель с фоном поверхности: здесь живут поля и списки настроек.</div>
+          </div>
+          <div class="ds-expansion ds-expansion--info ds-expansion--open" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="true" aria-controls="exp-b">
+              <span class="ds-expansion__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-info" data-ds-icon="1" aria-hidden="true"></span></span></span>
+              <span class="ds-expansion__title">Как считается отчёт</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-b">Панель-подсказка: пунктирная обводка и акцентная иконка. Для справки и пояснений, не для полей.</div>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Info берут для пояснения, а не для настроек: обводка отличает подсказку от рабочего блока.</li>
+        <li>Обе панели раскрываются одинаково: нажатие по всей строке заголовка.</li>
+        <li>Иконка в заголовке поясняет смысл панели, а не украшает.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="details">Детали вида</h2>
+      <p class="g-cap">Панель отличается от других блоков стрелкой в заголовке и обводкой:
+        закрытая — стрелка вниз, открытая — вверх.</p>
+      <ul class="g-rules">
+        <li>Закрыта — виден только заголовок, стрелка направлена вниз.</li>
+        <li>Открыта — содержимое показано, стрелка повёрнута вверх.</li>
+        <li>Наведение — фон заголовка темнеет; нажатие — темнеет сильнее.</li>
+        <li>Недоступна — заголовок серый, панель не раскрывается.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="group">Группа и порядок</h2>
+      <p class="g-cap">Несколько панелей подряд собираются в группу с общими разделителями.
+        Открытой держат ту, с которой работают.</p>
+      <div class="ds-expansion-group-panel ex-exp-group">
+        <div class="ds-expansion" data-exp>
+          <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-g1">
+            <span class="ds-expansion__title">Общие</span>
+            <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+          </div>
+          <div class="ds-expansion__content" id="exp-g1">Название точки, часовой пояс, валюта.</div>
+        </div>
+        <div class="ds-expansion" data-exp>
+          <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-g2">
+            <span class="ds-expansion__title">Доставка</span>
+            <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+          </div>
+          <div class="ds-expansion__content" id="exp-g2">Зоны, тарифы, минимальный заказ.</div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>В группе одинаковые панели: один тип, один заголовочный стиль.</li>
+        <li>Разделители задаёт группа, своих линий у панелей нет.</li>
+        <li>Можно держать открытой одну панель или несколько — по правилам экрана.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Заголовок</td><td>называет содержимое, одна строка, без многоточия</td><td>Настройки уведомлений</td></tr>
+            <tr><td>Содержимое</td><td>начинается с главного, без повтора заголовка</td><td>Поле «Почта для отчётов»</td></tr>
+            <tr><td>Подсказка</td><td>объясняет правило, а не пересказывает интерфейс</td><td>Отчёт считается по закрытым сменам</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <ul class="g-rules">
+        <li>Клик по заголовку раскрывает и закрывает панель; повторный клик возвращает закрытое состояние.</li>
+        <li>Раскрытие не перезагружает страницу и не сбрасывает введённые значения.</li>
+        <li>Если панель открыта и в ней есть ошибка, она остаётся открытой до исправления.</li>
+        <li>При открытии страницы панели закрыты, кроме той, где есть ошибка или важное поле.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Заголовок — кнопка: <code>role="button"</code> и <code>aria-expanded</code> со значением открыто/закрыто.</li>
+        <li>Содержимое связано с заголовком через <code>aria-controls</code>.</li>
+        <li>Enter и пробел переключают панель; стрелки не используются.</li>
+        <li>Фокус остаётся на заголовке после переключения, порядок Tab не меняется.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Заголовок панели называет тему, а внутри лежат связанные поля: видно, что раскрыть, ещё до нажатия.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Панель с заголовком «Дополнительно» и всем содержимым экрана внутри: пользователь не знает, что там, и раскрывает всё подряд.</p>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Не прятать в панель обязательные поля: их не найдут и форма не сохранится.</li>
+        <li>Не раскрывать все панели разом: страница превращается в длинный свиток.</li>
+        <li>Не вкладывать панель в панель: два уровня раскрытия путают навигацию.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Настройки уведомлений, подсказка, группа настроек точки, дополнительные поля
+        документа и вопросы справки: заголовок открывает и закрывает панель.</p>
+
+<h3 class="g-subtitle" id="ex-settings">Expansion panel с настройками уведомлений</h3>
+      <p class="snap-cap">Карточка сотрудника: почта и события скрыты под заголовком. Открытая панель
+        держит введённые значения при сворачивании.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ds-expansion ds-expansion--open" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="true" aria-controls="exp-ex1">
+              <span class="ds-expansion__title">Уведомления сотрудника</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-ex1">
+              <div class="ex-col">
+                <div class="ds-input ds-input--m ds-input--populated">
+                  <div class="ds-input__frame"><div class="ds-input__content">
+                    <label class="ds-input__label">Почта для уведомлений</label>
+                    <input class="ds-input__field" type="text" value="manager@iiko.ru" aria-label="Почта для уведомлений">
+                  </div></div>
+                </div>
+                <div class="ds-input ds-input--m ds-input--empty">
+                  <div class="ds-input__frame"><div class="ds-input__content">
+                    <label class="ds-input__label">Телефон</label>
+                    <input class="ds-input__field" type="text" aria-label="Телефон">
+                  </div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-cap">Заголовок нажимается целиком: панель закрывается и снова открывается.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-hint">Expansion panel-подсказка с акцентной обводкой</h3>
+      <p class="snap-cap">Отчёт с пояснением методики: подсказка не выглядит как поле ввода
+        и не конкурирует с настройками.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ds-expansion ds-expansion--info" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-ex2">
+              <span class="ds-expansion__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-info" data-ds-icon="1" aria-hidden="true"></span></span></span>
+              <span class="ds-expansion__title">Как считается выручка</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-ex2">Выручка считается по закрытым сменам. Открытые смены попадают в отчёт после закрытия.</div>
+          </div>
+          <p class="snap-cap">Пунктирная обводка — признак подсказки; данные внутри не вводятся.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-group">Expansion panel в группе настроек точки</h3>
+      <p class="snap-cap">Настройки точки разбиты по темам: «Общие», «Доставка», «Оплата».
+        Разделители общие, заголовки одинаковые.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ds-expansion-group-panel ex-exp-group" id="exp-group">
+            <div class="ds-expansion" data-exp>
+              <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-ex3">
+                <span class="ds-expansion__title">Общие</span>
+                <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+              </div>
+              <div class="ds-expansion__content" id="exp-ex3">Название точки, часовой пояс, валюта.</div>
+            </div>
+            <div class="ds-expansion" data-exp>
+              <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-ex4">
+                <span class="ds-expansion__title">Доставка</span>
+                <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+              </div>
+              <div class="ds-expansion__content" id="exp-ex4">Зоны, тарифы, минимальный заказ.</div>
+            </div>
+          </div>
+          <p class="snap-cap">Открыть можно одну панель или несколько — по правилам экрана.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-doc">Expansion panel в документе: дополнительные поля</h3>
+      <p class="snap-cap">«Приходные накладные»: служебные поля документа свёрнуты под заголовком —
+        их открывают, только когда нужно. Таблица товаров остаётся на месте.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ds-expansion" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-doc">
+              <span class="ds-expansion__title">Дополнительные поля</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-doc">
+              <div class="ex-col">
+                <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label">Номер документа поставщика</label><input class="ds-input__field" type="text" value="ТН-118" aria-label="Номер документа поставщика"></div></div></div>
+                <div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><label class="ds-input__label">Дата документа</label><input class="ds-input__field" type="text" value="01.12.2026" aria-label="Дата документа"></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<h3 class="g-subtitle" id="ex-faq">Expansion panel в справке: вопросы по разделу</h3>
+      <p class="snap-cap">Справка: каждый вопрос — отдельная панель, открыта одна за раз.
+        Так длинный список ответов не занимает весь экран.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ds-expansion ds-expansion--open" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="true" aria-controls="exp-faq-open">
+              <span class="ds-expansion__title">Как провести накладную?</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-faq-open">
+              <p class="ds-text-body-s-14-normal-regular">Откройте документ и нажмите «Провести». Проведение меняет остатки на складе.</p>
+            </div>
+          </div>
+          <div class="ds-expansion" data-exp>
+            <div class="ds-expansion__header" role="button" tabindex="0" aria-expanded="false" aria-controls="exp-faq-closed">
+              <span class="ds-expansion__title">Как вернуть строку в накладной?</span>
+              <span class="ds-expansion__arrow"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+            </div>
+            <div class="ds-expansion__content" id="exp-faq-closed">
+              <p class="ds-text-body-s-14-normal-regular">После удаления строки внизу появится «Вернуть строку».</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </section>
+
+    <script>
+      (function () {
+        document.querySelectorAll('[data-exp] .ds-expansion__header').forEach(function (head) {
+          var panel = head.closest('.ds-expansion');
+          function toggle() {
+            var open = panel.classList.toggle('ds-expansion--open');
+            head.setAttribute('aria-expanded', open ? 'true' : 'false');
+          }
+          head.addEventListener('click', toggle);
+          head.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+          });
+        });
+      })();
+    </script>
+  </main>
+</div>
+
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script src="../../guide/comments.js?v=1" data-page="components-web/components/Expansion-Panel_DS/preview.html"></script>
+</body>
+</html>

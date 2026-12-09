@@ -32,7 +32,7 @@ export default {
   name: 'Menu item',
   folder: 'Menu_DS',
 
-  lead: 'Меню действий на мобиле — шторка снизу: пункты 72 и 48 px, опасное действие за делителем, подменю одним уровнем. На этой странице только паттерны поведения; каждый пример интерактивный — нажмите пункт меню.',
+  lead: 'Меню действий на мобиле — шторка снизу: опасное действие за делителем, подменю одним уровнем. На этой странице только паттерны поведения; каждый пример интерактивный — нажмите пункт меню.',
 
   headExtra: `<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
 <link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">`,
@@ -67,7 +67,7 @@ export default {
       case 1: // высоты пунктов
         return phone(sheet({
           items: mi('Двухстрочный пункт', { up: 'Label up', down: 'Label down' }) + mi('Однострочный пункт')
-        }) + tail('Двухстрочный пункт — 72 px, однострочный — 48 px: третьего варианта плотности нет. Нажмите пункт.'));
+        }) + tail('Двухстрочный пункт — 72 px, однострочный — 72 px: третьего варианта плотности нет. Нажмите пункт.'));
       case 2: // разрушительное действие отдельно
         return phone(
           `<div class="pg-m-row">Заказ №1187 · 12:40</div>` +
@@ -85,7 +85,7 @@ export default {
           items: mi('Печать', { right: CHEV, sub: true }) +
             `<div class="ds-menu-container__content" hidden data-subitems>${mi('На принтер')}${mi('В PDF')}${mi('Отправить на почту')}</div>` +
             mi('Отправить') + mi('Дублировать')
-        }) + tail('Пункт с подменю помечен шевроном 24 px, в подменю три пункта — один уровень. Нажмите «Печать».'));
+        }) + `<p class="pg-dp-caption">Путь до пункта виден хлебной крошкой: Отправить → Печать → На принтер</p>` + tail('Пункт с подменю помечен шевроном 24 px, в подменю три пункта — один уровень. Нажмите «Печать».'));
       case 5: // недоступный пункт
         return phone(sheet({
           items: mi('Отправить') + mi('Дублировать', { disabled: true, down: 'Нет прав' }) + mi('Распечатать')
@@ -219,7 +219,7 @@ export default {
 
   checks: [
     { name: 'pat-0: шторка во всю ширину и скруглена сверху, выбор пункта', js: `(function(){var r=document.querySelector('#pat-menu-0 [data-m]');var s=r.querySelector('.pg-m-sheet');var b=s.getBoundingClientRect();var rad=parseFloat(getComputedStyle(s).borderTopLeftRadius);r.querySelector('.ds-menu-item').click();return b.width>=330 && rad>=8 && /Выбрано/.test(r.querySelector('.pg-pat__out').textContent);})()` },
-    { name: 'pat-1: двухстрочный пункт 72, однострочный — 48', js: `(function(){var r=document.querySelector('#pat-menu-1 [data-m]');var it=r.querySelectorAll('.ds-menu-item');return Math.abs(it[0].getBoundingClientRect().height-72)<1.5 && Math.abs(it[1].getBoundingClientRect().height-48)<1.5;})()` },
+    { name: 'pat-1: оба пункта 72 по компоненту (min-height)', js: `(function(){var r=document.querySelector('#pat-menu-1 [data-m]');var it=r.querySelectorAll('.ds-menu-item');return Math.abs(it[0].getBoundingClientRect().height-72)<1.5 && Math.abs(it[1].getBoundingClientRect().height-72)<1.5;})()` },
     { name: 'pat-2: «Удалить» последним и красным, «Отмена» закрывает', js: `(function(){var r=document.querySelector('#pat-menu-2 [data-m]');var neg=r.querySelector('.pg-m-neg .ds-menu-item');var last=neg===r.querySelectorAll('.ds-menu-item')[r.querySelectorAll('.ds-menu-item').length-1];var color=getComputedStyle(neg.querySelector('.ds-menu-item__text')).color;r.querySelector('[data-cancel]').click();return last && color==='rgb(255, 82, 82)' && /Закрыто/.test(r.querySelector('.pg-pat__out').textContent);})()` },
     { name: 'pat-3: пять пунктов в трёх группах', js: `(function(){var r=document.querySelector('#pat-menu-3 [data-m]');var items=r.querySelectorAll('.ds-menu-item').length;var groups=r.querySelectorAll('.ds-menu-container__content .ds-divider').length;return items===5 && groups===2;})()` },
     { name: 'pat-4: подменю раскрывается тремя пунктами', js: `(function(){var r=document.querySelector('#pat-menu-4 [data-m]');var sub=r.querySelector('[data-subitems]');var before=sub.hidden;r.querySelector('[data-sub]').click();return before && !sub.hidden && sub.querySelectorAll('.ds-menu-item').length===3;})()` },
@@ -229,9 +229,9 @@ export default {
     { name: 'pat-9: шевроны у пунктов с подменю, подпункты без сдвига', js: `(function(){var r=document.querySelector('#pat-menu-9 [data-m]');var subs=r.querySelectorAll('[data-sub]');var chev=subs.length===2 && Array.prototype.every.call(subs,function(s){return !!s.querySelector('.ds-menu-item__icon');});var parent=subs[0].querySelector('.ds-menu-item__content').getBoundingClientRect().left;subs[0].click();var child=r.querySelector('[data-subitems]:not([hidden]) .ds-menu-item__content').getBoundingClientRect().left;return chev && Math.abs(parent-child)<=1;})()` },
     { name: 'pat-10: шторка прокручивается, «Отмена» видна', js: `(function(){var r=document.querySelector('#pat-menu-10 [data-m]');var c=r.querySelector('.ds-menu-container__content');var cancel=r.querySelector('[data-cancel]');return c.scrollHeight>c.clientHeight && cancel.getBoundingClientRect().height>0;})()` },
     { name: 'pat-11: шторка целиком в пределах экрана', js: `(function(){var r=document.querySelector('#pat-menu-11 [data-m]');r.querySelector('[data-open]').click();var sh=r.querySelector('#menu11');var pr=r.getBoundingClientRect(),sr=sh.getBoundingClientRect();return sr.bottom<=pr.bottom+1 && !sh.hidden;})()` },
-    { name: 'pat-12: плотный пункт 48 и кегль подписи 14', js: `(function(){var r=document.querySelector('#pat-menu-12 [data-m]');var it=r.querySelector('.ds-menu-item');return Math.abs(it.getBoundingClientRect().height-48)<1.5 && parseFloat(getComputedStyle(it.querySelector('.ds-menu-item__text')).fontSize)===14;})()` },
+    { name: 'pat-12: плотный пункт 72 и кегль подписи 14', js: `(function(){var r=document.querySelector('#pat-menu-12 [data-m]');var it=r.querySelector('.ds-menu-item');return Math.abs(it.getBoundingClientRect().height-72)<1.5 && parseFloat(getComputedStyle(it.querySelector('.ds-menu-item__text')).fontSize)===14;})()` },
     { name: 'pat-14: полный текст второй строкой', js: `(function(){var r=document.querySelector('#pat-menu-14 [data-m]');var down=r.querySelector('.ds-menu-item__label-down');return !!down && down.getBoundingClientRect().height>0;})()` },
-    { name: 'pat-16: четыре пункта без иконок, по 48', js: `(function(){var r=document.querySelector('#pat-menu-16 [data-m]');var its=r.querySelectorAll('.ds-menu-item');var hs=[].slice.call(its).map(function(x){return Math.round(x.getBoundingClientRect().height);});return its.length===4 && hs.every(function(h){return h===48;}) && !r.querySelector('.ds-menu-item__icon');})()` },
+    { name: 'pat-16: четыре пункта без иконок, по 72', js: `(function(){var r=document.querySelector('#pat-menu-16 [data-m]');var its=r.querySelectorAll('.ds-menu-item');var hs=[].slice.call(its).map(function(x){return Math.round(x.getBoundingClientRect().height);});return its.length===4 && hs.every(function(h){return h===72;}) && !r.querySelector('.ds-menu-item__icon');})()` },
     { name: 'pat-17: меню выше строки, частое действие ближайшим', js: `(function(){var r=document.querySelector('#pat-menu-17 [data-m]');r.querySelector('[data-open]').click();var sheet=r.querySelector('#menu17').getBoundingClientRect();var row=r.querySelector('.pg-m-row').getBoundingClientRect();var first=r.querySelector('#menu17 .ds-menu-item__text').textContent;return sheet.bottom<=row.top && first==='Дублировать';})()` },
     { name: 'pat-18: видимая кнопка «⋯» и долгое нажатие открывают одно меню', js: `(function(){var r=document.querySelector('#pat-menu-18 [data-m]');var s=r.querySelector('#menu18');r.querySelector('[data-open]').click();var viaButton=!s.hidden;s.hidden=true;r.querySelector('[data-row]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}));var viaLong=!s.hidden;return viaButton && viaLong;})()` },
     { name: 'pat-19: крошки и «Готово» подтверждают путь', js: `(function(){var r=document.querySelector('#pat-menu-19 [data-m]');var crumbs=/Меню \\/ Пицца/.test(r.querySelector('.pg-m-crumbs').textContent);r.querySelector('[data-done]').click();return crumbs && /подтверждён/.test(r.querySelector('.pg-pat__out').textContent);})()` },
@@ -239,7 +239,7 @@ export default {
     { name: 'pat-19: тап вне закрывает и сохраняет путь', js: `(function(){var r=document.querySelector('#pat-menu-19 [data-m]');r.querySelector('[data-backdrop-el]').click();return r.querySelector('.pg-m-sheet').hidden && /путь сохранён/.test(r.querySelector('.pg-pat__out').textContent);})()` }
   ],
 
-  leadCatalog: 'Меню действий на мобиле: шторка снизу, пункты 72/48, опасное действие за делителем, подменю одним уровнем; здесь — только паттерны поведения.',
+  leadCatalog: 'Меню действий на мобиле: шторка снизу, пункт 72, опасное действие за делителем, подменю одним уровнем; здесь — только паттерны поведения.',
   required: ['class="ds-menu-container', 'class="ds-menu-item"'],
   thumb: '<i class="idx-pv-field idx-pv-field--sel"><i class="idx-pv-bar idx-pv-w40"></i><i class="idx-pv-chev"></i></i>'
 };

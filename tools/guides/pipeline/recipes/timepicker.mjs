@@ -39,7 +39,7 @@ export default {
   name: 'Timepicker',
   folder: 'Timepicker_DS',
 
-  lead: 'Время на мобиле: поле «09:30» и список слотов с шагом 30 минут вместо колёс на весь экран. На этой странице только паттерны поведения; каждый пример интерактивный — нажмите слот или впечатайте время.',
+  lead: 'Время на мобиле: поле и список слотов вместо колёс на весь экран. На этой странице только паттерны поведения; каждый пример интерактивный — нажмите слот или впечатайте время.',
 
   css: `
   /* ── демо Timepicker: обвязка страницы ─────────────────────────────── */
@@ -145,11 +145,16 @@ export default {
       case 19:
         return phone(tpField({ value: '09:30' }) +
           `<div class="pg-tp-chips">${['09:30', '10:00', '10:30', '11:00'].map((t) => `<div class="ds-chips ds-chips--outlined" role="button" tabindex="0" data-time-chip="${t}"><span class="ds-chips__label">${t}</span></div>`).join('')}</div>` +
+          `<p class="pg-dp-caption">Вместо двух полей «начало» и «конец» — одно поле и слоты</p>` +
           tail('Одно поле времени и чипы свободных слотов вместо двух полей «с … до …». Нажмите чипс.'));
       case 20:
         return phone(tpField({ value: '09:30' }) + timeGrid(T30, { selected: '09:30', open: true }).replace('<div class="ds-timepicker ds-timepicker--time-grid pg-tp-panel"', '<div class="ds-timepicker ds-timepicker--time-grid pg-tp-panel" data-tp-swipe').replace(/^/, '').replace('</div>\n  </div>', '</div>') +
           `<div class="pg-pat__phone" style="display:none"></div>` +
-          tail('Шторка закрывается крестиком, слот применяется кнопкой «Применить»: свайп по списку выбор не сбрасывает. Свайпните список и нажмите слот.'));
+          `<div style="display:flex;gap:8px;justify-content:flex-end;padding:8px 0">` +
+          `<button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button" data-tp-cancel><span class="ds-btn__label">Отмена</span></button>` +
+          `<button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button" data-tp-apply><span class="ds-btn__label">Применить</span></button>` +
+          `</div>` +
+          tail('Шторка закрывается крестиком и «Отмена», слот применяется кнопкой «Применить»: свайп по списку выбор не сбрасывает. Свайпните список и нажмите слот.'));
       default:
         return phone(tpField({}) + tail('Пример.'));
     }

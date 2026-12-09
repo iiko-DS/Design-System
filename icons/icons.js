@@ -1,88 +1,80 @@
 /* icons.js — иконки берутся из библиотеки ДС (icons/<раздел>/*.svg), шрифт Google — только резерв.
    Класс .material-icons с именем-лигатурой превращается в маску i-<имя> из icons.css;
-   если правила для имени нет (в Figma такой иконки нет) — иконка скрывается с предупреждением.
+   если правила для имени нет (в Figma такой иконки нет) — остаётся лигатура и её рисует шрифт.
 
    Страницам ничего подключать не нужно: и css, и этот файл тянет connect.js,
    а демо-стенды подключают их напрямую. */
 (function () {
   'use strict';
   var SEL = '.material-icons, .material-icons-outlined';
-  /* Иконки, проверенные до загрузки icons.css, ждут в pending: на холодной загрузке стили ДС
-     применяются позже первого прохода (а событие load может задержаться из-за внешних шрифтов),
-     поэтому решение принимается по пробе: появилась ли в документе хоть одна маска ДС.
-     Пока стили не готовы — ничего не скрываем и повторяем проверку. */
+
+  /* icons.css весит ~3 МБ, а этот файл connect.js подключает сразу — маски часто
+     приезжают ПОЗЖЕ, чем выполняется скрипт. Поэтому «маски пока нет» не приговор:
+     иконка прячется от лигатуры, встаёт в очередь и оживает, как только маска применилась. */
+  var RETRY_MS = 100;
+  var RETRY_LIMIT_MS = 15000;
   var pending = [];
-  var seen = new WeakSet();
-  var finalized = false;
-  var tries = 0;
-  var MAX_TRIES = 24;      /* ~6 c ожидания стилей, дальше — финальное решение */
+  var pendingSince = 0;
+  var retryTimer = null;
+  var warned = {};
 
-  function maskOf(el) {
-    var cs = window.getComputedStyle(el);
-    return cs.maskImage || cs.webkitMaskImage || '';
+  function warnOnce(name) {
+    if (warned[name] || !window.console || !console.warn) return;
+    warned[name] = true;
+    console.warn('[icons] нет иконки в ДС:', name);
   }
 
-  function stylesReady() {
-    if (stylesReady.cached) return true;
-    if (!document.body) return false;
-    var p = document.createElement('span');
-    p.className = 'i-close';
-    p.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;';
-    document.body.appendChild(p);
-    var m = maskOf(p);
-    p.remove();
-    if (m && m !== 'none') stylesReady.cached = true;
-    return !!stylesReady.cached;
+  function queue(el) {
+    if (pending.indexOf(el) >= 0) return;
+    if (!pending.length) pendingSince = Date.now();
+    pending.push(el);
+    scheduleRetry();
   }
 
-  function applyOne(el, final) {
-    if (el.getAttribute('data-ds-icon') === '1') return;
+  function scheduleRetry() {
+    if (retryTimer) return;
+    retryTimer = setTimeout(function () { retryTimer = null; sweepPending(); }, RETRY_MS);
+  }
+
+  function sweepPending() {
+    if (!pending.length) return;
+    var left = [];
+    for (var i = 0; i < pending.length; i++) {
+      var el = pending[i];
+      if (!document.documentElement.contains(el)) continue;
+      if (!applyOne(el)) left.push(el);
+    }
+    pending = left;
+    if (!pending.length) return;
+    if (Date.now() - pendingSince < RETRY_LIMIT_MS) { scheduleRetry(); return; }
+    /* стили иконок так и не пришли (или такой иконки нет в Figma) — прячем лигатуру */
+    for (var j = 0; j < pending.length; j++) {
+      pending[j].hidden = true;
+      warnOnce((pending[j].textContent || '').trim());
+    }
+    pending = [];
+  }
+
+  function applyOne(el) {
+    if (el.getAttribute('data-ds-icon') === '1') return true;
     var name = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!name) return;
+    if (!name) return true;
     var c = 'i-' + name.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
     el.classList.add(c);
-    var mask = maskOf(el);
+    var cs = window.getComputedStyle(el);
+    var mask = cs.maskImage || cs.webkitMaskImage || '';
     if (!mask || mask === 'none') {
+      /* маска ещё не применилась: убираем класс, прячем слово-лигатуру и пробуем позже */
       el.classList.remove(c);
-      /* стили ДС ещё не пришли — подождём; иначе решение окончательное */
-      if (!stylesReady()) {
-        if (!seen.has(el)) { seen.add(el); pending.push(el); scheduleFlush(); }
-        return;
-      }
       el.hidden = true;
-      if (window.console && console.warn) console.warn('[icons] нет иконки в ДС:', name);
-      return;
+      queue(el);
+      return false;
     }
     el.hidden = false;
     el.setAttribute('data-ds-icon', '1');
     el.setAttribute('aria-hidden', 'true');
     el.textContent = '';
-  }
-
-  /* обрабатываем очередь всегда, когда стили готовы, — иначе иконки, добавленные
-     повторным рендером экрана, навсегда остаются словами-лигатурами */
-  function flushPending(finalPass) {
-    if (!stylesReady() && !finalPass) { retryLater(); return; }
-    var list = pending;
-    pending = [];
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].isConnected !== false) applyOne(list[i], true);
-    }
-    if (finalPass) finalized = true;
-  }
-
-  function retryLater() {
-    tries++;
-    if (tries > MAX_TRIES) { flushPending(true); return; }
-    setTimeout(function () {
-      if (!finalized) flushPending(false);
-    }, 250);
-  }
-
-  var flushTimer = 0;
-  function scheduleFlush() {
-    if (flushTimer) return;
-    flushTimer = setTimeout(function () { flushTimer = 0; flushPending(false); }, 0);
+    return true;
   }
 
   function applyTo(node) {
@@ -102,6 +94,15 @@
 
   function run() { apply(document.documentElement); observe(); }
 
+  /* любая догрузившаяся таблица стилей (и полная загрузка страницы) — повод пройти
+     по иконкам ещё раз: те, что ждут в очереди, в этот момент и оживают */
+  window.addEventListener('load', function (e) {
+    var t = e.target;
+    if (!t || t === window || t === document || (t.tagName && t.tagName === 'LINK')) {
+      apply(document.documentElement);
+    }
+  }, true);
+
   function observe() {
     if (!window.MutationObserver) return;
     var mo = new MutationObserver(function (muts) {
@@ -115,9 +116,6 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
-  /* первый шанс — сразу после текущего прохода; пока стили не пришли — повторы до 6 c */
-  setTimeout(function () { if (!finalized) flushPending(false); }, 0);
-  window.addEventListener('load', function () { flushPending(false); });
 
   window.DSIcons = { apply: apply, count: 1178 };
 })();

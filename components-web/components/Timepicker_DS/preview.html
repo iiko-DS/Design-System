@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timepicker — гайд компонента ДС</title>
+<!--
+  Страница компонента Timepicker (веб). Процесс: .ai/process-component-page.md, канон разделов — .ai/sections-order.md.
+  Сверху правила применения, снизу живые примеры. Все элементы — компоненты ДС;
+  свои классы — только обвязка окна примера (ширины, отступы, раскладка).
+  demo.html, css ДС, токены и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=19">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<script src="../../../icons/icons.js" defer></script>
+
+<style>
+  /* Обвязка страницы и примеров: только раскладка — ширины, позиции. */
+  #main [hidden] { display: none !important; }
+  .g-rules--no li::before { content: '\2014'; }
+  .ex-pad { padding: 16px; }
+  .ex-stack { display: flex; flex-direction: column; gap: 16px; }
+  .ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-col { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .example-window { overflow: visible; }
+
+  /* Шапка страницы: одна строка, без переносов; на узком экране подпись скрывается. */
+  .g-topbar { flex-wrap: nowrap; height: 56px; padding: 0 24px; overflow: hidden; }
+  .g-home, .g-back { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-home:hover, .g-back:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }
+  .g-topbar__note { flex: 0 1 auto; }
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; min-width: 0; }
+  .g-branch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0;
+    padding: 0 16px; border: 0; border-radius: var(--ds-button-border-radius, 8px); font-size: 14px; line-height: 20px;
+    font-weight: 500; text-decoration: none; }
+  .g-branch .ds-btn[aria-current="page"] { color: #fff; }
+  @media (max-width: 900px) {
+    .g-topbar { padding: 0 16px; }
+    .g-topbar__note { display: none; }
+  }
+  @media (max-width: 700px) {
+    .g-platform-toggle { display: none; }
+    .g-branch .ds-btn { padding: 0 12px; }
+  }
+  /* Поле и список времени: список лежит под полем и не сдвигает страницу. */
+  .ex-tp-wrap { position: relative; width: 250px; max-width: 100%; }
+  .ex-tp-content { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ex-tp-caption { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .ex-tp-list { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 300px; max-width: 100%;
+    background: var(--ds-color-surface-default, #ffffff); border-radius: 8px; box-shadow: var(--ds-shadow-shadows-08-dp-s, 0 2px 8px rgba(0,0,0,.2)); }
+  .ex-tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ex-tp-grid .ds-elements-2 { justify-content: center; cursor: pointer; }
+  .ex-tp-grid .ds-elements-2--disabled { cursor: default; }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Timepicker — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58982-9858" target="_blank" rel="noopener">Timepicker</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Timepicker_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Group_DS/preview.html">Button group</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Text-UI_DS/preview.html">Text UI</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html" aria-current="page">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#kind">Выбор типа</a>
+    <a class="g-nav__sub" href="#details">Детали вида</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-range">Timepicker в полосе отчёта: начало смены</a>
+    <a class="g-nav__sub" href="#ex-delivery">Timepicker для времени доставки</a>
+    <a class="g-nav__sub" href="#ex-open">Timepicker для времени открытия ресторана</a>
+    <a class="g-nav__sub" href="#ex-shift">Timepicker в расписании смен</a>
+    <a class="g-nav__sub" href="#ex-remind">Timepicker для напоминания о брони</a>
+  </nav>
+
+  <main class="g-main" id="main">
+<div class="g-title-row">
+      <h1 class="g-title">Timepicker</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Timepicker — выбор времени: время доставки, начало смены, время закрытия.
+      Время вводят с клавиатуры или выбирают в списке часов и минут. Сверху — правила, ниже — живое
+      поле и список времени с недоступными значениями.</p>
+
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Список времени нужен, когда значения идут с шагом и важно видеть соседние
+        варианты: смена, доставка, закрытие точки.</p>
+      <ul class="g-rules">
+        <li>Время доставки или самовывоза в заказе.</li>
+        <li>Начало и конец смены сотрудника.</li>
+        <li>Время работы точки и расписание рассылок.</li>
+        <li>Время можно набрать в поле или выбрать в списке по иконке справа.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Timepicker выбирает время суток; дата и числовые значения — у других
+        компонентов.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Datepicker</td>
+              <td>
+                <p class="g-vs__task">Выбрать дату или период</p>
+                <p class="g-vs__why">Календарь не выбирает часы и минуты</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Дата поставки</span><span class="ds-input__field">12.01.2026</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Input number</td>
+              <td>
+                <p class="g-vs__task">Ввести количество с шагом</p>
+                <p class="g-vs__why">Число не привязано к формату времени</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Часов</span><span class="ds-input__field">4</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Select</td>
+              <td>
+                <p class="g-vs__task">Выбрать из фиксированного списка смен</p>
+                <p class="g-vs__why">Список не показывает диапазон времени и шаг</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-select-form ds-select-form--m ds-select-form--populated" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Смена"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Смена</span><span class="ds-input__field">Дневная</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="kind">Выбор типа</h2>
+      <p class="g-cap">Сетка — время в несколько колонок с шагом. Строка — одно значение времени,
+        когда список короткий.</p>
+      <div class="g-stage">
+        <div class="ex-tp-grid">
+          <span class="ds-elements-2 ds-elements-2--default"><span class="ds-elements-2__label">09:00</span></span>
+          <span class="ds-elements-2 ds-elements-2--default"><span class="ds-elements-2__label">09:15</span></span>
+          <span class="ds-elements-2 ds-elements-2--default"><span class="ds-elements-2__label">09:30</span></span>
+          <span class="ds-elements-2 ds-elements-2--default"><span class="ds-elements-2__label">09:45</span></span>
+          <span class="ds-elements-2 ds-elements-2--default"><span class="ds-elements-2__label">10:00</span></span>
+          <span class="ds-elements-2 ds-elements-2--default"><span class="ds-elements-2__label">10:15</span></span>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Шаг времени одинаков во всём списке: 15 минут или 30 минут.</li>
+        <li>Значения идут по порядку, без группировки по часам.</li>
+        <li>Сетка — когда значений много; строка — когда их меньше десятка.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="details">Детали вида</h2>
+      <p class="g-cap">Значение в списке отвечает на вопрос «это оно или нет»: выбранное залито
+        акцентом, наведение заметно, недоступное видно, но не нажимается.</p>
+      <ul class="g-rules">
+        <li>Обычное — светлая плашка, тёмный текст.</li>
+        <li>Наведение — фон темнеет; нажатие — темнеет сильнее.</li>
+        <li>Выбранное — акцентная заливка, белый текст.</li>
+        <li>Недоступное — серый текст; из списка его не убирают.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Название поля</td><td>что за время, без слова «время» лишний раз</td><td>Время доставки</td></tr>
+            <tr><td>Формат</td><td>ЧЧ:ММ, с двоеточием</td><td>10:30</td></tr>
+            <tr><td>Пустое поле</td><td>показывает формат, а не пример времени</td><td>ЧЧ:ММ</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="g-rules">
+        <li>Двадцать четыре часа без подписи «AM» и «PM».</li>
+        <li>Нули в минутах не опускают: 10:00, а не 10.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <ul class="g-rules">
+        <li>Клик по значению подставляет время в поле и закрывает список.</li>
+        <li>Ввод с клавиатуры принимает часы и минуты через двоеточие.</li>
+        <li>Если введённое время вне шага, оно округляется к ближайшему значению списка.</li>
+        <li>Esc закрывает список без изменения значения.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Поле связано со списком: <code>aria-controls</code> и <code>aria-expanded</code>.</li>
+        <li>Список — <code>listbox</code>, значение — <code>option</code> с <code>aria-selected</code>.</li>
+        <li>Стрелки ходят по значениям, Enter выбирает, Esc закрывает список.</li>
+        <li>Недоступное время помечено <code>aria-disabled="true"</code> и пропускается.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Шаг 15 минут одинаков во всём списке, время видно целиком: «09:15», «09:30», «09:45».</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Список часов и минут двумя отдельными колонками: пользователь собирает время сам и путает порядок.</p>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Не менять шаг внутри одного списка: значения идут ровно.</li>
+        <li>Не убирать недоступное время из списка: пропуск читается как ошибка.</li>
+        <li>Не подставлять текущее время без действия пользователя.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Время в полосе отчёта, доставки, открытия ресторана, расписания смен
+        и напоминания о брони: список открывается по иконке, значение встаёт в поле.</p>
+
+<h3 class="g-subtitle" id="ex-range">Timepicker в полосе отчёта: начало смены</h3>
+      <p class="snap-cap">«Отчёты»: в фильтре задают время начала смены — по нему отчёт считает
+        выручку за день. Список открывается по иконке, значение подставляется в поле.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tp-wrap">
+            <div class="ds-input-timepicker ds-input-timepicker--empty" id="tp3-field">
+              <div class="ds-input-timepicker__frame">
+                <div class="ex-tp-content"><span class="ds-input-timepicker__label" id="tp3-label">ЧЧ:ММ</span></div>
+                <span class="ds-input-timepicker__icon" role="button" tabindex="0" aria-label="Открыть список времени" aria-expanded="false" id="tp3-open"><span class="material-icons i-schedule" data-ds-icon="1" aria-hidden="true"></span></span>
+              </div>
+            </div>
+            <div class="ds-timepicker ds-timepicker--time-grid ex-tp-list" id="tp3-list" role="listbox" aria-label="Начало смены" hidden>
+              <div class="ds-timepicker__control-panel">
+                <div class="ex-tp-grid">
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="08:00"><span class="ds-elements-2__label">08:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="09:00"><span class="ds-elements-2__label">09:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:00"><span class="ds-elements-2__label">10:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="11:00"><span class="ds-elements-2__label">11:00</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<h3 class="g-subtitle" id="ex-delivery">Timepicker для времени доставки</h3>
+      <p class="snap-cap">Заказ на доставку: откройте список по иконке и выберите время. Недоступные
+        интервалы видны, но не выбираются.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tp-wrap">
+            <div class="ds-input-timepicker ds-input-timepicker--empty" id="tp-field">
+              <div class="ds-input-timepicker__frame">
+                <div class="ex-tp-content"><span class="ds-input-timepicker__label" id="tp-label">ЧЧ:ММ</span></div>
+                <span class="ds-input-timepicker__icon" role="button" tabindex="0" aria-label="Открыть список времени" aria-expanded="false" id="tp-open"><span class="material-icons i-schedule" data-ds-icon="1" aria-hidden="true"></span></span>
+              </div>
+            </div>
+            <div class="ds-timepicker ds-timepicker--time-grid ex-tp-list" id="tp-list" role="listbox" aria-label="Время доставки" hidden>
+              <div class="ds-timepicker__control-panel">
+                <div class="ex-tp-grid">
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:00"><span class="ds-elements-2__label">10:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:15"><span class="ds-elements-2__label">10:15</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:30"><span class="ds-elements-2__label">10:30</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default ds-elements-2--disabled" role="option" aria-disabled="true" data-time="10:45"><span class="ds-elements-2__label">10:45</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="11:00"><span class="ds-elements-2__label">11:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="11:15"><span class="ds-elements-2__label">11:15</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-cap" id="tp-note">Время не выбрано; 10:45 недоступно — курьер занят.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-open">Timepicker для времени открытия ресторана</h3>
+      <p class="snap-cap">Настройки ресторана: время открытия и закрытия задают шагом 30 минут.
+        Значение сохраняется в настройках и попадает в отчёты.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tp-wrap">
+            <div class="ds-input-timepicker ds-input-timepicker--empty" id="tp4-field">
+              <div class="ds-input-timepicker__frame">
+                <div class="ex-tp-content"><span class="ds-input-timepicker__label" id="tp4-label">ЧЧ:ММ</span></div>
+                <span class="ds-input-timepicker__icon" role="button" tabindex="0" aria-label="Открыть список времени" aria-expanded="false" id="tp4-open"><span class="material-icons i-schedule" data-ds-icon="1" aria-hidden="true"></span></span>
+              </div>
+            </div>
+            <div class="ds-timepicker ds-timepicker--time-grid ex-tp-list" id="tp4-list" role="listbox" aria-label="Время открытия" hidden>
+              <div class="ds-timepicker__control-panel">
+                <div class="ex-tp-grid">
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="09:00"><span class="ds-elements-2__label">09:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="09:30"><span class="ds-elements-2__label">09:30</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:00"><span class="ds-elements-2__label">10:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:30"><span class="ds-elements-2__label">10:30</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<h3 class="g-subtitle" id="ex-shift">Timepicker в расписании смен</h3>
+      <p class="snap-cap">Смена сотрудника: время прихода и ухода выбирают из одного списка.
+        Выбранное значение видно в поле и в списке.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tp-wrap">
+            <div class="ds-input-timepicker ds-input-timepicker--populated" id="tp-field-2">
+              <div class="ds-input-timepicker__frame">
+                <div class="ex-tp-content"><span class="ex-tp-caption">Начало смены</span><span class="ds-input-timepicker__label" id="tp-label-2">09:00</span></div>
+                <span class="ds-input-timepicker__icon" role="button" tabindex="0" aria-label="Открыть список времени" aria-expanded="false" id="tp-open-2"><span class="material-icons i-schedule" data-ds-icon="1" aria-hidden="true"></span></span>
+              </div>
+            </div>
+            <div class="ds-timepicker ds-timepicker--time-grid ex-tp-list" id="tp-list-2" role="listbox" aria-label="Начало смены" hidden>
+              <div class="ds-timepicker__control-panel">
+                <div class="ex-tp-grid">
+                  <span class="ds-elements-2 ds-elements-2--selected" role="option" aria-selected="true" tabindex="-1" data-time="09:00"><span class="ds-elements-2__label">09:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="09:30"><span class="ds-elements-2__label">09:30</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:00"><span class="ds-elements-2__label">10:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="10:30"><span class="ds-elements-2__label">10:30</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-cap">Смена начинается в 09:00; выбор обновляет поле и отметку в списке.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-remind">Timepicker для напоминания о брони</h3>
+      <p class="snap-cap">Карточка брони: за сколько напомнить гостю. Список короткий — четверть часа,
+        полчаса, час, два.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-tp-wrap">
+            <div class="ds-input-timepicker ds-input-timepicker--empty" id="tp5-field">
+              <div class="ds-input-timepicker__frame">
+                <div class="ex-tp-content"><span class="ds-input-timepicker__label" id="tp5-label">ЧЧ:ММ</span></div>
+                <span class="ds-input-timepicker__icon" role="button" tabindex="0" aria-label="Открыть список времени" aria-expanded="false" id="tp5-open"><span class="material-icons i-schedule" data-ds-icon="1" aria-hidden="true"></span></span>
+              </div>
+            </div>
+            <div class="ds-timepicker ds-timepicker--time-grid ex-tp-list" id="tp5-list" role="listbox" aria-label="Напомнить за" hidden>
+              <div class="ds-timepicker__control-panel">
+                <div class="ex-tp-grid">
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="00:15"><span class="ds-elements-2__label">00:15</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="00:30"><span class="ds-elements-2__label">00:30</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="01:00"><span class="ds-elements-2__label">01:00</span></span>
+                  <span class="ds-elements-2 ds-elements-2--default" role="option" tabindex="-1" data-time="02:00"><span class="ds-elements-2__label">02:00</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </section>
+
+    <script>
+      (function () {
+        function wire(fieldId, openId, listId, labelId, noteId) {
+          var field = document.getElementById(fieldId);
+          var open = document.getElementById(openId);
+          var list = document.getElementById(listId);
+          var label = document.getElementById(labelId);
+          var note = document.getElementById(noteId);
+          if (!field || !open || !list) return;
+          function toggle(show) {
+            list.hidden = !show;
+            open.setAttribute('aria-expanded', show ? 'true' : 'false');
+          }
+          open.addEventListener('click', function () { toggle(list.hidden); });
+          open.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(list.hidden); }
+          });
+          list.addEventListener('click', function (e) {
+            var opt = e.target.closest('[role="option"]');
+            if (!opt || opt.getAttribute('aria-disabled') === 'true') return;
+            list.querySelectorAll('[role="option"]').forEach(function (o) {
+              o.classList.toggle('ds-elements-2--selected', o === opt);
+              o.classList.toggle('ds-elements-2--default', o !== opt);
+              o.setAttribute('aria-selected', o === opt ? 'true' : 'false');
+            });
+            label.textContent = opt.dataset.time;
+            field.classList.remove('ds-input-timepicker--empty');
+            field.classList.add('ds-input-timepicker--populated');
+            toggle(false);
+            if (note) note.textContent = 'Выбрано время: ' + opt.dataset.time;
+          });
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !list.hidden) { toggle(false); open.focus(); }
+          });
+        }
+        wire('tp-field', 'tp-open', 'tp-list', 'tp-label', 'tp-note');
+        wire('tp-field-2', 'tp-open-2', 'tp-list-2', 'tp-label-2', null);
+  wire('tp3-field', 'tp3-open', 'tp3-list', 'tp3-label', null);
+  wire('tp4-field', 'tp4-open', 'tp4-list', 'tp4-label', null);
+  wire('tp5-field', 'tp5-open', 'tp5-list', 'tp5-label', null);
+      })();
+    </script>
+  </main>
+</div>
+
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script src="../../guide/comments.js?v=1" data-page="components-web/components/Timepicker_DS/preview.html"></script>
+</body>
+</html>

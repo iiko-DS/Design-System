@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 <link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
 <link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
@@ -62,28 +63,14 @@
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 .pat__panel { width: 100%; }
 /* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
 .pg-pat__phone .pat__phone { min-width: 0; }
-
-  /* В примерах нет десктопного курсора-указателя: наведение читается как палец (R91) */
-  .pat__panel .ds-chips,
-  .pat__panel .ds-btn,
-  .pat__panel .ds-btn-icon,
-  .pat__panel .ds-select-item,
-  .pat__panel .ds-menu-item,
-  .pat__panel .ds-list-item,
-  .pat__panel .ds-tab,
-  .pat__panel .ds-checkbox,
-  .pat__panel .ds-radio,
-  .pat__panel .ds-slide-toggle,
-  .pat__panel [data-sheet-open] { cursor: default; }
-  .pg-touch { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
-    border: 1px dashed var(--ds-color-accent-500, #448aff); background: rgba(68, 138, 255, 0.12);
-    pointer-events: none; z-index: 40; display: none; }
-  .pg-touch.is-on { display: block; }
-  @media (hover: none) { .pg-touch { display: none !important; } }
-
 
 </style>
 </head>
@@ -151,7 +138,7 @@
     <p class="g-toc__title">Содержание</p>
     <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
     <a class="g-nav__sub" href="#pat-icon-size-0">Базовая иконка 24 px</a>
-    <a class="g-nav__sub" href="#pat-icon-size-1">Иконка 24 внутри цели 48</a>
+    <a class="g-nav__sub" href="#pat-icon-size-1">Иконка 24 внутри цели 44</a>
     <a class="g-nav__sub" href="#pat-icon-size-2">Иконка рядом с текстом: вес и кегль</a>
     <a class="g-nav__sub" href="#pat-icon-size-3">Плотность не должна менять иконку</a>
     <a class="g-nav__sub" href="#pat-icon-size-4">Три размера вместо самодельной шкалы</a>
@@ -172,7 +159,7 @@
 
   <main class="g-main" id="main">
     <h1 class="g-title">Icon size</h1>
-<p class="g-lead">Иконка в мобильном слое — три размера (20, 24 и 48 px), всегда в тач-цели 48 px и одного веса: плотность строки размер иконки не меняет. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций.</p>
+<p class="g-lead">Иконка в мобильном слое — три размера, всегда в тач-цели и одного веса: плотность строки размер иконки не меняет. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций.</p>
 
     <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
     <section>
@@ -193,13 +180,13 @@
         </article>
 
         <article class="pg-pat" id="pat-icon-size-1">
-          <h4 class="pg-pat__title">Иконка 24 внутри цели 48</h4>
+          <h4 class="pg-pat__title">Иконка 24 внутри цели 44</h4>
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:12px;align-items:center"><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">settings</span></span></span><span class="ds-arrow" style="width:48px;height:48px"><span class="material-icons" style="font-size:24px">keyboard_arrow_right</span></span></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Рисунок иконки 24 px, а нажимается полоса 48 × 48 px (пунктир): иконочная кнопка целиком 48 px, как считает MD3 и Google Accessibility.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Рисунок иконки 24 px, а нажимается полоса 44 × 44 px (пунктир): иконочная кнопка целиком 40 px, как считает MD3 и Google Accessibility.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> визуально иконка занимает 24 dp, а попасть в неё пальцем нужно точно; в шапке и в строке списка это половина промахов.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> иконочную кнопку делать 48×48 px целиком, а иконку внутри — 24 px; отдельная иконка без кнопки остаётся декоративной и вне интерактива.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> иконочную кнопку делать 40×40 px целиком, а иконку внутри — 24 px; отдельная иконка без кнопки остаётся декоративной и вне интерактива.</p>
           <p class="pg-pat__src">Источники: Material Web · _icon-button.scss (https://raw.githubusercontent.com/material-components/material-web/main/iconbutton/internal/_icon-button.scss) · Google Accessibility (https://support.google.com/accessibility/android/answer/7101858) · Apple HIG · Accessibility (https://developer.apple.com/design/human-interface-guidelines/accessibility)</p>
         </article>
 
@@ -219,9 +206,9 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="gap:8px"><div class="ds-icon-group ds-icon-group--4x" style="width:100%;min-height:48px"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">settings</span></span><span style="font-size:14px;line-height:20px">Строка 48 px — обычная плотность</span></div><div class="ds-icon-group" style="width:100%;min-height:40px"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">settings</span></span><span style="font-size:14px;line-height:20px">Строка 40 px — плотная</span></div></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Плотность меняет только отступы и высоту строки (48 → 40 px), а иконка остаётся 24 px: цель нажатия не уменьшается вместе с плотностью.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Плотность меняет только отступы и высоту строки (72 → 56 px), а иконка остаётся 24 px: цель нажатия не уменьшается вместе с плотностью.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> при уплотнении интерфейса уменьшают и иконки, и вместе с ними падает цель нажатия — строка становится компактнее ровно там, где палец наименее точен.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> плотностью менять отступы строки, а не размер иконки; цель нажатия остаётся 48 px при любой плотности, а уменьшение иконки допускается только вместе с уменьшением кегля строки.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> плотностью менять отступы строки, а не размер иконки; цель нажатия остаётся 44 px при любой плотности, а уменьшение иконки допускается только вместе с уменьшением кегля строки.</p>
           <p class="pg-pat__src">Источники: Angular Material · _icon-theme.scss (https://raw.githubusercontent.com/angular/components/main/src/material/icon/_icon-theme.scss) · Apple HIG · Icons (https://developer.apple.com/design/human-interface-guidelines/icons)</p>
         </article>
 
@@ -287,7 +274,7 @@
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Слева нажимаемая иконка внутри кнопки с подписью для скринридера, справа — декоративный знак без действия: так разводятся эти два случая.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> иконка лежит в строке сама по себе и выглядит как кнопка, но тап по ней ничего не делает.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> нажимаемая иконка всегда внутри кнопки — у нас это ds-btn-icon с целью 48 px; иконка без действия остаётся декоративной и состояния нажатия не получает.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> нажимаемая иконка всегда внутри кнопки — у нас это ds-btn-icon с целью 44 px; иконка без действия остаётся декоративной и состояния нажатия не получает.</p>
           <p class="pg-pat__src">Источники: Angular Material · Icon (https://raw.githubusercontent.com/angular/components/main/src/material/icon/icon.md)</p>
         </article>
 
@@ -307,7 +294,7 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:16px;align-items:center"><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">settings</span></span></span><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">edit</span></span></span></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Рисунок иконки 24 px, а пунктиром показана цель 48 × 48 px вокруг неё — она и принимает нажатие.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Рисунок иконки 24 px, а пунктиром показана цель 44 × 44 px вокруг неё — она и принимает нажатие.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> иконка 24 px нажимается только собой, и палец попадает в соседнюю строку списка.</p>
           <p class="pg-pat__note"><b>Что делать нам:</b> иконка 24 px всегда стоит в контейнере 48 × 48 px, и нажимается весь контейнер, а не глиф.</p>
           <p class="pg-pat__src">Источники: Google Android Accessibility / Material Design (https://support.google.com/accessibility/android/answer/7101858)</p>
@@ -318,9 +305,9 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:16px;align-items:center"><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">edit</span></span></span><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">delete</span></span></span><span class="ds-icon-group__icon" style="width:16px;height:16px"><span class="material-icons" style="font-size:16px">info</span></span></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Две нажимаемые иконки 24 px с целью 48 px и один декоративный знак 16 px без действия: мелких нажимаемых иконок в мобильном слое нет.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Две нажимаемые иконки 24 px с целью 44 px и один декоративный знак 16 px без действия: мелких нажимаемых иконок в мобильном слое нет.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> в карточке блюда три иконки по 16 px стоят вплотную, и правку вместо удаления с первого раза сделать не удаётся.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> интерактивных иконок мельче 24 px в мобильном слое нет, и цель у них 48 px; 16 px остаётся только у декора рядом с текстом.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> интерактивных иконок мельче 24 px в мобильном слое нет, и цель у них 44 px; 16 px остаётся только у декора рядом с текстом.</p>
           <p class="pg-pat__src">Источники: Apple HIG · Accessibility (https://developer.apple.com/tutorials/data/design/human-interface-guidelines/accessibility.json)</p>
         </article>
 
@@ -349,7 +336,7 @@
         <article class="pg-pat" id="pat-icon-size-15">
           <h4 class="pg-pat__title">Системный шрифт увеличен — иконка прежняя</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;align-items:center;gap:12px"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">local_shipping</span></span><span style="font-size:16px;line-height:24px">Доставка · стол 4</span></div><div style="display:flex;align-items:center;gap:14px"><span class="ds-icon-group__icon" style="width:28px;height:28px"><span class="material-icons" style="font-size:28px">local_shipping</span></span><span style="font-size:20px;line-height:28px">Доставка · стол 4</span></div></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;align-items:center;gap:12px"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">local_shipping</span></span><span style="font-size:16px;line-height:24px">Доставка · стол 4</span></div><div style="display:flex;align-items:center;gap:14px"><span class="ds-icon-group__icon" style="width:28px;height:28px"><span class="material-icons" style="font-size:28px">local_shipping</span></span><span style="font-size:20px;line-height:28px">Доставка · стол 4</span></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><span class="ds-text-ui__label-down">Иконка не тонет рядом с крупным текстом</span></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> При крупном системном кегле строка выросла с 16 до 20 px, и иконка выросла вместе с ней — 24 → 28 px: подпись и знак остаются одного масштаба, иконка не «тонет» в крупном тексте.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> человек включает крупный текст в настройках телефона; подписи в списке растут, а иконки остаются 24 px — строка превращается в «текст с точкой», и иконка со статусом перестаёт читаться.</p>
@@ -362,16 +349,16 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:24px;justify-content:flex-start"><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">edit</span></span></span><span class="pat__hit"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">delete</span></span></span></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Пунктиром показана цель 48 px вокруг иконок без подложки: паддинг вокруг видимого края знака (Apple — 24 pt) и зазор между соседними иконками — часть цели нажатия, а не пустое место.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Пунктиром показана цель 44 px вокруг иконок без подложки: паддинг вокруг видимого края знака (Apple — 24 pt) и зазор между соседними иконками — часть цели нажатия, а не пустое место.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> иконки статуса стоят в строке вплотную и без фона; на телефоне человек тапает по иконке и попадает по соседней иконке или по тексту рядом.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> у интерактивной иконки в списке цель 44–48 px, у иконки без безеля — паддинг 24 pt вокруг видимого края, между соседними иконками не меньше 8 px; декоративные иконки не делаем интерактивными.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> у интерактивной иконки в списке цель 44 px, у иконки без безеля — паддинг 24 pt вокруг видимого края, между соседними иконками не меньше 8 px; декоративные иконки не делаем интерактивными.</p>
           <p class="pg-pat__src">Источники: Apple HIG · Accessibility (https://developer.apple.com/design/human-interface-guidelines/accessibility)</p>
         </article>
 
         <article class="pg-pat" id="pat-icon-size-17">
           <h4 class="pg-pat__title">Иконку ужали до 16 px, и штрихи слились</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;align-items:center;gap:12px"><span class="ds-icon-group__icon" style="width:16px;height:16px"><span class="material-icons" style="font-size:16px">print</span></span><span style="font-size:14px;line-height:20px">Печать пречека</span></div><div style="display:flex;align-items:center;gap:12px"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">print</span></span><span style="font-size:14px;line-height:20px">Печать пречека</span></div></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div style="display:flex;align-items:center;gap:12px"><span class="ds-icon-group__icon" style="width:16px;height:16px"><span class="material-icons" style="font-size:16px">print</span></span><span style="font-size:14px;line-height:20px">Печать пречека</span></div><div style="display:flex;align-items:center;gap:12px"><span class="ds-icon-group__icon" style="width:24px;height:24px"><span class="material-icons" style="font-size:24px">print</span></span><span style="font-size:14px;line-height:20px">Печать пречека</span></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><span class="material-icons" style="font-size:16px">print</span><span class="ds-text-ui__label-down">Иконка принтера 16 px — штрихи слились</span></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Сверху иконка ужата до 16 px — тонкие штрихи «принтера» сливаются в пятно; снизу та же строка с иконкой 24 px: ниже 20 px в ДС знак не опускается, ради этого не сужают подпись.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> в плотной строке иконку уменьшают до 16 px, чтобы рядом влезла подпись; на 375 px тонкие контурные штрихи сливаются, и вместо «принтера» на экране пятно.</p>
@@ -411,30 +398,11 @@
   };
 })();
 
-(function () {
-  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
-  var dot = document.createElement('div');
-  dot.className = 'pg-touch';
-  dot.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(dot);
-  var SEL = '.pat__panel .ds-chips, .pat__panel .ds-btn, .pat__panel .ds-btn-icon, .pat__panel .ds-select-item, .pat__panel .ds-menu-item, .pat__panel .ds-list-item, .pat__panel .ds-tab, .pat__panel .ds-checkbox, .pat__panel .ds-radio, .pat__panel .ds-slide-toggle, .pat__panel [data-sheet-open]';
-  function place(el) {
-    if (!el) { dot.classList.remove('is-on'); return; }
-    var r = el.getBoundingClientRect();
-    dot.style.left = (r.left + r.width / 2) + 'px';
-    dot.style.top = (r.top + r.height / 2) + 'px';
-    dot.classList.add('is-on');
-  }
-  document.addEventListener('mouseover', function (e) { place(e.target.closest && e.target.closest(SEL)); });
-  document.addEventListener('mouseleave', function () { dot.classList.remove('is-on'); });
-  window.addEventListener('scroll', function () { dot.classList.remove('is-on'); }, true);
-})();
-
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

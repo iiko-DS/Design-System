@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 
 <style>
@@ -58,6 +59,11 @@
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 
   /* ── демо Search: обвязка страницы, не стили компонента ───────────── */
   .pg-s-box { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: #fff; overflow: hidden; }
@@ -233,11 +239,12 @@
     <input class="ds-search__label" type="text" value="Бар" placeholder="Поиск" aria-label="Поиск" autocomplete="off">
     <span class="ds-search__right-icon pg-s-clear" role="button" tabindex="0" aria-label="Очистить"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>
   </div>
+          <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Отмена</span></button>
           <p class="pg-pat__out" aria-live="polite"></p></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Кегль ввода — 16 / 24 px (ниже 16 px iOS сам зумит страницу при фокусе), высота строки поиска 36 px, тач-зона иконки очистки и «Отмены» — 48 px.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Кегль ввода — 16 / 24 px (ниже 16 px iOS сам зумит страницу при фокусе), высота строки поиска 36 px, тач-зона иконки очистки и «Отмены» — 44 px.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> мелкий кегль в поле поиска приводит к автозуму страницы при фокусе и ломает вёрстку экрана: базовый кегль интерфейса iOS — 17 pt, а MD3 даёт основному тексту строки body-large = 1rem (16 px).</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> кегль ввода в ДС — 16 / 24 px (ниже 16 px не опускаем), высота строки поиска — 36 px в мобильном варианте с иконкой и тач-зоной 48 px, и минимум 44 pt по высоте нажатия у кнопок очистки и отмены.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> кегль ввода в ДС — 16 / 24 px (ниже 16 px не опускаем), высота строки поиска — 48 px с иконкой и тач-зоной 44 px, и минимум 44 pt по высоте нажатия у кнопок очистки и отмены.</p>
           <p class="pg-pat__src">Источники: Apple HIG · Typography (developer.apple.com/design/human-interface-guidelines/typography) · IBM Carbon · Search usage (raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx) · MD3-типографика (raw.githubusercontent.com/material-components/material-web/main/tokens/versions/v0_192/_md-sys-typescale.scss) · Apple HIG · Accessibility (developer.apple.com/design/human-interface-guidelines/accessibility)</p>
         </article>
 
@@ -355,9 +362,9 @@
   </div>
           <p class="pg-pat__out" aria-live="polite"></p></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Крестик появился только после ввода и получил зону нажатия 48 px: до первого символа его в поле нет, тап очищает запрос, а не сбрасывает фильтр.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Крестик появился только после ввода и получил зону нажатия 44 px: до первого символа его в поле нет, тап очищает запрос, а не сбрасывает фильтр.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> крестик очистки стоит в поле до ввода и спорит с иконкой поиска — по нему жмут и сбрасывают фильтр, ничего не набрав.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС крестик появляется с первым символом и занимает место иконки поиска; тач-зона крестика — 48 px, а тап очищает запрос и возвращает список в исходное состояние без перезагрузки экрана.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в ДС крестик появляется с первым символом и занимает место иконки поиска; тач-зона крестика — 44 px, а тап очищает запрос и возвращает список в исходное состояние без перезагрузки экрана.</p>
           <p class="pg-pat__src">Источники: IBM Carbon · Search · анатомия (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/search/usage.mdx)</p>
         </article>
 
@@ -643,10 +650,10 @@
 })();
 
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

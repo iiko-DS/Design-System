@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 <link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
 <link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
@@ -62,28 +63,14 @@
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 .pat__panel { width: 100%; }
 /* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
 .pg-pat__phone .pat__phone { min-width: 0; }
-
-  /* В примерах нет десктопного курсора-указателя: наведение читается как палец (R91) */
-  .pat__panel .ds-chips,
-  .pat__panel .ds-btn,
-  .pat__panel .ds-btn-icon,
-  .pat__panel .ds-select-item,
-  .pat__panel .ds-menu-item,
-  .pat__panel .ds-list-item,
-  .pat__panel .ds-tab,
-  .pat__panel .ds-checkbox,
-  .pat__panel .ds-radio,
-  .pat__panel .ds-slide-toggle,
-  .pat__panel [data-sheet-open] { cursor: default; }
-  .pg-touch { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
-    border: 1px dashed var(--ds-color-accent-500, #448aff); background: rgba(68, 138, 255, 0.12);
-    pointer-events: none; z-index: 40; display: none; }
-  .pg-touch.is-on { display: block; }
-  @media (hover: none) { .pg-touch { display: none !important; } }
-
 
 </style>
 </head>
@@ -169,7 +156,7 @@
 
   <main class="g-main" id="main">
     <h1 class="g-title">UI components</h1>
-<p class="g-lead">Текстовые элементы интерфейса: основной текст 14–16 px, подписи сверху и снизу — 12 px, длинное значение переносится, а не обрезается. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций.</p>
+<p class="g-lead">Текстовые элементы интерфейса: основной текст, подписи сверху и снизу, длинное значение переносится, а не обрезается. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций.</p>
 
     <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
     <section>
@@ -375,30 +362,11 @@
   };
 })();
 
-(function () {
-  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
-  var dot = document.createElement('div');
-  dot.className = 'pg-touch';
-  dot.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(dot);
-  var SEL = '.pat__panel .ds-chips, .pat__panel .ds-btn, .pat__panel .ds-btn-icon, .pat__panel .ds-select-item, .pat__panel .ds-menu-item, .pat__panel .ds-list-item, .pat__panel .ds-tab, .pat__panel .ds-checkbox, .pat__panel .ds-radio, .pat__panel .ds-slide-toggle, .pat__panel [data-sheet-open]';
-  function place(el) {
-    if (!el) { dot.classList.remove('is-on'); return; }
-    var r = el.getBoundingClientRect();
-    dot.style.left = (r.left + r.width / 2) + 'px';
-    dot.style.top = (r.top + r.height / 2) + 'px';
-    dot.classList.add('is-on');
-  }
-  document.addEventListener('mouseover', function (e) { place(e.target.closest && e.target.closest(SEL)); });
-  document.addEventListener('mouseleave', function () { dot.classList.remove('is-on'); });
-  window.addEventListener('scroll', function () { dot.classList.remove('is-on'); }, true);
-})();
-
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

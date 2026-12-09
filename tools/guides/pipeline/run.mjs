@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { QUEUE, entryOf, STATUS, MOB } from './queue.mjs';
 import { labPatterns, standInfo } from './lib.mjs';
+import { applyOverrides } from './text-overrides.mjs';
 import { renderPage, renderCard } from './shell.mjs';
 import { syncMenus, updateCatalog } from './menu.mjs';
 import { staticCheck, liveCheck } from './verify.mjs';
@@ -34,8 +35,8 @@ async function build(slug) {
   const recipePath = path.resolve('tools/guides/pipeline/recipes', slug + '.mjs');
   if (!fs.existsSync(recipePath)) throw new Error('Нет рецепта демо: ' + recipePath + ' — сначала описать демо компонента');
 
-  // ── 1. ИНПУТЫ
-  const patterns = labPatterns(slug);
+  // ── 1. ИНПУТЫ (лаборатория только читается; наши правки текста — в text-overrides.mjs)
+  const patterns = applyOverrides(slug, labPatterns(slug));
   const stand = standInfo(entry.folder);
   console.log(`[1/5] ИНПУТЫ  ${entry.name}: паттернов ${patterns.length} · стенд ${entry.folder} · css [${stand.css.join(', ')}]`);
   console.log(`      Figma: ${stand.figma || 'нет ссылки в стенде'}`);

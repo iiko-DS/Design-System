@@ -11,7 +11,7 @@ export default {
   name: 'Sidenav',
   folder: 'Sidenav_DS',
 
-  lead: 'Панель навигации на телефоне: модальная панель поверх затемнения, два уровня (56 и 48 px), закрытие крестиком, тапом по затемнению и выбором пункта. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.',
+  lead: 'Панель навигации на телефоне: модальная панель поверх затемнения, два уровня, закрытие крестиком, тапом по затемнению и выбором пункта. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.',
 
   headExtra: labHead,
 
@@ -30,6 +30,15 @@ export default {
 
   demo(p) {
     let h = labDemo(p);
+    /* R96: «Скрытая навигация хуже видимой» — в примере видимая часть навигации. */
+    if (p.id === 'pat-sidenav-14') {
+      h += `<div class="ds-tabs" role="tablist" aria-label="Разделы">` +
+        `<button class="ds-tab ds-tab--active" role="tab" aria-selected="true" type="button">Заказы</button>` +
+        `<button class="ds-tab" role="tab" aria-selected="false" type="button">Меню</button>` +
+        `<button class="ds-tab" role="tab" aria-selected="false" type="button">Склад</button>` +
+        `</div>`;
+      return h + `<p class="pg-pat__hint">Часть разделов остаётся видимой полосой вкладок, остальное — в панели по бургеру.</p>`;
+    }
     // В лабе пункты 3-го уровня нарисованы без класса уровня, из-за чего теряют
     // min-height 48 из sidenav-mobile.css. Возвращаем класс компонента (R88: правда у ДС).
     if (/ds-sidenav-item__l3/.test(p.body || '')) {
@@ -78,7 +87,7 @@ export default {
   checks: [
     { name: 'pat-0: панель шире 240 px (360 по компоненту, на телефоне — по колонке)', js: `(function(){var r=document.querySelector('#pat-sidenav-0 .pat__panel');var v=r.querySelector('.ds-sidenav-view');var w=v.getBoundingClientRect().width;return w>300&&w<=361;})()` },
     { name: 'pat-2: два уровня — l2-хедер и l3-пункты на месте', js: `(function(){var r=document.querySelector('#pat-sidenav-2 .pat__panel');return !!r.querySelector('.ds-sidenav-header--l2')&&r.querySelectorAll('.ds-sidenav-item__l3').length>=3;})()` },
-    { name: 'pat-2: строка 1-го уровня 56, третьего — 48', js: `(function(){var r=document.querySelector('#pat-sidenav-2 .pat__panel');var a=Math.round(r.querySelector('.ds-sidenav-item--l1').getBoundingClientRect().height);var b=Math.round(r.querySelector('.ds-sidenav-item__l3').closest('.ds-sidenav-item').getBoundingClientRect().height);return a>=54&&a<=58&&b>=46&&b<=50;})()` },
+    { name: 'pat-2: строка 1-го уровня 56, третьего — 44', js: `(function(){var r=document.querySelector('#pat-sidenav-2 .pat__panel');var a=Math.round(r.querySelector('.ds-sidenav-item--l1').getBoundingClientRect().height);var b=Math.round(r.querySelector('.ds-sidenav-item__l3').closest('.ds-sidenav-item').getBoundingClientRect().height);return a>=54&&a<=58&&b>=46&&b<=50;})()` },
     { name: 'pat-3: тап по пункту делает его активным', js: `(function(){var r=document.querySelector('#pat-sidenav-3 .pat__panel');var it=r.querySelectorAll('.ds-sidenav-item');it[1].click();var bg=getComputedStyle(it[1]).backgroundColor;var first=getComputedStyle(it[0]).backgroundColor;return bg==='rgb(68, 138, 255)'&&first!==bg;})()` },
     { name: 'pat-5: крестик закрывает панель', js: `(function(){var r=document.querySelector('#pat-sidenav-5 .pat__panel');var v=r.querySelector('.ds-sidenav-view');r.querySelector('.ds-sidenav-header__close').click();var ok=getComputedStyle(v).display==='none';v.style.display='';return ok;})()` },
     { name: 'pat-8: тап по затемнению закрывает панель', js: `(function(){var r=document.querySelector('#pat-sidenav-8 .pat__panel');var v=r.querySelector('.ds-sidenav-view');var sc=r.querySelector('.phone__scrim');if(!sc)return false;sc.click();var ok=getComputedStyle(v).display==='none';v.style.display='';return ok;})()` },

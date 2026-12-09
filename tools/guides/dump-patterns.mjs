@@ -1,9 +1,10 @@
 // Полный дамп паттернов гайдов: заголовок, текст демо, текст «Примера» — для сверки глазами.
 // Запуск: node tools/guides/dump-patterns.mjs
 import fs from 'node:fs';
+import { QUEUE } from './pipeline/queue.mjs';
 
 const ROOT = 'C:/Users/asukharev/GitHub/iiko-DS/Design-System';
-const COMPONENTS = [
+const FULL = [
   ['Button', 'Button_DS'],
   ['Button icon', 'Button-Icon_DS'],
   ['Button toggle', 'Button-Toggle_DS'],
@@ -13,6 +14,7 @@ const COMPONENTS = [
   ['Input', 'Form-Field-Input_DS'],
   ['Textarea', 'Textarea_DS'],
 ];
+const COMPONENTS = [...FULL, ...QUEUE.filter((q) => !FULL.some(([, folder]) => folder === q.folder)).map((q) => [q.name, q.folder])];
 
 const strip = (s) => s
   .replace(/<svg[\s\S]*?<\/svg>/g, ' ')

@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 <link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
 <link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
@@ -63,24 +64,10 @@
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
 
-  
-  /* В примерах нет десктопного курсора-указателя: наведение читается как палец (R91) */
-  .pat__panel .ds-chips,
-  .pat__panel .ds-btn,
-  .pat__panel .ds-btn-icon,
-  .pat__panel .ds-select-item,
-  .pat__panel .ds-menu-item,
-  .pat__panel .ds-list-item,
-  .pat__panel .ds-tab,
-  .pat__panel .ds-checkbox,
-  .pat__panel .ds-radio,
-  .pat__panel .ds-slide-toggle,
-  .pat__panel [data-sheet-open] { cursor: default; }
-  .pg-touch { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
-    border: 1px dashed var(--ds-color-accent-500, #448aff); background: rgba(68, 138, 255, 0.12);
-    pointer-events: none; z-index: 40; display: none; }
-  .pg-touch.is-on { display: block; }
-  @media (hover: none) { .pg-touch { display: none !important; } }
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 
   /* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
   .pg-pat__phone .pat__phone { min-width: 0; }
@@ -165,7 +152,7 @@
   <nav class="g-toc" aria-label="Содержание страницы">
     <p class="g-toc__title">Содержание</p>
     <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
-    <a class="g-nav__sub" href="#pat-chips-0">Контейнер 32 dp, а палец целится в 48 dp</a>
+    <a class="g-nav__sub" href="#pat-chips-0">Контейнер 32 px, а палец целится в 44 px</a>
     <a class="g-nav__sub" href="#pat-chips-1">Набор чипов не влезает в 375 px</a>
     <a class="g-nav__sub" href="#pat-chips-2">Полный набор фильтров в шторке</a>
     <a class="g-nav__sub" href="#pat-chips-3">Длинная подпись в чипе</a>
@@ -173,21 +160,21 @@
     <a class="g-nav__sub" href="#pat-chips-5">Чипы фильтров и экранная клавиатура</a>
     <a class="g-nav__sub" href="#pat-chips-6">Зазор между чипами 8 px</a>
     <a class="g-nav__sub" href="#pat-chips-7">Набор переносится на вторую строку</a>
-    <a class="g-nav__sub" href="#pat-chips-8">Цель 48 dp и зазор 8 dp</a>
+    <a class="g-nav__sub" href="#pat-chips-8">Цель 44 px и зазор 8 px</a>
     <a class="g-nav__sub" href="#pat-chips-9">Подпись не переносится внутри чипа</a>
     <a class="g-nav__sub" href="#pat-chips-10">Лишние чипы — за «Ещё»</a>
     <a class="g-nav__sub" href="#pat-chips-11">Одна функция на чип</a>
     <a class="g-nav__sub" href="#pat-chips-12">Съём у фильтра не обязателен</a>
     <a class="g-nav__sub" href="#pat-chips-13">Минимальная цель чипа</a>
     <a class="g-nav__sub" href="#pat-chips-14">Плотные мелкие чипы не нажать</a>
-    <a class="g-nav__sub" href="#pat-chips-15">Тап по чипу сразу перестраивает список</a>
+    <a class="g-nav__sub" href="#pat-chips-15">Список перестраивается по кнопке, а не на каждый тап</a>
     <a class="g-nav__sub" href="#pat-chips-16">Выбранные чипы пропали от тапа вне панели</a>
     <a class="g-nav__sub" href="#pat-chips-17">Свайп по чипу: прокрутить полосу или снять фильтр</a>
   </nav>
 
   <main class="g-main" id="main">
     <h1 class="g-title">Chips</h1>
-<p class="g-lead">Чип на телефоне остаётся 32 px, а цель нажатия вокруг него — 44 px; набор в одну строку прокручивается вбок, зазор между чипами 8 px. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выбирает чип, крестик снимает фильтр.</p>
+<p class="g-lead">Чип на телефоне остаётся компактным, а цель нажатия вокруг него — не меньше тач-минимума; набор в одну строку прокручивается вбок. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выбирает чип, крестик снимает фильтр.</p>
 
     <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
     <section>
@@ -197,12 +184,12 @@
       <div class="pg-pats">
 
         <article class="pg-pat" id="pat-chips-0">
-          <h4 class="pg-pat__title">Контейнер 32 dp, а палец целится в 48 dp</h4>
+          <h4 class="pg-pat__title">Контейнер 32 px, а палец целится в 44 px</h4>
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Чип остаётся высотой 32 px, а строка набора — 48 px с зазором 8 px: палец попадает в полосу 48 × 48, а не в сам контейнер.</p>
-          <p class="pg-pat__note"><b>Что происходит:</b> чип — это контейнер 32 dp (MD3 фиксирует одно значение для всех четырёх типов: assist/filter/input/suggestion), тогда как минимальная область нажатия на мобиле — 48 dp; на 375 px разница в 16 px на чип превращается в промах по соседнему фильтру.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Чип остаётся высотой 32 px, а строка набора — 44 px с зазором 8 px: палец попадает в полосу 44 × 44, а не в сам контейнер.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чип — это контейнер 32 dp (MD3 фиксирует одно значение для всех четырёх типов: assist/filter/input/suggestion), тогда как минимальная область нажатия на мобиле — 44 px; на 375 px разница в 12 px на чип превращается в промах по соседнему фильтру.</p>
           <p class="pg-pat__note"><b>Что делать нам:</b> видимую высоту чипа оставить 32 px, а строку и сетку чипов верстать с min-height 48 px и зазором 8 px (IBM Carbon: «When tags are placed in groups, it is recommended to have 8px of space between them on the top, bottom, left, and right»).</p>
           <p class="pg-pat__src">Источники: Material Web · chips/internal/_shared.scss (https://raw.githubusercontent.com/material-components/material-web/main/chips/internal/_shared.scss) · Google Accessibility (https://support.google.com/accessibility/android/answer/7101858) · IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage)</p>
         </article>
@@ -245,9 +232,9 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px"><div class="ds-chips ds-chips--filled"><span class="ds-chips__icon"><span class="material-icons" style="font-size:24px">check</span></span><span class="ds-chips__label">Сыр</span><span class="ds-chips__close"><span class="material-icons" style="font-size:24px">close</span></span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined ds-chips--disabled"><span class="ds-chips__label">Приправа</span></div></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Выбранный чип помечен заливкой и иконкой check, а не только цветом; у «×» своя цель 48 px, недоступный чип остаётся высотой 32 px и меняет только цвет.</p>
-          <p class="pg-pat__note"><b>Что происходит:</b> фильтр-чип одновременно и выбор, и кнопка удаления: на 375 px состояние «выбран» часто читается только по цвету, а «×» рядом с подписью — цель заметно меньше 48 dp.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> выбранный чип помечать заливкой и иконкой check (не только цветом), у снимаемого «×» делать собственную цель 48 px, а disabled не менять высоту 32 px — только цвет и прозрачность.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Выбранный чип помечен заливкой и иконкой check, а не только цветом; у «×» своя цель 44 px, недоступный чип остаётся высотой 32 px и меняет только цвет.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> фильтр-чип одновременно и выбор, и кнопка удаления: на 375 px состояние «выбран» часто читается только по цвету, а «×» рядом с подписью — цель заметно меньше 44 px.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> выбранный чип помечать заливкой и иконкой check (не только цветом), у снимаемого «×» делать собственную цель 44 px, а disabled не менять высоту 32 px — только цвет и прозрачность.</p>
           <p class="pg-pat__src">Источники: Material Web · chip.md (https://raw.githubusercontent.com/material-components/material-web/main/docs/components/chip.md) · Angular Material · chips (_m3-chip.scss) (https://raw.githubusercontent.com/angular/components/main/src/material/chips/_m3-chip.scss) · IBM Carbon · Tag (https://carbondesignsystem.com/components/tag/usage)</p>
         </article>
 
@@ -268,7 +255,7 @@
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group" style="gap:8px;flex-wrap:wrap"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Приправа</span></div></div></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Три чипа с зазором 8 px по всем сторонам — рекомендованное расстояние внутри группы тегов у IBM Carbon.</p>
-          <p class="pg-pat__note"><b>Что происходит:</b> чипы-фильтры стоят вплотную, и палец снимает соседний фильтр вместо нужного — особенно когда видимая высота чипа 32 px, а цель нажатия 48 px.</p>
+          <p class="pg-pat__note"><b>Что происходит:</b> чипы-фильтры стоят вплотную, и палец снимает соседний фильтр вместо нужного — особенно когда видимая высота чипа 32 px, а цель нажатия 44 px.</p>
           <p class="pg-pat__note"><b>Что делать нам:</b> зазор между чипами — 8 px по всем четырём сторонам (и в строке фильтров, и в сетке шторки); чипы вплотную в ДС не ставим.</p>
           <p class="pg-pat__src">Источники: IBM Carbon · Tag usage (https://raw.githubusercontent.com/carbon-design-system/carbon-website/main/src/pages/components/tag/usage.mdx)</p>
         </article>
@@ -285,13 +272,13 @@
         </article>
 
         <article class="pg-pat" id="pat-chips-8">
-          <h4 class="pg-pat__title">Цель 48 dp и зазор 8 dp</h4>
+          <h4 class="pg-pat__title">Цель 44 px и зазор 8 px</h4>
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="gap:8px;min-height:48px;align-items:center"><span class="pat__hit"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Сыр</span></div></span><span class="pat__hit"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Соус</span></div></span></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Два чипа с зазором 8 px: пунктиром показана цель 48 × 48 dp вокруг каждого чипа, как требует Google Accessibility.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Два чипа с зазором 8 px: пунктиром показана цель 44 × 44 px вокруг каждого чипа, как требует Google Accessibility.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> два выбранных чипа стоят рядом с зазором 4 px, и вместо нужного фильтра палец выключает соседний.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> цель 48 × 48 dp у чипа и не меньше 8 dp между целями; видимую высоту чипа 32 px оставляем, недостающее добираем прозрачным слоем и зазором.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> цель 44 × 44 px у чипа и не меньше 8 dp между целями; видимую высоту чипа 32 px оставляем, недостающее добираем прозрачным слоем и зазором.</p>
           <p class="pg-pat__src">Источники: Google Android Accessibility / Material Design (https://support.google.com/accessibility/android/answer/7101858)</p>
         </article>
 
@@ -344,9 +331,9 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone pat__phone-row" style="min-height:48px;align-items:center"><span class="pat__hit"><div class="ds-chips ds-chips--outlined ds-chips--s"><span class="ds-chips__label">Малый</span></div></span><span class="pat__hit"><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Обычный</span></div></span></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Малый и обычный варианты чипа нажимаются одной и той же целью 48 px — пунктир на обоих: минимальный размер цели у Android-чипа задан компонентом.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Малый и обычный варианты чипа нажимаются одной и той же целью 44 px — пунктир на обоих: минимальный размер цели у Android-чипа задан компонентом.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> чип 32 px стоит отдельно от остальных, и палец уходит мимо него на соседний элемент списка.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> минимум цели чипа фиксируем в спецификации ДС числом 48 px — независимо от визуального размера варианта.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> минимум цели чипа фиксируем в спецификации ДС числом 44 px — независимо от визуального размера варианта.</p>
           <p class="pg-pat__src">Источники: Material Components for Android · Chip (https://raw.githubusercontent.com/material-components/material-components-android/master/docs/components/Chip.md)</p>
         </article>
 
@@ -357,14 +344,14 @@
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Мелкие чипы с зазором 4 px — так выглядят читаемые метки, но нажимать по ним нельзя: под фильтры в ДС отводится вариант 32 px с зазором 8 px.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> строка из восьми мелких чипов-тегов в карточке блюда: между подписями 4 px, попасть в нужный тег пальцем не получается.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> мелкий вариант чипа допускаем только там, где чип не нажимают (метка-статус в строке), а интерактивные фильтры всегда 32 px с зазором 8 px и целью 48 px.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> мелкий вариант чипа допускаем только там, где чип не нажимают (метка-статус в строке), а интерактивные фильтры всегда 32 px с зазором 8 px и целью 44 px.</p>
           <p class="pg-pat__src">Источники: Nielsen Norman Group · Touch Targets on Touchscreens (https://www.nngroup.com/articles/touch-target-size/)</p>
         </article>
 
         <article class="pg-pat" id="pat-chips-15">
-          <h4 class="pg-pat__title">Тап по чипу сразу перестраивает список</h4>
+          <h4 class="pg-pat__title">Список перестраивается по кнопке, а не на каждый тап</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone"><div class="ds-chips-group"><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--filled"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined"><span class="ds-chips__label">Острое</span></div></div><button class="ds-btn ds-btn--accent ds-btn--m" type="button">Показать 12</button></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="ds-chips-group" style="gap:8px;flex-wrap:wrap"><div class="ds-chips ds-chips--filled" role="button" tabindex="0"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0"><span class="ds-chips__label">Соус</span></div><div class="ds-chips ds-chips--outlined" role="button" tabindex="0"><span class="ds-chips__label">Острое</span></div></div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button" data-show><span class="ds-btn__label">Показать 12</span></button><div class="ds-list-container" data-result><div class="ds-list-item"><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-item"><span class="ds-list-item__text">Паста «Карбонара»</span></div></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Тап по чипу только помечает фильтр, а список перестраивается по кнопке «Показать 12»: серия тапов подряд больше не перезагружает список и не сдвигает его под пальцем.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> чипы-фильтры применяются мгновенно; человек тапает по трём чипам подряд, список перезагружается трижды и прыгает вверх — палец в этот момент попадает по четвёртому чипу, который он не выбирал.</p>
@@ -390,7 +377,7 @@
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Полоса чипов прокручивается свайпом по горизонтали, а снятие фильтра живёт на крестике внутри чипа: на один жест — одно действие, свайпа на снятие нет.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> чипы не влезают в строку и прокручиваются по горизонтали; если у чипа есть свайп-снятие, тот же жест иногда снимает фильтр вместо прокрутки, а вертикальный свайп рядом прокручивает список.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> в полосе чипов свайп оставляем только для прокрутки; фильтр снимается по крестику внутри чипа (цель 44–48 px) или в шторке фильтров; свайп-в-сторону как способ снятия фильтра в ДС не используем.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> в полосе чипов свайп оставляем только для прокрутки; фильтр снимается по крестику внутри чипа (цель 44 px) или в шторке фильтров; свайп-в-сторону как способ снятия фильтра в ДС не используем.</p>
           <p class="pg-pat__src">Источники: Angie Li · Nielsen Norman Group · Using Swipe to Trigger Contextual Actions (https://www.nngroup.com/articles/contextual-swipe/)</p>
         </article>
 
@@ -427,25 +414,6 @@
 })();
 
 (function () {
-  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
-  var dot = document.createElement('div');
-  dot.className = 'pg-touch';
-  dot.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(dot);
-  var SEL = '.pat__panel .ds-chips, .pat__panel .ds-btn, .pat__panel .ds-btn-icon, .pat__panel .ds-select-item, .pat__panel .ds-menu-item, .pat__panel .ds-list-item, .pat__panel .ds-tab, .pat__panel .ds-checkbox, .pat__panel .ds-radio, .pat__panel .ds-slide-toggle, .pat__panel [data-sheet-open]';
-  function place(el) {
-    if (!el) { dot.classList.remove('is-on'); return; }
-    var r = el.getBoundingClientRect();
-    dot.style.left = (r.left + r.width / 2) + 'px';
-    dot.style.top = (r.top + r.height / 2) + 'px';
-    dot.classList.add('is-on');
-  }
-  document.addEventListener('mouseover', function (e) { place(e.target.closest && e.target.closest(SEL)); });
-  document.addEventListener('mouseleave', function () { dot.classList.remove('is-on'); });
-  window.addEventListener('scroll', function () { dot.classList.remove('is-on'); }, true);
-})();
-
-(function () {
   var D = window.__demo;
   /* Чип-фильтр: тап включает/выключает выбранное состояние (filled + check из ДС). */
   D.on(document, '.pat__panel .ds-chips', 'click', function (el, e) {
@@ -464,6 +432,18 @@
     } else if (!on && icon) {
       icon.remove();
     }
+  });
+  /* R96 / pat-chips-15: список перестраивается только кнопкой «Показать N», а не тапом по чипу. */
+  D.on(document, '.pat__panel [data-show]', 'click', function (btn) {
+    var panel = btn.closest('.pat__panel');
+    var list = panel && panel.querySelector('[data-result]');
+    if (!list) return;
+    var on = panel.querySelectorAll('.ds-chips--filled').length;
+    var items = ['Пицца «Маргарита»', 'Паста «Карбонара»', 'Салат «Цезарь»', 'Суп «Том Ям»'];
+    list.innerHTML = items.slice(0, Math.max(1, Math.min(items.length, on + 1))).map(function (t) {
+      return '<div class="ds-list-item"><span class="ds-list-item__text">' + t + '</span></div>';
+    }).join('');
+    btn.querySelector('.ds-btn__label').textContent = 'Показать ' + (on + 1) * 6;
   });
   /* Крестик: снимаем ровно этот чип, тап по телу чипа не удаляет. */
   D.on(document, '.pat__panel .ds-chips__close', 'click', function (el, e) {
@@ -525,10 +505,10 @@
 })();
 
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

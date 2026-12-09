@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datepicker — гайд компонента ДС</title>
+<!--
+  Страница компонента Datepicker (веб). Процесс: .ai/process-component-page.md, канон разделов — .ai/sections-order.md.
+  Сверху правила применения, снизу живые примеры. Все элементы — компоненты ДС;
+  свои классы — только обвязка окна примера (ширины, отступы, раскладка).
+  demo.html, css ДС, токены и organisms не менялись.
+-->
+<link rel="stylesheet" href="../../font.css">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../index.css">
+
+<link rel="stylesheet" href="../../fixes.css">
+<link rel="stylesheet" href="../../guide/guide.css?v=19">
+<link rel="stylesheet" href="../../examples.css?v=3">
+<script src="../../examples-360.js" defer></script>
+<link rel="stylesheet" href="../../../icons/icons.css">
+<script src="../../../icons/icons.js" defer></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined">
+<style>
+  /* Обвязка страницы и примеров: только раскладка — ширины, позиции. */
+  #main [hidden] { display: none !important; }
+  .g-rules--no li::before { content: '\2014'; }
+  .ex-pad { padding: 16px; }
+  .ex-stack { display: flex; flex-direction: column; gap: 16px; }
+  .ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .ex-col { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .example-window { overflow: visible; }
+
+  /* Шапка страницы: одна строка, без переносов; на узком экране подпись скрывается. */
+  .g-topbar { flex-wrap: nowrap; height: 56px; padding: 0 24px; overflow: hidden; }
+  .g-home, .g-back { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+    margin: 0 4px 0 0; border-radius: 8px; color: var(--ds-color-icon-primary, #616161); text-decoration: none; flex: none; }
+  .g-home:hover, .g-back:hover { background: var(--ds-palette-neutral-50, #f5f5f5); color: var(--ds-color-text-primary, #333333); }
+  .g-topbar__title, .g-topbar__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-topbar__title { flex: 0 1 auto; }
+  .g-topbar__note { flex: 0 1 auto; }
+  .g-branch { display: inline-flex; align-items: center; margin: 0 0 0 auto; min-width: 0; }
+  .g-branch .ds-button-toggle { display: inline-flex; box-sizing: border-box; height: 44px; }
+  .g-branch .ds-btn { display: inline-flex; align-items: center; box-sizing: border-box; height: 36px; margin: 0;
+    padding: 0 16px; border: 0; border-radius: var(--ds-button-border-radius, 8px); font-size: 14px; line-height: 20px;
+    font-weight: 500; text-decoration: none; }
+  .g-branch .ds-btn[aria-current="page"] { color: #fff; }
+  @media (max-width: 900px) {
+    .g-topbar { padding: 0 16px; }
+    .g-topbar__note { display: none; }
+  }
+  @media (max-width: 700px) {
+    .g-platform-toggle { display: none; }
+    .g-branch .ds-btn { padding: 0 12px; }
+  }
+  /* Календарь в примерах: размеры компонента, раскладка по месту. */
+  .ex-cal { display: flex; flex-direction: column; gap: 8px; max-width: 100%; overflow-x: auto; }
+  .ex-cal-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; min-width: 0; }
+  .ex-cal-row > * { min-width: 0; }
+  .ex-dp-field { width: 250px; max-width: 100%; }
+  .ex-dp-dual { width: 100%; max-width: 625px; min-width: 0; overflow-x: auto; }
+  .ex-dp-dual .ds-datepicker--dual { max-width: 100%; }
+  .ex-cal .ds-datepicker { max-width: 100%; }
+
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+
+<header class="g-topbar">
+<a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
+<a class="g-back" href="../index.html#guides" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
+
+  <span class="g-topbar__title">Datepicker — гайд</span>
+
+<span class="g-topbar__note">Компонент · веб · Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd?node-id=58987-16573" target="_blank" rel="noopener">Datepicker</a></span>
+<span class="g-branch">
+        <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="preview.html" aria-current="page"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="demo.html"><span class="ds-btn__label">Стенды</span></a>
+        </span>
+        <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="preview.html" aria-label="Веб-версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-mobile/components/Datepicker_DS/demo.html" aria-label="Мобильная версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
+      </span>
+</header>
+
+<div class="g-page g-page--toc">
+  <nav class="g-nav" aria-label="Компоненты">
+    <p class="g-nav__title">Компоненты · гайд</p>
+    <a href="../Autocomplete_DS/preview.html">Autocomplete</a>
+    <a href="../Backdrop_DS/preview.html">Backdrop</a>
+    <a href="../Badge_DS/preview.html">Badge</a>
+    <a href="../Banners_DS/preview.html">Banners</a>
+    <a href="../Button_DS/preview.html">Button</a>
+    <a href="../Button-Group_DS/preview.html">Button group</a>
+    <a href="../Button-Icon_DS/preview.html">Button icon</a>
+    <a href="../Button-Toggle_DS/preview.html">Button toggle</a>
+    <a href="../Card_DS/preview.html">Card view</a>
+    <a href="../Checkbox_DS/preview.html">Checkbox</a>
+    <a href="../Chips_DS/preview.html">Chips</a>
+    <a href="../Chips-Input_DS/preview.html">Chips Input</a>
+    <a href="../Datepicker_DS/preview.html" aria-current="page">Datepicker</a>
+    <a href="../Dialog_DS/preview.html">Dialog</a>
+    <a href="../Divider_DS/preview.html">Divider</a>
+    <a href="../Expansion-Panel_DS/preview.html">Expansion panel</a>
+    <a href="../Form-Field-Input_DS/preview.html">Form field input</a>
+    <a href="../Hint-Tooltip_DS/preview.html">Hint</a>
+    <a href="../Icon-Size_DS/preview.html">Icon size</a>
+    <a href="../Input-Number_DS/preview.html">Input number</a>
+    <a href="../List_DS/preview.html">List</a>
+    <a href="../Logo_DS/preview.html">Logo</a>
+    <a href="../Menu_DS/preview.html">Menu item</a>
+    <a href="../Radio-Button_DS/preview.html">Radio button</a>
+    <a href="../Scroll_DS/preview.html">Scroll</a>
+    <a href="../Search_DS/preview.html">Search</a>
+    <a href="../Select_DS/preview.html">Select</a>
+    <a href="../Sidenav_DS/preview.html">Sidenav</a>
+    <a href="../Slide-Toggle_DS/preview.html">Slide toggle</a>
+    <a href="../Snackbar_DS/preview.html">Snackbar</a>
+    <a href="../Status_DS/preview.html">Status</a>
+    <a href="../Stepper_DS/preview.html">Stepper</a>
+    <a href="../Table_DS/preview.html">Table</a>
+    <a href="../Tabs_DS/preview.html">Tabs</a>
+    <a href="../Text-UI_DS/preview.html">Text UI</a>
+    <a href="../Textarea_DS/preview.html">Textarea</a>
+    <a href="../Timepicker_DS/preview.html">Timepicker</a>
+    <a href="../Tree_DS/preview.html">Tree</a>
+    <a href="../UI-Components_DS/preview.html">UI components</a>
+  </nav>
+
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#when">Примеры использования</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#choose">Отличие от похожих компонентов</a>
+    <a class="g-nav__sub" href="#kind">Выбор типа</a>
+    <a class="g-nav__sub" href="#details">Детали вида</a>
+    <a class="g-nav__sub" href="#texts">Тексты и правила</a>
+    <a class="g-nav__sub" href="#behavior">Поведение</a>
+    <a class="g-nav__sub" href="#a11y">Доступность и клавиатура</a>
+    <a class="g-nav__sub" href="#cant">Как нельзя</a>
+    <a class="g-nav__h2" href="#examples">Примеры в интерфейсе</a>
+    <a class="g-nav__sub" href="#ex-delivery">Datepicker в поле даты поставки</a>
+    <a class="g-nav__sub" href="#ex-hire">Datepicker в карточке сотрудника: дата приёма</a>
+    <a class="g-nav__sub" href="#ex-period">Datepicker для периода отчёта</a>
+    <a class="g-nav__sub" href="#ex-month">Datepicker с выбором месяца и года</a>
+    <a class="g-nav__sub" href="#ex-day">Datepicker в фильтре отчёта: один день</a>
+  </nav>
+
+  <main class="g-main" id="main">
+<div class="g-title-row">
+      <h1 class="g-title">Datepicker</h1>
+      <div class="g-ai">
+        <button class="g-ai__btn" type="button" data-ai-copy data-tip="Скопировать данные компонента для ИИ по сборке прототипа" aria-label="Скопировать данные компонента для ИИ по сборке прототипа">
+          <svg class="g-ai__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.6c.18-.5.88-.5 1.06 0l1.34 3.69 3.69 1.34c.5.18.5.88 0 1.06l-3.69 1.34L12.06 14.7c-.18.5-.88.5-1.06 0l-1.34-3.69L5.97 9.67c-.5-.18-.5-.88 0-1.06l3.69-1.34L11 3.6Z"/><path d="M17.6 14.2c.12-.34.59-.34.71 0l.62 1.71 1.71.62c.34.12.34.59 0 .71l-1.71.62-.62 1.71c-.12.34-.59.34-.71 0l-.62-1.71-1.71-.62c-.34-.12-.34-.59 0-.71l1.71-.62.62-1.71Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <p class="g-lead">Datepicker — календарь для выбора даты или периода: дата поставки, период
+      отчёта, срок годности. Дату вводят с клавиатуры или выбирают в сетке. Сверху — правила,
+      ниже — живые календари: день, два месяца, месяц и год.</p>
+
+    <section>
+      <h2 class="g-sect-title" id="when">Когда использовать</h2>
+      <p class="g-cap">Календарь нужен, когда дату выбирают из ограниченного набора или когда
+        важно видеть день недели и соседние даты.</p>
+      <ul class="g-rules">
+        <li>Дата поставки, срока годности, начала смены.</li>
+        <li>Период отчёта: одна дата или диапазон из двух.</li>
+        <li>Дату можно набрать в поле в формате ДД.ММ.ГГГГ или выбрать в календаре по иконке.</li>
+        <li>Календарь открывается по иконке справа в поле даты.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="choose">Отличие от похожих компонентов</h2>
+      <p class="g-cap">Календарь выбирает дату, а не время и не число: поля не смешивают.</p>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens g-vs-table">
+          <thead>
+            <tr>
+              <th scope="col">Компонент</th>
+              <th scope="col">Когда использовать</th>
+              <th scope="col">Пример</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Timepicker</td>
+              <td>
+                <p class="g-vs__task">Выбрать время суток</p>
+                <p class="g-vs__why">Время выбирают списком часов и минут — календарь для этого не нужен</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Время</span><span class="ds-input__field">12:30</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Input number</td>
+              <td>
+                <p class="g-vs__task">Ввести число с шагом</p>
+                <p class="g-vs__why">Число не связано с календарём: дата — не количество</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Гостей</span><span class="ds-input__field">3</span></div></div></div></div>
+              </td>
+            </tr>
+            <tr>
+              <td>Select</td>
+              <td>
+                <p class="g-vs__task">Выбрать из фиксированного набора периодов</p>
+                <p class="g-vs__why">Готовый список не даёт выбрать произвольную дату</p>
+              </td>
+              <td>
+                <div class="g-vs__demo"><div class="ds-select-form ds-select-form--m ds-select-form--populated" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Период"><div class="ds-input ds-input--m ds-input--populated"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__label">Период</span><span class="ds-input__field">За месяц</span></div><span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-arrow_drop_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></div></div></div></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="kind">Выбор типа</h2>
+      <p class="g-cap">День — обычная сетка месяца. Два месяца — для диапазона. Год и месяц —
+        быстрый переход без листания.</p>
+      <div class="g-stage">
+        <div class="ex-cal-row">
+          <div class="ex-cal">
+            <p class="snap-cap">Месяц: сетка дней</p>
+            <div id="dp-year-view"></div>
+          </div>
+          <div class="ex-cal">
+            <p class="snap-cap">Год: переход к месяцу</p>
+            <div id="dp-month-view"></div>
+          </div>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Один месяц — 312 px в ширину; два месяца — 625 px, между ними разделитель.</li>
+        <li>Пилюля с месяцем и годом переключает вид: день → год → день.</li>
+        <li>Стрелки листают месяц вперёд и назад; в виде года они листают блок лет.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="details">Детали вида</h2>
+      <p class="g-cap">Ячейка дня отвечает на вопрос «что сейчас с этой датой»: сегодня, выбрана,
+        попала в диапазон или недоступна.</p>
+      <ul class="g-rules">
+        <li>Обычный день — белый фон, тёмный текст.</li>
+        <li>Сегодня — рамка 1 px, фон остаётся белым.</li>
+        <li>Выбранный — акцентная заливка, белый текст.</li>
+        <li>Диапазон — выбранные дни соединены акцентной подложкой, крайние — заливкой.</li>
+        <li>Недоступный — серый текст, нажатие не срабатывает; из списка его не убирают.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="texts">Тексты и правила</h2>
+      <div class="pg-tokens-wrap">
+        <table class="pg-tokens">
+          <caption>Что → правило → пример</caption>
+          <thead>
+            <tr><th scope="col">Что</th><th scope="col">Правило</th><th scope="col">Пример</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Название поля</td><td>что за дата, без слова «дата» лишний раз</td><td>Дата поставки</td></tr>
+            <tr><td>Формат ввода</td><td>ДД.ММ.ГГГГ, с точками</td><td>12.01.2026</td></tr>
+            <tr><td>Неделя</td><td>сокращённо, двумя буквами, с понедельника</td><td>ПН ВТ СР ЧТ ПТ СБ ВС</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="g-rules">
+        <li>Месяц и год в заголовке пишут полностью: «Июнь 2026».</li>
+        <li>Пустое поле показывает формат ввода, а не слово «Дата».</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="behavior">Поведение</h2>
+      <ul class="g-rules">
+        <li>Первый клик выбирает один день; для периода второй клик задаёт второй конец.</li>
+        <li>Порядок кликов не важен: даты сортируются, диапазон читается слева направо.</li>
+        <li>Повторный клик по выбранному дню сбрасывает выбор.</li>
+        <li>Esc закрывает календарь, выбранная дата остаётся в поле.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="a11y">Доступность и клавиатура</h2>
+      <ul class="g-rules">
+        <li>Сетка дней — таблица с ролями; выбранный день помечен <code>aria-selected</code>.</li>
+        <li>Стрелки водят по дням, Page Up и Page Down — по месяцам, Home и End — по неделе.</li>
+        <li>Enter выбирает день, Esc закрывает календарь и возвращает фокус в поле.</li>
+        <li>Недоступный день читается как «недоступно», а не исчезает из сетки.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="cant">Как нельзя</h2>
+      <div class="g-cols">
+        <div class="g-do">
+          <p class="g-do__title">Хорошо</p>
+          <p>Поле «Дата поставки» с календарём по иконке: дату можно набрать руками или выбрать в сетке, недоступные дни видны серым.</p>
+        </div>
+        <div class="g-dont">
+          <p class="g-dont__title">Плохо</p>
+          <p>Три поля «день», «месяц», «год» по отдельности: пользователь считает формат в голове, а календарь недоступен.</p>
+        </div>
+      </div>
+      <ul class="g-rules">
+        <li>Не убирать недоступные дни из сетки: пропуск в календаре читается как ошибка.</li>
+        <li>Не открывать календарь сразу при входе в поле: он закрывает соседние поля.</li>
+        <li>Не ставить дату в одном поле со временем: для времени есть Timepicker.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="examples">Примеры в интерфейсе</h2>
+      <p class="g-cap">Дата поставки в документе, дата приёма сотрудника, период отчёта, месяц и год,
+        один день в фильтре: календарь открывается по иконке.</p>
+
+<h3 class="g-subtitle" id="ex-delivery">Datepicker в поле даты поставки</h3>
+      <p class="snap-cap">Поле «Дата поставки»: откройте календарь по иконке и выберите день.
+        Выбранная дата подставляется в поле в формате ДД.ММ.ГГГГ.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-dp-field" id="dp-field"></div>
+          <p class="snap-cap" id="dp-field-note">Дата не выбрана.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-hire">Datepicker в карточке сотрудника: дата приёма</h3>
+      <p class="snap-cap">«Персонал · Управление сотрудниками»: дату приёма ставят из календаря.
+        Выбранный день подставляется в поле, повторный выбор заменяет его.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-dp-field" id="dp-hire"></div>
+          <p class="snap-cap" id="dp-hire-note">Дата не выбрана.</p>
+        </div>
+      </div>
+    </div>
+
+<h3 class="g-subtitle" id="ex-period">Datepicker для периода отчёта</h3>
+      <p class="snap-cap">Два месяца рядом: первый клик задаёт начало периода, второй — конец.
+        Между выбранными днями видна акцентная подложка.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-dp-dual" id="dp-dual"></div>
+          <p class="snap-cap" id="dp-dual-note">Период не выбран: кликните по первому и последнему дню.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-month">Datepicker с выбором месяца и года</h3>
+      <p class="snap-cap">Пилюля «Июнь 2026» открывает год, выбор года — месяцы. Так до нужной
+        даты доходят без долгого листания.</p>
+      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-cal">
+            <div id="dp-picker"></div>
+          </div>
+          <p class="snap-cap">Нажмите на месяц и год в заголовке — вид переключится.</p>
+        </div>
+      </div>
+
+<h3 class="g-subtitle" id="ex-day">Datepicker в фильтре отчёта: один день</h3>
+      <p class="snap-cap">«Отчёты»: в фильтре выбирают один день — календарь показывает месяц,
+        выбранный день подсвечен, стрелки листают месяц.</p>      <div class="example-window">
+        <div class="ex-pad">
+          <div class="ex-cal" id="dp-day"></div>
+          <p class="snap-cap" id="dp-day-note">День не выбран: отчёт показывает сегодня.</p>
+        </div>
+      </div>
+    </div>
+    </section>
+
+    <script src="datepicker.js" defer></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        if (!window.Datepicker) return;
+        Datepicker.mountInput(document.getElementById('dp-field'), {
+          label: 'Дата поставки',
+          onPick: function (s) {
+            document.getElementById('dp-field-note').textContent = 'Выбрана дата: ' + Datepicker.fmtFull(s);
+          }
+        });
+        Datepicker.mount(document.getElementById('dp-dual'), {
+          months: 2,
+          onPick: function (s, e) {
+            var text = Datepicker.fmtFull(s);
+            if (e && e.getTime() !== s.getTime()) text += ' — ' + Datepicker.fmtFull(e);
+            document.getElementById('dp-dual-note').textContent = 'Период: ' + text;
+          }
+        });
+        Datepicker.mount(document.getElementById('dp-picker'), {});
+    Datepicker.mountInput(document.getElementById('dp-hire'), {
+      label: 'Дата приёма',
+      onPick: function (s) {
+        document.getElementById('dp-hire-note').textContent = 'Дата приёма: ' + Datepicker.fmtFull(s);
+      }
+    });
+    Datepicker.mount(document.getElementById('dp-day'), {
+      onPick: function (s) {
+        document.getElementById('dp-day-note').textContent = 'День отчёта: ' + Datepicker.fmtFull(s);
+      }
+    });
+        var today = new Date();
+        Datepicker.mount(document.getElementById('dp-year-view'), { static: true, view: today, today: today });
+        Datepicker.mount(document.getElementById('dp-month-view'), { static: true, mode: 'year', view: today, today: today });
+      });
+    </script>
+  </main>
+</div>
+
+<script src="../../guide/search-index.js"></script>
+<script src="for-ai.js?v=1"></script>
+<script src="../../guide/guide.js?v=6"></script>
+<script src="../../guide/comments.js?v=1" data-page="components-web/components/Datepicker_DS/preview.html"></script>
+</body>
+</html>

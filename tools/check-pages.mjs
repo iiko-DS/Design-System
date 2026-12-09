@@ -3,20 +3,15 @@
 import { startServer, openBrowser, sleep } from './lib/page-runner.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import { COMPONENT_ORDER } from './components-order.mjs';
 
 const ROOT = 'C:/Users/asukharev/GitHub/iiko-DS/Design-System';
 const OUT = path.join(ROOT, '.ai/mobile-pages/check-report.json');
 
-const COMPONENTS = [
-  ['Button', 'Button_DS'],
-  ['Button icon', 'Button-Icon_DS'],
-  ['Button toggle', 'Button-Toggle_DS'],
-  ['Checkbox', 'Checkbox_DS'],
-  ['Radio', 'Radio-Button_DS'],
-  ['Slide toggle', 'Slide-Toggle_DS'],
-  ['Input', 'Form-Field-Input_DS'],
-  ['Textarea', 'Textarea_DS'],
-];
+// Все компоненты мобильного слоя по единому списку; гайд проверяем, если он есть на диске.
+const COMPONENTS = COMPONENT_ORDER
+  .filter(([dir]) => fs.existsSync(path.join(ROOT, 'components-mobile/components', dir, 'demo.html')))
+  .map(([dir, label]) => [label, dir]);
 const SIZES = [[375, 812], [390, 844], [320, 640], [430, 932]];
 const mode = process.argv[2] || 'all';
 
@@ -45,7 +40,11 @@ async function checkPage(kind, name, folder) {
 
   if (kind === 'guide') {
     const info = await browser.eval(`(function(){
-      var text = document.body.innerText;
+      /* тексты карточек-паттернов идут дословно из лаборатории (R70/R88) — слова проверяем
+         только в наших текстах страницы, как это делает tools/guides/pipeline/verify.mjs */
+      var clone = document.body.cloneNode(true);
+      [].forEach.call(clone.querySelectorAll('.pg-pat, .g-toc, .g-tocmob__panel'), function(x){ x.parentNode && x.parentNode.removeChild(x); });
+      var text = clone.textContent;
       return {
         patterns: document.querySelectorAll('.pg-pat').length,
         parts: document.querySelectorAll('.pg-part').length,
@@ -57,12 +56,15 @@ async function checkPage(kind, name, folder) {
         }).length,
         forbidden: ['зазор','не подтверждено','в макете нет','отличия от десктопа','набора _mob'].filter(function(w){ return text.toLowerCase().indexOf(w.toLowerCase())>=0; }),
         hidden: !!document.querySelector('section[hidden] #when'),
+        fullSections: !!document.querySelector('#anatomy, #sizes'),
         specHidden: !!document.querySelector('table.g-spec[hidden]'),
         errors: (window.__errs||[]).slice(0,5)
       };
     })()`);
     Object.assign(row, info);
-    if (info.anchors || info.forbidden.length || info.errors.length || !info.hidden) row.ok = false;
+    // «Когда использовать» и таблица размеров скрыты только в полных гайдах (R8);
+    // у гайдов «только паттерны» этих секций нет вовсе.
+    if (info.anchors || info.forbidden.length || info.errors.length || (info.fullSections && !info.hidden)) row.ok = false;
   } else {
     const info = await browser.eval(`(function(){
       var tabs = Array.prototype.map.call(document.querySelectorAll('[role=tab], .ds-tab'), function(t){ return (t.textContent || '').trim(); });
@@ -87,7 +89,8 @@ async function checkPage(kind, name, folder) {
       };
     })()`);
     Object.assign(row, info);
-    if (!info.h1 || info.platformTab || info.errors.length) row.ok = false;
+    // R49: вкладка «Desktop / Mobile» у мобильного стенда обязательна — это процесс, а не лишнее.
+    if (!info.h1 || !info.platformTab || info.errors.length) row.ok = false;
   }
   return row;
 }
@@ -95,6 +98,7 @@ async function checkPage(kind, name, folder) {
 for (const [name, folder] of COMPONENTS) {
   for (const kind of ['guide', 'stand']) {
     if (mode !== 'all' && mode !== kind) continue;
+    if (kind === 'guide' && !fs.existsSync(path.join(ROOT, 'components-mobile/components', folder, 'preview.html'))) continue;
     let row;
     try {
       row = await checkPage(kind, name, folder);
@@ -105,7 +109,7 @@ for (const [name, folder] of COMPONENTS) {
     save();
     const extra = row.kind === 'guide'
       ? `паттернов ${row.patterns ?? '—'} · образцов ${row.parts ?? '—'} · примеров ${row.examples ?? '—'}`
-      : `h1 ${row.h1} · вкладка Desktop / Mobile: ${row.platformTab ? 'ЕСТЬ — лишняя' : 'нет'} · md-режимы: ${row.hasModes ? 'есть' : 'нет'}`;
+      : `h1 ${row.h1} · вкладка Desktop / Mobile: ${row.platformTab ? 'есть' : 'НЕТ'} · md-режимы: ${row.hasModes ? 'есть' : 'нет'}`;
     console.log((row.ok ? 'OK  ' : 'FAIL') + ` ${row.kind.padEnd(5)} ${name.padEnd(14)} ${extra}` +
       ` · переполнение ${row.sizes ? row.sizes.filter(s => s.overflow).length : '?'}/4` +
       (row.forbidden && row.forbidden.length ? ' · слова: ' + row.forbidden.join(',') : '') +

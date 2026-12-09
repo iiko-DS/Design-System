@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 <link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
 <link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
@@ -62,28 +63,14 @@
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 .pat__panel { width: 100%; }
 /* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
 .pg-pat__phone .pat__phone { min-width: 0; }
-
-  /* В примерах нет десктопного курсора-указателя: наведение читается как палец (R91) */
-  .pat__panel .ds-chips,
-  .pat__panel .ds-btn,
-  .pat__panel .ds-btn-icon,
-  .pat__panel .ds-select-item,
-  .pat__panel .ds-menu-item,
-  .pat__panel .ds-list-item,
-  .pat__panel .ds-tab,
-  .pat__panel .ds-checkbox,
-  .pat__panel .ds-radio,
-  .pat__panel .ds-slide-toggle,
-  .pat__panel [data-sheet-open] { cursor: default; }
-  .pg-touch { position: fixed; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
-    border: 1px dashed var(--ds-color-accent-500, #448aff); background: rgba(68, 138, 255, 0.12);
-    pointer-events: none; z-index: 40; display: none; }
-  .pg-touch.is-on { display: block; }
-  @media (hover: none) { .pg-touch { display: none !important; } }
-
 
 </style>
 </head>
@@ -175,7 +162,7 @@
 
   <main class="g-main" id="main">
     <h1 class="g-title">Hint</h1>
-<p class="g-lead">Подсказка на тач-экране открывается тапом по триггеру и закрывается тапом мимо: одна за раз, тач-цель 44 px, критичное и предупреждения в подсказку не убираем. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.</p>
+<p class="g-lead">Подсказка на тач-экране открывается тапом по триггеру и закрывается тапом мимо: одна за раз, критичное и предупреждения в подсказку не убираем. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые.</p>
 
     <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
     <section>
@@ -231,7 +218,7 @@
         <article class="pg-pat" id="pat-hint-tooltip-4">
           <h4 class="pg-pat__title">Что нельзя прятать в подсказку</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Что такое стоп-лист</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Стоп-лист — блюда, которые временно нельзя заказать.</span></div></div><div style="font-size:12px;line-height:16px;color:#616161">Обязательное поле · формат ДД.ММ.ГГГГ</div></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__icon material-icons">help</span><span class="ds-btn__label">Что такое стоп-лист</span></button><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Стоп-лист — блюда, которые временно нельзя заказать.</span></div></div><div style="font-size:12px;line-height:16px;color:#616161">Обязательное поле · формат ДД.ММ.ГГГГ</div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Почему?</span></button></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> В подсказке только пояснение «почему»; требование и формат вынесены постоянным helper-текстом 12 px — подсказка закрывается сама и для обязательного не годится.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> в подсказку уезжают требования к паролю и форматы полей — то, без чего задачу не выполнить; на мобиле это критично, потому что подсказка ещё и закрывается сама.</p>
@@ -244,9 +231,9 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><span class="pat__hit"><span class="ds-hint-container__icon"><span class="material-icons" style="font-size:24px">help</span></span></span><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Пояснение без ссылок и кнопок внутри: интерактив уходит в шторку.</span></div></div></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Иконка-подсказка 24 px внутри цели 48 × 48 px, интерактивных элементов внутри нет — ссылки и кнопки для тача недоступны и уходят в шторку.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Иконка-подсказка 20 px внутри цели 44 × 44 px, интерактивных элементов внутри нет — ссылки и кнопки для тача недоступны и уходят в шторку.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> иконка-подсказка размером 24 dp без подписи — маленькая цель для пальца, а ссылки и кнопки внутри подсказки на таче недоступны: по ним нельзя попасть и их нельзя поймать тапом.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> иконку-подсказку делать 24 px внутри цели 48 px и ставить только у иконок без подписи; текст дублировать в aria-describedby, а интерактив в подсказку не помещать (для этого — toggletip/шторка).</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> иконку-подсказку делать 20 px внутри цели 44 px и ставить только у иконок без подписи; текст дублировать в aria-describedby, а интерактив в подсказку не помещать (для этого — toggletip/шторка).</p>
           <p class="pg-pat__src">Источники: IBM Carbon · Tooltip (https://carbondesignsystem.com/components/tooltip/usage) · Google Accessibility (https://support.google.com/accessibility/android/answer/7101858) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons) · Angular Material · tooltip.md (https://raw.githubusercontent.com/angular/components/main/src/material/tooltip/tooltip.md)</p>
         </article>
 
@@ -407,7 +394,7 @@
         <article class="pg-pat" id="pat-hint-tooltip-20">
           <h4 class="pg-pat__title">В подсказку убрали предупреждение</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Смена — период работы одной кассы.</span></div></div><div class="ds-banner ds-banner--warning ds-banner--horizontal"><span class="ds-banner__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-banner__row">Смена закроется автоматически в 04:00</span></div></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" style="align-items:flex-start"><div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-content"><span class="ds-hint-content__label">Смена — период работы одной кассы.</span></div></div><div class="ds-banner ds-banner--warning ds-banner--horizontal"><span class="ds-banner__icon"><span class="material-icons" style="font-size:24px">schedule</span></span><span class="ds-banner__row">Смена закроется автоматически в 04:00</span></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Что это такое</span></button></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> В подсказке только пояснение «что это такое», а предупреждение о закрытии смены стоит постоянной строкой в контенте и не исчезнет вместе с пузырём.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> Предупреждение («Смена закроется автоматически в 04:00») кладут в пузырь подсказки: он исчезает сам или закрывается тапом мимо, и пользователь о предупреждении не знает.</p>
@@ -448,25 +435,6 @@
 })();
 
 (function () {
-  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
-  var dot = document.createElement('div');
-  dot.className = 'pg-touch';
-  dot.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(dot);
-  var SEL = '.pat__panel .ds-chips, .pat__panel .ds-btn, .pat__panel .ds-btn-icon, .pat__panel .ds-select-item, .pat__panel .ds-menu-item, .pat__panel .ds-list-item, .pat__panel .ds-tab, .pat__panel .ds-checkbox, .pat__panel .ds-radio, .pat__panel .ds-slide-toggle, .pat__panel [data-sheet-open]';
-  function place(el) {
-    if (!el) { dot.classList.remove('is-on'); return; }
-    var r = el.getBoundingClientRect();
-    dot.style.left = (r.left + r.width / 2) + 'px';
-    dot.style.top = (r.top + r.height / 2) + 'px';
-    dot.classList.add('is-on');
-  }
-  document.addEventListener('mouseover', function (e) { place(e.target.closest && e.target.closest(SEL)); });
-  document.addEventListener('mouseleave', function () { dot.classList.remove('is-on'); });
-  window.addEventListener('scroll', function () { dot.classList.remove('is-on'); }, true);
-})();
-
-(function () {
   var D = window.__demo;
   D.on(document, '.pat__panel .ds-btn, .pat__panel .pat__hit, .pat__panel .ds-btn-icon', 'click', function (el) {
     var box = el.closest('.pat__panel');
@@ -476,10 +444,10 @@
 })();
 
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

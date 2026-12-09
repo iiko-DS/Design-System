@@ -11,28 +11,22 @@ const args = process.argv.slice(2);
 const quick = args.includes('--quick');
 const withWeb = args.includes('--with-web');
 
-const GUIDE_FILES = [
-  'components-mobile/components/Button_DS/preview.html',
-  'components-mobile/components/Button-Icon_DS/preview.html',
-  'components-mobile/components/Button-Toggle_DS/preview.html',
-  'components-mobile/components/Checkbox_DS/preview.html',
-  'components-mobile/components/Radio-Button_DS/preview.html',
-  'components-mobile/components/Slide-Toggle_DS/preview.html',
-  'components-mobile/components/Form-Field-Input_DS/preview.html',
-  'components-mobile/components/Textarea_DS/preview.html',
-];
-const STAND_FILES = GUIDE_FILES.map((f) => f.replace('preview.html', 'demo.html'));
+const MOB = path.join(ROOT, 'components-mobile/components');
+const dirs = fs.readdirSync(MOB, { withFileTypes: true }).filter((d) => d.isDirectory() && /_DS$/.test(d.name));
+const rel = (d, file) => `components-mobile/components/${d.name}/${file}`;
+const GUIDE_FILES = dirs.filter((d) => fs.existsSync(path.join(MOB, d.name, 'preview.html'))).map((d) => rel(d, 'preview.html'));
+const STAND_FILES = dirs.filter((d) => fs.existsSync(path.join(MOB, d.name, 'demo.html'))).map((d) => rel(d, 'demo.html'));
 
 const steps = [
   { id: 'tokens', title: 'Токены: сборка сходится', cmd: 'tools/tokens-build.mjs', args: ['--check'] },
   { id: 'contracts', title: 'Контракты компонентов', cmd: 'tools/contract-check.mjs', args: [] },
   { id: 'home-counts', title: 'Главная: счётчики гайдов и стендов из каталогов', cmd: 'tools/home-counts.mjs', args: ['--check'] },
   ...(quick ? [] : [
-    { id: 'rules-guides', title: 'Правила: гайды (8 файлов)', cmd: 'tools/rules-lint.mjs', args: ['--json', ...GUIDE_FILES.flatMap((f) => ['--file', f])], optional: true },
-    { id: 'rules-stands', title: 'Правила: стенды (8 файлов)', cmd: 'tools/rules-lint.mjs', args: ['--json', ...STAND_FILES.flatMap((f) => ['--file', f])], optional: true },
-    { id: 'rules-patterns', title: 'Паттерны: текст, демо и лаборатория (8 гайдов)', cmd: 'tools/guides/check-patterns.mjs', args: [] },
-    { id: 'pages-guides', title: 'Страницы: 8 гайдов (4 ширины, консоль, якоря)', cmd: 'tools/check-pages.mjs', args: ['guide'] },
-    { id: 'pages-stands', title: 'Страницы: 8 стендов (вкладки, таблица, ширины)', cmd: 'tools/check-pages.mjs', args: ['stand'] },
+    { id: 'rules-guides', title: `Правила: гайды (${GUIDE_FILES.length} файлов)`, cmd: 'tools/rules-lint.mjs', args: ['--json', ...GUIDE_FILES.flatMap((f) => ['--file', f])], optional: true },
+    { id: 'rules-stands', title: `Правила: стенды (${STAND_FILES.length} файлов)`, cmd: 'tools/rules-lint.mjs', args: ['--json', ...STAND_FILES.flatMap((f) => ['--file', f])], optional: true },
+    { id: 'rules-patterns', title: 'Паттерны: текст, демо и лаборатория (все гайды)', cmd: 'tools/guides/check-patterns.mjs', args: [] },
+    { id: 'pages-guides', title: 'Страницы: все гайды (4 ширины, консоль, якоря)', cmd: 'tools/check-pages.mjs', args: ['guide'] },
+    { id: 'pages-stands', title: 'Страницы: все стенды (вкладки, таблица, ширины)', cmd: 'tools/check-pages.mjs', args: ['stand'] },
   ]),
   ...(withWeb ? [
     { id: 'web-guides', title: 'Веб-гайды: check-preview --all', cmd: 'tools/guides/check-preview.mjs', args: ['--all'], optional: true, timeout: 300000 },

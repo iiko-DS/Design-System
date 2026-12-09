@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 <link rel="stylesheet" href="../../prototypes/recommendations-lab/rec.css">
 <link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
@@ -62,6 +63,11 @@
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 
   /* Строка и контейнер в выгрузке фиксированной ширины 258: на телефоне тянем по колонке. */
   .pg-pat__phone .ds-list-item,
@@ -161,7 +167,7 @@
 
   <main class="g-main" id="main">
     <h1 class="g-title">List</h1>
-<p class="g-lead">Строка списка на телефоне: 72 px по MD3 two-line, подпись 12/16 и название 14/20, кликабельна вся строка, а не иконка. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выделяет строку, «Отменить» убирает снекбар.</p>
+<p class="g-lead">Строка списка на телефоне: подпись и название, кликабельна вся строка, а не иконка. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выделяет строку, «Отменить» убирает снекбар.</p>
 
     <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
     <section>
@@ -186,9 +192,9 @@
           <div class="pg-pat__stage">
 <div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-container"><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Пицца «Маргарита»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div><div class="ds-list-container__divider"></div><div class="ds-list-container__item"><div class="ds-list-container__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">soup_kitchen</span></span></div><div class="ds-list-container__content"><span class="ds-list-item__label-up">Кухня</span><span class="ds-list-item__text">Паста «Карбонара»</span></div><div class="ds-list-container__element-right"><span class="ds-list-item__label-down">1 120 ₽</span></div></div></div></div></div></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Кликабельна вся строка — на мобиле 72 px при тач-минимуме 48 px: иконка 24 px внутри строки не отдельная кнопка, промахнуться мимо строки нельзя.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Кликабельна вся строка — на мобиле 72 px при тач-минимуме 44 px: иконка 24 px внутри строки не отдельная кнопка, промахнуться мимо строки нельзя.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> на телефоне человек целится в иконку 24 px и попадает в соседнюю строку: NN/g по исследованию Parhi, Karlson и Bederson даёт минимум «1cm × 1cm (0.4in x 0.4in)», в выгрузке MD3 численного тач-таргета именно для строки списка нет, у Apple общий минимум контрола 44×44 pt.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> кликабельна вся строка высотой 48–72 px, иконки внутри неё — не отдельные кнопки; если кликабельный элемент в строке один и он справа (сумма, шеврон), ему даём не меньше 44×44 pt / 48 dp собственной зоны нажатия.</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> кликабельна вся строка высотой 72 px, иконки внутри неё — не отдельные кнопки; если кликабельный элемент в строке один и он справа (сумма, шеврон), ему даём не меньше 44 px собственной зоны нажатия.</p>
           <p class="pg-pat__src">Источники: Nielsen Norman Group · Touch Targets on Touchscreens (nngroup.com/articles/touch-target-size) · Apple HIG · Accessibility (developer.apple.com/design/human-interface-guidelines/accessibility) · Material Web · Lists (raw.githubusercontent.com/material-components/material-web/main/docs/components/list.md)</p>
         </article>
 
@@ -239,7 +245,7 @@
         <article class="pg-pat" id="pat-list-6">
           <h4 class="pg-pat__title">Перенос длинного названия в строке</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-item" style="align-items:flex-start"><div class="ds-list-item__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-item__content"><span class="ds-list-item__label-up">Кухня · горячее</span><span class="ds-list-item__text" style="max-width:200px;white-space:normal">Пицца «Маргарита» с томатами черри, моцареллой и базиликом</span></div><div class="ds-list-item__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="ds-list-item" style="align-items:flex-start"><div class="ds-list-item__element-left"><span class="ds-list-item__icon"><span class="material-icons" style="font-size:24px">restaurant</span></span></div><div class="ds-list-item__content"><span class="ds-list-item__label-up">Кухня · горячее</span><span class="ds-list-item__text" style="max-width:200px;white-space:normal">Пицца «Маргарита» с томатами черри, моцареллой и базиликом</span></div><div class="ds-list-item__element-right"><span class="ds-list-item__label-down">1 480 ₽</span></div></div></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><span class="ds-list-item__label-down">Название не рвётся на полуслове</span></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Название переносится на две строки (14 / 20 px), иконка выровнена по первой строке переноса, поэтому название читается целиком, а не обрезается «на полуслове».</p>
           <p class="pg-pat__note"><b>Что происходит:</b> длинное название блюда или адреса не влезает в одну строку, и его обрезают многоточием «на полуслове» — по обрывку нельзя понять, о какой позиции речь.</p>
@@ -327,7 +333,7 @@
         <article class="pg-pat" id="pat-list-14">
           <h4 class="pg-pat__title">Пустой список объясняет статус</h4>
           <div class="pg-pat__stage">
-<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="phone__card"><p class="phone__card-title">Позиций нет</p><p class="phone__card-text">Добавьте первую позицию — она появится в этом списке</p></div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Добавить позицию</span></button></div></div></div>
+<div class="pg-pat__phone"><div class="pat__panel"><div class="pat__phone" data-mode="mobile"><div class="phone__card"><p class="phone__card-title">Позиций нет</p><p class="phone__card-text">Добавьте первую позицию — она появится в этом списке</p></div><button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Добавить позицию</span></button></div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Сбросить</span></button></div></div></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Пустой список показывает заголовок, пояснение и действие, а не остаётся белым блоком: у пустого результата по фильтру текст другой и есть «Сбросить».</p>
           <p class="pg-pat__note"><b>Что происходит:</b> пустой список оставляют пустым белым блоком, и человек не понимает, чего он ждёт: данных нет, фильтр слишком узкий или список не загрузился.</p>
@@ -439,10 +445,10 @@
 })();
 
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

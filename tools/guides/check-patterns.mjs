@@ -3,13 +3,16 @@
 // Итог: .ai/mobile-pages/patterns-report.json + краткий вывод в консоль.
 import fs from 'node:fs';
 import path from 'node:path';
+import { QUEUE } from './pipeline/queue.mjs';
+import { applyOverrides, GUIDE_ONLY_CARDS } from './pipeline/text-overrides.mjs';
 
 const ROOT = 'C:/Users/asukharev/GitHub/iiko-DS/Design-System';
 const LAB = path.join(ROOT, 'components-mobile/prototypes/recommendations-lab');
 const OUT_JSON = path.join(ROOT, '.ai/mobile-pages/patterns-report.json');
 const OUT_TXT = path.join(ROOT, '.ai/mobile-pages/patterns-report.txt');
 
-const COMPONENTS = [
+// Полные гайды 8 компонентов + гайды «только паттерны» из очереди конвейера.
+const FULL = [
   ['Button', 'Button_DS', 'button.html'],
   ['Button icon', 'Button-Icon_DS', 'button-icon.html'],
   ['Button toggle', 'Button-Toggle_DS', 'button-toggle.html'],
@@ -19,6 +22,10 @@ const COMPONENTS = [
   ['Input', 'Form-Field-Input_DS', 'form-field.html'],
   ['Textarea', 'Textarea_DS', 'textarea.html'],
 ];
+const PATTERN_ONLY = QUEUE
+  .filter((q) => !FULL.some(([, folder]) => folder === q.folder))
+  .map((q) => [q.name, q.folder, q.slug + '.html']);
+const COMPONENTS = [...FULL, ...PATTERN_ONLY];
 
 const strip = (s) => s
   .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
@@ -128,11 +135,14 @@ const stageText = (raw) => strip(raw) + ' ' + [...raw.matchAll(/(?:value|placeho
 const REPORT = [];
 const LINES = [];
 for (const [name, folder, labFile] of COMPONENTS) {
-  const lab = labPatterns(path.join(LAB, labFile));
+  // Лаборатория — источник данных; наши правки текста живут в text-overrides.mjs (R102).
+  const lab = applyOverrides(labFile.replace(/\.html$/, ''), labPatterns(path.join(LAB, labFile)));
   const guide = guidePatterns(path.join(ROOT, 'components-mobile/components', folder, 'preview.html'));
+  const guideOnly = (GUIDE_ONLY_CARDS[name] || []);
   const row = { name, folder, lab: lab.length, guide: guide.length, unmatchedLab: [], unmatchedGuide: [], issues: [], notes: [] };
   const used = new Set();
   for (const g of guide) {
+    if (guideOnly.includes(g.id)) continue; // наша собственная карточка гайда, в лаборатории её нет
     let idx = lab.findIndex((l, i) => !used.has(i) && sameText(l.title, g.title));
     if (idx < 0) {
       const gi = guide.indexOf(g);

@@ -10,7 +10,7 @@ export default {
   name: 'Stepper',
   folder: 'Stepper_DS',
 
-  lead: 'Шаги мастера на телефоне идут вертикально: маркер 24 px и подпись в одну-две строки, нажимается вся строка шага высотой 48 px. Ниже — паттерны поведения из лаборатории рекомендаций: примеры живые, тап по шагу делает его текущим, «Назад» и «Далее» двигают счётчик.',
+  lead: 'Шаги мастера на телефоне идут вертикально: маркер и подпись, нажимается вся строка шага. Ниже — паттерны поведения из лаборатории рекомендаций: примеры живые, тап по шагу делает его текущим, «Назад» и «Далее» двигают счётчик.',
 
   headExtra: labHead,
 
@@ -57,7 +57,7 @@ export default {
 `,
 
   checks: [
-    { name: 'pat-0: вертикальный степпер — колонка, шаг во всю строку 48 px', js: `(function(){var r=document.querySelector('#pat-stepper-0 .ds-stepper');var st=r.querySelector('.ds-step');var sb=st.getBoundingClientRect();var rb=r.getBoundingClientRect();return getComputedStyle(r).flexDirection==='column'&&Math.round(sb.height)===48&&Math.abs(sb.width-rb.width)<=1;})()` },
+    { name: 'pat-0: вертикальный степпер — колонка, шаг во всю строку 24 px (тач 44)', js: `(function(){var r=document.querySelector('#pat-stepper-0 .ds-stepper');var st=r.querySelector('.ds-step');var sb=st.getBoundingClientRect();var rb=r.getBoundingClientRect();var ta=getComputedStyle(st,'::after');return getComputedStyle(r).flexDirection==='column'&&Math.round(sb.height)===24&&Math.abs(sb.width-rb.width)<=1&&parseFloat(ta.minHeight)>=44;})()` },
     { name: 'pat-0: маркер шага 24 x 24 и разделитель 1 x 8', js: `(function(){var r=document.querySelector('#pat-stepper-0 .ds-stepper');var n=r.querySelector('.ds-step__num').getBoundingClientRect();var d=r.querySelector('.ds-stepper__divider').getBoundingClientRect();return Math.round(n.width)===24&&Math.round(n.height)===24&&Math.round(d.width)===1&&Math.round(d.height)===8;})()` },
     { name: 'pat-3: четыре состояния — пройден иконкой, активен, ошибка цветом', js: `(function(){var r=document.querySelector('#pat-stepper-3 .ds-stepper');var steps=r.querySelectorAll('.ds-step');var err=r.querySelector('.ds-step--error');return steps.length===3&&r.querySelectorAll('.ds-step--selected').length===1&&r.querySelectorAll('.ds-step__icon').length===1&&getComputedStyle(err).color!==getComputedStyle(steps[0]).color;})()` },
     { name: 'pat-3: ошибка шага подписана текстом, а не только цветом', js: `(function(){var e=document.querySelector('#pat-stepper-3 .ds-step--error');return !!e&&/ошибка/i.test(e.textContent)&&/Оплата/.test(e.textContent);})()` },
@@ -67,7 +67,7 @@ export default {
     { name: 'pat-19: «Шаг 2 из 5» словом, недоступный шаг не нажимается', js: `(function(){var r=document.querySelector('#pat-stepper-19');var dis=r.querySelector('.ds-step--disabled');return /Шаг 2 из 5/.test(r.textContent)&&r.querySelectorAll('.ds-step').length===3&&getComputedStyle(dis).pointerEvents==='none';})()` }
   ],
 
-  leadCatalog: 'Шаги мастера на мобиле: вертикальный степпер, строка шага 48 px, счётчик и пара «Назад / Далее».',
+  leadCatalog: 'Шаги мастера на мобиле: вертикальный степпер, строка шага 44 px, счётчик и пара «Назад / Далее».',
   required: ['ds-stepper ds-stepper--vertical', 'ds-step__num', 'ds-stepper-button__counter'],
   thumb: thumbOf('Stepper_DS')
 };

@@ -9,7 +9,7 @@ export default {
   name: 'Badge',
   folder: 'Badge_DS',
 
-  lead: 'Бейдж на телефоне неинтерактивен: счётчик 19×18 (текст 12/16 Medium, паддинг 1/6), точка 8×8, а нажатие висит на родительской иконке с зоной 44–48 px. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и один из них живой — тап по иконке обнуляет счётчик.',
+  lead: 'Бейдж на телефоне неинтерактивен: счётчик и точка, а нажатие висит на родительской иконке. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и один из них живой — тап по иконке обнуляет счётчик.',
 
   headExtra: labHead,
 
@@ -46,7 +46,7 @@ export default {
     { name: 'pat-15: тап по иконке со счётчиком убирает бейдж', js: `(function(){var r=document.querySelector('#pat-badge-15');var hit=r.querySelector('.pat__hit');var b=hit.querySelector('.ds-badge');hit.click();var gone=!!b&&(b.hidden||getComputedStyle(b).display==='none');b.hidden=false;hit.querySelector('.ds-btn-icon').setAttribute('aria-label','Уведомления: 3 непрочитанных');return gone;})()` }
   ],
 
-  leadCatalog: 'Бейдж на мобиле: счётчик 19×18 и точка 8×8, сам неинтерактивен, нажатие на иконке 44–48, ноль — бейджа нет.',
+  leadCatalog: 'Бейдж на мобиле: счётчик 19×18 и точка 8×8, сам неинтерактивен, нажатие на иконке 44, ноль — бейджа нет.',
   required: ['ds-badge ds-badge--counter', 'ds-badge--point'],
   thumb: thumbOf('Badge_DS')
 };

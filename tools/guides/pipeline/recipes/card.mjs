@@ -9,7 +9,7 @@ export default {
   name: 'Card view',
   folder: 'Card_DS',
 
-  lead: 'Карточка на телефоне тянется по колонке тела экрана (343 px при 375), радиус 8, шапка с паддингами 16/16/8 и зазором 8, контент 12/16, действия — в подвале под линией. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и один из них живой — тап по карточке выделяет её.',
+  lead: 'Карточка на телефоне тянется по колонке тела экрана, действия — в подвале под линией. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и один из них живой — тап по карточке выделяет её.',
 
   headExtra: labHead,
 
@@ -39,7 +39,7 @@ export default {
 `,
 
   checks: [
-    { name: 'pat-0: радиус 8 и рамка 1 px #E0E0E0', js: `(function(){var c=document.querySelector('#pat-card-0 .ds-card');var cs=getComputedStyle(c);return cs.borderRadius==='8px'&&cs.borderTopWidth==='1px'&&cs.borderTopStyle==='solid'&&cs.borderTopColor==='rgb(224, 224, 224)';})()` },
+    { name: 'pat-0: радиус 12 и рамка 1 px #E0E0E0', js: `(function(){var c=document.querySelector('#pat-card-0 .ds-card');var cs=getComputedStyle(c);return cs.borderRadius==='12px'&&cs.borderTopWidth==='1px'&&cs.borderTopStyle==='solid'&&cs.borderTopColor==='rgb(224, 224, 224)';})()` },
     { name: 'pat-0: шапка — паддинги 16/16/8 и зазор 8', js: `(function(){var h=document.querySelector('#pat-card-0 .ds-card__header');var cs=getComputedStyle(h);return cs.paddingTop==='16px'&&cs.paddingRight==='16px'&&cs.paddingBottom==='8px'&&cs.paddingLeft==='16px'&&cs.gap==='8px';})()` },
     { name: 'pat-0: заголовок 20/28 Medium, подпись 16/24 #616161', js: `(function(){var r=document.querySelector('#pat-card-0');var t=getComputedStyle(r.querySelector('.ds-card__title'));var u=getComputedStyle(r.querySelector('.ds-card__label-up'));return t.fontSize==='20px'&&t.lineHeight==='28px'&&t.fontWeight==='500'&&u.fontSize==='16px'&&u.lineHeight==='24px'&&u.fontWeight==='400'&&u.color==='rgb(97, 97, 97)';})()` },
     { name: 'pat-0: контент — паддинги 12/16 и зазор 8', js: `(function(){var c=getComputedStyle(document.querySelector('#pat-card-0 .ds-card__content'));return c.paddingTop==='12px'&&c.paddingRight==='16px'&&c.paddingBottom==='12px'&&c.paddingLeft==='16px'&&c.gap==='8px';})()` },

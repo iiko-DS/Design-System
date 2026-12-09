@@ -122,6 +122,7 @@ export default {
       case 13: // значение по умолчанию
         return phone(
           stepper({ id: 'in13', value: '1', min: 1, max: 99, label: 'Количество' }) +
+          `<p class="pg-dp-caption">Пустое поле подписано «не указано», ноль показывается нулём</p>` +
           tail('Количество приходит со значением по умолчанию (1), а не пустым полем: «не указано» и «ноль» не путаются.'));
       default:
         return phone(stepper({ id: 'inx', value: '1' }) + tail('Пример.'));

@@ -67,7 +67,7 @@ export default {
   name: 'Select',
   folder: 'Select_DS',
 
-  lead: 'Селект на мобиле — шторка снизу: поле 56 со стрелкой, список пунктами Select и кнопки внизу шторки. На этой странице только паттерны поведения; каждый пример интерактивный: откройте поле, выберите пункт, закройте шторку.',
+  lead: 'Селект на мобиле — шторка снизу: поле со стрелкой, список пунктами Select и кнопки внизу шторки. На этой странице только паттерны поведения; каждый пример интерактивный: откройте поле, выберите пункт, закройте шторку.',
 
   headExtra: `<link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio.css">
 <link rel="stylesheet" href="../../../components-web/components/Radio-Button_DS/radio-icons.css">
@@ -149,12 +149,15 @@ export default {
           'data-multi data-stay');
       }
 
-      case 5: // Селект — крайняя мера: радиокнопки на три варианта
+      case 5: // Селект — крайняя мера: радиокнопки на три варианта + переключатель для бинарного
         return phone(
           `<div class="ds-radio-group ds-radio-group--vertical" role="radiogroup" aria-label="Способ оплаты">
             ${['Карта', 'Наличные', 'QR-код'].map((t, k) => `<label class="ds-radio"><input class="ds-radio__input" type="radio" name="sel5-pay"${k === 0 ? ' checked' : ''}><span class="ds-radio__box"></span><span class="ds-radio__label">${t}</span></label>`).join('')}
           </div>` +
-          tail('Выбор из трёх вариантов — радиокнопки, а не селект: один тап по строке. Переключите вариант.'));
+          `<div class="ds-slide-toggle ds-slide-toggle__row"><span class="ds-slide-toggle__title">Сохранить карту</span>` +
+          `<input class="ds-slide-toggle__input" type="checkbox" role="switch" aria-label="Сохранить карту" checked>` +
+          `<span class="ds-slide-toggle__track"></span></div>` +
+          tail('Выбор из трёх вариантов — радиокнопки, выбор «да/нет» — переключатель, а не селект: один тап по строке. Переключите вариант.'));
 
       case 6: // Что ломается: заголовок, поиск, «Отмена»
         return phone(
@@ -166,7 +169,7 @@ export default {
         return phone(
           trigger('sel7', 'm', '', 'Категория') +
           sheet('sel7-sheet', CATS.slice(0, 4).map((c) => item(c)).join('')) +
-          tail('Строка опции занимает всю ширину шторки и не ниже 48 px — палец попадает в нужную строку. Нажмите любую.'));
+          tail('Строка опции занимает всю ширину шторки и не ниже 68 px — палец попадает в нужную строку. Нажмите любую.'));
 
       case 8: // Длинный список — единственный повод
         return phone(
@@ -364,7 +367,7 @@ export default {
   checks: [
     { name: 'pat-0: шторка-скролл 8 пунктов, контент прокручивается', js: `(function(){var r=document.querySelector('#pat-select-0 [data-sel]');var c=r.querySelector('.ds-select-container__content');return r.querySelectorAll('[data-opt]').length===8 && c.scrollHeight>c.clientHeight+50;})()` },
     { name: 'pat-0: выбор пункта ставит значение в поле', js: `(function(){var r=document.querySelector('#pat-select-0 [data-sel]');r.querySelectorAll('[data-opt]')[2].click();var f=r.querySelector('.ds-input__field');return f.textContent==='Салаты' && !r.querySelector('.ds-input__label').hidden;})()` },
-    { name: 'pat-1: поле и селект одной высоты 56', js: `(function(){var a=document.querySelector('#sel1-input').getBoundingClientRect().height;var b=document.querySelector('#sel1').getBoundingClientRect().height;return Math.abs(a-56)<1 && Math.abs(b-56)<1;})()` },
+    { name: 'pat-1: поле и селект одной высоты 48', js: `(function(){var a=document.querySelector('#sel1-input').getBoundingClientRect().height;var b=document.querySelector('#sel1').getBoundingClientRect().height;return Math.abs(a-48)<1 && Math.abs(b-48)<1;})()` },
     { name: 'pat-2: длинное значение обрезается многоточием, пункт ≤ двух строк', js: `(function(){var r=document.querySelector('#pat-select-2 [data-sel]');var f=r.querySelector('.ds-input__field');var cs=getComputedStyle(f);var li=r.querySelector('.ds-select-item__label');return cs.textOverflow==='ellipsis' && f.scrollWidth>f.clientWidth && li.getBoundingClientRect().height<=44;})()` },
     { name: 'pat-3: поиск ищет по всем 30, «Показать ещё» раскрывает 20', js: `(function(){var r=document.querySelector('#pat-select-3 [data-sel]');var q=r.querySelector('.pg-sel-search');q.value='Блюдо 12';q.dispatchEvent(new Event('input'));var v=[].slice.call(r.querySelectorAll('[data-opt]')).filter(function(e){return !e.hidden;}).length;q.value='';q.dispatchEvent(new Event('input'));r.querySelector('[data-more]').click();var ex=[].slice.call(r.querySelectorAll('[data-extra]')).filter(function(e){return !e.hidden;}).length;return v===1 && ex===20;})()` },
     { name: 'pat-4: чекбокс виден и переключается, шторка остаётся, «Применить» закрывает', js: `(function(){var r=document.querySelector('#pat-select-4 [data-sel]');var it=r.querySelector('[data-opt]');var box=it.querySelector('.ds-checkbox__box');var s=getComputedStyle(box);var visible=(s.backgroundImage!=='none')||(s.boxShadow!=='none')||parseFloat(s.borderTopWidth)>0;it.click();var cb=it.querySelector('.ds-checkbox__input');var open=!r.querySelector('.pg-sel-sheet').hidden;r.querySelector('[data-sel-apply]').click();return visible && cb.checked===false && open && r.querySelector('.pg-sel-sheet').hidden && /Применено/.test(r.querySelector('.pg-pat__out').textContent);})()` },
@@ -373,7 +376,7 @@ export default {
     { name: 'pat-7: строка на всю ширину шторки и ≥48 px', js: `(function(){var r=document.querySelector('#pat-select-7 [data-sel]');var it=r.querySelector('[data-opt]');var w=it.getBoundingClientRect().width;var c=r.querySelector('.ds-select-container__content').getBoundingClientRect().width;return it.getBoundingClientRect().height>=48 && Math.abs(w-c)<1;})()` },
     { name: 'pat-8: триггер открывает шторку, пункт заполняет поле', js: `(function(){var r=document.querySelector('#pat-select-8 [data-sel]');r.querySelector('[data-sel-trigger]').click();var open=!r.querySelector('.pg-sel-sheet').hidden;r.querySelectorAll('[data-opt]')[1].click();return open && r.querySelector('.ds-input__field').textContent==='Японская';})()` },
     { name: 'pat-9: все 6 пунктов видны без обрезки', js: `(function(){var r=document.querySelector('#pat-select-9 [data-sel]');var sh=r.querySelector('.pg-sel-sheet');var ph=r.getBoundingClientRect();var sb=sh.getBoundingClientRect();return r.querySelectorAll('[data-opt]:not([hidden])').length===6 && sb.bottom<=ph.bottom+1;})()` },
-    { name: 'pat-10: M=56, S=36, XS=28 — по компоненту', js: `(function(){var m=document.querySelector('#sel10').getBoundingClientRect().height;var s=document.querySelector('#sel10s').getBoundingClientRect().height;var x=document.querySelector('#sel10xs').getBoundingClientRect().height;return Math.abs(m-56)<1 && Math.abs(s-36)<1 && Math.abs(x-28)<1;})()` },
+    { name: 'pat-10: M=48, S=36, XS=28 — по компоненту', js: `(function(){var m=document.querySelector('#sel10').getBoundingClientRect().height;var s=document.querySelector('#sel10s').getBoundingClientRect().height;var x=document.querySelector('#sel10xs').getBoundingClientRect().height;return Math.abs(m-48)<1 && Math.abs(s-36)<1 && Math.abs(x-28)<1;})()` },
     { name: 'pat-11: чипс переключается, селект выбирает значение', js: `(function(){var r=document.querySelector('#pat-select-11 [data-sel]');var chip=r.querySelector('[data-chip]');var before=chip.classList.contains('ds-chips--outlined');chip.click();var after=chip.classList.contains('ds-chips--outlined');r.querySelector('[data-sel-trigger]').click();r.querySelectorAll('[data-opt]')[0].click();return before!==after && r.querySelector('.ds-input__field').textContent==='Заказ №1187';})()` },
     { name: 'pat-12: адрес вводится, время — настоящий нативный select', js: `(function(){var r=document.querySelector('#pat-select-12 [data-sel]');var inp=r.querySelector('input[type=text]');inp.value='ул. Ленина, 12';inp.dispatchEvent(new Event('input'));var s=r.querySelector('select');var before=s.value;s.selectedIndex=2;s.dispatchEvent(new Event('change'));return inp.value==='ул. Ленина, 12' && s.options.length===5 && s.value!==before && !r.querySelector('.pg-sel-sheet');})()` },
     { name: 'pat-13: две радиокнопки, переключение работает', js: `(function(){var r=document.querySelector('#pat-select-13');var rs=r.querySelectorAll('.ds-radio__input');rs[1].click();return rs.length===2 && rs[1].checked;})()` },

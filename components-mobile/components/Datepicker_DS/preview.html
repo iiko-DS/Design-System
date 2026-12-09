@@ -21,7 +21,8 @@
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
-<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=15">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css?v=19">
+<link rel="stylesheet" href="../../../components-web/guide/touch-cursor.css">
 <link rel="stylesheet" href="../../../icons/icons.css">
 
 <style>
@@ -58,6 +59,11 @@
   .pg-pat__hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .pg-pat__out { margin: 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--ds-color-text-primary, #333333); }
   .pg-pat__out:empty { min-height: 0; }
+
+  /* Статичные кружки лаборатории в гайд не переносим: тач-курсор один на всю ДС
+     (touch-cursor.css/.js) и показывается только при наведении. */
+  .pg-pat__stage .pat__hit::before { content: none; }
+  .pg-pat__stage .phone__touch { display: none; }
 
   /* ── демо Datepicker: обвязка страницы ─────────────────────────────── */
   .pg-dp-sheet { width: 100%; background: #fff; border-radius: 12px 12px 0 0; border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); padding-top: 8px; }
@@ -146,7 +152,7 @@
     <p class="g-toc__title">Содержание</p>
     <a class="g-nav__h2" href="#patterns">Паттерны поведения</a>
     <a class="g-nav__sub" href="#pat-datepicker-0">На мобиле только modal, docked не переносить</a>
-    <a class="g-nav__sub" href="#pat-datepicker-1">Ячейка 40–48 dp: палец против 32 px</a>
+    <a class="g-nav__sub" href="#pat-datepicker-1">Ячейка 40 px: палец против 32 px</a>
     <a class="g-nav__sub" href="#pat-datepicker-2">Подтверждение «Отмена / Применить»</a>
     <a class="g-nav__sub" href="#pat-datepicker-3">Экранная клавиатура и поле даты</a>
     <a class="g-nav__sub" href="#pat-datepicker-4">Что показывать на 375 px: формат даты</a>
@@ -173,7 +179,7 @@
 
   <main class="g-main" id="main">
     <h1 class="g-title">Datepicker</h1>
-<p class="g-lead">Дата на мобиле: календарь шторкой во всю ширину, ячейка 40–48 px, подтверждение «Применить». На этой странице только паттерны поведения; каждый пример интерактивный — выберите день или впечатайте дату.</p>
+<p class="g-lead">Дата на мобиле: календарь шторкой во всю ширину, подтверждение «Применить». На этой странице только паттерны поведения; каждый пример интерактивный — выберите день или впечатайте дату.</p>
 
     <!-- ────────────────────────── Паттерны поведения ────────────────────────── -->
     <section>
@@ -212,7 +218,7 @@
         </article>
 
         <article class="pg-pat" id="pat-datepicker-1">
-          <h4 class="pg-pat__title">Ячейка 40–48 dp: палец против 32 px</h4>
+          <h4 class="pg-pat__title">Ячейка 40 px: палец против 32 px</h4>
           <div class="pg-pat__stage">
 <div class="pg-pat__phone" data-dp><div class="pg-dp-sheet"><div class="ds-datepicker" data-cal data-month="4" data-year="2026">
     <div class="ds-datepicker__control-panel">
@@ -224,9 +230,9 @@
     
   </div></div><p class="pg-pat__out" aria-live="polite"></p></div>
           </div>
-          <p class="pg-pat__note"><i>Пример:</i> Ячейка даты 40 × 40 px в строке недели высотой 48 px: цель нажатия не меньше 44 × 44 pt, как требуют MD3 и Apple HIG.</p>
+          <p class="pg-pat__note"><i>Пример:</i> Ячейка даты 40 × 40 px в строке недели высотой 44 px: цель нажатия не меньше 44 × 44 pt, как требуют MD3 и Apple HIG.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> в MD3 ячейка даты — 48dp × 48dp у docked и 40dp × 40dp у modal, тогда как Angular Material держит минимум 32 px и круглую ячейку (radius 999px); 32 px на мобиле меньше и требования MD3, и 44×44 pt из HIG.</p>
-          <p class="pg-pat__note"><b>Что делать нам:</b> держать ячейку даты 40×40 px, а область нажатия — не меньше 44 px, с высотой строки недели 48 px (в превью это .ds-elements--cell и .ds-datepicker__week-6).</p>
+          <p class="pg-pat__note"><b>Что делать нам:</b> держать ячейку даты 40×40 px, а область нажатия — не меньше 44 px, с высотой строки недели 44 px (в превью это .ds-elements--cell и .ds-datepicker__week-6).</p>
           <p class="pg-pat__src">Источники: Material Design 3 · Date pickers / Specs (https://m3.material.io/components/date-pickers/specs) · Angular Material · calendar-body.scss (https://raw.githubusercontent.com/angular/components/main/src/material/datepicker/calendar-body.scss) · Apple HIG · Buttons (https://developer.apple.com/design/human-interface-guidelines/buttons)</p>
         </article>
 
@@ -287,7 +293,7 @@
       </div>
       <span class="ds-input__icon" role="button" tabindex="0" aria-label="Открыть календарь" data-dp-toggle><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-date_range" data-ds-icon="1" aria-hidden="true"></span></span></span>
     </div></div>
-  </div></div><p class="pg-dp-caption">Формат ДД.ММ.ГГГГ</p><p class="pg-pat__out" aria-live="polite"></p></div>
+  </div></div><p class="pg-dp-caption">12 мая 2026 г. · формат ДД.ММ.ГГГГ</p><p class="pg-pat__out" aria-live="polite"></p></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Поле даты шириной 180 px с коротким форматом ДД.ММ.ГГГГ, под ним подсказка кеглем 12 px — формат не угадывается из «12 мая 2026 г.».</p>
           <p class="pg-pat__note"><b>Что происходит:</b> длинный формат («12 мая 2026 г.») не влезает в узкое поле рядом с иконкой календаря, а неясный формат даёт ошибки при вводе руками.</p>
@@ -709,7 +715,7 @@
   </div><div class="ds-select-container__button-group pg-dp-actions">
   <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text ds-select-container__button" type="button" data-dp-cancel><span class="ds-btn__label">Отмена</span></button>
   <button class="ds-btn ds-btn--m ds-btn--accent ds-btn--text ds-select-container__button" type="button" data-dp-apply><span class="ds-btn__label">Применить</span></button>
-</div></div><p class="pg-pat__out" aria-live="polite"></p></div>
+</div></div><p class="pg-dp-caption">Серые дни вне диапазона — подпись у них: «вне диапазона»</p><p class="pg-pat__out" aria-live="polite"></p></div>
           </div>
           <p class="pg-pat__note"><i>Пример:</i> Серая ячейка отличается от «вне диапазона», причина подписана под календарём, а запрет прошлого держит min-дата, а не отключённые вручную дни.</p>
           <p class="pg-pat__note"><b>Что происходит:</b> в календаре брони половина дней месяца серая, и на 375 px непонятно, это «занято», «закрыто» или ошибка загрузки — пользователь уходит из календаря, не выбрав дату.</p>
@@ -817,10 +823,10 @@
 })();
 
 </script>
+<script src="../../../components-web/guide/touch-cursor.js" defer></script>
 <script src="../../../icons/icons.js" defer></script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=13"></script>
 <script src="../../../components-web/guide/toc.js" defer></script>
-  <script src="../../../../_prototype/measure.js"></script>
 </body>
 </html>

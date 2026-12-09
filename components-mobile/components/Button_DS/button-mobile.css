@@ -79,9 +79,9 @@ icon-button-touch-target-size: 48px.
   top: 50%;
   width: 100%;
   height: 100%;
-  /* 44 — хит-регион на мобиле (решение заказчика 01.12.2026; было 48) */
-  min-width: 44px;
-  min-height: 44px;
+  /* 44 — стандарт тач-цели (решение владельца 04.12.2026) */
+  min-width: var(--ds-mobile-touch);
+  min-height: var(--ds-mobile-touch);
   transform: translate(-50%, -50%);
   /* ничего не рисуем: слой только расширяет область нажатия */
   background: none;
@@ -95,24 +95,55 @@ icon-button-touch-target-size: 48px.
 что на странице: см. «Что меняется на мобиле». */
 
 [data-mode="mobile"] .ds-btn--m:not([data-mode="desktop"] *) {
-  /* 44 = 12 (pad top) + 20 (строка) + 12 (pad bottom). Высота HUG — из
-     паддингов и строки, как в Figma; фиксировать height не нужно. */
+  /* Высота задана числом, как на десктопе (`height: 36` в button.css):
+     `box-sizing: border-box` считает бордер внутри высоты, поэтому тип заливки
+     (filled / outlined / text) на габарит не влияет — 44 у всех.
+     Паддинги остаются по Figma (12/16), содержимое центрирует flex. */
+  height: 44px;
   padding: var(--ds-space-3x) var(--ds-space-4x);      /* 12 / 16 */
   /* Кегль подписи на мобиле — 14/20, как на десктопе (Body S): кнопка не крупнее
      окружающего текста, M3 держит подпись кнопки на Label Large 14sp. Вариант 16
      отклонён в задаче «мобильные Button, FAB, Bottom action bar»: авто-зум касается
-     полей ввода, а не кнопок. Высота строки 20 → 12 + 20 + 12 = 44. */
+     полей ввода, а не кнопок. Высота строки 20 внутри 44. */
   font-size: var(--ds-typography-body-font-size-s);    /* 14px */
   line-height: var(--ds-typography-body-line-height-s); /* 20px */
 }
-/* S и XS на мобиле не меняются: остаются десктопные 28 и 24 (паддинги 4/8 и 4/6,
-   кегли 14 и 12, иконки 20 и 16) — переопределений для них нет. */
-/* Button icon: на мобиле меняется только M — 40 x 40 (10 + 20 + 10).
-   S (28) и XS (24) остаются десктопными — правил для них нет. */
+/* S — компактный размер мобильного набора, 28. Считается от ячейки таблицы:
+   Table content cell 36 (compact) даёт хотя бы по 4 сверху и снизу —
+   36 − 4 − 4 = 28. Высота, паддинги (4 / 8) и кегль 14/20 приходят из
+   десктопного CSS, мобильный слой задаёт только радиус 8.
+   XS 24 в мобильный набор не входит: это десктопный размер. */
+[data-mode="mobile"] .ds-btn--s:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-btn--xs:not([data-mode="desktop"] *) {
+  border-radius: var(--ds-radius-2x);                  /* 8 */
+}
+
+/* Button icon: M — 40 x 40 = 8 + 24 + 8 (иконка 24 по анкете 04.12.2026:
+   Андрей и Павел — «24 px, все иконки одинаковые»).
+   S — 28 x 28 по тому же счёту, что у кнопки: ячейка 36 минус по 4 сверху
+   и снизу. XS 24 в мобильный набор не входит. */
+[data-mode="mobile"] .ds-btn-icon--s:not([data-mode="desktop"] *),
+[data-mode="mobile"] .ds-btn-icon--xs:not([data-mode="desktop"] *) {
+  border-radius: var(--ds-radius-2x);                  /* 8 */
+}
+
 [data-mode="mobile"] .ds-btn-icon--m:not([data-mode="desktop"] *) {
   width: var(--ds-size-10x);                            /* 40 */
   height: var(--ds-size-10x);
-  padding: var(--ds-space-2-5x);                        /* 10 — иконка 20 */
+  /* 8 + 24 + 8: иконка 24 по анкете 04.12.2026 (Андрей и Павел),
+     контейнер тот же 40, тач-зона 48 без изменений. */
+  padding: var(--ds-space-2x);
+}
+
+/* Button icon: иконка 24 и радиус 12 на мобиле (анкета 04.12.2026:
+   «24 px — все иконки одинаковые» и «12 px — единое»). В базовом
+   button-icon.css значения зашиты числами, поэтому задаём здесь. */
+[data-mode="mobile"] .ds-btn-icon--m:not([data-mode="desktop"] *) {
+  border-radius: var(--ds-mobile-radius);                   /* 12 — только M */
+}
+[data-mode="mobile"] .ds-btn-icon--m:not([data-mode="desktop"] *) .ds-btn-icon__icon {
+  width: var(--ds-mobile-icon);                             /* 24 */
+  height: var(--ds-mobile-icon);
 }
 
 /* ── Button icon: фокус с клавиатуры ──────────────────────────────
@@ -195,7 +226,7 @@ icon-button-touch-target-size: 48px.
 
    Почему у кнопки в Loading нет тач-слоя
    --------------------------------------
-   На тач-экране `::after` у кнопки занят тач-слоем 48×48 (см. п. 1), и этот
+   На тач-экране `::after` у кнопки занят тач-слоем 44×44 (см. п. 1), и этот
    слой перебивал спиннер по специфичности: замер 25.11.2026 на мобильном
    стенде (375×812, тач-эмуляция) — вместо кольца 24×24 рисовался
    прямоугольник во всю кнопку (132,5×48 у варианта с иконками; в пробе с
@@ -319,8 +350,8 @@ Neutral #FFFFFF; Hover/Press — те же пары токенов);
   justify-content: center;
   box-sizing: border-box;
   /* 56 = 16 (pad) + 24 (иконка) + 16 (pad) — без числа 56 */
-  width: calc(var(--ds-space-4x) * 2 + var(--ds-icon-size-size-6x));
-  height: calc(var(--ds-space-4x) * 2 + var(--ds-icon-size-size-6x));
+  width: calc(var(--ds-space-4x) * 2 + var(--ds-mobile-icon));
+  height: calc(var(--ds-space-4x) * 2 + var(--ds-mobile-icon));
   padding: var(--ds-space-4x);
   border: 0;
   border-radius: var(--ds-radius-4x);
@@ -339,9 +370,9 @@ Neutral #FFFFFF; Hover/Press — те же пары токенов);
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: var(--ds-icon-size-size-6x);
-  height: var(--ds-icon-size-size-6x);
-  font-size: var(--ds-icon-size-size-6x);
+  width: var(--ds-mobile-icon);
+  height: var(--ds-mobile-icon);
+  font-size: var(--ds-mobile-icon);
   line-height: 1;
 }
 /* Стили (заливки — те же токены,
@@ -408,8 +439,8 @@ Neutral #FFFFFF; Hover/Press — те же пары токенов);
   position: absolute;
   inset: 0;
   margin: auto;
-  width: var(--ds-icon-size-size-6x);                 /* 24 */
-  height: var(--ds-icon-size-size-6x);
+  width: var(--ds-mobile-icon);                 /* 24 */
+  height: var(--ds-mobile-icon);
   border: var(--ds-stroke-0-5x) solid currentColor;  /* 2 */
   border-right-color: transparent;
   border-radius: 50%;

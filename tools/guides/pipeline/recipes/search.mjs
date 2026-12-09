@@ -86,7 +86,8 @@ export default {
       case 2: // кегль 16/24, высота 36, тач-зона 48
         return phone(`
           ${sfield({ value: 'Бар' })}
-          ` + tail('Кегль ввода 16 px — iOS не зумит страницу; крестик очистки с тач-зоной 48 px. Введите текст и нажмите крестик.'));
+          <button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Отмена</span></button>
+          ` + tail('Кегль ввода 16 px — iOS не зумит страницу; крестик очистки и «Отмена» с тач-зоной 44 px. Введите текст и нажмите крестик.'));
       case 3: // где живёт вход — строка над списком, sticky
         return phone(`
           <div class="pg-s-view" data-scroll>
@@ -131,7 +132,7 @@ export default {
       case 8: // очистка после ввода, зона 48
         return phone(`
           ${sfield({ value: '', placeholder: 'Search text' })}
-          ` + tail('До первого символа крестика нет; после ввода он появляется с зоной нажатия 48 px и очищает запрос.'));
+          ` + tail('До первого символа крестика нет; после ввода он появляется с зоной нажатия 44 px и очищает запрос.'));
       case 9: // малые данные — без поиска
         return phone(`
           <div class="pg-s-chiprow" data-chips>

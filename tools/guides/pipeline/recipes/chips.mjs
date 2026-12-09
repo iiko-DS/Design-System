@@ -1,6 +1,6 @@
 // Рецепт Chips: демо 1:1 из лаборатории рекомендаций (разметка уже на ds-chips-*),
 // плюс живой выбор чипа, снятие фильтра крестиком и «Сбросить» в шторке фильтров.
-import { labDemo, labHead, ibase, touchHintCss, touchHintJs, thumbOf } from './_lab.mjs';
+import { labDemo, labHead, ibase, thumbOf } from './_lab.mjs';
 
 const HINT_CHIP = '<p class="pg-pat__hint">Живой пример: тап по чипу включает и выключает фильтр.</p>';
 const HINT_CLOSE = '<p class="pg-pat__hint">Живой пример: крестик снимает фильтр.</p>';
@@ -54,12 +54,11 @@ export default {
   name: 'Chips',
   folder: 'Chips_DS',
 
-  lead: 'Чип на телефоне остаётся 32 px, а цель нажатия вокруг него — 44 px; набор в одну строку прокручивается вбок, зазор между чипами 8 px. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выбирает чип, крестик снимает фильтр.',
+  lead: 'Чип на телефоне остаётся компактным, а цель нажатия вокруг него — не меньше тач-минимума; набор в одну строку прокручивается вбок. На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — тап выбирает чип, крестик снимает фильтр.',
 
   headExtra: labHead,
 
   css: `
-  ${touchHintCss}
   /* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */
   .pg-pat__phone .pat__phone { min-width: 0; }
   /* R89: набор в одну строку реально прокручивается (группа по содержимому, а не по ширине родителя) */
@@ -90,6 +89,23 @@ export default {
       return `<div class="pg-pat__phone">${sheet(['Сыр', 'Приправа', 'Острая нота'])}</div>` +
         `<p class="pg-pat__hint">Живой пример: тап по чипу включает и выключает фильтр, «Сбросить» снимает все.</p>`;
     }
+    /* R96: «Что делать нам» — фильтры собираются пакетно, список перестраивается кнопкой.
+       Значит в примере должны быть и помеченные чипы, и кнопка «Показать N», и сам список. */
+    if (p.id === 'pat-chips-15') {
+      return `<div class="pg-pat__phone"><div class="pat__panel">` +
+        `<div class="ds-chips-group" style="gap:8px;flex-wrap:wrap">` +
+          `<div class="ds-chips ds-chips--filled" role="button" tabindex="0"><span class="ds-chips__icon"><span class="material-icons i-check" data-ds-icon="1" aria-hidden="true"></span></span><span class="ds-chips__label">Сыр</span></div>` +
+          `<div class="ds-chips ds-chips--outlined" role="button" tabindex="0"><span class="ds-chips__label">Соус</span></div>` +
+          `<div class="ds-chips ds-chips--outlined" role="button" tabindex="0"><span class="ds-chips__label">Острое</span></div>` +
+        `</div>` +
+        `<button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button" data-show><span class="ds-btn__label">Показать 12</span></button>` +
+        `<div class="ds-list-container" data-result>` +
+          `<div class="ds-list-item"><span class="ds-list-item__text">Пицца «Маргарита»</span></div>` +
+          `<div class="ds-list-item"><span class="ds-list-item__text">Паста «Карбонара»</span></div>` +
+        `</div>` +
+      `</div></div>` +
+      `<p class="pg-pat__hint">Живой пример: тапы по чипам только помечают фильтры — список ниже не перестраивается, пока не нажать «Показать N».</p>`;
+    }
     let h = mobileButtons(labDemo(p));
     let hint = '';
     if (/ds-chips__close/.test(body)) hint += HINT_CLOSE;
@@ -98,7 +114,7 @@ export default {
     return h + hint;
   },
 
-  script: ibase + touchHintJs + `
+  script: ibase + `
 (function () {
   var D = window.__demo;
   /* Чип-фильтр: тап включает/выключает выбранное состояние (filled + check из ДС). */
@@ -118,6 +134,18 @@ export default {
     } else if (!on && icon) {
       icon.remove();
     }
+  });
+  /* R96 / pat-chips-15: список перестраивается только кнопкой «Показать N», а не тапом по чипу. */
+  D.on(document, '.pat__panel [data-show]', 'click', function (btn) {
+    var panel = btn.closest('.pat__panel');
+    var list = panel && panel.querySelector('[data-result]');
+    if (!list) return;
+    var on = panel.querySelectorAll('.ds-chips--filled').length;
+    var items = ['Пицца «Маргарита»', 'Паста «Карбонара»', 'Салат «Цезарь»', 'Суп «Том Ям»'];
+    list.innerHTML = items.slice(0, Math.max(1, Math.min(items.length, on + 1))).map(function (t) {
+      return '<div class="ds-list-item"><span class="ds-list-item__text">' + t + '</span></div>';
+    }).join('');
+    btn.querySelector('.ds-btn__label').textContent = 'Показать ' + (on + 1) * 6;
   });
   /* Крестик: снимаем ровно этот чип, тап по телу чипа не удаляет. */
   D.on(document, '.pat__panel .ds-chips__close', 'click', function (el, e) {
@@ -180,6 +208,7 @@ export default {
 `,
 
   checks: [
+    { name: 'pat-15: список перестраивается по кнопке, а не по тапу', js: `(function(){var r=document.querySelector('#pat-chips-15');var list=r.querySelector('[data-result]');var hadFilled=r.querySelectorAll('.ds-chips--filled').length>0;var before=list.innerHTML;r.querySelector('.ds-chips').click();var afterTap=list.innerHTML;r.querySelector('[data-show]').click();var afterBtn=list.innerHTML;return !!list&&hadFilled&&before===afterTap&&afterBtn!==before;})()` },
     { name: 'pat-0: чип 32 px, подпись 14/20', js: `(function(){var r=document.querySelector('#pat-chips-0 .ds-chips');var lbl=getComputedStyle(r.querySelector('.ds-chips__label'));return Math.round(r.getBoundingClientRect().height)===32&&lbl.fontSize==='14px'&&lbl.lineHeight==='20px';})()` },
     { name: 'pat-0: цель нажатия вокруг чипа — слой 44 x 44', js: `(function(){var r=document.querySelector('#pat-chips-0 .ds-chips');var a=getComputedStyle(r,'::after');return a.minWidth==='44px'&&a.minHeight==='44px'&&a.position==='absolute';})()` },
     { name: 'pat-6: зазор между чипами 8 px', js: `(function(){var g=document.querySelector('#pat-chips-6 .ds-chips-group');return getComputedStyle(g).gap==='8px'&&g.querySelectorAll('.ds-chips').length===3;})()` },

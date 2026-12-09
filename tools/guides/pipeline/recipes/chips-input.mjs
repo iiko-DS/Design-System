@@ -21,7 +21,7 @@ export default {
   name: 'Chips Input',
   folder: 'Chips-Input_DS',
 
-  lead: 'Поле меток на телефоне: чипы внутри рамки поля, кадр с паддингами 16 px, чип 32 px и цель 48 px, метка создаётся запятой или кнопкой «Добавить». На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — ввод превращается в чип, крестик снимает метку.',
+  lead: 'Поле меток на телефоне: чипы внутри рамки поля, метка создаётся запятой или кнопкой «Добавить». На этой странице только паттерны поведения; примеры повторяют лабораторию рекомендаций и живые — ввод превращается в чип, крестик снимает метку.',
 
   headExtra: labHead,
 
@@ -96,7 +96,7 @@ export default {
 `,
 
   checks: [
-    { name: 'pat-0: кадр поля с паддингом 16 px, чип внутри 32 px', js: `(function(){var r=document.querySelector('#pat-chips-input-0');var fr=r.querySelector('.ds-chips-input__frame');var chip=r.querySelector('.ds-chips');return getComputedStyle(fr).paddingLeft==='16px'&&getComputedStyle(fr).paddingRight==='16px'&&Math.round(chip.getBoundingClientRect().height)===32&&!!r.querySelector('input');})()` },
+    { name: 'pat-0: кадр поля с паддингом 12 px, чип внутри 32 px', js: `(function(){var r=document.querySelector('#pat-chips-input-0');var fr=r.querySelector('.ds-chips-input__frame');var chip=r.querySelector('.ds-chips');return getComputedStyle(fr).paddingLeft==='12px'&&getComputedStyle(fr).paddingRight==='12px'&&Math.round(chip.getBoundingClientRect().height)===32&&!!r.querySelector('input');})()` },
     { name: 'pat-0: подпись поля 16 px, поле тянется по колонке', js: `(function(){var r=document.querySelector('#pat-chips-input-0');var box=r.querySelector('.ds-chips-input');var fr=r.querySelector('.ds-chips-input__frame');return getComputedStyle(r.querySelector('.ds-chips-input__label')).fontSize==='16px'&&Math.abs(box.getBoundingClientRect().width-fr.getBoundingClientRect().width)<=1;})()` },
     { name: 'pat-3: строки списка значений не ниже 48 px', js: `(function(){var r=document.querySelector('#pat-chips-input-3');var its=r.querySelectorAll('.ds-menu-item');return its.length===2&&Math.round(its[0].getBoundingClientRect().height)>=48;})()` },
     { name: 'pat-6: заглушка «+5» с иконкой unfold_more — кнопка набора', js: `(function(){var r=document.querySelector('#pat-chips-input-6');var chip=[].filter.call(r.querySelectorAll('.ds-chips'),function(c){return /\\+5/.test(c.textContent);})[0];return !!chip&&!!chip.querySelector('.i-unfold_more');})()` },

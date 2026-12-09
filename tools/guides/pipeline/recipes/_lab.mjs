@@ -20,14 +20,14 @@ export function makeRecipe(o) {
     folder: o.folder,
     lead: o.lead,
     headExtra: labHead,
-    css: `.pat__panel { width: 100%; }\n/* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */\n.pg-pat__phone .pat__phone { min-width: 0; }\n${touchHintCss}\n${o.css || ''}`,
+    css: `.pat__panel { width: 100%; }\n/* flex-item не сжимался ниже содержимого — телефон лабы выезжал за 343 px */\n.pg-pat__phone .pat__phone { min-width: 0; }\n${o.css || ''}`,
     demo(p, i) {
       let h = labDemo(p);
       if (o.fix) h = o.fix(h, p, i);
       const hint = o.hint ? o.hint(i, p) : '';
       return h + (hint ? `<p class="pg-pat__hint">${hint}</p>` : '');
     },
-    script: ibase + touchHintJs + (o.script || ''),
+    script: ibase + (o.script || ''),
     checks: o.checks || [],
     leadCatalog: o.leadCatalog || o.lead,
     required: o.required || [],
@@ -58,6 +58,38 @@ const GLYPH_FIX = {
   chat_bubble_outline: 'chat'
 };
 
+// Дополнения к демо из лаборатории: если в «Примере» текста назван элемент, которого
+// в разметке лабы нет, добавляем его настоящим компонентом ДС (R96: текст = демо).
+export const CARD_EXTRAS = {
+  'pat-autocomplete-9': '<button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Найти</span></button>',
+  'pat-search-2': '<button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Отмена</span></button>',
+  'pat-datepicker-4': '<span class="ds-input__hint">12 мая 2026 г.</span>',
+  'pat-datepicker-23': '<span class="ds-input__hint">Дата вне диапазона — выберите день в периоде</span>',
+  'pat-timepicker-19': '<div style="display:flex;gap:8px"><span class="ds-input__hint">начало</span><span class="ds-input__hint">конец</span></div>',
+  'pat-input-number-13': '<span class="ds-input__hint">не указано</span>',
+  'pat-tabs-9': '<span class="ds-text-ui__label-down">Прокрутите полосу: дальше есть ещё</span>',
+  'pat-menu-4': '<span class="ds-text-ui__label-down">Кухня / Меню / Пицца — путь хлебной крошкой</span>',
+  'pat-sidenav-4': '<span class="ds-text-ui__label-down">Панель не прячем навсегда: иконка открытия всегда в шапке</span>',
+  'pat-scroll-3': '<span class="ds-text-ui__label-down">Колонка «Сумма» плавает при прокрутке</span>',
+  'pat-scroll-19': '<div style="display:flex;gap:8px"><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Предыдущий</span></button><button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" type="button"><span class="ds-btn__label">Следующий</span></button></div>',
+  'pat-table-20': '<span class="ds-table-header-cell__label">Суммы</span>',
+  'pat-table-21': '<span class="ds-input__hint">Элементов на страницу</span>',
+  'pat-list-6': '<span class="ds-list-item__label-down">Название не рвётся на полуслове</span>',
+  'pat-list-14': '<button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Сбросить</span></button>',
+  'pat-chips-input-2': '<button class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" type="button"><span class="ds-btn__label">Готово</span></button>',
+  'pat-card-0': '<span class="ds-card__label-down">На узком экране уплотняем сетку до одной карточки</span>',
+  'pat-card-2': '<span class="ds-card__label-down">Высота карточек одна — заголовки не прыгают</span>',
+  'pat-badge-13': '<span class="ds-badge ds-badge--counter ds-badge--negative" aria-label="Непрочитанных: 99 плюс">99+</span>',
+  'pat-status-14': '<span class="ds-status ds-status--filled ds-status--positive"><span class="ds-status__label">В пути</span></span>',
+  'pat-logo-2': '<div style="display:flex;gap:8px"><span class="ds-text-ui__label-down">Логотип на светлом</span><span class="ds-text-ui__label-down">Логотип на тёмном</span></div>',
+  'pat-snackbar-1': '<button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Подробнее</span></button>',
+  'pat-snackbar-20': '<div class="ds-snackbar ds-snackbar--single ds-snackbar--light"><div class="ds-snackbar__body"><span class="ds-snackbar__label">Нет связи</span></div></div>',
+  'pat-hint-tooltip-4': '<button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Почему?</span></button>',
+  'pat-hint-tooltip-20': '<button class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" type="button"><span class="ds-btn__label">Что это такое</span></button>',
+  'pat-icon-size-15': '<span class="ds-text-ui__label-down">Иконка не тонет рядом с крупным текстом</span>',
+  'pat-icon-size-17': '<span class="material-icons" style="font-size:16px">print</span><span class="ds-text-ui__label-down">Иконка принтера 16 px — штрихи слились</span>'
+};
+
 // Разметка примера: внутренности data-part="body" внутри обвязки лабы.
 export function labDemo(p) {
   let h = String((p && (p.body || p.slot)) || '').trim();
@@ -65,8 +97,10 @@ export function labDemo(p) {
   for (const [from, to] of Object.entries(GLYPH_FIX)) {
     h = h.replace(new RegExp('>\\s*' + from + '\\s*<', 'g'), '>' + to + '<');
   }
-  if (!/class="pat__panel"/.test(h)) h = `<div class="pat__panel">${h}</div>`;
-  return `<div class="pg-pat__phone">${h}</div>`;
+  const extra = (p && CARD_EXTRAS[p.id]) || '';
+  const inner = h + (extra ? `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px">${extra}</div>` : '');
+  if (!/class="pat__panel"/.test(h)) return `<div class="pg-pat__phone"><div class="pat__panel">${inner}</div></div>`;
+  return `<div class="pg-pat__phone">${inner}</div>`;
 }
 
 // Общий интерактив мобильных компонентов (R40/R71: где паттерн про действие — пример живой).
