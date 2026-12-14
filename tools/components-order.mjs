@@ -51,3 +51,12 @@ export const PAGE_KINDS = {
   stand: { file: 'demo.html', title: 'Компоненты · стенд' },
   guide: { file: 'preview.html', title: 'Компоненты · гайд' },
 };
+
+// Дополнительные страницы-варианты в меню слева: пункт встаёт сразу после своего компонента
+// и только в своём виде страниц (guide). Где файла нет в слое — пункт пропускается.
+// Формат: { after: '<папка компонента>', dir, label, file }.
+export const PAGE_VARIANTS = {
+  guide: [
+    { after: 'Table_DS', dir: 'Table_DS', label: 'Table 2', file: 'preview-v2.html' },
+  ],
+};
