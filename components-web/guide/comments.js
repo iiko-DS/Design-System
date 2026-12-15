@@ -45,34 +45,222 @@
     return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
   }
 
-  /* ── общий сервер (необязательный) ─────────────────────────────────
-     Включается полем "api" в comments/config.json или атрибутом data-api.
-     Контракт: GET {api}/comments[?page=] → {comments:[…]}, POST {api}/comments {page, comment}. */
+  /* ── общее облако: шина событий ntfy + снимок истории (components-web/comments/data.json) ──
+     Работает из офисной сети и снаружи: событие {v:1, op:'put'|'del', …} уходит POST-ом в шину,
+     живые обновления приходят по SSE …/sse?since=…, история — из снимка data.json (GitHub Pages),
+     который раз в 5 минут собирает GitHub Action comments/sync.mjs. */
 
-  function apiBase() { return API.replace(/\/+$/, ''); }
+  var DEFAULT_BUS = 'https://ntfy.sh/iikods-ds-comments-7k2m9x4q';
+  var BUS = '';
+  var SNAPSHOT_URL = '';
+  var cloud = {};
+  var tombstones = {};
+  var lastEventTime = 0;
+  var seenEvents = {};
+  var es = null;
+  var snapFetching = false;
+  var SNAP_KEY = 'ds-comments:snap:v1';
+  var OUTBOX_KEY = 'ds-comments:out:v1';
+  var NET_TIMEOUT = 12000;
 
-  function endpoint() {
-    var base = apiBase();
-    return /\/comments$/.test(base) ? base : base + '/comments';
+  function fetchTimeout(url, opts, ms) {
+    opts = opts || {};
+    if (typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || NET_TIMEOUT);
+    opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; });
   }
 
-  function pushComment(c, attempt) {
-    if (!API) return Promise.resolve(false);
-    var tryNo = attempt || 1;
-    return fetch(endpoint(), {
+  function readOutbox() {
+    try { var a = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeOutbox(a) {
+    try { if (a && a.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(a)); else localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
+  }
+  function busPublish(ev) {
+    if (!BUS) return Promise.resolve(false);
+    return fetchTimeout(BUS, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ page: PAGE_ID, comment: c })
-    }).then(function (r) {
-      if (!r.ok) throw new Error('http ' + r.status);
-      c.synced = true;
-      c.syncError = null;
-      persist();
+      headers: { 'content-type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(ev)
+    }, 20000).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function flushOutbox() {
+    var list = readOutbox();
+    if (!list.length || !BUS) return Promise.resolve(false);
+    var changed = false;
+    return list.reduce(function (p, ev) {
+      return p.then(function () {
+        return busPublish(ev).then(function (ok) {
+          if (!ok) return;
+          changed = true;
+          var rest = readOutbox();
+          var s = JSON.stringify(ev);
+          for (var i = 0; i < rest.length; i++) { if (JSON.stringify(rest[i]) === s) { rest.splice(i, 1); break; } }
+          writeOutbox(rest);
+        });
+      });
+    }, Promise.resolve()).then(function () { return changed; });
+  }
+  function isTombstoned(id, c) {
+    var ts = tombstones[id];
+    if (!ts) return false;
+    if (!c) return true;
+    return String(ts) >= String(c.updatedAt || c.createdAt || '');
+  }
+  function busEventFor(c) {
+    var p = {};
+    Object.keys(c).forEach(function (k) { if (k !== 'synced' && k !== 'syncError') p[k] = c[k]; });
+    if (!p.page) p.page = PAGE_ID;
+    if (!p.updatedAt) p.updatedAt = p.createdAt || new Date().toISOString();
+    var ev = { v: 1, op: 'put', c: p };
+    /* ntfy принимает сообщение до 4 КБ: большие скриншоты в шину не влезают — шлём комментарий без них */
+    if (p.shots && p.shots.length && JSON.stringify(ev).length > 3900) {
+      delete p.shots;
+      p.shotsDropped = true;
+      ev = { v: 1, op: 'put', c: p };
+    }
+    if (JSON.stringify(ev).length > 3900) {
+      p.body = String(p.body || '').slice(0, 2800) + '…';
+    }
+    return ev;
+  }
+  function saveSnap() {
+    try {
+      localStorage.setItem(SNAP_KEY, JSON.stringify({
+        v: 1, at: Date.now(), lastEventTime: lastEventTime, deleted: tombstones,
+        comments: Object.keys(cloud).map(function (k) { return cloud[k]; })
+      }));
+    } catch (e) {}
+  }
+  function readCachedSnap() {
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function applySnapshot(snap) {
+    if (!snap) return;
+    var arr = Array.isArray(snap) ? snap : snap.comments;
+    if (Array.isArray(arr)) {
+      arr.forEach(function (c) {
+        if (!c || !c.id) return;
+        if (isTombstoned(c.id, c)) return;
+        var cur = cloud[c.id];
+        if (cur && String(cur.updatedAt || cur.createdAt || '') > String(c.updatedAt || c.createdAt || '')) return;
+        cloud[c.id] = c;
+      });
+    }
+    if (snap && snap.deleted && typeof snap.deleted === 'object') {
+      Object.keys(snap.deleted).forEach(function (id) {
+        if (!tombstones[id] || String(snap.deleted[id]) > String(tombstones[id])) tombstones[id] = snap.deleted[id];
+        if (cloud[id] && isTombstoned(id, cloud[id])) delete cloud[id];
+      });
+    }
+    if (snap && snap.lastEventTime && snap.lastEventTime > lastEventTime) lastEventTime = snap.lastEventTime;
+  }
+  function mergeCloud() {
+    var byId = {};
+    state.items.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+    Object.keys(cloud).forEach(function (id) {
+      var c = cloud[id];
+      if (!c || c.page !== PAGE_ID || isTombstoned(id, c)) return;
+      var cur = byId[id];
+      if (cur && cur.synced !== true) return;   /* неотправленная локальная версия важнее */
+      byId[id] = Object.assign({}, c, { synced: true });
+    });
+    Object.keys(byId).forEach(function (id) { if (isTombstoned(id, byId[id])) delete byId[id]; });
+    state.items = Object.keys(byId).map(function (k) { return byId[k]; });
+    persist();
+  }
+  function applyCloudEvent(ev, evTime) {
+    if (!ev || ev.v !== 1) return false;
+    if (ev.op === 'put' && ev.c && ev.c.id) {
+      if (isTombstoned(ev.c.id, ev.c)) return false;
+      var cur = cloud[ev.c.id];
+      if (cur && String(ev.c.updatedAt || ev.c.createdAt || '') < String(cur.updatedAt || cur.createdAt || '')) return false;
+      cloud[ev.c.id] = ev.c;
       return true;
-    }).catch(function () {
-      if (tryNo < 2) {
-        return new Promise(function (res) { setTimeout(res, 900); })
-          .then(function () { return pushComment(c, tryNo + 1); });
+    }
+    if (ev.op === 'del' && ev.id) {
+      tombstones[ev.id] = ev.ts || (evTime ? new Date(evTime * 1000).toISOString() : new Date().toISOString());
+      delete cloud[ev.id];
+      return true;
+    }
+    return false;
+  }
+  function handleBusMessage(msg) {
+    if (!msg || msg.event !== 'message' || !msg.message) return;
+    if (msg.id) {
+      if (seenEvents[msg.id]) return;
+      seenEvents[msg.id] = 1;
+      if (Object.keys(seenEvents).length > 500) seenEvents = {};
+    }
+    if (msg.time && msg.time > lastEventTime) lastEventTime = msg.time;
+    var ev = null;
+    try { ev = JSON.parse(msg.message); } catch (e) { return; }
+    if (!applyCloudEvent(ev, msg.time)) return;
+    saveSnap();
+    mergeCloud();
+    render();
+  }
+  function loadSnapshot() {
+    if (snapFetching || !SNAPSHOT_URL) return Promise.resolve(false);
+    var cached = readCachedSnap();
+    if (cached && cached.at && (Date.now() - cached.at) < 60000) return Promise.resolve(true);
+    snapFetching = true;
+    return fetchTimeout(SNAPSHOT_URL + '?ts=' + Date.now(), { cache: 'no-store' }, 30000)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (snap) {
+        snapFetching = false;
+        if (!snap) return false;
+        applySnapshot(snap);
+        saveSnap();
+        mergeCloud();
+        render();
+        return true;
+      }, function () { snapFetching = false; return false; });
+  }
+  function pollEvents() {
+    if (!BUS) return Promise.resolve(false);
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    return fetchTimeout(BUS + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' }, 15000)
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        if (txt) {
+          txt.split('\n').forEach(function (line) {
+            line = line.trim();
+            if (!line) return;
+            var msg = null;
+            try { msg = JSON.parse(line); } catch (e) { return; }
+            handleBusMessage(msg);
+          });
+        }
+        return true;
+      })
+      .catch(function () { return false; });
+  }
+  function subscribeLive() {
+    if (!BUS || typeof EventSource === 'undefined') return;
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; return; }
+    es.onmessage = function (e) {
+      var msg = null;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      handleBusMessage(msg);
+    };
+  }
+  function pushComment(c) {
+    if (!c) return Promise.resolve(false);
+    var ev = busEventFor(c);
+    return busPublish(ev).then(function (ok) {
+      if (ok) {
+        c.synced = true;
+        c.syncError = null;
+        cloud[c.id] = ev.c;
+        persist();
+        render();
+        return true;
       }
       c.synced = false;
       c.syncError = 'error';
@@ -80,81 +268,61 @@
       return false;
     });
   }
-
   function pendingItems() {
-    if (!API) return [];
     return state.items.filter(function (c) { return c.synced !== true; });
   }
-
   function syncPending() {
     var list = pendingItems();
     if (!list.length) return Promise.resolve(0);
-    return Promise.all(list.map(function (c) { return pushComment(c); }))
-      .then(function (res) {
-        var ok = res.filter(Boolean).length;
-        if (ok) render();
-        return ok;
-      });
+    return list.reduce(function (p, c) {
+      return p.then(function (n) { return pushComment(c).then(function (ok) { return n + (ok ? 1 : 0); }); });
+    }, Promise.resolve(0)).then(function (ok) {
+      if (ok) render();
+      return ok;
+    });
   }
-
   function pullComments() {
-    if (!API) return Promise.resolve(0);
-    return fetch(endpoint() + '?page=' + encodeURIComponent(PAGE_ID), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data) return 0;
-        var list = Array.isArray(data) ? data : data.comments;
-        if (!Array.isArray(list)) return 0;
-        var byId = {};
-        state.items.forEach(function (c) { byId[c.id] = c; });
-        var changed = 0;
-        list.forEach(function (c) {
-          if (!c || !c.id || !c.anchor) return;
-          var cur = byId[c.id];
-          if (!cur) { c.synced = true; byId[c.id] = c; changed++; return; }
-          if (String(c.updatedAt || c.createdAt) > String(cur.updatedAt || cur.createdAt)) {
-            c.synced = true;
-            byId[c.id] = c;
-            changed++;
-          } else if (cur.synced !== true) {
-            cur.synced = true;
-            changed++;
-          }
-        });
-        if (changed) {
-          state.items = Object.keys(byId).map(function (k) { return byId[k]; });
-          persist();
-          render();
-        }
-        return changed;
-      })
-      .catch(function () { return 0; });
+    mergeCloud();
+    render();
+    loadSnapshot().then(function (ok) { if (ok) pollEvents(); });
+    return pollEvents().then(function () { subscribeLive(); return 0; });
   }
-
-  function isPrivateHost() {
-    var h = location.hostname;
-    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
-      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  function startSync() {
+    var cached = readCachedSnap();
+    if (cached) applySnapshot(cached);
+    mergeCloud();
+    render();
+    loadSnapshot().then(function (ok) { if (ok) pollEvents(); });
+    pollEvents().then(function () { subscribeLive(); });
+    syncPending();
+    flushOutbox();
+    setInterval(function () {
+      if (document.hidden) return;
+      syncPending();
+      flushOutbox();
+      if (!es || es.readyState !== 1) pollEvents();
+    }, 15000);
   }
-
   function loadConfig() {
-    if (API) return Promise.resolve(API);
-    if (!SCRIPT || !SCRIPT.src) return Promise.resolve('');
-    var fallback = function () {
-      if (!API) { API = DEFAULT_API; pullComments(); }
-      return API;
-    };
+    if (BUS) return Promise.resolve(API);
+    BUS = DEFAULT_BUS;
+    try { SNAPSHOT_URL = new URL('../comments/data.json', SCRIPT.src).href; } catch (e) {}
+    API = BUS;
+    startSync();
     var url;
-    try { url = new URL('../../comments/config.json', SCRIPT.src).href; } catch (e) { return Promise.resolve(fallback()); }
-    return fetch(url, { cache: 'no-store' })
+    try { url = new URL('../../comments/config.json', SCRIPT.src).href; } catch (e) { return Promise.resolve(API); }
+    fetchTimeout(url + '?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
-        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
-        if (!api && isPrivateHost()) api = '/comments';
-        if (api) { API = api; pullComments(); return API; }
-        return fallback();
+        var bus = cfg && cfg.bus ? String(cfg.bus).trim() : '';
+        var snap = cfg && cfg.snapshot ? String(cfg.snapshot).trim() : '';
+        var busChanged = false;
+        if (bus && bus !== BUS) { BUS = bus; busChanged = true; }
+        if (snap) { try { SNAPSHOT_URL = new URL(snap, url).href; } catch (e) {} }
+        if (busChanged) pollEvents().then(subscribeLive);
       })
-      .catch(function () { return fallback(); });
+      .catch(function () {});
+    return Promise.resolve(API);
   }
 
   /* ── текст и якоря ───────────────────────────────────────────────── */

@@ -136,13 +136,21 @@
   var AUTHOR_KEY = 'ds-comments:author';
   var repoComments = [];
   var repoLoaded = false;
-  var remoteComments = [];
-  var API = '';
-  var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
-  var serverState = 'выключен';
+  var SNAP_KEY = 'ds-comments:snap:v1';
+  var OUTBOX_KEY = 'ds-comments:out:v1';
+  var DEFAULT_BUS = 'https://ntfy.sh/iikods-ds-comments-7k2m9x4q';
+  var BUS = '';
+  var SNAPSHOT_URL = '';
+  var cloud = {};
+  var tombstones = {};
+  var lastEventTime = 0;
+  var seenEvents = {};
+  var es = null;
+  var serverState = 'подключение…';
   var filter = 'all';
   var query = '';
   var facet = { platform: '', kind: '', comp: '' };
+  var REALTIME_MS = 15000;
 
   var listEl = document.getElementById('list');
   var statsEl = document.querySelector('.c-stats');
@@ -158,6 +166,16 @@
     if (isNaN(d)) return '';
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function fetchTimeout(url, opts, ms) {
+    opts = opts || {};
+    if (typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || 12000);
+    opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; });
   }
 
   function readLocal() {
@@ -180,72 +198,231 @@
     return repoComments.map(function (c) { return { c: c, page: c.page || '', repo: true }; });
   }
 
+  function isTombstoned(id, c) {
+    var ts = tombstones[id];
+    if (!ts) return false;
+    if (!c) return true;
+    return String(ts) >= String(c.updatedAt || c.createdAt || '');
+  }
+  function payloadOf(c) {
+    var p = {};
+    Object.keys(c).forEach(function (k) { if (k !== 'synced' && k !== 'syncError') p[k] = c[k]; });
+    return p;
+  }
   function readRemote() {
-    return remoteComments.map(function (c) { return { c: c, page: c.page || '', repo: false, remote: true }; });
+    var out = [];
+    Object.keys(cloud).forEach(function (id) {
+      var c = cloud[id];
+      if (!c || !c.anchor || String(c.page || '').indexOf('proto/') === 0) return;
+      if (isTombstoned(id, c)) return;
+      out.push({ c: c, page: String(c.page || ''), repo: false, remote: true });
+    });
+    return out;
   }
-
-  function apiBase() { return API.replace(/\/+$/, ''); }
-
-  function endpoint() {
-    var base = apiBase();
-    return /\/comments$/.test(base) ? base : base + '/comments';
-  }
-
-  function pushOne(c, page) {
-    if (!API || !c) return;
+  function readPage(page) {
     try {
-      fetch(endpoint(), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ page: page || c.page || '', comment: c })
-      }).catch(function () {});
+      var d = JSON.parse(localStorage.getItem(PREFIX + page) || '[]');
+      if (Array.isArray(d)) return d;
+      if (d && Array.isArray(d.comments)) return d.comments;
+    } catch (e) {}
+    return [];
+  }
+  function readOutbox() {
+    try { var a = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeOutbox(a) {
+    try { if (a && a.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(a)); else localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
+  }
+  function busPublish(ev) {
+    if (!BUS) return Promise.resolve(false);
+    return fetchTimeout(BUS, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(ev)
+    }, 20000).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function queueEvent(ev) {
+    var a = readOutbox();
+    a.push(ev);
+    if (a.length > 200) a = a.slice(-200);
+    writeOutbox(a);
+  }
+  function flushQueue() {
+    var list = readOutbox();
+    if (!list.length || !BUS) return Promise.resolve(false);
+    var changed = false;
+    return list.reduce(function (p, ev) {
+      return p.then(function () {
+        return busPublish(ev).then(function (ok) {
+          if (!ok) return;
+          changed = true;
+          var rest = readOutbox();
+          var s = JSON.stringify(ev);
+          for (var i = 0; i < rest.length; i++) { if (JSON.stringify(rest[i]) === s) { rest.splice(i, 1); break; } }
+          writeOutbox(rest);
+        });
+      });
+    }, Promise.resolve()).then(function () { return changed; });
+  }
+  function pushOne(c, page) {
+    if (!c) return Promise.resolve(false);
+    if (page && !c.page) c.page = page;
+    if (!c.updatedAt) c.updatedAt = c.createdAt || new Date().toISOString();
+    var payload = payloadOf(c);
+    var ev = { v: 1, op: 'put', c: payload };
+    if (payload.shots && payload.shots.length && JSON.stringify(ev).length > 3900) {
+      delete payload.shots;
+      payload.shotsDropped = true;
+      ev = { v: 1, op: 'put', c: payload };
+    }
+    if (JSON.stringify(ev).length > 3900) payload.body = String(payload.body || '').slice(0, 2800) + '…';
+    return busPublish(ev).then(function (ok) {
+      if (ok) { cloud[c.id] = payload; serverState = 'подключён'; }
+      return ok;
+    });
+  }
+  function deleteRemote(id) {
+    var ev = { v: 1, op: 'del', id: id, ts: new Date().toISOString() };
+    tombstones[id] = ev.ts;
+    delete cloud[id];
+    saveSnap();
+    busPublish(ev).then(function (ok) { if (!ok) queueEvent(ev); });
+  }
+  function saveSnap() {
+    try {
+      localStorage.setItem(SNAP_KEY, JSON.stringify({
+        v: 1, at: Date.now(), lastEventTime: lastEventTime, deleted: tombstones,
+        comments: Object.keys(cloud).map(function (k) { return cloud[k]; })
+      }));
     } catch (e) {}
   }
-
-  function deleteRemote(id) {
-    if (!API) return;
-    try { fetch(endpoint() + '?id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(function () {}); } catch (e) {}
+  function readCachedSnap() {
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) { return null; }
   }
-
-  function isPrivateHost() {
-    var h = location.hostname;
-    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
-      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  function applySnapshot(snap) {
+    if (!snap) return;
+    var arr = Array.isArray(snap) ? snap : snap.comments;
+    if (Array.isArray(arr)) {
+      arr.forEach(function (c) {
+        if (!c || !c.id) return;
+        if (String(c.page || '').indexOf('proto/') === 0) return;
+        if (isTombstoned(c.id, c)) return;
+        var cur = cloud[c.id];
+        if (cur && String(cur.updatedAt || cur.createdAt || '') > String(c.updatedAt || c.createdAt || '')) return;
+        cloud[c.id] = c;
+      });
+    }
+    if (snap && snap.deleted && typeof snap.deleted === 'object') {
+      Object.keys(snap.deleted).forEach(function (id) {
+        if (!tombstones[id] || String(snap.deleted[id]) > String(tombstones[id])) tombstones[id] = snap.deleted[id];
+        if (cloud[id] && isTombstoned(id, cloud[id])) delete cloud[id];
+      });
+    }
+    if (snap && snap.lastEventTime && snap.lastEventTime > lastEventTime) lastEventTime = snap.lastEventTime;
   }
-
-  function loadApi(force) {
+  function applyCloudEvent(ev, evTime) {
+    if (!ev || ev.v !== 1) return false;
+    if (ev.op === 'put' && ev.c && ev.c.id) {
+      if (isTombstoned(ev.c.id, ev.c)) return false;
+      var cur = cloud[ev.c.id];
+      if (cur && String(ev.c.updatedAt || ev.c.createdAt || '') < String(cur.updatedAt || cur.createdAt || '')) return false;
+      cloud[ev.c.id] = ev.c;
+      return true;
+    }
+    if (ev.op === 'del' && ev.id) {
+      tombstones[ev.id] = ev.ts || (evTime ? new Date(evTime * 1000).toISOString() : new Date().toISOString());
+      delete cloud[ev.id];
+      return true;
+    }
+    return false;
+  }
+  function handleBusMessage(msg) {
+    if (!msg || msg.event !== 'message' || !msg.message) return;
+    if (msg.id) {
+      if (seenEvents[msg.id]) return;
+      seenEvents[msg.id] = 1;
+      if (Object.keys(seenEvents).length > 500) seenEvents = {};
+    }
+    if (msg.time && msg.time > lastEventTime) lastEventTime = msg.time;
+    var ev = null;
+    try { ev = JSON.parse(msg.message); } catch (e) { return; }
+    if (applyCloudEvent(ev, msg.time)) { saveSnap(); render(); }
+  }
+  function loadConfig() {
     var q = new URLSearchParams(location.search).get('api');
-    if (q) { API = q.trim(); return loadRemote(); }
-    if (API && !force) return Promise.resolve();
-    var fallback = function () {
-      if (API && !force) return;
-      API = DEFAULT_API;
-      return loadRemote();
-    };
-    return fetch('../comments/config.json?v=' + Date.now(), { cache: 'no-store' })
+    if (q) { BUS = q.trim(); return Promise.resolve(); }
+    return fetchTimeout('../comments/config.json?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
-        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
-        if (!api && isPrivateHost()) api = '/comments';
-        if (api) { API = api; return loadRemote(); }
-        return fallback();
+        var bus = cfg && cfg.bus ? String(cfg.bus).trim() : '';
+        var snap = cfg && cfg.snapshot ? String(cfg.snapshot).trim() : '';
+        if (bus) BUS = bus;
+        if (snap) { try { SNAPSHOT_URL = new URL(snap, new URL('../comments/config.json', location.href).href).href; } catch (e) {} }
       })
-      .catch(fallback);
+      .catch(function () {});
   }
-
-  function loadRemote() {
-    if (!API) return Promise.resolve();
-    return fetch(endpoint(), { cache: 'no-store' })
+  function loadRemote(force) {
+    var cached = readCachedSnap();
+    if (cached) applySnapshot(cached);
+    if (!force && cached && cached.at && (Date.now() - cached.at) < 60000) return Promise.resolve();
+    if (!SNAPSHOT_URL) return Promise.resolve();
+    return fetchTimeout(SNAPSHOT_URL + '?ts=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data) { serverState = 'недоступен'; render(); return; }
-        var list = Array.isArray(data) ? data : data.comments;
-        /* комментарии прототипов ProtoApp-Draft (page начинается с 'proto/') живут в своём каталоге ProtoApp-Draft/comments.html */
-        remoteComments = Array.isArray(list) ? list.filter(function (c) { return c && c.id && c.anchor && String(c.page || '').indexOf('proto/') !== 0; }) : [];
+      .then(function (snap) {
+        if (!snap) return;
+        applySnapshot(snap);
+        saveSnap();
         serverState = 'подключён';
-        render();
       })
-      .catch(function () { serverState = 'недоступен'; render(); });
+      .catch(function () { if (serverState !== 'подключён') serverState = 'недоступен'; });
+  }
+  function pollEvents() {
+    if (!BUS) return Promise.resolve(false);
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    return fetchTimeout(BUS + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' }, 15000)
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        if (txt) {
+          txt.split('\n').forEach(function (line) {
+            line = line.trim();
+            if (!line) return;
+            var msg = null;
+            try { msg = JSON.parse(line); } catch (e) { return; }
+            handleBusMessage(msg);
+          });
+        }
+        serverState = 'подключён';
+        return true;
+      })
+      .catch(function () { serverState = 'недоступен'; return false; });
+  }
+  function subscribeLive() {
+    if (!BUS || typeof EventSource === 'undefined') return;
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; return; }
+    es.onopen = function () { serverState = 'подключён'; render(); };
+    es.onmessage = function (e) {
+      var msg = null;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      handleBusMessage(msg);
+    };
+    es.onerror = function () { serverState = 'недоступен'; render(); };
+  }
+  function flushPending() {
+    var pend = readLocal().filter(function (r) { return r.c.synced !== true; });
+    if (!pend.length) return Promise.resolve(false);
+    return pend.reduce(function (p, rec) {
+      return p.then(function (any) {
+        return pushOne(rec.c, rec.page).then(function (ok) {
+          if (!ok) return any;
+          var arr = readPage(rec.page);
+          arr.forEach(function (x) { if (x.id === rec.c.id) { x.synced = true; delete x.syncError; } });
+          savePage(rec.page, arr);
+          return true;
+        });
+      });
+    }, Promise.resolve(false));
   }
 
   function pageHref(page, blockId) {
@@ -292,17 +469,22 @@
   }
 
   function updateLocal(rec, fn) {
-    var key = PREFIX + (rec.page || '');
-    var arr = [];
-    try { arr = JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e) {}
-    if (!Array.isArray(arr)) arr = [];
+    var arr = readPage(rec.page || '');
     arr = fn(arr) || arr;
     savePage(rec.page, arr);
     var changed = null;
     arr.forEach(function (x) { if (x.id === rec.c.id) changed = x; });
     if (changed) {
       changed.updatedAt = new Date().toISOString();
-      pushOne(changed, rec.page);
+      changed.synced = false;
+      savePage(rec.page, arr);
+      pushOne(changed, rec.page).then(function (ok) {
+        if (!ok) return;
+        var arr2 = readPage(rec.page);
+        arr2.forEach(function (x) { if (x.id === changed.id) { x.synced = true; delete x.syncError; } });
+        savePage(rec.page, arr2);
+        render();
+      });
     }
     render();
   }
@@ -391,6 +573,7 @@
     var seen = {}, all = [];
     readRemote().concat(readLocal(), readRepo()).forEach(function (r) {
       if (seen[r.c.id]) return;
+      if (isTombstoned(r.c.id, r.c)) return;
       seen[r.c.id] = 1;
       all.push(r);
     });
@@ -416,7 +599,7 @@
   function updatePendingBar(all) {
     var bar = document.querySelector('.c-pending');
     if (!bar) return;
-    var n = all.filter(function (r) { return !r.repo && !r.remote && r.c.synced !== true && API; }).length;
+    var n = all.filter(function (r) { return !r.repo && !r.remote && r.c.synced !== true && BUS; }).length;
     if (!n) { bar.setAttribute('hidden', ''); return; }
     bar.removeAttribute('hidden');
     bar.innerHTML = 'Не отправлено в облако: ' + n + ' <button type="button">Отправить</button>';
@@ -424,33 +607,21 @@
   }
 
   function retryAllPending() {
-    var all = readLocal();
-    var pending = all.filter(function (r) { return r.c.synced !== true; });
+    var pending = readLocal().filter(function (r) { return r.c.synced !== true; });
     if (!pending.length) { toast('Все комментарии уже в облаке'); return; }
-    var start = (serverState === 'подключён') ? Promise.resolve() : loadApi(true);
-    start.then(function () {
-      return Promise.all(pending.map(function (r) {
-        return fetch(endpoint(), {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ page: r.page, comment: r.c })
-        }).then(function (res) {
-          if (!res.ok) return false;
-          savePage(r.page, (function () {
-            var arr = [];
-            try { arr = JSON.parse(localStorage.getItem(PREFIX + r.page) || '[]') || []; } catch (e) {}
-            if (!Array.isArray(arr)) arr = [];
-            arr.forEach(function (x) { if (x.id === r.c.id) x.synced = true; });
-            return arr;
-          })());
-          return true;
-        }).catch(function () { return false; });
-      }));
-    }).then(function (res) {
-      var ok = res ? res.filter(Boolean).length : 0;
+    return Promise.all(pending.map(function (r) {
+      return pushOne(r.c, r.page).then(function (ok) {
+        if (!ok) return false;
+        var arr = readPage(r.page);
+        arr.forEach(function (x) { if (x.id === r.c.id) { x.synced = true; delete x.syncError; } });
+        savePage(r.page, arr);
+        return true;
+      });
+    })).then(function (res) {
+      var ok = res.filter(Boolean).length;
       toast(ok ? 'Отправлено: ' + ok : 'Облако недоступно — данные остались локально, ничего не потеряно');
-      return loadRemote();
-    }).then(function () { render(); });
+      render();
+    });
   }
 
   function render() {
@@ -540,8 +711,10 @@
     }
     if (!rec.repo) {
       acts.appendChild(iconBtn('delete', 'Удалить комментарий', true, function () {
-        if (rec.remote) deleteRemote(c.id);
-        updateLocal(rec, function (arr) { return arr.filter(function (x) { return x.id !== c.id; }); });
+        deleteRemote(c.id);
+        var arr = readPage(rec.page).filter(function (x) { return x.id !== c.id; });
+        savePage(rec.page, arr);
+        render();
       }));
     }
     side.appendChild(acts);
@@ -565,29 +738,30 @@
 
   function toggleDone(rec) {
     var c = rec.c;
-    var next = Object.assign({}, c, {
+    var now = new Date().toISOString();
+    var next = Object.assign({}, payloadOf(c), {
       done: !c.done,
-      doneAt: c.done ? null : new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      doneAt: c.done ? null : now,
+      updatedAt: now
     });
-    if (rec.remote) {
-      for (var i = 0; i < remoteComments.length; i++) {
-        if (remoteComments[i].id === c.id) remoteComments[i] = next;
-      }
-      pushOne(next, rec.page);
-    }
-    updateLocal({ c: c, page: rec.page }, function (arr) {
-      var found = false;
-      arr.forEach(function (x) {
-        if (x.id === c.id) { x.done = next.done; x.doneAt = next.doneAt; x.updatedAt = next.updatedAt; found = true; }
-      });
-      if (!found) {
-        next.page = rec.page;
-        arr.push(next);
-      }
-      return arr;
+    next.page = rec.page;
+    cloud[c.id] = next;
+    var arr = readPage(rec.page);
+    var found = false;
+    arr = arr.map(function (x) {
+      if (x.id !== c.id) return x;
+      found = true;
+      return Object.assign({}, x, { done: next.done, doneAt: next.doneAt, updatedAt: next.updatedAt, synced: false });
     });
+    if (!found) arr.push(Object.assign({}, next, { synced: false }));
+    savePage(rec.page, arr);
     render();
+    pushOne(next, rec.page).then(function (ok) {
+      if (!ok) return;
+      var arr2 = readPage(rec.page);
+      arr2.forEach(function (x) { if (x.id === c.id) { x.synced = true; delete x.syncError; } });
+      savePage(rec.page, arr2);
+    });
   }
 
   function btn(label, kind) {
@@ -658,10 +832,11 @@
       if (!Array.isArray(arr)) arr = [];
       var ids = {};
       arr.forEach(function (c) { ids[c.id] = 1; });
-      byPage[page].forEach(function (c) { if (!ids[c.id]) arr.push(c); });
+      byPage[page].forEach(function (c) { if (!ids[c.id]) { c.synced = false; arr.push(c); } });
       savePage(page, arr);
     });
     render();
+    retryAllPending();
   }
 
   document.querySelectorAll('.c-chip').forEach(function (chip) {
@@ -691,7 +866,7 @@
   var search = document.querySelector('.c-search');
   search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); render(); });
 
-  document.querySelector('[data-act=refresh]').addEventListener('click', function () { loadRepo(); loadRemote(); });
+  document.querySelector('[data-act=refresh]').addEventListener('click', function () { loadRepo(); refresh(true); });
   document.addEventListener('click', function (e) {
     var img = e.target && e.target.getAttribute && e.target.getAttribute('data-shot') ? e.target : null;
     if (!img) return;
@@ -727,9 +902,30 @@
     }).catch(function () {});
   }
 
+  var busy = false;
+  function refresh(forceSnap) {
+    if (busy) return Promise.resolve();
+    busy = true;
+    return loadRemote(forceSnap)
+      .then(function () { return pollEvents(); })
+      .then(function () { return flushPending(); })
+      .then(function () { return flushQueue(); })
+      .then(function () { busy = false; render(); }, function () { busy = false; render(); });
+  }
+
+  BUS = DEFAULT_BUS;
+  try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
   render();
   loadRepo();
-  loadApi();
+  refresh(true).then(function () { subscribeLive(); });
+  loadConfig();
+  window.addEventListener('online', function () { refresh(); });
+  setInterval(function () {
+    if (document.hidden) return;
+    flushPending();
+    flushQueue();
+    if (!es || es.readyState !== 1) refresh();
+  }, REALTIME_MS);
 })();
 </script>
 </body></html>
