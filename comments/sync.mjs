@@ -6,13 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const cfg = JSON.parse(fs.readFileSync(path.join(root, 'comments/config.json'), 'utf8'));
+const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+const cfg = readJson(path.join(root, 'comments/config.json'));
 const bus = String(cfg.bus || '').replace(/\/+$/, '');
 if (!bus) { console.error('no bus in comments/config.json'); process.exit(1); }
 
 const dataPath = path.join(root, 'components-web/comments/data.json');
 let data = { v: 1, updatedAt: null, lastEventTime: 0, comments: [], deleted: {} };
-try { data = JSON.parse(fs.readFileSync(dataPath, 'utf8')); } catch (e) {}
+try { data = readJson(dataPath); } catch (e) {}
 const comments = {};
 (data.comments || []).forEach((c) => { if (c && c.id) comments[c.id] = c; });
 const deleted = data.deleted && typeof data.deleted === 'object' ? data.deleted : {};
