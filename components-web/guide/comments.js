@@ -16,7 +16,6 @@
   var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
   var STORE_KEY = 'ds-comments:v1:' + PAGE_ID;
   var AUTHOR_KEY = 'ds-comments:author';
-  var KIND_KEY = 'ds-comments:kind';
   var OPEN_HL = 'ds-comment-open';
   var DONE_HL = 'ds-comment-done';
   var MAX_QUOTE = 300;
@@ -556,9 +555,6 @@
       'font:400 14px/20px Roboto,Arial,sans-serif;color:#222;outline:none}',
     'textarea:focus{border-color:#448aff;box-shadow:0 0 0 2px rgba(68,138,255,.18)}',
     'input[name=author]{width:100%;border:1px solid #dcdfe4;border-radius:6px;padding:6px 8px;font:400 12px/16px Roboto,Arial,sans-serif}',
-    '.kind-row{display:flex;align-items:center;gap:16px;font:400 12px/16px Roboto,Arial,sans-serif;color:#5b6070}',
-    '.kind-opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer}',
-    '.kind-opt input{margin:0;accent-color:#448aff}',
     '.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:nowrap}',
     '.row--split{justify-content:space-between}',
     '.hint{font:400 11px/14px Roboto,Arial,sans-serif;color:#8a8f9c;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -624,10 +620,6 @@
     composer.innerHTML =
       '<div class="quote"></div>' +
       '<input name="author" type="text" placeholder="Ваше имя" maxlength="40">' +
-      '<div class="kind-row" role="radiogroup" aria-label="Тип комментария">' +
-        '<label class="kind-opt"><input type="radio" name="cmt-kind" value="task" checked>Задача — нужно исправить</label>' +
-        '<label class="kind-opt"><input type="radio" name="cmt-kind" value="note">Заметка — просто на заметку</label>' +
-      '</div>' +
       '<textarea placeholder="Что не так или что уточнить… (можно вставить скриншот: Ctrl+V)"></textarea>' +
       '<div class="shots"></div>' +
       '<div class="row row--split"><span class="hint">Ctrl+V — скриншот · Ctrl+Enter — сохранить</span><span class="row">' +
@@ -921,7 +913,7 @@
       el.appendChild(shots);
     }
     el.appendChild(h('div', { class: 'card__meta' },
-      (c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) + ' · ' + (c.kind === 'note' ? 'заметка' : 'задача') + (lost ? ' · якорь не найден' : '')));
+      (c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) + (lost ? ' · якорь не найден' : '')));
 
     var tools = h('div', { class: 'card__tools' });
     var bDone = h('button', { type: 'button', class: 'btn btn--ghost' }, c.done ? 'Вернуть' : 'Снять');
@@ -1109,10 +1101,6 @@
     ui.composer.style.left = left + 'px';
     ui.composer.style.top = top + 'px';
     ui.author.value = ui.author.value || '';
-    var lastKind = 'task';
-    try { lastKind = localStorage.getItem(KIND_KEY) === 'note' ? 'note' : 'task'; } catch (e) {}
-    var radios = ui.composer.querySelectorAll('input[name=cmt-kind]');
-    for (var ri = 0; ri < radios.length; ri++) radios[ri].checked = radios[ri].value === lastKind;
     ui.textarea.focus();
   }
 
@@ -1130,12 +1118,9 @@
     if (!anchor || (!body && !shots.length)) { ui.textarea.focus(); return; }
     var author = ui.author.value.trim() || 'без имени';
     try { localStorage.setItem(AUTHOR_KEY, author); } catch (e) {}
-    var kindEl = ui.composer.querySelector('input[name=cmt-kind]:checked');
-    var kind = kindEl && kindEl.value === 'note' ? 'note' : 'task';
-    try { localStorage.setItem(KIND_KEY, kind); } catch (e) {}
     var now = new Date().toISOString();
     var created = {
-      id: uid(), page: PAGE_ID, anchor: anchor, author: author, kind: kind,
+      id: uid(), page: PAGE_ID, anchor: anchor, author: author,
       createdAt: now, updatedAt: now, body: body, done: false
     };
     if (shots.length) created.shots = shots;
