@@ -223,7 +223,8 @@
       .then(function (data) {
         if (!data) { serverState = 'недоступен'; render(); return; }
         var list = Array.isArray(data) ? data : data.comments;
-        remoteComments = Array.isArray(list) ? list.filter(function (c) { return c && c.id && c.anchor; }) : [];
+        /* комментарии прототипов ProtoApp-Draft (page начинается с 'proto/') живут в своём каталоге ProtoApp-Draft/comments.html */
+        remoteComments = Array.isArray(list) ? list.filter(function (c) { return c && c.id && c.anchor && String(c.page || '').indexOf('proto/') !== 0; }) : [];
         serverState = 'подключён';
         render();
       })
