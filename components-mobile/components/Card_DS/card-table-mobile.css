@@ -1,0 +1,231 @@
+/* ============================================================
+   iiko DS Mobile — Card Table mobile (карточка записи)
+   ------------------------------------------------------------
+   Карточка применяется только внутри компонента Card
+   (.ds-card > .ds-card__content): обёртка задаёт белый фон,
+   радиус 8 и паддинг 12/16. Отдельно не используется.
+
+   Структура: Header (52) · Divider 1 · Content (144) ·
+   Divider 1 · Footer с двумя блоками дат (44).
+   Типографика: заголовок — Body M 16/24 medium, остальной
+   текст — Caption L 12/16 regular. Ширину задаёт колонка.
+   Подключение: components-mobile/components/index.css
+   ============================================================ */
+
+.ds-card-table-mobile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-family: var(--ds-font-family, Roboto, sans-serif);
+  color: var(--ds-color-text-primary, #333333);
+}
+
+/* ── Header: чекбокс · заголовок + статус · меню ─────────────────── */
+
+.ds-card-table-mobile__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-2x, 8px);
+  padding-bottom: var(--ds-space-3x, 12px);
+  box-sizing: border-box;
+}
+
+.ds-card-table-mobile__slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--ds-size-8x, 32px);
+  height: var(--ds-size-8x, 32px);
+  box-sizing: border-box;
+  color: var(--ds-color-icon-primary, #616161);
+}
+
+/* В карточке чекбокс занимает слот 32, а не строку 48:
+   маркер 24 и подложка 28 центрируются внутри, клик — по всему слоту. */
+[data-mode="mobile"] .ds-card-table-mobile__slot .ds-checkbox {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+/* маркер в карточке — 24 (в слоте 32 с полями 4), как в макете */
+[data-mode="mobile"] .ds-card-table-mobile__slot .ds-checkbox__box {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+  background-size: 24px 24px;
+}
+
+/* Icon Size в шапке работает как кнопка действия */
+.ds-card-table-mobile__menu-btn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-color-icon-primary, #616161);
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.ds-card-table-mobile__menu-btn:focus-visible {
+  outline: 2px solid var(--ds-color-stroke-accent, #448aff);
+  outline-offset: 2px;
+}
+
+.ds-card-table-mobile__title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-2x, 8px);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ds-card-table-mobile__titles {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.ds-card-table-mobile__name {
+  display: block;
+  overflow: hidden;
+  font-size: var(--ds-font-body-m-16-normal-medium-size, 16px);
+  line-height: var(--ds-font-body-m-16-normal-medium-line, 24px);
+  letter-spacing: var(--ds-font-body-m-16-normal-medium-spacing, 0.5px);
+  font-weight: var(--ds-font-body-m-16-normal-medium-weight, 500);
+  color: var(--ds-color-text-ui-link-text-color, #448aff);
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ds-card-table-mobile__date {
+  display: block;
+}
+
+/* ── Divider ─────────────────────────────────────────────────────── */
+
+.ds-card-table-mobile__divider {
+  flex: none;
+  height: 1px;
+  box-sizing: border-box;
+  border: 0;
+  border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  background: none;
+}
+
+/* ── Content: строки «поле — значение» ───────────────────────────── */
+
+.ds-card-table-mobile__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2x, 8px);
+  padding: var(--ds-space-3x, 12px) 0;
+  box-sizing: border-box;
+}
+
+.ds-card-table-mobile__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-4x, 16px);
+  min-width: 0;
+}
+
+.ds-card-table-mobile__label {
+  flex: 0 0 100px;
+  min-width: 0;
+}
+
+.ds-card-table-mobile__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ds-color-text-primary, #333333);
+}
+
+/* значение с тегом: тег переносится на следующую строку */
+.ds-card-table-mobile__value-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ds-space-2x, 8px);
+  row-gap: 0;
+}
+
+/* ── Footer: блоки дат ───────────────────────────────────────────── */
+
+.ds-card-table-mobile__footer {
+  display: flex;
+  gap: var(--ds-space-2x, 8px);
+  padding-top: var(--ds-space-3x, 12px);
+  box-sizing: border-box;
+}
+
+.ds-card-table-mobile__meta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-2x, 8px);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ds-card-table-mobile__meta-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  color: var(--ds-color-icon-primary, #616161);
+}
+
+.ds-card-table-mobile__meta-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ── Типографика Caption L 12/16 ─────────────────────────────────── */
+
+.ds-card-table-mobile__date,
+.ds-card-table-mobile__label,
+.ds-card-table-mobile__value,
+.ds-card-table-mobile__meta-label,
+.ds-card-table-mobile__meta-value {
+  font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px);
+  line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px);
+  letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, 0.5px);
+  font-weight: var(--ds-font-caption-l-12-normal-regular-weight, 400);
+}
+
+.ds-card-table-mobile__date,
+.ds-card-table-mobile__label,
+.ds-card-table-mobile__meta-label {
+  color: var(--ds-color-text-secondary, #616161);
+}
+
+/* ── Status внутри карточки — компактный, как в макете ──────────────
+   Мобильный слой Status даёт 14/20 и паддинги 6/8; в карточке
+   статус занимает одну строку 12/16: filled 24 (4/6), text 16. */
+
+[data-mode="mobile"] .ds-card-table-mobile .ds-status.ds-status {
+  gap: var(--ds-space-1x, 4px);
+  padding: var(--ds-space-1x, 4px) var(--ds-space-1-5x, 6px);
+}
+
+[data-mode="mobile"] .ds-card-table-mobile .ds-status.ds-status--text {
+  padding: 0;
+}
+
+[data-mode="mobile"] .ds-card-table-mobile .ds-status .ds-status__label.ds-status__label {
+  font-size: var(--ds-font-caption-l-12-normal-medium-size, 12px);
+  line-height: var(--ds-font-caption-l-12-normal-medium-line, 16px);
+  letter-spacing: var(--ds-font-caption-l-12-normal-medium-spacing, 0.5px);
+  font-weight: var(--ds-font-caption-l-12-normal-medium-weight, 500);
+}
