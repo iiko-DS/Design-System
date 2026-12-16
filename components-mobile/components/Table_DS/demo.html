@@ -1,17 +1,36 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru" data-mode="mobile">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Table — мобильная версия</title>
+<title>Table — desktop и mobile</title>
 <!--
-  Демо стенд компонента Table (мобильная версия). Папка: DS/components-mobile/components/Table_DS/.
-  Анатомия — гайд components-web/components/Table_DS/preview.html
+  Демо стенд компонента Table (desktop и mobile — один и тот же компонент).
+  Папка: DS/components-mobile/components/Table_DS/.
+  Анатомия — гайд preview.html
   (Table header row/cell, Table content row/cell, Element cell → Text UI).
+
+  ВАЖНО: для мобилы используется десктопная таблица без изменений.
   Мобильные правила — components-mobile/components/Table_DS/table-mobile.css:
-  размеры не меняются: шапка 36 и строка данных 36 как на десктопе, паддинг ячейки 8;
-  содержимое таблицы на телефоне прокручивается по горизонтали (структура страницы).
+  размеры не меняются: шапка 36, строка данных 36, паддинг ячейки 8
+  (те же классы и CSS из components-web/components/Table_DS/).
+  Если таблица шире экрана, её прокручивает страница.
   Формат — R49. Мобильного набора Table_mob в Figma нет — вердикт по значениям кода.
+
+  Вкладка Card Table mobile — карточка записи (components-mobile/components/Card_DS/
+  card-table-mobile.css). Применяется только внутри Card: обёртка .ds-card > .ds-card__content
+  задаёт белый фон, радиус 8 и паддинг 12/16. Карточка — оболочка из трёх слотов
+  (header / content / footer) и двух необязательных divider'ов; на стенде четыре начинки:
+  основной паттерн, вариант с инпутами и многоточиями (Figma 64550-290563), большая карточка
+  с раскрытием по стрелке в header и карточка товара с фасовками (обе — Figma 64550-291068).
+
+  Вкладка List mobile — те же строки выборки на уже готовом компоненте List
+  (components-web/components/List_DS + components-mobile/components/List_DS/list-mobile.css,
+  минимальная высота строки 48 px на мобиле). List — не «мобильная таблица»: компонент используется и в других
+  местах продукта, поэтому здесь он показан третьим вариантом, а не заменой таблицы.
+
+  Итог: на десктопе — таблица; на мобиле — таблица, карточка (Card Table mobile) или
+  список (List) в зависимости от бизнес-задачи.
 -->
 <link rel="stylesheet" href="../../../components-web/font.css">
 <link rel="stylesheet" href="../../../components-web/tokens.css">
@@ -19,7 +38,8 @@
 <link rel="stylesheet" href="../../modes.css">
 <link rel="stylesheet" href="../index.css">
 <link rel="stylesheet" href="../../../components-web/components/index.css">
-<link rel="stylesheet" href="./table-mobile.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox.css">
+<link rel="stylesheet" href="../../../components-web/components/Checkbox_DS/checkbox-icons.css">
 <link rel="stylesheet" href="../../../components-web/components/Button_DS/button.css">
 <link rel="stylesheet" href="../../../components-web/components/Button-Toggle_DS/button-toggle.css">
 <link rel="stylesheet" href="../../../components-web/fixes.css">
@@ -40,12 +60,8 @@
   .snap-sect__title--lg { font-size: 16px; line-height: 24px; }
   .snap-mob { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 20px; padding: 10px 12px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
   .snap-mob b { color: var(--ds-color-text-primary, #333); font-weight: 500; }
-  .snap-touch-pair { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
-  .snap-touch-pair__item { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  .snap-touch-pair .snap-cap { margin: 0; }
-  .tap-zone { position: relative; display: inline-flex; }
-  .tap-zone::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--tap, 48px); height: var(--tap, 48px); outline: 1px dashed var(--ds-color-button-accent-default, #448AFF); pointer-events: none; }
-
+  .snap-mob a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .snap-mob a:hover { text-decoration: underline; }
   /* витрина таблицы: прокрутка внутри */
   .snap-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; }
   .snap-table { min-width: 640px; }
@@ -53,6 +69,135 @@
   .snap-table .ds-table-content-cell { width: 160px; }
   .snap-table .snap-w1 { width: 200px; }
   .snap-table .snap-w2 { width: 120px; }
+  /* витрина карточек: Card задаёт фон/радиус/паддинг, карточка — только содержимое */
+  .snap-card-demo { width: 375px; max-width: 100%; }
+  /* витрина карточек: несколько вариантов начинки рядом */
+  .snap-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(375px, 100%), 375px)); justify-content: start; gap: 24px; align-items: start; padding: 24px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-card-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .snap-card-item__cap { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); }
+  .snap-card-item__cap a { color: var(--ds-color-text-ui-link, #448AFF); text-decoration: none; }
+  .snap-card-item__cap a:hover { text-decoration: underline; }
+  .snap-card-item__note { margin: 0; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-card-item .snap-card-demo { width: 100%; }
+  /* вариант «с инпутами»: подпись ····· значение на одной базовой линии;
+     точки идут по нижней линии строки — вровень с подчёркиванием Input XS */
+  .snap-card-form .ds-card-table-mobile__row { align-items: baseline; column-gap: 0; }
+  .snap-card-form .ds-card-table-mobile__label { flex: 0 0 auto; white-space: nowrap; margin-right: 8px; }
+  .snap-card-form .ds-card-table-mobile__value { flex: 0 1 55%; }
+  .snap-leader { flex: 1 1 16px; min-width: 16px; align-self: flex-end; height: 1px; margin: 0; background-image: repeating-linear-gradient(to right, var(--ds-color-stroke-default, #E0E0E0) 0 2px, transparent 2px 7px); }
+  .snap-value-cut { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .snap-card-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  /* вариант с раскрытием: стрелка в слоте слева от заголовка */
+  [data-card-expand] { cursor: pointer; }
+  [data-card-expand] .material-icons { transition: transform .15s ease; }
+  [data-card-expand][aria-expanded="true"] .material-icons { transform: rotate(180deg); }
+  .snap-card-long .ds-card-table-mobile__footer { flex-wrap: wrap; row-gap: 8px; }
+  .snap-card-long .ds-card-table-mobile__meta { flex: 1 1 45%; }
+
+  /* карточка товара с фасовками (Figma 64550-291068): как в гайде — раскрытие,
+     вложенные панели фасовок, «Подробнее» с боттом-шитами */
+  .pg-order__icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: none; width: 24px; height: 24px; margin: 0; padding: 0;
+    border: 0; border-radius: 8px; background: transparent;
+    color: var(--ds-color-icon-primary, #616161); cursor: pointer; box-sizing: border-box;
+  }
+  .pg-order__icon-btn:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .pg-order__icon-btn--slot { width: 32px; height: 32px; }
+  .pg-order__icon-btn .material-icons { transition: transform .15s ease; }
+  .pg-order__icon-btn[aria-expanded="true"] .material-icons { transform: rotate(180deg); }
+  .pg-order__card { background: #fff; }
+  .pg-order__card .ds-card__content { gap: 0; }
+  .pg-order__card .pg-order__icon-btn { color: var(--ds-color-icon-primary-light, #9e9e9e); }
+  .pg-order__name.ds-card-table-mobile__name { color: var(--ds-color-text-primary, #333333); }
+  .pg-order__iteminfo { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: .5px; color: var(--ds-color-text-secondary, #616161); white-space: nowrap; }
+  .pg-order__card-content { display: flex; flex-direction: column; gap: 16px; padding: 12px 0; box-sizing: border-box; }
+  .pg-order__card-content[hidden], .pg-order__panel-content[hidden], .pg-order__sheet-overlay[hidden] { display: none; }
+  .pg-order__calc { display: flex; flex-direction: column; }
+  .pg-order__calc-row { display: flex; align-items: flex-start; gap: 8px; height: 16px; min-width: 0; }
+  .pg-order__calc-label, .pg-order__calc-value { flex: none; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .pg-order__leader {
+    flex: 1 1 auto; min-width: 0; height: 12px;
+    background-image: repeating-linear-gradient(90deg, var(--ds-color-stroke-default, #e0e0e0) 0 2px, transparent 2px 4px);
+    background-repeat: no-repeat; background-position: left bottom; background-size: 100% 1px;
+  }
+  .pg-order__more {
+    display: inline-flex; align-items: center; gap: 4px; flex: none;
+    margin: -8px; padding: 8px; border: 0; border-radius: 8px; background: transparent;
+    font: inherit; color: inherit; cursor: pointer;
+  }
+  .pg-order__more:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
+  .pg-order__calc .pg-order__more { align-self: flex-start; }
+  .pg-order__icon-12 { width: 12px; height: 12px; font-size: 12px; }
+  .pg-order__more .pg-order__icon-12 { color: var(--ds-color-icon-accent, #448aff); }
+  .pg-order__more-text { font-size: 10px; line-height: 12px; font-weight: 500; letter-spacing: .5px; color: var(--ds-color-icon-accent, #448aff); text-decoration: underline; white-space: nowrap; }
+  .pg-order__inner { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px; border-radius: 12px; background: var(--ds-color-surface-default-variant, #f8f9fc); box-sizing: border-box; }
+  .pg-order__inner-title { margin: 0; padding: 0 12px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .pg-order__panels { display: flex; flex-direction: column; gap: 8px; padding: 0 4px; }
+  .pg-order__panel { background: #fff; border-radius: 12px; overflow: hidden; }
+  .pg-order__panel-head { display: flex; align-items: center; gap: 8px; height: 36px; padding: 8px 12px; box-sizing: border-box; cursor: pointer; user-select: none; }
+  .pg-order__panel-head:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; border-radius: 12px; }
+  .pg-order__panel-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--ds-color-icon-primary, #616161); }
+  .pg-order__panel-icon .material-icons { transition: transform .15s ease; }
+  .pg-order__panel-head[aria-expanded="true"] .pg-order__panel-icon .material-icons { transform: rotate(180deg); }
+  .pg-order__panel-title { flex: none; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); white-space: nowrap; }
+  .pg-order__panel-content { padding: 4px 8px; box-sizing: border-box; }
+  .pg-order__panel-inner { display: flex; flex-direction: column; gap: 16px; padding: 8px 0; border-radius: 8px; background: #fff; box-sizing: border-box; }
+  .pg-order__qty { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 32px; min-width: 0; }
+  .pg-order__qty-label { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .pg-order__number { display: flex; align-items: center; gap: 4px; flex: none; width: 140px; }
+  .pg-order__num-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ds-color-icon-primary, #616161); cursor: pointer; box-sizing: border-box; }
+  .pg-order__num-btn:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; }
+  .pg-order__num-btn:disabled { color: var(--ds-color-input-number-control-disable-icon-color, #9e9e9e); cursor: default; }
+  .pg-order__num-input { display: flex; align-items: center; flex: none; width: 84px; height: 32px; padding: 4px 8px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); box-sizing: border-box; }
+  .pg-order__num-field { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; font-family: inherit; font-size: 16px; line-height: 24px; font-weight: 400; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); outline: none; }
+  .pg-order__num-input:focus-within { border-bottom-color: var(--ds-color-stroke-accent, #448aff); }
+  .pg-order__total { display: flex; align-items: flex-start; gap: 8px; height: 16px; min-width: 0; }
+  .pg-order__total-label, .pg-order__total-value { flex: none; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  /* боттом-шиты «Подробнее» на стенде — фиксированная шторка снизу, как меню карточки */
+  .pg-order__sheet-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+  .pg-order__sheet-backdrop { position: absolute; inset: 0; background: rgba(51, 51, 51, .15); }
+  .pg-order__sheet {
+    position: relative; z-index: 1; display: flex; flex-direction: column;
+    width: 100%; max-width: 375px; border-radius: 24px 24px 0 0; background: #fff; box-sizing: border-box;
+    box-shadow: 0 0 16px rgba(33, 33, 33, .12), 0 4px 6px rgba(33, 33, 33, .10);
+  }
+  .pg-order__sheet:focus { outline: none; }
+  .pg-order__sheet-handle { flex: none; display: flex; align-items: center; justify-content: center; height: 20px; padding: 8px 0; box-sizing: border-box; }
+  .pg-order__sheet-handle span { width: 40px; height: 4px; border-radius: 4px; background: #d6d6d6; }
+  .pg-order__sheet-body { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; box-sizing: border-box; }
+  .pg-order__sheet-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .pg-order__sheet-text { margin: 0; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .pg-order__sheet-rows { display: flex; flex-direction: column; gap: 8px; }
+  .pg-order__sheet-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: .5px; color: var(--ds-color-text-primary, #333333); }
+  .pg-order__sheet-label { flex: none; }
+  .pg-order__sheet-value { flex: none; white-space: nowrap; }
+  /* витрина списка: List — готовый компонент, на мобиле минимальная высота 48 */
+  .snap-list-stage { padding: 24px; border-radius: var(--ds-radius-2x, 8px); background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-list-demo { width: 375px; max-width: 100%; }
+  .snap-list-demo .ds-list-container { width: 100%; min-height: 0; }
+  /* заголовок контейнера — строка 36, как на десктопе; минимальная высота 48 у строк .ds-list-item */
+  [data-mode="mobile"] .snap-list-demo .ds-list-container__item { min-height: 0; }
+  .snap-list-demo .ds-list-item { width: 100%; }
+  .snap-list-demo .ds-list-item__content { flex: 1 1 auto; min-width: 0; }
+  .snap-list-demo .ds-list-item__text { white-space: normal; }
+  .snap-list-demo .ds-list-item__element-right { flex: none; }
+  /* три варианта показа таблицы на мобиле */
+  .snap-variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 16px; align-items: stretch; }
+  .snap-variant { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x, 8px); box-sizing: border-box; min-width: 0; }
+  .snap-variant--current { border-color: var(--ds-color-stroke-accent, #448AFF); background: var(--ds-color-surface-default-variant, #F8F9FC); }
+  .snap-variant__title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-color-text-primary, #333); }
+  .snap-variant__list { margin: 0; padding: 0 0 0 16px; font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); }
+  .snap-variant__list li { margin: 0 0 4px; }
+  .snap-variant__list li:last-child { margin-bottom: 0; }
+  .snap-goto { align-self: flex-start; margin: auto 0 0; padding: 0; border: 0; background: none; color: var(--ds-color-text-ui-link, #448AFF); font-family: inherit; font-size: 12px; line-height: 16px; font-weight: 500; cursor: pointer; }
+  .snap-goto:hover { text-decoration: underline; }
+  /* меню действий карточки: мобильная шторка Menu + backdrop */
+  .ds-card-table-mobile__backdrop { position: fixed; inset: 0; z-index: 100; opacity: .4; }
+  .ds-card-table-mobile__backdrop[hidden], .ds-card-table-mobile__menu[hidden] { display: none; }
+  .ds-card-table-mobile__menu { position: fixed; left: 50%; right: auto; bottom: 0; z-index: 110; width: 100%; max-width: 375px; transform: translateX(-50%); }
+  .ds-card-table-mobile__menu .ds-menu-item { width: 100%; align-items: center; border: 0; text-align: left; cursor: pointer; }
+  .ds-card-table-mobile__menu .ds-menu-item:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: -2px; }
   .st-hover-cell .ds-table-content-cell { background: var(--ds-color-table-cell-content-hover-background, #f5f5f5); }
 
   .snap-measure-wrap { max-width: 100%; overflow-x: auto; }
@@ -66,7 +211,35 @@
   .snap-mode { border: 1px dashed var(--ds-color-stroke-default, #E0E0E0); border-radius: var(--ds-radius-2x); padding: 12px; box-sizing: border-box; min-width: 0; }
   .snap-mode__tag { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
   @media (max-width: 720px) { .snap-modes { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); } }
-  /* десктопная колонка примера: шапка 36, строка 36 (table-*.css) — в modes.css сброса нет */
+  /* Table — одна и та же версия на десктопе и мобиле.
+     Гасим мобильные правки table-mobile.css (шапка 56 / строка 52 / паддинг 16):
+     остаются десктопные токены — шапка 36, строка 36, паддинг ячейки 8. */
+  [data-mode="mobile"] .ds-table-header-row,
+  [data-mode="mobile"] .ds-table-header-cell,
+  [data-mode="mobile"] .ds-table-content-row,
+  [data-mode="mobile"] .ds-table-content-cell {
+    min-height: var(--ds-size-9x);
+  }
+  [data-mode="mobile"] .ds-table-header-cell,
+  [data-mode="mobile"] .ds-table-content-cell {
+    padding-left: var(--ds-table-cell-pad-left, 8px);
+    padding-right: var(--ds-table-cell-pad-right, 8px);
+  }
+  /* Текст в ячейках — десктопный Body S 14/20, а не мобильные 16/24:
+     иначе строки выше и подписи переносятся не как на десктопе. */
+  [data-mode="mobile"] .ds-table-header-cell .ds-text-ui,
+  [data-mode="mobile"] .ds-table-content-cell .ds-text-ui { width: auto; }
+  [data-mode="mobile"] .ds-table-header-cell .ds-text-ui,
+  [data-mode="mobile"] .ds-table-content-cell .ds-text-ui,
+  [data-mode="mobile"] .ds-table-header-cell .ds-text-ui__list-item,
+  [data-mode="mobile"] .ds-table-content-cell .ds-text-ui__list-item,
+  [data-mode="mobile"] .ds-table-header-cell .ds-text-ui__label,
+  [data-mode="mobile"] .ds-table-content-cell .ds-text-ui__label {
+    font-size: var(--ds-font-body-s-14-normal-regular-size, 14px);
+    line-height: var(--ds-font-body-s-14-normal-regular-line, 20px);
+    letter-spacing: var(--ds-font-body-s-14-normal-regular-spacing, normal);
+    font-weight: var(--ds-font-body-s-14-normal-regular-weight, 400);
+  }
   .snap-mode[data-mode="desktop"] .ds-table-header-row,
   .snap-mode[data-mode="desktop"] .ds-table-header-cell { min-height: 36px; }
   .snap-mode[data-mode="desktop"] .ds-table-content-row,
@@ -150,11 +323,11 @@
 <div class="demo-bar">
 <a class="g-home" href="../../../index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
 <a class="g-back" href="../index.html" aria-label="Назад ко всем компонентам"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_back" data-ds-icon="1" aria-hidden="true"></span></span></a>
-  <span class="demo-bar__title">Table — мобильная версия</span>
-  <span>Компонент · мобильный</span>
+  <span class="demo-bar__title">Table — desktop и mobile</span>
+  <span>Компонент · общий для десктопа и мобилы</span>
 <span class="g-branch">
         <span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Раздел">
-          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../../../components-web/components/Table_DS/preview.html"><span class="ds-btn__label">Гайды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="preview.html"><span class="ds-btn__label">Гайды</span></a>
           <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="demo.html" aria-current="page"><span class="ds-btn__label">Компоненты</span></a>
         </span>
         <span class="g-platform-toggle ds-btn-icon-group" role="group" aria-label="Платформа"><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" href="../../../components-web/components/Table_DS/demo.html" aria-label="Веб-версия"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-monitor" data-ds-icon="1" aria-hidden="true"></span></span></span></a><a class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined" href="demo.html" aria-label="Мобильная версия" aria-current="page"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><svg class="g-plat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg></span></span></a></span>
@@ -204,6 +377,7 @@
 
   <main class="g-main">
     <h1 class="g-title">Table</h1>
+    <p class="g-lead">Мобильная таблица — тот же компонент, что и на десктопе: Table header row / cell, Table content row / cell, Element cell → Text UI. Мобильных модификаторов нет: разметка, токены, размеры и состояния полностью совпадают с десктопом. Поэтому на мобиле одни и те же данные можно показать тремя способами, и выбираем их по бизнес-задаче: та же таблица, карточка записи (Card Table mobile) внутри обёртки Card или список на уже готовом компоненте List. Карточка и список — отдельные табы.</p>
   
   
 <div class="view">
@@ -212,13 +386,16 @@
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="header">Table header row / cell</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="content">Table content row / cell</button>
     <button class="ds-tab" role="tab" aria-selected="false" data-vtab="platform">Desktop / Mobile</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="card">Card Table mobile</button>
+    <button class="ds-tab" role="tab" aria-selected="false" data-vtab="list">List mobile</button>
   </div>
 
   <!-- 1. Basic example -->
   <div class="panel" data-vpanel="basic" role="tabpanel">
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title">Basic example — шапка 36, строка данных 36, прокрутка внутри</div>
-      <p class="snap-mob"><span>Размеры как на десктопе: шапка <b>36</b>, строка данных <b>36</b>, паддинг ячейки <b>8</b> (решение 05.12.2026 — таблица на мобиле размеров не меняет)</span><span>Код: шапка <b>36</b>, строка <b>36</b>, паддинг 8</span><span>Figma: набора <code>Table_mob</code> нет — сверяем значения кода</span></p>
+      <div class="snap-cap snap-sect__title">Basic example — как на десктопе: шапка 36, строка данных 36, паддинг 8</div>
+      <p class="snap-mob"><span>Компонент: <b>тот же, что на десктопе</b> (components-web/components/Table_DS)</span><span>Шапка <b>36</b>, строка <b>36</b>, паддинг ячейки <b>8</b></span><span>Мобильных модификаторов: <b>нет</b></span><span>Отличий между платформами: <b>нет</b></span></p>
+      <p class="snap-note" style="margin:0 0 20px">Мобильная и десктопная таблица — один и тот же компонент. Ничего не меняется: те же классы, токены и CSS; отдельного мобильного варианта таблицы нет.</p>
     </div>
     <div class="snap-table-wrap">
       <div class="snap-table">
@@ -248,13 +425,13 @@
         </div>
       </div>
     </div>
-    <p class="snap-note">Таблица шире экрана — на телефоне прокручивается по горизонтали внутри своей области, страница не едет.</p>
+    <p class="snap-note">Таблица одна и та же на обеих платформах. Если она шире экрана, её прокручивает страница по горизонтали внутри своей области — это поведение страницы, а не отдельный мобильный компонент.</p>
   </div>
 
   <!-- 2. Header row / cell -->
   <div class="panel" data-vpanel="header" role="tabpanel" hidden>
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title">Table header row · cell — высота 56</div>
+      <div class="snap-cap snap-sect__title">Table header row · cell — высота 36, как на десктопе</div>
       <div class="snap-table-wrap">
         <div class="snap-table">
           <div class="ds-table-header-row">
@@ -270,7 +447,7 @@
   <!-- 3. Content row / cell -->
   <div class="panel" data-vpanel="content" role="tabpanel" hidden>
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title">Table content row · cell — высота 36, ховер живой</div>
+      <div class="snap-cap snap-sect__title">Table content row · cell — высота 36, ховер живой, как на десктопе</div>
       <div class="snap-table-wrap">
         <div class="snap-table">
           <div class="ds-table-content-row">
@@ -285,7 +462,7 @@
           </div>
         </div>
       </div>
-      <p class="snap-note">Строка данных на мобиле — 36 px, как на десктопе (решение 05.12.2026), паддинг ячейки 8. Ховер заморожен классом стенда на токене компонента.</p>
+      <p class="snap-note">Строка данных на мобиле — те же 36 px, что на десктопе, паддинг ячейки 8: используется десктопный компонент без изменений. Ховер заморожен классом стенда на токене компонента.</p>
     </div>
   </div>
 
@@ -314,47 +491,618 @@
   <div class="panel" data-vpanel="platform" role="tabpanel" hidden>
       <p class="snap-mob snap-usage"><span><b>Применение размеров:</b> шапка 36, строка 36 (как на десктопе), контрол в ячейке 28 — все списки и таблицы; действия в строке — Button icon S 28</span></p>
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title snap-sect__title--lg">Table — шапка 36, строка 36 (размеры не меняются)</div>
-      <p class="snap-mob"><span>Размеры как на десктопе: шапка <b>36</b>, строка <b>36</b>, паддинг 8</span><span>Код: шапка <b>36</b>, строка <b>36</b>, паддинг 8</span><span>Figma: набора <code>Table_mob</code> нет — сверяем значения кода</span></p>
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Table — одни и те же компоненты на десктопе и мобиле</div>
+      <p class="snap-mob"><span>Компонент: <b>общий</b> (components-web/components/Table_DS)</span><span>Шапка <b>36</b>, строка <b>36</b>, паддинг ячейки <b>8</b></span><span>Мобильные переопределения: <b>нет</b></span><span>Отличий: <b>нет</b></span></p>
+      <p class="snap-note" style="margin:0 0 16px">Для мобилы берём десктопную таблицу целиком: те же классы, токены и CSS. Мобильный слой не добавляет таблице ни размеров, ни состояний. Измерения двух режимов ниже совпадают.</p>
       <div class="snap-measure-wrap"><table class="snap-measure" id="tl-measure"></table></div>
       <p class="snap-note" id="tl-verify"></p>
       <div class="snap-cap snap-sect__title" style="margin-top:24px">Table content cell · один и тот же код в двух режимах</div>
       <div class="snap-modes">
         <div class="snap-mode" data-mode="desktop" id="tl-mode-desktop">
           <p class="snap-mode__tag">data-mode="desktop" (дефолт)</p>
-          <p class="snap-mode__diff">H 41</p>
+          <p class="snap-mode__diff">Эталон — десктоп</p>
           <div class="ds-table-content-row" data-msize="m"><div class="ds-table-content-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
         </div>
         <div class="snap-mode" data-mode="mobile" id="tl-mode-mobile">
           <p class="snap-mode__tag">data-mode="mobile"</p>
-          <p class="snap-mode__diff">H 41 → 53</p>
+          <p class="snap-mode__diff">Совпадает с десктопом</p>
           <div class="ds-table-content-row" data-msize="m"><div class="ds-table-content-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
         </div>
       </div>
     </div>
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title">Table content cell · высота 36 — как на десктопе</div>
-      <div class="snap-touch-pair">
-        <div class="snap-touch-pair__item">
-          <p class="snap-cap">Как выглядит: строка 36</p>
-          <div class="ds-table-content-row" style="width:240px"><div class="ds-table-content-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div>
-        </div>
-        <div class="snap-touch-pair__item">
-          <p class="snap-cap">Тач-зона: сама строка 36 (пунктир)</p>
-          <span class="tap-zone" style="--tap: 36px"><div class="ds-table-content-row" style="width:240px"><div class="ds-table-content-cell"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">Cell value</span></div></div></div></div></div></span>
-        </div>
-      </div>
-      <p class="snap-note">Отдельного слоя нет: строка держит десктопные 36, пунктир совпадает с её габаритом. Это меньше тач-минимума 44 — нажатие по строке целиком; слой 44 перекрывал бы соседнюю строку, поэтому для таблицы такого слоя нет.</p>
+      <div class="snap-cap snap-sect__title">Тач-зона</div>
+      <p class="snap-note">Отдельной мобильной тач-зоны у таблицы нет: используется тот же компонент, что на десктопе, с той же высотой строки и ячейки.</p>
     </div>
     <div class="snap-sect">
-      <div class="snap-cap snap-sect__title">Рекомендации по мобильной адаптации</div>
-      <p class="snap-note">Шапка: 36 → <b>56</b>, строка данных: 36 → <b>52</b> — официальные токены MD3 (заголовок 56, строка 52, футер 52), их же берёт Angular Material.<br>
-      Паддинг ячейки: 8 → <b>16</b> по бокам — рабочее значение Angular Material.<br>
-      Ширина: на телефоне таблица прокручивается по горизонтали либо данные раскладываются карточками — это структура страницы, не CSS компонента.<br>
-      Редактирование ячеек, фильтры и сортировка — в шторке снизу (паттерн ДС).<br>
-      Hover — только на устройствах с мышью.</p>
+      <div class="snap-cap snap-sect__title">Как это устроено</div>
+      <p class="snap-note">Мобильная и десктопная таблица — один компонент: Table header row / cell, Table content row / cell, Element cell → Text UI. Разметка, токены и CSS общие; мобильный слой для Table не добавляет ни размеров, ни состояний.<br>
+      Если таблица шире экрана, её прокручивает страница (горизонтальный скролл контейнера) — отдельного мобильного варианта компонента нет.<br>
+      Отдельных мобильных шторок, фильтров и состояний у таблицы тоже нет: всё как на десктопе.</p>
     </div>
-    <p class="snap-cap">components-mobile/components/Table_DS/table-mobile.css · components-web/components/Table_DS/</p>
+    <p class="snap-cap">components-web/components/Table_DS/ · без мобильных переопределений</p>
+  </div>
+
+  <!-- 5. Card Table mobile -->
+  <div class="panel" data-vpanel="card" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">Card Table mobile — карточка записи внутри обёртки Card</div>
+      <p class="snap-mob"><span>Компонент: <b>Card Table mobile</b> (card-table-mobile.css)</span><span>Обёртка: <b>Card</b> → <code>ds-card__content</code></span><span>Слоты: <b>header · content · footer</b></span><span>Divider'ы: <b>два, включаются по задаче</b></span></p>
+      <p class="snap-note" style="margin:0 0 20px">Карточка — мобильная альтернатива строке таблицы, но это не единственный правильный вид, а оболочка из трёх слотов. В header лежат чекбокс или стрелка раскрытия, заголовок с датой, статус и меню; в content — что угодно: строки «поле — значение», инпуты, свои блоки; в footer — даты, тексты, иконки, кнопки. Между слотами два divider'а, и каждый включается по бизнес-задаче. Первая карточка ниже — основной паттерн для простой однотипной информации; вторая и третья — тот же компонент с другой начинкой; четвёртая — карточка товара с фасовками: раскрывается по стрелке, внутри вложенные панели и боттом-шиты «Подробнее».</p>
+      <div class="snap-measure-wrap" style="margin-bottom:24px">
+        <table class="snap-measure">
+          <thead><tr><th>Слот</th><th>Что может лежать внутри</th><th>Divider</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Header</th><td>чекбокс или стрелка раскрытия, заголовок с датой, статус, меню</td><td>—</td></tr>
+            <tr><th scope="row">Divider 1</th><td>линия 1 px между header и content: нужна, когда карточка сложная</td><td>вкл / выкл</td></tr>
+            <tr><th scope="row">Content</th><td>строки «поле — значение», инпуты, любые блоки — состав задаёт таблица</td><td>—</td></tr>
+            <tr><th scope="row">Divider 2</th><td>линия 1 px между content и footer: нужна, когда футер — отдельная часть</td><td>вкл / выкл</td></tr>
+            <tr><th scope="row">Footer</th><td>даты, тексты, иконки, кнопки</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="snap-card-grid">
+        <div class="snap-card-item">
+          <p class="snap-card-item__cap">Основной паттерн — простая однотипная информация</p>
+          <div class="ds-card ds-card--filled snap-card-demo">
+            <div class="ds-card__content">
+              <div class="ds-card-table-mobile">
+                <div class="ds-card-table-mobile__header">
+                  <span class="ds-card-table-mobile__slot">
+                    <label class="ds-checkbox">
+                      <input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать запись">
+                      <span class="ds-checkbox__box" aria-hidden="true"></span>
+                      <span class="ds-checkbox__label" hidden>Выбрать запись</span>
+                    </label>
+                  </span>
+                  <div class="ds-card-table-mobile__title">
+                    <div class="ds-card-table-mobile__titles">
+                      <a class="ds-card-table-mobile__name" href="#">2026-1205235-1795</a>
+                      <span class="ds-card-table-mobile__date">от 30.09.2026</span>
+                    </div>
+                    <div class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__label">Черновик</span></div>
+                  </div>
+                  <span class="ds-card-table-mobile__slot">
+                    <button type="button" class="ds-card-table-mobile__menu-btn ds-icon-size ds-icon-size--6x ds-icon-size--state" data-card-menu-btn aria-haspopup="menu" aria-expanded="false" aria-controls="card-table-mobile-menu" aria-label="Действия с записью">
+                      <span class="material-icons">more_vert</span>
+                    </button>
+                  </span>
+                </div>
+                <div class="ds-card-table-mobile__divider"></div>
+                <div class="ds-card-table-mobile__content">
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Ресторан</span>
+                    <span class="ds-card-table-mobile__value">Букашка</span>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Поставщик</span>
+                    <span class="ds-card-table-mobile__value ds-card-table-mobile__value-wrap">
+                      <span>Муравьиная ферма: Главный склад</span>
+                      <span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">ПРК</span></span>
+                    </span>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Процесс закупок</span>
+                    <span class="ds-card-table-mobile__value">заказ на пекарню : круассан</span>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Сумма, RUB</span>
+                    <span class="ds-card-table-mobile__value">10 000,00 ₽</span>
+                  </div>
+                </div>
+                <div class="ds-card-table-mobile__divider"></div>
+                <div class="ds-card-table-mobile__footer">
+                  <div class="ds-card-table-mobile__meta">
+                    <span class="ds-card-table-mobile__meta-icon"><span class="material-icons">date_range</span></span>
+                    <span class="ds-card-table-mobile__meta-text">
+                      <span class="ds-card-table-mobile__meta-label">Отправка</span>
+                      <span class="ds-card-table-mobile__meta-value">02.10.2026</span>
+                    </span>
+                  </div>
+                  <div class="ds-card-table-mobile__meta">
+                    <span class="ds-card-table-mobile__meta-icon"><span class="material-icons">local_shipping</span></span>
+                    <span class="ds-card-table-mobile__meta-text">
+                      <span class="ds-card-table-mobile__meta-label">Плановая доставка</span>
+                      <span class="ds-card-table-mobile__meta-value">02.10.2026</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-card-item__note">Header, divider, content, divider, footer — всё включено: понятная карточка для простой повторяющейся информации.</p>
+        </div>
+
+        <div class="snap-card-item">
+          <p class="snap-card-item__cap">С инпутами и многоточиями · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/Iiko-Web-DS--New-?node-id=64550-290563" target="_blank" rel="noopener">Figma 64550-290563</a></p>
+          <div class="ds-card ds-card--filled snap-card-demo snap-card-form">
+            <div class="ds-card__content">
+              <div class="ds-card-table-mobile">
+                <div class="ds-card-table-mobile__header">
+                  <span class="ds-card-table-mobile__slot">
+                    <label class="ds-checkbox">
+                      <input class="ds-checkbox__input" type="checkbox" aria-label="Выбрать запись">
+                      <span class="ds-checkbox__box" aria-hidden="true"></span>
+                      <span class="ds-checkbox__label" hidden>Выбрать запись</span>
+                    </label>
+                  </span>
+                  <div class="ds-card-table-mobile__title">
+                    <div class="ds-card-table-mobile__titles">
+                      <a class="ds-card-table-mobile__name" href="#">2026-1205235-1798</a>
+                      <span class="ds-card-table-mobile__date">от 01.10.2026</span>
+                    </div>
+                    <div class="ds-status ds-status--warning ds-status--filled"><span class="ds-status__label">Черновик</span></div>
+                  </div>
+                  <span class="ds-card-table-mobile__slot">
+                    <button type="button" class="ds-card-table-mobile__menu-btn ds-icon-size ds-icon-size--6x ds-icon-size--state" data-card-menu-btn aria-haspopup="menu" aria-expanded="false" aria-controls="card-table-mobile-menu" aria-label="Действия с записью">
+                      <span class="material-icons">more_vert</span>
+                    </button>
+                  </span>
+                </div>
+                <div class="ds-card-table-mobile__divider"></div>
+                <div class="ds-card-table-mobile__content">
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Ресторан</span>
+                    <span class="snap-leader" aria-hidden="true"></span>
+                    <div class="ds-card-table-mobile__value">
+                      <div class="ds-input ds-input--xs ds-input--populated">
+                        <div class="ds-input__frame">
+                          <div class="ds-input__content">
+                            <input class="ds-input__field" type="text" value="Букашка" aria-label="Ресторан">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Поставщик</span>
+                    <span class="snap-leader" aria-hidden="true"></span>
+                    <div class="ds-card-table-mobile__value">
+                      <div class="ds-input ds-input--xs ds-input--populated">
+                        <div class="ds-input__frame">
+                          <div class="ds-input__content">
+                            <input class="ds-input__field" type="text" value="Муравьиная ферма" aria-label="Поставщик">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Процесс закупок</span>
+                    <span class="snap-leader" aria-hidden="true"></span>
+                    <span class="ds-card-table-mobile__value"><span class="snap-value-cut">заказ на пекарню : круассан с миндалём</span></span>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Сумма, RUB</span>
+                    <span class="snap-leader" aria-hidden="true"></span>
+                    <div class="ds-card-table-mobile__value">
+                      <div class="ds-input ds-input--xs ds-input--populated">
+                        <div class="ds-input__frame">
+                          <div class="ds-input__content">
+                            <input class="ds-input__field" type="text" value="10 000,00" aria-label="Сумма, RUB">
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ds-card-table-mobile__row">
+                    <span class="ds-card-table-mobile__label">Комментарий</span>
+                    <span class="snap-leader" aria-hidden="true"></span>
+                    <span class="ds-card-table-mobile__value"><span class="snap-value-cut">Согласовать с шеф-поваром до пятницы</span></span>
+                  </div>
+                </div>
+                <div class="ds-card-table-mobile__footer snap-card-actions">
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Отменить</span></button>
+                  <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Сохранить</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-card-item__note">Подпись и значение сидят на одной базовой линии, многоточия идут по низу строки и продолжают подчёркивание Input XS, длинное значение обрезается. Divider перед футером выключен: кнопки отделяют его сами.</p>
+        </div>
+
+        <div class="snap-card-item">
+          <p class="snap-card-item__cap">Большая карточка с раскрытием · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/Iiko-Web-DS--New-?node-id=64550-291068" target="_blank" rel="noopener">Figma 64550-291068</a></p>
+          <div class="ds-card ds-card--filled snap-card-demo snap-card-long">
+            <div class="ds-card__content">
+              <div class="ds-card-table-mobile">
+                <div class="ds-card-table-mobile__header">
+                  <span class="ds-card-table-mobile__slot">
+                    <button type="button" class="ds-card-table-mobile__menu-btn ds-icon-size ds-icon-size--6x ds-icon-size--state" data-card-expand aria-expanded="true" aria-controls="card-detail-body" aria-label="Раскрыть или скрыть подробности">
+                      <span class="material-icons">keyboard_arrow_down</span>
+                    </button>
+                  </span>
+                  <div class="ds-card-table-mobile__title">
+                    <div class="ds-card-table-mobile__titles">
+                      <a class="ds-card-table-mobile__name" href="#">2026-1205235-1802</a>
+                      <span class="ds-card-table-mobile__date">от 01.10.2026</span>
+                    </div>
+                    <div class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Проверена</span></div>
+                  </div>
+                  <span class="ds-card-table-mobile__slot">
+                    <button type="button" class="ds-card-table-mobile__menu-btn ds-icon-size ds-icon-size--6x ds-icon-size--state" data-card-menu-btn aria-haspopup="menu" aria-expanded="false" aria-controls="card-table-mobile-menu" aria-label="Действия с записью">
+                      <span class="material-icons">more_vert</span>
+                    </button>
+                  </span>
+                </div>
+                <div id="card-detail-body">
+                  <div class="ds-card-table-mobile__divider"></div>
+                  <div class="ds-card-table-mobile__content">
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Ресторан</span>
+                      <span class="ds-card-table-mobile__value">Букашка</span>
+                    </div>
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Поставщик</span>
+                      <span class="ds-card-table-mobile__value ds-card-table-mobile__value-wrap">
+                        <span>Муравьиная ферма: Главный склад</span>
+                        <span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">ПРК</span></span>
+                      </span>
+                    </div>
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Процесс закупок</span>
+                      <span class="ds-card-table-mobile__value">заказ на пекарню : круассан</span>
+                    </div>
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Склад</span>
+                      <span class="ds-card-table-mobile__value">Главный склад</span>
+                    </div>
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Сумма, RUB</span>
+                      <span class="ds-card-table-mobile__value">10 000,00 ₽</span>
+                    </div>
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Автор</span>
+                      <span class="ds-card-table-mobile__value">Полина Алексейцева</span>
+                    </div>
+                    <div class="ds-card-table-mobile__row">
+                      <span class="ds-card-table-mobile__label">Комментарий</span>
+                      <span class="ds-card-table-mobile__value">Согласовать с шеф-поваром до пятницы, позиции с миндалём заказать отдельно.</span>
+                    </div>
+                  </div>
+                  <div class="ds-card-table-mobile__divider"></div>
+                  <div class="ds-card-table-mobile__footer">
+                    <div class="ds-card-table-mobile__meta">
+                      <span class="ds-card-table-mobile__meta-icon"><span class="material-icons">date_range</span></span>
+                      <span class="ds-card-table-mobile__meta-text">
+                        <span class="ds-card-table-mobile__meta-label">Отправка</span>
+                        <span class="ds-card-table-mobile__meta-value">02.10.2026</span>
+                      </span>
+                    </div>
+                    <div class="ds-card-table-mobile__meta">
+                      <span class="ds-card-table-mobile__meta-icon"><span class="material-icons">local_shipping</span></span>
+                      <span class="ds-card-table-mobile__meta-text">
+                        <span class="ds-card-table-mobile__meta-label">Плановая доставка</span>
+                        <span class="ds-card-table-mobile__meta-value">02.10.2026</span>
+                      </span>
+                    </div>
+                    <div class="ds-card-table-mobile__meta">
+                      <span class="ds-card-table-mobile__meta-icon"><span class="material-icons">fact_check</span></span>
+                      <span class="ds-card-table-mobile__meta-text">
+                        <span class="ds-card-table-mobile__meta-label">Факт приёмки</span>
+                        <span class="ds-card-table-mobile__meta-value">03.10.2026</span>
+                      </span>
+                    </div>
+                    <div class="ds-card-table-mobile__meta">
+                      <span class="ds-card-table-mobile__meta-icon"><span class="material-icons">edit</span></span>
+                      <span class="ds-card-table-mobile__meta-text">
+                        <span class="ds-card-table-mobile__meta-label">Изменена</span>
+                        <span class="ds-card-table-mobile__meta-value">01.10.2026</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-card-item__note">Стрелка в header раскрывает и скрывает карточку — паттерн для очень подробных длинных карточек. Начинка та же: content из многих полей и футер с четырьмя датами.</p>
+        </div>
+        <div class="snap-card-item">
+          <p class="snap-card-item__cap">Карточка товара с фасовками · <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/Iiko-Web-DS--New-?node-id=64550-291068" target="_blank" rel="noopener">Figma 64550-291068</a></p>
+          <div class="ds-card ds-card--filled snap-card-demo pg-order__card">
+            <div class="ds-card__content">
+              <div class="ds-card-table-mobile">
+                <div class="ds-card-table-mobile__header">
+                  <span class="ds-card-table-mobile__slot">
+                    <button type="button" class="pg-order__icon-btn pg-order__icon-btn--slot" data-order-card-toggle aria-label="Развернуть или свернуть позицию" aria-expanded="true"><span class="ds-icon-size ds-icon-size--6x" aria-hidden="true"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1"></span></span></button>
+                  </span>
+                  <div class="ds-card-table-mobile__title">
+                    <div class="ds-card-table-mobile__titles">
+                      <span class="ds-card-table-mobile__name pg-order__name">Салат цезарь</span>
+                      <span class="pg-order__iteminfo"><span>Арт. 00025</span><span>•</span><span>Остаток: 10 порц</span></span>
+                    </div>
+                  </div>
+                  <span class="ds-card-table-mobile__slot">
+                    <button type="button" class="pg-order__icon-btn" aria-label="Убрать позицию"><span class="ds-icon-size ds-icon-size--6x" aria-hidden="true"><span class="material-icons i-close" data-ds-icon="1"></span></span></button>
+                  </span>
+                </div>
+              </div>
+              <div class="pg-order__card-content">
+                <div class="pg-order__calc">
+                  <div class="pg-order__calc-row">
+                    <span class="pg-order__calc-label">Расчетное количество</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__calc-value">0 порц</span>
+                  </div>
+                  <button type="button" class="pg-order__more" data-order-more="calc" aria-haspopup="dialog"><span class="ds-icon-size pg-order__icon-12" aria-hidden="true"><span class="material-icons i-info" data-ds-icon="1"></span></span><span class="pg-order__more-text">Подробнее</span></button>
+                </div>
+                <div class="pg-order__inner">
+                  <p class="pg-order__inner-title">3 фасовки</p>
+                  <div class="pg-order__panels">
+                <div class="pg-order__panel">
+                  <div class="pg-order__panel-head" role="button" tabindex="0" aria-expanded="false">
+                    <span class="pg-order__panel-icon"><span class="ds-icon-size ds-icon-size--5x" aria-hidden="true"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1"></span></span></span>
+                    <span class="pg-order__panel-title">л · 1 л</span>
+                    <button type="button" class="pg-order__more" data-order-more="panel" aria-haspopup="dialog"><span class="ds-icon-size pg-order__icon-12" aria-hidden="true"><span class="material-icons i-info" data-ds-icon="1"></span></span><span class="pg-order__more-text">Подробнее</span></button>
+                  </div>
+                  <div class="pg-order__panel-content" hidden>
+                    <div class="pg-order__panel-inner">
+                  <div class="pg-order__qty">
+                    <span class="pg-order__qty-label">Цена за ед.</span>
+                    <div class="pg-order__number">
+                      <button type="button" class="pg-order__num-btn" aria-label="Уменьшить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-remove" data-ds-icon="1"></span></span></button>
+                      <span class="pg-order__num-input"><input class="pg-order__num-field" type="text" inputmode="decimal" value="2" aria-label="Цена за ед."></span>
+                      <button type="button" class="pg-order__num-btn" aria-label="Увеличить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-add" data-ds-icon="1"></span></span></button>
+                    </div>
+                  </div>
+                  <div class="pg-order__qty">
+                    <span class="pg-order__qty-label">Количество</span>
+                    <div class="pg-order__number">
+                      <button type="button" class="pg-order__num-btn" aria-label="Уменьшить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-remove" data-ds-icon="1"></span></span></button>
+                      <span class="pg-order__num-input"><input class="pg-order__num-field" type="text" inputmode="decimal" value="2" aria-label="Количество"></span>
+                      <button type="button" class="pg-order__num-btn" aria-label="Увеличить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-add" data-ds-icon="1"></span></span></button>
+                    </div>
+                  </div>
+                      <div class="pg-order__total">
+                        <span class="pg-order__total-label">Всего</span>
+                        <span class="pg-order__leader" aria-hidden="true"></span>
+                        <span class="pg-order__total-value">2 л · 4,00 ₽</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pg-order__panel">
+                  <div class="pg-order__panel-head" role="button" tabindex="0" aria-expanded="true">
+                    <span class="pg-order__panel-icon"><span class="ds-icon-size ds-icon-size--5x" aria-hidden="true"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1"></span></span></span>
+                    <span class="pg-order__panel-title">л · 1 л</span>
+                    <button type="button" class="pg-order__more" data-order-more="panel" aria-haspopup="dialog"><span class="ds-icon-size pg-order__icon-12" aria-hidden="true"><span class="material-icons i-info" data-ds-icon="1"></span></span><span class="pg-order__more-text">Подробнее</span></button>
+                  </div>
+                  <div class="pg-order__panel-content">
+                    <div class="pg-order__panel-inner">
+                  <div class="pg-order__qty">
+                    <span class="pg-order__qty-label">Цена за ед.</span>
+                    <div class="pg-order__number">
+                      <button type="button" class="pg-order__num-btn" aria-label="Уменьшить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-remove" data-ds-icon="1"></span></span></button>
+                      <span class="pg-order__num-input"><input class="pg-order__num-field" type="text" inputmode="decimal" value="2" aria-label="Цена за ед."></span>
+                      <button type="button" class="pg-order__num-btn" aria-label="Увеличить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-add" data-ds-icon="1"></span></span></button>
+                    </div>
+                  </div>
+                  <div class="pg-order__qty">
+                    <span class="pg-order__qty-label">Количество</span>
+                    <div class="pg-order__number">
+                      <button type="button" class="pg-order__num-btn" aria-label="Уменьшить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-remove" data-ds-icon="1"></span></span></button>
+                      <span class="pg-order__num-input"><input class="pg-order__num-field" type="text" inputmode="decimal" value="2" aria-label="Количество"></span>
+                      <button type="button" class="pg-order__num-btn" aria-label="Увеличить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-add" data-ds-icon="1"></span></span></button>
+                    </div>
+                  </div>
+                      <div class="pg-order__total">
+                        <span class="pg-order__total-label">Всего</span>
+                        <span class="pg-order__leader" aria-hidden="true"></span>
+                        <span class="pg-order__total-value">2 л · 4,00 ₽</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pg-order__panel">
+                  <div class="pg-order__panel-head" role="button" tabindex="0" aria-expanded="true">
+                    <span class="pg-order__panel-icon"><span class="ds-icon-size ds-icon-size--5x" aria-hidden="true"><span class="material-icons i-keyboard_arrow_down" data-ds-icon="1"></span></span></span>
+                    <span class="pg-order__panel-title">коробка средняя · 6 шт</span>
+                    
+                  </div>
+                  <div class="pg-order__panel-content">
+                    <div class="pg-order__panel-inner">
+                  <div class="pg-order__qty">
+                    <span class="pg-order__qty-label">Цена за ед.</span>
+                    <div class="pg-order__number">
+                      <button type="button" class="pg-order__num-btn" aria-label="Уменьшить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-remove" data-ds-icon="1"></span></span></button>
+                      <span class="pg-order__num-input"><input class="pg-order__num-field" type="text" inputmode="decimal" value="2" aria-label="Цена за ед."></span>
+                      <button type="button" class="pg-order__num-btn" aria-label="Увеличить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-add" data-ds-icon="1"></span></span></button>
+                    </div>
+                  </div>
+                  <div class="pg-order__qty">
+                    <span class="pg-order__qty-label">Количество</span>
+                    <div class="pg-order__number">
+                      <button type="button" class="pg-order__num-btn" aria-label="Уменьшить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-remove" data-ds-icon="1"></span></span></button>
+                      <span class="pg-order__num-input"><input class="pg-order__num-field" type="text" inputmode="decimal" value="2" aria-label="Количество"></span>
+                      <button type="button" class="pg-order__num-btn" aria-label="Увеличить"><span class="ds-icon-size ds-icon-size--4x" aria-hidden="true"><span class="material-icons i-add" data-ds-icon="1"></span></span></button>
+                    </div>
+                  </div>
+                      <div class="pg-order__total">
+                        <span class="pg-order__total-label">Всего</span>
+                        <span class="pg-order__leader" aria-hidden="true"></span>
+                        <span class="pg-order__total-value">2 л · 4,00 ₽</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="snap-card-item__note">Та же Card Table mobile с вложенным содержимым: расчётное количество, «3 фасовки» с панелями и числовыми полями. Стрелка в header сворачивает и раскрывает карточку, строка фасовки — раскрывает и сворачивает свою панель, «Подробнее» открывает боттом-шиты (зона нажатия расширена на 8 px с каждой стороны); кнопки «−» / «+» меняют значение шагом 1, на нуле «−» disabled, как в Input number.</p>
+        </div>
+      </div>
+      <p class="snap-note">Card — обёртка: белая поверхность, радиус 8, паддинг контента 12/16. Карточка не задаёт ни фон, ни радиус, ни внешние отступы — только содержимое. Держим основной паттерн, пока информация таблицы повторяется; если поля другие или появляются инпуты — меняем начинку слотов, а не компонент.</p>
+    </div>
+
+    <div class="ds-backdrop ds-card-table-mobile__backdrop" data-card-menu-backdrop hidden></div>
+    <div class="ds-menu-container ds-card-table-mobile__menu" id="card-table-mobile-menu" role="menu" aria-label="Действия с записью" data-card-menu hidden>
+      <div class="ds-menu-container__content">
+        <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Редактировать</span></button>
+        <button type="button" class="ds-menu-item" role="menuitem"><span class="ds-menu-item__label">Удалить</span></button>
+      </div>
+    </div>
+    <!-- боттом-шиты «Подробнее» карточки товара (Figma 5687-59272 и 5581-32309) -->
+    <div class="pg-order__sheet-overlay" data-order-sheet="panel" hidden>
+      <div class="pg-order__sheet-backdrop" data-order-sheet-close></div>
+      <div class="pg-order__sheet" role="dialog" aria-modal="true" aria-labelledby="standOrderSheetProductTitle">
+        <div class="pg-order__sheet-handle" aria-hidden="true"><span></span></div>
+        <div class="pg-order__sheet-body">
+          <p class="pg-order__sheet-title" id="standOrderSheetProductTitle">Йогурт</p>
+          <p class="pg-order__sheet-text">Йогурт 1,9%</p>
+        </div>
+      </div>
+    </div>
+    <div class="pg-order__sheet-overlay" data-order-sheet="calc" hidden>
+      <div class="pg-order__sheet-backdrop" data-order-sheet-close></div>
+      <div class="pg-order__sheet" role="dialog" aria-modal="true" aria-labelledby="standOrderSheetCalcTitle">
+        <div class="pg-order__sheet-handle" aria-hidden="true"><span></span></div>
+        <div class="pg-order__sheet-body">
+          <p class="pg-order__sheet-title" id="standOrderSheetCalcTitle">Салат весенний</p>
+          <div class="pg-order__sheet-rows">
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">Расчетное количество</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">0 порц</span>
+                  </div>
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">Дата создания</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">10.06.2026</span>
+                  </div>
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">След. дата доставки</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">12.06.2026</span>
+                  </div>
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">Текущий остаток</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">0 порц</span>
+                  </div>
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">В пути</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">0 порц</span>
+                  </div>
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">Прогноз затрат</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">13,5 порц</span>
+                  </div>
+                  <div class="pg-order__sheet-row">
+                    <span class="pg-order__sheet-label">Рекомендуется заказать <br>на 11.06.2026, с учетом настроек</span>
+                    <span class="pg-order__leader" aria-hidden="true"></span>
+                    <span class="pg-order__sheet-value">0 порц</span>
+                  </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. List mobile -->
+  <div class="panel" data-vpanel="list" role="tabpanel" hidden>
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title snap-sect__title--lg">List mobile — те же строки выборки на уже готовом компоненте</div>
+      <p class="snap-mob"><span>Компонент: <b>List / List item</b>, не новый</span><span>Набор Figma: <a href="https://www.figma.com/design/CJBjyS1OnRXqiOqaXYVCVd/Iiko-Web-DS--New-?node-id=64550-142623" target="_blank" rel="noopener">List item_mob</a></span><span>Строка: <b>72</b> (two-line, MD3), паддинг <b>8/16</b></span><span>Где ещё: <b>другие экраны продукта</b>, не только вместо таблицы</span></p>
+      <p class="snap-note" style="margin:0 0 20px">Третий способ показать таблицу на мобиле — ничего не создавать, а взять существующий List: он уже адаптирован под мобилу (минимальная высота строки 48 px, строка растёт по контенту, отступы 8/16, тач-зона) и используется в других местах. Колонки таблицы превращаются в строки записи: главное значение — в основную строку, дата и остаток — в подписи сверху и снизу, статус — в элемент справа.</p>
+    </div>
+
+    <div class="snap-list-stage">
+      <div class="snap-list-demo">
+        <div class="ds-list-container">
+          <div class="ds-list-container__item">
+            <div class="ds-list-container__content"><span class="ds-list-container__label">Товары · 3</span></div>
+          </div>
+          <div class="ds-divider ds-divider--m"></div>
+          <div class="ds-list-item" role="button" tabindex="0">
+            <div class="ds-list-item__content">
+              <span class="ds-list-item__label-up">12.11.2026</span>
+              <span class="ds-list-item__text">Пиво Балтика 7 ал/0,5</span>
+              <span class="ds-list-item__label-down">3 шт</span>
+            </div>
+            <span class="ds-list-item__element-right"><span class="ds-status ds-status--positive ds-status--text"><span class="ds-status__label">Проверена</span></span></span>
+          </div>
+          <div class="ds-list-item" role="button" tabindex="0">
+            <div class="ds-list-item__content">
+              <span class="ds-list-item__label-up">13.11.2026</span>
+              <span class="ds-list-item__text">Молоко Домик в деревне 1 л</span>
+              <span class="ds-list-item__label-down">12 шт</span>
+            </div>
+            <span class="ds-list-item__element-right"><span class="ds-status ds-status--warning ds-status--text"><span class="ds-status__label">На проверке</span></span></span>
+          </div>
+          <div class="ds-list-item" role="button" tabindex="0">
+            <div class="ds-list-item__content">
+              <span class="ds-list-item__label-up">14.11.2026</span>
+              <span class="ds-list-item__text">Простоквашино 0,9 пластик</span>
+              <span class="ds-list-item__label-down">50 шт</span>
+            </div>
+            <span class="ds-list-item__element-right"><span class="ds-status ds-status--neutral ds-status--text"><span class="ds-status__label">Не проверена</span></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="snap-note">Это та же выборка, что в «Basic example»: строки таблицы стали List item. Компонент не менялся — на мобиле он просто получает минимальную высоту строки 48 px из <code>list-mobile.css</code>.</p>
+
+    <div class="snap-sect" style="margin-top:40px">
+      <div class="snap-cap snap-sect__title">Колонка таблицы → часть List item</div>
+      <div class="snap-measure-wrap">
+        <table class="snap-measure">
+          <thead><tr><th>Колонка таблицы</th><th>Куда попадает в списке</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Товар</th><td>основная строка <code>ds-list-item__text</code> — 14/20</td></tr>
+            <tr><th scope="row">Дата поступления</th><td>подпись сверху <code>ds-list-item__label-up</code> — 12/16</td></tr>
+            <tr><th scope="row">Остаток</th><td>подпись снизу <code>ds-list-item__label-down</code> — 12/16</td></tr>
+            <tr><th scope="row">Статус марки</th><td>элемент справа <code>ds-list-item__element-right</code> → Status</td></tr>
+            <tr><th scope="row">Шапка таблицы</th><td>не нужна: подписи живут в каждой строке, горизонтальной прокрутки нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Три варианта показа таблицы на мобиле — выбираем по бизнес-задаче</div>
+      <div class="snap-variants">
+        <div class="snap-variant">
+          <p class="snap-variant__title">Таблица</p>
+          <ul class="snap-variant__list">
+            <li>Нужно сравнить значения по колонкам.</li>
+            <li>Колонок мало, значения короткие.</li>
+            <li>Подходит, когда важен плотный обзор: строка 36, без переносов.</li>
+            <li>Минус: широкая выборка прокручивается по горизонтали.</li>
+          </ul>
+          <button type="button" class="snap-goto" data-goto="basic">Смотреть: Basic example</button>
+        </div>
+        <div class="snap-variant">
+          <p class="snap-variant__title">Карточка — Card Table mobile</p>
+          <ul class="snap-variant__list">
+            <li>Одна запись — это документ с набором полей.</li>
+            <li>Важны действия по записи: меню, статус в заголовке, даты в футере.</li>
+            <li>Полей много и они разные у разных записей.</li>
+            <li>Минус: на экран помещается 1–2 записи.</li>
+          </ul>
+          <button type="button" class="snap-goto" data-goto="card">Смотреть: Card Table mobile</button>
+        </div>
+        <div class="snap-variant snap-variant--current">
+          <p class="snap-variant__title">Список — List</p>
+          <ul class="snap-variant__list">
+            <li>Задача — найти или выбрать запись из многих.</li>
+            <li>Длинные названия: текст переносится, ширина 100 %.</li>
+            <li>Паттерн уже знаком: тот же List в других местах продукта.</li>
+            <li>Строка от 48 px — комфортная тач-зона, без горизонтального скролла.</li>
+          </ul>
+          <button type="button" class="snap-goto" data-goto="list">Смотреть: List mobile</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="snap-sect">
+      <div class="snap-cap snap-sect__title">Итог</div>
+      <p class="snap-note" style="margin:0">На десктопе таблица — это Table. На мобиле у нас три варианта отображения тех же данных, и это не три новых компонента: та же таблица (тот же Table), карточка записи (Card Table mobile внутри Card) и список (уже существующий List, адаптированный под мобилу и используемый не только вместо таблицы). Выбор — по бизнес-задаче: сравнение по колонкам → таблица, документ с полями и действиями → карточка, поиск и выбор из многих записей → список.</p>
+    </div>
+    <p class="snap-cap">components-web/components/List_DS/ + components-mobile/components/List_DS/list-mobile.css · минимальная высота 48 px</p>
   </div>
 </div>
 
@@ -370,6 +1118,22 @@
       });
       panels.forEach(function (p) { p.hidden = p.getAttribute('data-vpanel') !== btn.getAttribute('data-vtab'); });
       if (btn.getAttribute('data-vtab') === 'platform' && window.__tlMeasure) setTimeout(window.__tlMeasure, 0);
+    });
+  });
+
+  Array.prototype.slice.call(document.querySelectorAll('.snap-goto[data-goto]')).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tab = document.querySelector('.ds-tab[data-vtab="' + btn.getAttribute('data-goto') + '"]');
+      if (tab) tab.click();
+    });
+  });
+
+  Array.prototype.slice.call(document.querySelectorAll('[data-card-expand]')).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var body = document.getElementById(btn.getAttribute('aria-controls'));
+      var opened = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', opened ? 'false' : 'true');
+      if (body) body.hidden = opened;
     });
   });
 </script>
@@ -402,7 +1166,7 @@
       var m = document.getElementById('tl-mode-mobile');
       if (!table || !d || !m) return;
       var a = read(d), b = read(m);
-      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">M</th></tr><tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
+      var head = '<thead><tr><th rowspan="2">Свойство</th><th colspan="2">Table — один компонент</th></tr><tr><th>Desktop</th><th class="col-mobile">Mobile</th></tr></thead>';
       function row(label, key) {
         return '<tr><th scope="row">' + label + '</th><td>' + (a ? a[key] : '—') + '</td><td class="col-mobile">' + (b ? b[key] : '—') + '</td></tr>';
       }
@@ -412,10 +1176,11 @@
         row('padding-bottom', 'padBottom') + row('padding-left', 'padLeft') +
         row('font-size / font-weight', 'font') + row('line-height', 'line') +
         row('icon-size', 'icon') + row('border-radius', 'radius') + row('gap', 'gap') +
-        '<tr><th scope="row">touch-target</th><td>—</td><td class="col-mobile">сама строка, 52</td></tr></tbody>';
+        '<tr><th scope="row">touch-target</th><td>сама строка</td><td class="col-mobile">сама строка</td></tr>' +
+        '<tr><th scope="row">отличия</th><td colspan="2">нет — один и тот же компонент</td></tr></tbody>';
       var verify = document.getElementById('tl-verify');
       if (verify) {
-        verify.innerHTML = 'Figma: мобильного набора <b>Table_mob</b> пока нет — сверяем значения кода: строка данных <b>' + (b ? b.height : '—') + '</b>, шапка <b>56</b>, паддинг ячейки 16. Значения — MD3 / Angular Material.';
+        verify.innerHTML = 'Desktop и Mobile совпадают: строка данных <b>' + (b ? b.height : '—') + '</b>, шапка <b>36</b>, паддинг ячейки <b>8</b>. Мобильных переопределений у Table нет — используется десктопный компонент.';
       }
     }
     window.__tlMeasure = build;
@@ -425,8 +1190,153 @@
 </script>
   </main>
 </div>
+<script>
+  (function () {
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-card-menu-btn]'));
+    var menu = document.querySelector('[data-card-menu]');
+    var backdrop = document.querySelector('[data-card-menu-backdrop]');
+    if (!buttons.length || !menu || !backdrop) return;
+    var firstItem = menu.querySelector('.ds-menu-item');
+    var opener = null;
+
+    function open(btn) {
+      opener = btn;
+      menu.hidden = false;
+      backdrop.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      if (firstItem) firstItem.focus();
+    }
+    function close(returnFocus) {
+      menu.hidden = true;
+      backdrop.hidden = true;
+      if (opener) {
+        opener.setAttribute('aria-expanded', 'false');
+        if (returnFocus) opener.focus();
+      }
+      opener = null;
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (menu.hidden) open(btn); else close(true);
+      });
+    });
+    backdrop.addEventListener('click', function () { close(true); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('.ds-menu-item')) close(true); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) close(true); });
+  })();
+</script>
+<script>
+  /* карточка товара с фасовками (Figma 64550-291068): раскрытие, панели фасовок, боттом-шиты «Подробнее» */
+  (function () {
+    document.querySelectorAll('[data-order-card-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var cardEl = btn.closest('.pg-order__card');
+        var body = cardEl && cardEl.querySelector('.pg-order__card-content');
+        if (!body) return;
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        body.hidden = !open;
+      });
+    });
+
+    document.querySelectorAll('.pg-order__panel-head').forEach(function (head) {
+      var panelEl = head.closest('.pg-order__panel');
+      var content = panelEl && panelEl.querySelector('.pg-order__panel-content');
+      if (!content) return;
+      function toggle() {
+        var open = head.getAttribute('aria-expanded') !== 'true';
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        content.hidden = !open;
+      }
+      head.addEventListener('click', function (e) {
+        if (e.target.closest('[data-order-more]')) return;
+        toggle();
+      });
+      head.addEventListener('keydown', function (e) {
+        if (e.target.closest('[data-order-more]')) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+    });
+
+    var overlays = Array.prototype.slice.call(document.querySelectorAll('[data-order-sheet]'));
+    function closeSheets() {
+      overlays.forEach(function (ov) { ov.hidden = true; });
+    }
+    document.querySelectorAll('[data-order-more]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var name = btn.getAttribute('data-order-more');
+        closeSheets();
+        var ov = document.querySelector('[data-order-sheet="' + name + '"]');
+        if (!ov) return;
+        ov.hidden = false;
+        var sheet = ov.querySelector('.pg-order__sheet');
+        if (sheet) {
+          sheet.tabIndex = -1;
+          setTimeout(function () { sheet.focus({ preventScroll: true }); }, 30);
+        }
+      });
+    });
+    overlays.forEach(function (ov) {
+      ov.querySelectorAll('[data-order-sheet-close]').forEach(function (el) {
+        el.addEventListener('click', closeSheets);
+      });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      overlays.forEach(function (ov) { if (!ov.hidden) ov.hidden = true; });
+    });
+  })();
+</script>
 <script src="../../../components-web/guide/search-index.js"></script>
 <script src="../../../components-web/guide/guide.js?v=6"></script>
+<script>
+  /* поля числа в карточке заказа: «−» / «+» шагом 1, на нуле «−» disabled (как Input number) */
+  (function () {
+    function toNumber(str) {
+      if (typeof str !== 'string') return NaN;
+      return parseFloat(str.replace(/\s+/g, '').replace(',', '.'));
+    }
+    function initNumber(root) {
+      var input = root.querySelector('.pg-order__num-field');
+      var dec = root.querySelector('.pg-order__num-btn[aria-label="Уменьшить"]');
+      var inc = root.querySelector('.pg-order__num-btn[aria-label="Увеличить"]');
+      if (!input || !dec || !inc) return;
+      var min = 0;
+      var step = 1;
+      var value = toNumber(input.value);
+      function clamp(v) {
+        if (isNaN(v)) return min;
+        return Math.max(min, Math.round(v / step) * step);
+      }
+      function show(v) {
+        value = v;
+        input.value = String(v);
+        input.setAttribute('role', 'spinbutton');
+        input.setAttribute('aria-valuemin', String(min));
+        input.setAttribute('aria-valuenow', String(v));
+        dec.disabled = v <= min;
+        inc.disabled = false;
+      }
+      function shift(d) {
+        show(clamp((isNaN(value) ? min : value) + d * step));
+      }
+      dec.addEventListener('click', function () { shift(-1); });
+      inc.addEventListener('click', function () { shift(1); });
+      input.addEventListener('blur', function () { show(clamp(toNumber(input.value))); });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowUp') { e.preventDefault(); shift(1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); shift(-1); }
+        else if (e.key === 'Home') { e.preventDefault(); show(min); }
+      });
+      show(clamp(value));
+    }
+    document.querySelectorAll('.pg-order__number').forEach(initNumber);
+  })();
+</script>
 <script src="../stand-tab-link.js"></script>
 </body>
 </html>
