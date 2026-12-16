@@ -75,7 +75,7 @@ const NAV = [
 const BRANCH = `  <span class="g-branch">
         <span class="ds-button-toggle ds-button-toggle--filled ds-button-toggle--text" role="group" aria-label="Раздел">
           <a class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" href="../index.html#guides"><span class="ds-btn__label">Гайды</span></a>
-          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="../index.html#stands" aria-current="page"><span class="ds-btn__label">Стенды</span></a>
+          <a class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" href="../index.html#stands" aria-current="page"><span class="ds-btn__label">Компоненты</span></a>
         </span>
       </span>`;
 
