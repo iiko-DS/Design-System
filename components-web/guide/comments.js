@@ -636,7 +636,6 @@
       '<div class="panel__body"></div>' +
       '<div class="panel__foot"><button type="button" class="btn" data-act="export">Экспорт JSON</button>' +
       '<button type="button" class="btn" data-act="import">Импорт</button>' +
-      '<a class="btn" data-act="all" target="_blank" rel="noopener" hidden>Все комментарии</a>' +
       '<input type="file" accept="application/json,.json" hidden></div>';
 
     var toast = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
@@ -704,10 +703,6 @@
 
     try { ui.author.value = localStorage.getItem(AUTHOR_KEY) || ''; } catch (e) {}
 
-    var allLink = panel.querySelector('[data-act=all]');
-    var href = catalogHref();
-    if (allLink && href) { allLink.href = href; allLink.removeAttribute('hidden'); }
-
     return ui;
   }
 
@@ -774,17 +769,6 @@
     box.appendChild(h('img', { src: src, alt: 'Скриншот комментария' }));
     box.addEventListener('click', function () { box.remove(); });
     root.appendChild(box);
-  }
-
-  function catalogHref() {
-    var marker = 'components-web/';
-    var i = PAGE_ID.indexOf(marker);
-    if (i < 0) return null;
-    var inside = PAGE_ID.slice(i + marker.length);
-    var depth = inside.split('/').length - 1;
-    var up = '';
-    for (var k = 0; k < depth; k++) up += '../';
-    return up + 'comments.html';
   }
 
   var headerBtn = null;
