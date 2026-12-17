@@ -24,8 +24,9 @@
        ]
      };
 
-   ПАРАМЕТРЫ СТРАНИЦЫ: ?w=<px> — ширина кадра; ?hints=1 — подсказки включены; ?ui=0 — панель
-   полностью скрыта (чистая ссылка юзеру); ?ui=1 — показать принудительно.
+   ПАРАМЕТРЫ СТРАНИЦЫ: ?w=<px>|full — ширина кадра (full — растягивается под экран, макс 1920);
+   ?hints=1 — подсказки включены; ?ui=0 — панель полностью скрыта (чистая ссылка юзеру);
+   ?ui=1 — показать принудительно.
    Настройки (скрыта ли панель, какие секции видны, ширина) запоминаются в localStorage.
    Клавиатура: ← → — по экранам. Состояния экрана: событие `dsreview:state` (detail.id) или
    необязательная функция window.DSReviewState(id). */
@@ -54,11 +55,27 @@
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
 
+  /* Full — кадр тянется по ширине окна, но не шире 1920 px (Full HD); выше — центрируется */
+  var FULL = 'full', FULL_MAX = 1920;
+  function normW(v) {
+    var s = String(v == null ? '' : v);
+    if (/^\d{2,4}$/.test(s)) return s;
+    if (s.toLowerCase() === FULL) return FULL;
+    return null;
+  }
+  function isFullW(w) {
+    var v = w === undefined ? S.w : w;
+    return String(v == null ? '' : v).toLowerCase() === FULL;
+  }
+  function sizeLabel(v) { return isFullW(v) ? 'Full' : String(v == null ? '' : v); }
+  function fullWidth() {
+    return Math.max(0, Math.min(FULL_MAX, document.documentElement.clientWidth));
+  }
   var saved = load('dsr', {}) || {};
   var S = {
     sections: saved.sections || {},
     hidden: Q.ui === '0' ? true : (Q.ui === '1' ? false : !!saved.hidden),
-    w: (/^\d{2,4}$/.test(Q.w || '') ? Q.w : (/^\d{2,4}$/.test(saved.w || '') ? saved.w : null)),
+    w: normW(Q.w) || normW(saved.w),
     hintsOn: Q.hints === '1',
     registry: window.dsLayouts || null,
     bar: null, restore: null, layer: null, bubble: null, pop: null,
@@ -166,7 +183,7 @@
     if (!S.sizeSel || !S.sizeSel.values) return;
     var ft = S.sizeSel.fieldText, keep = ft.textContent, mx = 0;
     S.sizeSel.values.forEach(function (v) {
-      ft.textContent = v;
+      ft.textContent = sizeLabel(v);
       mx = Math.max(mx, ft.getBoundingClientRect().width);
     });
     ft.textContent = keep;
@@ -246,18 +263,23 @@
   function applyW(w, save) {
     var panel = document.getElementById('panel') || document.querySelector('.panel');
     if (w === 'auto') w = null;
+    if (w != null) w = String(w);
+    if (isFullW(w)) w = FULL;
     S.w = w;
     if (save !== false) persist();
     if (panel) {
       /* косяк ДС: у .panel нет position — абсолютный рейл меню якорится к странице
          и «уезжает» от суженного кадра; обвязка ревью выравнивает якорь по кадру */
       if (getComputedStyle(panel).position === 'static') panel.style.position = 'relative';
-      if (w) panel.style.width = w + 'px'; else panel.style.width = '';
+      if (isFullW(w)) panel.style.width = fullWidth() + 'px';
+      else if (w) panel.style.width = w + 'px';
+      else panel.style.width = '';
+      if (Q.ui === '0' && isFullW(w)) { panel.style.marginLeft = 'auto'; panel.style.marginRight = 'auto'; }
       applyFrame();                                   /* хром/статус-полосы + высота «экрана» */
       layoutPage();                                   /* отступы вокруг кадра + центрирование */
     }
     if (S.sizeSel) {
-      S.sizeSel.fieldText.textContent = S.w ? String(S.w) : '—';
+      S.sizeSel.fieldText.textContent = S.w ? sizeLabel(S.w) : '—';
       markSel(S.sizeSel, S.sizeSel.values.indexOf(String(S.w || '')));
     }
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}   /* организмы пересчитывают ширину панели */
@@ -375,12 +397,20 @@
       S.navEl.style.marginLeft = panel.style.marginLeft;
       S.navEl.style.marginRight = panel.style.marginRight;
     }
-    if (w + g * 2 <= vw) {                          /* кадр влезает в окно — по центру */
+    if (isFullW()) {                                /* Full: во всю ширину окна (макс 1920) — по центру */
+      panel.style.marginLeft = 'auto';
+      panel.style.marginRight = 'auto';
+    } else if (w + g * 2 <= vw) {                   /* кадр влезает в окно — по центру */
       panel.style.marginLeft = 'auto';
       panel.style.marginRight = 'auto';
     } else {                                        /* кадр шире окна — отступ слева, справа прокрутка */
       panel.style.marginLeft = g + 'px';
       panel.style.marginRight = g + 'px';
+    }
+    if (isFullW()) {                                /* Full: высота — остаток окна до нижнего поля 24 */
+      var top = panel.getBoundingClientRect().top;
+      panel.style.height = Math.max(320, Math.round(window.innerHeight - top - g)) + 'px';
+      panel.style.overflow = 'auto';
     }
   }
   function placeRestore() {
@@ -465,22 +495,26 @@
   function applyFrame() {
     var panel = panelEl();
     if (!panel) return;
-    var w = S.w ? String(S.w) : '';
+    var full = isFullW();
+    var w = S.w && !full ? String(S.w) : '';
     var ph = (w && S.presetH) ? S.presetH[w] : null;
     var on = chromeOn();
+    var wpx = full ? fullWidth() + 'px' : (w ? w + 'px' : '');
     if (S.chromeEl) {
       S.chromeEl.hidden = !on;
-      S.chromeEl.dataset.w = w;
-      S.chromeEl.style.width = w ? w + 'px' : '';
+      S.chromeEl.dataset.w = full ? FULL : w;
+      S.chromeEl.style.width = wpx;
     }
     if (S.navEl) {
       S.navEl.hidden = !(on && navHFor(w) > 0);
-      S.navEl.dataset.w = w;
-      S.navEl.style.width = w ? w + 'px' : '';
+      S.navEl.dataset.w = full ? FULL : w;
+      S.navEl.style.width = wpx;
     }
     if (ph) {
       panel.style.height = (ph - (on ? chromeHFor(w) : 0) - (on ? navHFor(w) : 0)) + 'px';
       panel.style.overflow = 'auto';
+    } else if (full) {
+      panel.style.overflow = 'auto';               /* высоту «под окно» ставит layoutPage */
     } else {
       panel.style.height = ''; panel.style.overflow = '';
     }
@@ -555,17 +589,20 @@
 
     if (steps.length < 1) bar.appendChild(el('span', 'dsr-grow'));   /* без «Экранов» правый блок уводим вправо */
 
-    /* Размер (только если у макета есть адаптив): селект ДС с тремя гайдовыми размерами 1440/1024/375 */
+    /* Размер (только если у макета есть адаптив): селект ДС — Full (до 1920), затем 1440/1024/375 — по убыванию */
     if (adaptive) {
-      var presets = (reg['размеры'] || ['1440', '1024', '375']).map(String);
-      S.presetH = { '1440': 900, '1024': 768, '375': 812 };   /* экраны: ширина × высота — как настоящие */
-      if (!S.w || presets.indexOf(String(S.w)) === -1) S.w = presets[0];
+      var presets = (reg['размеры'] || [FULL, '1440', '1024', '375']).map(String);
+      if (presets.indexOf(FULL) === -1) presets.unshift(FULL);   /* Full есть всегда */
+      S.presetH = { '1440': 900, '1024': 768, '375': 812 };   /* экраны: ширина × высота — как настоящие; Full — по окну, макс 1920 */
+      if (!S.w || presets.indexOf(String(S.w)) === -1) S.w = presets.indexOf(FULL) !== -1 ? FULL : presets[0];   /* по умолчанию — Full */
       var sec2 = el('span', 'dsr-sec');
       sec2.appendChild(el('span', 'dsr-lbl', 'Размер:'));
       var sizeSel = mkSelect({
         cls: 'dsr-sel--sizes',
         aria: 'Ширина кадра',
-        items: presets.map(function (p) { return { label: p }; }),
+        items: presets.map(function (p) {
+          return isFullW(p) ? { label: 'Full', hint: 'во всю ширину, до 1920 px' } : { label: p };
+        }),
         onPick: function (i) { applyW(presets[i]); }
       });
       sizeSel.values = presets;
@@ -623,11 +660,15 @@
 
     document.body.insertBefore(bar, document.body.firstChild);
 
-    fitSizesField();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSizesField);
+    function refit() {
+      fitSizesField();
+      if (isFullW() && S.chromeEl && panelEl()) layoutPage();   /* бар мог перенестись — высота Full под окно */
+    }
+    refit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     /* финальные пересчёты после полной загрузки: css применён, раскладка бара устоялась
        (ранние замеры могут пройти до применения стилей или в момент переноса бара) */
-    function lateFit() { requestAnimationFrame(function () { requestAnimationFrame(fitSizesField); }); }
+    function lateFit() { requestAnimationFrame(function () { requestAnimationFrame(refit); }); }
     if (document.readyState === 'complete') lateFit();
     else window.addEventListener('load', lateFit);
 
@@ -641,7 +682,16 @@
     S.restore.addEventListener('click', function () { setHidden(false, true); });
     S.restore.hidden = true;
     document.body.appendChild(S.restore);
-    window.addEventListener('resize', function () { layoutPage(); placeRestore(); });
+    window.addEventListener('resize', function () {
+      if (isFullW()) {
+        var fp = panelEl(), fw = fullWidth() + 'px';
+        if (fp) fp.style.width = fw;
+        if (S.chromeEl) S.chromeEl.style.width = fw;
+        if (S.navEl) S.navEl.style.width = fw;
+      }
+      layoutPage();
+      placeRestore();
+    });
 
     /* Подложка Chrome: окно браузера вокруг «экрана» + статус-полосы адаптивов */
     S.chromeEl = buildChrome();
