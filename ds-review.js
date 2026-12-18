@@ -449,8 +449,9 @@
     var panel = panelEl();
     if (!panel) return;
     var r = panel.getBoundingClientRect();
-    var x = r.right + 8, y = r.top + 8;                       /* жёлоб справа от кадра */
-    if (x + 44 > window.innerWidth - 4) { x = window.innerWidth - 44; y = r.top + 72; }  /* жёлоба нет — под шапкой */
+    var x = r.right + 8;                                      /* жёлоб справа от кадра */
+    if (x + 44 > window.innerWidth - 4) x = window.innerWidth - 44;  /* жёлоба нет — к правому краю окна */
+    var y = 8;                                                /* у самого верха — на месте скрытой шапки */
     S.restore.style.left = Math.round(x + window.scrollX) + 'px';
     S.restore.style.top = Math.round(y + window.scrollY) + 'px';
   }
@@ -728,7 +729,7 @@
     else window.addEventListener('load', lateFit);
 
     /* Кнопка возврата (когда панель скрыта; в ?ui=0 не показывается):
-       прилипает к правому краю кадра — позицию считает placeRestore */
+       встаёт у самого верха на месте скрытой шапки — позицию считает placeRestore */
     S.restore = el('button', 'dsr-restore');
     S.restore.type = 'button';
     S.restore.title = 'Показать панель ревью';
@@ -843,7 +844,7 @@
     if (document.querySelector('link[href*="ds-review.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = BASE + 'ds-review.css?v=2';   /* ?v= — сброс кэша у старых прототипов */
+    l.href = BASE + 'ds-review.css?v=3';   /* ?v= — сброс кэша у старых прототипов */
     (document.head || document.documentElement).appendChild(l);
   }
   function loadRegistry(cb) {

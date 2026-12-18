@@ -280,7 +280,7 @@ async function stop() {
   const jobs = [];
   const css = files.filter((f) => f.kind === 'css').map((f) => f.relDs);
   if (css.length) {
-    jobs.push(runCssCheck(css).then((r) => [{
+    jobs.push(() => runCssCheck(css).then((r) => [{
       label: 'ds_lint (tokens-lint): ' + css.length + ' CSS',
       ok: r.ok, code: r.code, ms: r.ms, tail: r.out,
     }]));
@@ -289,7 +289,7 @@ async function stop() {
   const protoDirs = [...new Set(files.filter((f) => f.kind === 'html' && f.inDs).map((f) => path.posix.dirname(f.relDs)))];
   const protoReports = new Array(protoDirs.length).fill(null);
   protoDirs.forEach((dir, i) => {
-    jobs.push(runProtoCheck(dir, i).then((r) => {
+    jobs.push(() => runProtoCheck(dir, i).then((r) => {
       protoReports[i] = r.report;
       return [{ label: 'ds_proto (proto-check): ' + dir, ok: r.ok, code: r.code, ms: r.ms, tail: r.out }];
     }));
@@ -299,7 +299,7 @@ async function stop() {
   // Один запуск Chrome на все изменённые HTML (было: отдельный браузер на каждый файл).
   const protoHtml = files.filter((x) => x.kind === 'html' && !x.inDs).map((f) => f.relWs);
   if (protoHtml.length) {
-    jobs.push(runCheck('rules-lint.mjs', [...protoHtml.flatMap((rel) => ['--file', rel]), '--json']).then((r) => {
+    jobs.push(() => runCheck('rules-lint.mjs', [...protoHtml.flatMap((rel) => ['--file', rel]), '--json']).then((r) => {
       let parsed = null;
       try { parsed = JSON.parse(r.out); } catch { }
       if (parsed && Array.isArray(parsed.report)) {
@@ -330,8 +330,10 @@ async function stop() {
     }));
   }
 
-  // Независимые проверки (CSS, каталоги proto-check, rules-lint) идут параллельно.
-  const results = (await Promise.all(jobs)).flat();
+  // Последовательно: proto-check и rules-lint поднимают локальный сервер и Chrome на одних и тех же
+  // стартовых портах (8900/9360) — параллельный запуск ловит гонку портов и заканчивается таймаутом.
+  const results = [];
+  for (const job of jobs) results.push(...(await job()));
   for (let i = 0; i < protoDirs.length; i++) {
     fs.rmSync(path.join(DS, `.dsh/audit/hook-proto-check.${i}.json`), { force: true });
   }

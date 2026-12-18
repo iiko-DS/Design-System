@@ -4,7 +4,9 @@
    Необязательно: data-src="comments/<page>.comments.json" — подтянуть закоммиченные комментарии.
    Прототипы (ProtoApp-Draft): data-page="proto/<путь>" (от корня ProtoApp-Draft), data-state="1" —
    страница = файл + ?state=… (меняется вместе с экраном прототипа), data-bus / data-snapshot — своя шина
-   и снимок истории, data-ns="proto" — отдельный ключ кэша снимка и очереди. Иконка встаёт в шапку
+   и снимок истории, data-ns="proto" — отдельный ключ кэша снимка и очереди. Экран прототипа (страница
+   заказчика) — чистый: без жёлтой подсветки и вспышек, в карточке комментария только «Удалить»;
+   локальный файл с диска (file://) — только локальные комментарии, без облака. Иконка встаёт в шапку
    страницы: .g-topbar/.demo-bar (ДС), .dsr-bar (шапка страницы прототипа — панель ревью);
    если шапки нет — плавающая кнопка.
    Хранение: localStorage (моментально) + шина ntfy + снимок истории; экспорт/импорт JSON.
@@ -18,12 +20,14 @@
   var PAGE_STATE = !!(SCRIPT && SCRIPT.getAttribute('data-state'));   /* прототип: page = файл + ?state=… */
   var PAGE_BASE = PAGE_ATTR || pageIdFromPath();
   var PAGE_ID = PAGE_STATE ? pageIdWithState(PAGE_BASE) : PAGE_BASE;
+  var IS_PROTO = PAGE_ID.indexOf('proto/') === 0;   /* прототип ProtoApp-Draft: экран заказчика — без подсветки */
   var SRC = (SCRIPT && SCRIPT.getAttribute('data-src')) || '';
   var API = (SCRIPT && SCRIPT.getAttribute('data-api')) || '';
   var BUS_ATTR = (SCRIPT && SCRIPT.getAttribute('data-bus')) || '';
   var SNAP_ATTR = (SCRIPT && SCRIPT.getAttribute('data-snapshot')) || '';
   var NS = (SCRIPT && SCRIPT.getAttribute('data-ns')) || '';
-  var LOCAL_ONLY = false;   /* прототип, открытый с диска (file://): только локальные, без облака */
+  /* прототип с диска (file://): только локальные комментарии, без облака (решение 15.12) */
+  var LOCAL_ONLY = location.protocol === 'file:' && !!BUS_ATTR;
   // адрес облачного хранилища по умолчанию: работает и при открытии страницы файлом
   var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
   var AUTHOR_KEY = 'ds-comments:author';
@@ -80,7 +84,7 @@
      живые обновления приходят по SSE …/sse?since=…, история — из снимка data.json (GitHub Pages),
      который раз в 5 минут собирает GitHub Action comments/sync.mjs. */
 
-  var DEFAULT_BUS = 'https://ntfy.sh/iikods-ds-comments-7k2m9x4q';
+  var DEFAULT_BUS = 'https://ntfy.envs.net/iikods-ds-comments-7k2m9x4q';
   var BUS = '';
   var SNAPSHOT_URL = '';
   var cloud = {};
@@ -201,7 +205,11 @@
       var c = cloud[id];
       if (!c || c.page !== PAGE_ID || isTombstoned(id, c)) return;
       var cur = byId[id];
-      if (cur && cur.synced !== true) return;   /* неотправленная локальная версия важнее */
+      var cTs = String(c.updatedAt || c.createdAt || '');
+      var curTs = cur ? String(cur.updatedAt || cur.createdAt || '') : '';
+      /* локальная версия новее облачной — она важнее; если в облаке та же или новее (отправка дошла,
+         ответ потерялся) — считаем отправленной, чтобы не показывать ложное «не отправлено» */
+      if (cur && cur.synced !== true && curTs > cTs) return;
       byId[id] = Object.assign({}, c, { synced: true });
     });
     Object.keys(byId).forEach(function (id) { if (isTombstoned(id, byId[id])) delete byId[id]; });
@@ -302,6 +310,7 @@
       c.synced = false;
       c.syncError = 'error';
       persist();
+      render();
       return false;
     });
   }
@@ -309,11 +318,19 @@
     if (LOCAL_ONLY) return [];
     return state.items.filter(function (c) { return c.synced !== true; });
   }
+  function inCloud(c) {
+    var cc = c ? cloud[c.id] : null;
+    if (!cc) return false;
+    return String(cc.updatedAt || cc.createdAt || '') >= String(c.updatedAt || c.createdAt || '');
+  }
   function syncPending() {
     var list = pendingItems();
     if (!list.length) return Promise.resolve(0);
     return list.reduce(function (p, c) {
-      return p.then(function (n) { return pushComment(c).then(function (ok) { return n + (ok ? 1 : 0); }); });
+      return p.then(function (n) {
+        if (inCloud(c)) { c.synced = true; c.syncError = null; persist(); return n + 1; }
+        return pushComment(c).then(function (ok) { return n + (ok ? 1 : 0); });
+      });
     }, Promise.resolve(0)).then(function (ok) {
       if (ok) render();
       return ok;
@@ -345,7 +362,7 @@
     if (BUS) return Promise.resolve(API);
     if (BUS_ATTR) {
       /* прототип: шина из data-bus, снимок истории из data-snapshot; локальный файл с диска — без облака */
-      if (location.protocol === 'file:') { LOCAL_ONLY = true; return Promise.resolve(API); }
+      if (LOCAL_ONLY) return Promise.resolve(API);
       BUS = BUS_ATTR;
       API = BUS;
       if (SNAP_ATTR) { try { SNAPSHOT_URL = new URL(SNAP_ATTR, location.href).href; } catch (e) {} }
@@ -525,12 +542,14 @@
     var st = document.createElement('style');
     st.id = 'ds-comments-hl';
     st.textContent =
-      '::highlight(' + OPEN_HL + '){background-color:#fff1a8;text-decoration:underline;' +
-      'text-decoration-color:#e3a008;text-decoration-thickness:1px;text-underline-offset:2px}' +
-      '::highlight(' + DONE_HL + '){background-color:rgba(0,0,0,.06);color:#8a8a8a}' +
-      '.ds-comment-flash{animation:ds-comment-flash .9s ease}' +
-      '@keyframes ds-comment-flash{0%{outline:3px solid #448aff;outline-offset:2px}' +
-      '100%{outline:0 solid transparent}}' +
+      /* на экране прототипа (страница заказчика) подсветка и вспышки не подключаются — экран чистый */
+      (IS_PROTO ? '' :
+        '::highlight(' + OPEN_HL + '){background-color:#fff1a8;text-decoration:underline;' +
+        'text-decoration-color:#e3a008;text-decoration-thickness:1px;text-underline-offset:2px}' +
+        '::highlight(' + DONE_HL + '){background-color:rgba(0,0,0,.06);color:#8a8a8a}' +
+        '.ds-comment-flash{animation:ds-comment-flash .9s ease}' +
+        '@keyframes ds-comment-flash{0%{outline:3px solid #448aff;outline-offset:2px}' +
+        '100%{outline:0 solid transparent}}') +
       '.ds-comments-btn{position:relative}' +
       '.ds-comments-btn__badge{position:absolute;top:1px;right:1px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;' +
       'border-radius:8px;background:#ff5252;color:#fff;font:600 10px/16px Roboto,Arial,sans-serif;text-align:center;' +
@@ -549,16 +568,17 @@
   function paint() {
     state.ranges = {};
     state.orphan = {};
-    if (!hasHighlightAPI()) return;
     var openList = [], doneList = [];
     state.items.forEach(function (c) {
       var range = resolveAnchor(c.anchor);
       if (!range) { state.orphan[c.id] = true; return; }
       state.ranges[c.id] = range;
-      (c.done ? doneList : openList).push(range);
+      if (!IS_PROTO) (c.done ? doneList : openList).push(range);
     });
+    if (!hasHighlightAPI()) return;
     CSS.highlights.delete(OPEN_HL);
     CSS.highlights.delete(DONE_HL);
+    if (IS_PROTO) return;   /* экран прототипа для заказчика — без жёлтой подсветки */
     if (openList.length) CSS.highlights.set(OPEN_HL, new Highlight(...openList));
     if (doneList.length) CSS.highlights.set(DONE_HL, new Highlight(...doneList));
   }
@@ -949,8 +969,12 @@
   }
 
   function retrySync() {
+    if (!pendingItems().length) { render(); return; }   /* всё уже в облаке — просто закрываем плашку */
     syncPending().then(function (ok) {
-      toast(ok ? 'Отправлено в облако: ' + ok : 'Облако недоступно — данные сохранены локально, попробуйте позже');
+      var left = pendingItems().length;
+      if (!left) { if (ok > 0) toast('Отправлено в облако: ' + ok); render(); return; }
+      if (ok > 0) toast('Отправлено в облако: ' + ok + ' · не отправлено: ' + left);
+      else toast('Облако недоступно — комментарии сохранены локально и отправятся сами, когда связь появится');
       render();
     });
   }
@@ -1014,18 +1038,22 @@
       (c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) + (lost ? ' · якорь не найден' : '')));
 
     var tools = h('div', { class: 'card__tools' });
-    var bDone = h('button', { type: 'button', class: 'btn btn--ghost' }, c.done ? 'Вернуть' : 'Снять');
-    bDone.addEventListener('click', function () { setDone(c.id, !c.done); });
-    var bCopy = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Копировать');
-    bCopy.addEventListener('click', function () { copyRich(c); });
+    /* на экране прототипа заказчик только оставляет или удаляет комментарий: «Снять» — в каталоге
+       общих комментариев, «Копировать» в прототипе не нужно */
+    if (!IS_PROTO) {
+      var bDone = h('button', { type: 'button', class: 'btn btn--ghost' }, c.done ? 'Вернуть' : 'Снять');
+      bDone.addEventListener('click', function () { setDone(c.id, !c.done); });
+      var bCopy = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Копировать');
+      bCopy.addEventListener('click', function () { copyRich(c); });
+      tools.appendChild(bDone);
+      tools.appendChild(bCopy);
+      if (lost) tools.appendChild(bShowPlace(c));
+    }
     var bDel = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Удалить');
     bDel.addEventListener('click', function () {
       deleteComment(c.id);
       render();
     });
-    tools.appendChild(bDone);
-    tools.appendChild(bCopy);
-    if (lost) tools.appendChild(bShowPlace(c));
     tools.appendChild(bDel);
     el.appendChild(tools);
 
@@ -1133,6 +1161,8 @@
     var cur = null;
     state.items = state.items.filter(function (c) { if (c.id === id) cur = c; return c.id !== id; });
     if (!cur) return;
+    try { persist(); } catch (e) {}
+    if (LOCAL_ONLY) return;
     var ts = new Date().toISOString();
     tombstones[id] = ts;
     delete cloud[id];
@@ -1140,7 +1170,6 @@
     var ev = { v: 1, op: 'del', id: id, ts: ts };
     if (BUS) busPublish(ev).then(function (ok) { if (!ok) queueEvent(ev); });
     else queueEvent(ev);
-    try { persist(); } catch (e) {}
   }
 
   /* ── создание ───────────────────────────────────────────────────── */
@@ -1344,7 +1373,7 @@
       }
     }, true);
     document.addEventListener('click', function (e) {
-      if (eventInsideUI(e)) return;
+      if (eventInsideUI(e) || IS_PROTO) return;   /* на экране прототипа подсветки нет — и клик по тексту не ловим */
       var hit = hitTest(e.clientX, e.clientY);
       if (hit) { state.openId = hit; openPanel(true); render(); }
     }, true);
