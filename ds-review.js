@@ -12,7 +12,12 @@
 
    РЕЕСТР (layouts.js рядом со страницами проекта; без реестра панель покажет только заголовок):
      window.dsLayouts = {
-       проект:   'Внешнее меню',                 // общий заголовок слева
+       проект:   'Склад · Документы',            // хлебные крошки; в шапке показываем только последний пункт — «Документы»
+       задача: {                                 // НЕОБЯЗАТЕЛЬНО: только если прототип сделан под одну конкретную задачу Jira;
+         ключ: 'PB-8431',                        //   демо-стенды, хабы, страницы без задачи и прототипы под несколько
+         название: 'Приходная накладная: массовое проведение',  // задач — без блока «задача»; название — summary из Jira дословно
+         url: 'https://jira.iiko.ru/browse/PB-8431'             // необязательно; по умолчанию по ключу
+       },
        адаптив:  true,                           // показывать секцию «Размеры»; нет — секцию не выводим
        шаги: [                                   // селект «Экраны» (ДС Select) + стрелки ‹ › и счётчик — при одном и более экране; при одном в списке — строка-подсказка
          { file: 'page.html', title: 'Название шага', hint: 'Строка-пояснение' },
@@ -57,6 +62,9 @@
 
   /* Full — кадр тянется по ширине окна, но не шире 1920 px (Full HD); выше — центрируется */
   var FULL = 'full', FULL_MAX = 1920;
+  /* версия настроек в localStorage: до появления Full сохранённая ширина (1440) больше не главная —
+     один раз сбрасываем её, чтобы старые прототипы подхватили новый дефолт Full */
+  var DSR_VER = 2;
   function normW(v) {
     var s = String(v == null ? '' : v);
     if (/^\d{2,4}$/.test(s)) return s;
@@ -72,6 +80,7 @@
     return Math.max(0, Math.min(FULL_MAX, document.documentElement.clientWidth));
   }
   var saved = load('dsr', {}) || {};
+  if (saved.v !== DSR_VER) saved.w = null;
   var S = {
     sections: saved.sections || {},
     hidden: Q.ui === '0' ? true : (Q.ui === '1' ? false : !!saved.hidden),
@@ -88,7 +97,7 @@
   function persist() {
     var s = {};                                   /* «Подсказки ДС» и «Пути» не запоминаем */
     if (S.sections) for (var k in S.sections) { if (k !== 'hints' && k !== 'paths') s[k] = S.sections[k]; }
-    store('dsr', { sections: s, hidden: S.hidden, w: S.w });
+    store('dsr', { v: DSR_VER, sections: s, hidden: S.hidden, w: S.w });
   }
 
   /* ── Утилиты ───────────────────────────────────────────────────────────── */
@@ -99,6 +108,28 @@
     return n;
   }
   function basename(p) { return String(p).split('/').pop().split('\\').pop(); }
+  /* Заголовок шапки: из «КДС · Стоп-лист · v3» — последний пункт; если это версия — «Стоп-лист · v3» */
+  function shortProject(v) {
+    var s = String(v == null ? '' : v).trim();
+    var parts = s.split('·').map(function (p) { return p.trim(); }).filter(Boolean);
+    if (parts.length < 2) return s || String(v == null ? '' : v);
+    var last = parts[parts.length - 1];
+    if (/^(v\d+|версия)/i.test(last)) return parts.slice(-2).join(' · ');
+    return last;
+  }
+  /* Задача Jira из реестра: строка-ключ или объект { ключ, название, url } */
+  function taskInfo(reg) {
+    var t = reg['задача'] || reg.task;
+    if (!t) return null;
+    if (typeof t === 'string') {
+      var mk = t.match(/([A-Z][A-Z0-9]*-\d+)/);
+      return mk ? { key: mk[1], title: '', url: 'https://jira.iiko.ru/browse/' + mk[1] } : null;
+    }
+    var key = t['ключ'] || t.key || '';
+    var title = t['название'] || t.title || '';
+    if (!key && !title) return null;
+    return { key: String(key), title: String(title), url: t.url || (key ? 'https://jira.iiko.ru/browse/' + key : '') };
+  }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function addParam(url, k, v) {
     var i = url.indexOf('#');
@@ -537,11 +568,35 @@
     /* Страница-канва: фон под кадром (в чистой юзерской ссылке ?ui=0 не ставим) */
     if (Q.ui !== '0') document.body.classList.add('dsr-page');
 
-    /* Заголовок — название раздела (проекта); название экрана не дублируем — оно в селекте.
+    /* Заголовок — последний пункт «проекта» (напр. «Документы») + ссылка на задачу Jira, если она
+       задана в реестре (блок «задача»); название экрана не дублируем — оно в селекте.
        Может быть длинным — режем многоточием, полный текст в подсказке */
-    var title = reg['проект'] || reg.project || document.title;
-    var titleEl = el('span', 'dsr-bar__title', title);
-    titleEl.title = title;
+    var rawTitle = reg['проект'] || reg.project;
+    var projectTitle = rawTitle ? shortProject(rawTitle) : document.title;
+    var task = taskInfo(reg);
+    var titleEl = el('span', 'dsr-bar__title');
+    titleEl.appendChild(el('span', 'dsr-bar__title-proj', projectTitle));
+    if (task) {
+      titleEl.appendChild(el('span', 'dsr-bar__title-sep', ' · '));
+      var taskText = task.title || task.key;
+      var taskTitle = (task.key ? task.key + ' · ' : '') + taskText + (task.url ? ' — открыть в Jira' : '');
+      if (task.url) {
+        var taskA = document.createElement('a');
+        taskA.className = 'dsr-bar__task';
+        taskA.href = task.url;
+        taskA.target = '_blank';
+        taskA.rel = 'noopener';
+        taskA.textContent = taskText;
+        taskA.title = taskTitle;
+        titleEl.appendChild(taskA);
+      } else {
+        var taskEl = el('span', 'dsr-bar__task', taskText);
+        taskEl.title = taskTitle;
+        titleEl.appendChild(taskEl);
+      }
+    }
+    var fullTitle = projectTitle + (task ? ' · ' + (task.title || task.key) : '');
+    titleEl.title = fullTitle;
     if (S.sections.title === false) titleEl.hidden = true;   /* «Название» — выключается в ⚙ */
     S.titleEl = titleEl;
     bar.appendChild(titleEl);
@@ -788,7 +843,7 @@
     if (document.querySelector('link[href*="ds-review.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = BASE + 'ds-review.css';
+    l.href = BASE + 'ds-review.css?v=2';   /* ?v= — сброс кэша у старых прототипов */
     (document.head || document.documentElement).appendChild(l);
   }
   function loadRegistry(cb) {
