@@ -451,6 +451,7 @@
   function loadConfig() {
     var q = new URLSearchParams(location.search).get('api');
     if (q) { BUS = q.trim(); return Promise.resolve(); }
+    if (location.protocol === 'file:') return Promise.resolve();
     return fetchTimeout('../comments/config.json?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
@@ -1329,7 +1330,11 @@
   }
 
   BUS = DEFAULT_BUS;
-  try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
+  try {
+    SNAPSHOT_URL = location.protocol === 'file:'
+      ? 'https://iiko-ds.github.io/Design-System/components-web/comments/data.json'
+      : new URL('comments/data.json', location.href).href;
+  } catch (e) {}
   render();
   loadRepo();
   refresh(true).then(function () { subscribeLive(); });

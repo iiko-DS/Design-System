@@ -26,8 +26,8 @@
   var BUS_ATTR = (SCRIPT && SCRIPT.getAttribute('data-bus')) || '';
   var SNAP_ATTR = (SCRIPT && SCRIPT.getAttribute('data-snapshot')) || '';
   var NS = (SCRIPT && SCRIPT.getAttribute('data-ns')) || '';
-  /* прототип с диска (file://): только локальные комментарии, без облака (решение 15.12) */
-  var LOCAL_ONLY = location.protocol === 'file:' && !!BUS_ATTR;
+  /* облако доступно и с локального диска (file://): снимок и шина по https с CORS */
+  var LOCAL_ONLY = false;
   // адрес облачного хранилища по умолчанию: работает и при открытии страницы файлом
   var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
   var AUTHOR_KEY = 'ds-comments:author';
@@ -413,18 +413,27 @@
   function loadConfig() {
     if (BUS) return Promise.resolve(API);
     if (BUS_ATTR) {
-      /* прототип: шина из data-bus, снимок истории из data-snapshot; локальный файл с диска — без облака */
-      if (LOCAL_ONLY) return Promise.resolve(API);
       BUS = BUS_ATTR;
       API = BUS;
-      if (SNAP_ATTR) { try { SNAPSHOT_URL = new URL(SNAP_ATTR, location.href).href; } catch (e) {} }
+      if (location.protocol === 'file:') {
+        SNAPSHOT_URL = IS_PROTO
+          ? 'https://iiko-ds.github.io/ProtoApp-Draft/comments/data.json'
+          : 'https://iiko-ds.github.io/Design-System/components-web/comments/data.json';
+      } else if (SNAP_ATTR) {
+        try { SNAPSHOT_URL = new URL(SNAP_ATTR, location.href).href; } catch (e) {}
+      }
       startSync();
       return Promise.resolve(API);
     }
     BUS = DEFAULT_BUS;
-    try { SNAPSHOT_URL = new URL('../comments/data.json', SCRIPT.src).href; } catch (e) {}
+    if (location.protocol === 'file:') {
+      SNAPSHOT_URL = 'https://iiko-ds.github.io/Design-System/components-web/comments/data.json';
+    } else {
+      try { SNAPSHOT_URL = new URL('../comments/data.json', SCRIPT.src).href; } catch (e) {}
+    }
     API = BUS;
     startSync();
+    if (location.protocol === 'file:') return Promise.resolve(API);
     var url;
     try { url = new URL('../../comments/config.json', SCRIPT.src).href; } catch (e) { return Promise.resolve(API); }
     fetchTimeout(url + '?t=' + Date.now(), { cache: 'no-store' }, 30000)
