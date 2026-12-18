@@ -4,6 +4,8 @@
 //   node tools/rules-lint.mjs --dir ../../ProtoApp-Draft/VIT/Banners
 //   node tools/rules-lint.mjs --file components-web/components/Button_DS/demo.html
 //   node tools/rules-lint.mjs --file <path> --json
+//   node tools/rules-lint.mjs --file a.html --file b.html --json
+//   node tools/rules-lint.mjs --files a.html,b.html --json
 //
 // Корень сервера — папка iiko-DS, чтобы относительные пути ../Design-System/... работали.
 import fs from 'node:fs';
@@ -24,12 +26,18 @@ const rulesFile = path.join(DS, '.dsh', 'rules', 'rules.json');
 const { rules } = JSON.parse(fs.readFileSync(rulesFile, 'utf8'));
 
 const dirArg = arg('dir', null);
-const fileArg = arg('file', null);
+// Все --file (можно повторять) + --files a.html,b.html — один запуск Chrome на весь список.
+const fileArgs = [];
+for (let i = 2; i < process.argv.length - 1; i++) {
+  if (process.argv[i] === '--file') fileArgs.push(process.argv[i + 1]);
+}
+const filesCsv = arg('files', null);
 const asJson = process.argv.includes('--json');
 
 let pages = [];
-if (fileArg) {
-  pages = [path.resolve(WORKSPACE, fileArg)];
+if (fileArgs.length || filesCsv) {
+  const list = [...fileArgs, ...(filesCsv ? filesCsv.split(',') : [])].map((f) => f.trim()).filter(Boolean);
+  pages = [...new Set(list.map((f) => path.resolve(WORKSPACE, f)))];
 } else if (dirArg) {
   const dir = path.resolve(WORKSPACE, dirArg);
   if (!fs.existsSync(dir)) { console.error('нет папки: ' + dir); process.exit(1); }

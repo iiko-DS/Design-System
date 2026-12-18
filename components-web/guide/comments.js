@@ -2,19 +2,30 @@
    Подключение (одна строка на страницу):
      <script src="../../guide/comments.js" data-page="components-web/components/Button_DS/preview.html"></script>
    Необязательно: data-src="comments/<page>.comments.json" — подтянуть закоммиченные комментарии.
-   Хранение: localStorage (моментально) + экспорт/импорт JSON для коммита в репозиторий.
+   Прототипы (ProtoApp-Draft): data-page="proto/<путь>" (от корня ProtoApp-Draft), data-state="1" —
+   страница = файл + ?state=… (меняется вместе с экраном прототипа), data-bus / data-snapshot — своя шина
+   и снимок истории, data-ns="proto" — отдельный ключ кэша снимка и очереди. Иконка встаёт в шапку
+   страницы: .g-topbar/.demo-bar (ДС), .dsr-bar (шапка страницы прототипа — панель ревью);
+   если шапки нет — плавающая кнопка.
+   Хранение: localStorage (моментально) + шина ntfy + снимок истории; экспорт/импорт JSON.
    Разметка страницы не меняется: UI в Shadow DOM, подсветка — CSS Custom Highlight API. */
 (function () {
   'use strict';
   if (window.DSComments) return;
 
   var SCRIPT = document.currentScript;
-  var PAGE_ID = (SCRIPT && SCRIPT.getAttribute('data-page')) || pageIdFromPath();
+  var PAGE_ATTR = (SCRIPT && SCRIPT.getAttribute('data-page')) || '';
+  var PAGE_STATE = !!(SCRIPT && SCRIPT.getAttribute('data-state'));   /* прототип: page = файл + ?state=… */
+  var PAGE_BASE = PAGE_ATTR || pageIdFromPath();
+  var PAGE_ID = PAGE_STATE ? pageIdWithState(PAGE_BASE) : PAGE_BASE;
   var SRC = (SCRIPT && SCRIPT.getAttribute('data-src')) || '';
   var API = (SCRIPT && SCRIPT.getAttribute('data-api')) || '';
+  var BUS_ATTR = (SCRIPT && SCRIPT.getAttribute('data-bus')) || '';
+  var SNAP_ATTR = (SCRIPT && SCRIPT.getAttribute('data-snapshot')) || '';
+  var NS = (SCRIPT && SCRIPT.getAttribute('data-ns')) || '';
+  var LOCAL_ONLY = false;   /* прототип, открытый с диска (file://): только локальные, без облака */
   // адрес облачного хранилища по умолчанию: работает и при открытии страницы файлом
   var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
-  var STORE_KEY = 'ds-comments:v1:' + PAGE_ID;
   var AUTHOR_KEY = 'ds-comments:author';
   var OPEN_HL = 'ds-comment-open';
   var DONE_HL = 'ds-comment-done';
@@ -27,18 +38,37 @@
     return p || 'index.html';
   }
 
+  function pageIdWithState(base, stateOverride) {
+    var st = stateOverride != null ? String(stateOverride) : '';
+    if (stateOverride == null) {
+      var m = String(location.search || '').match(/[?&]state=([^&]*)/);
+      if (m && m[1]) { try { st = decodeURIComponent(m[1]); } catch (e) { st = m[1]; } }
+    }
+    return base + (st ? '?state=' + encodeURIComponent(st) : '');
+  }
+
+  function storeKey() {
+    return 'ds-comments:v1:' + PAGE_ID;
+  }
+
   function load() {
     try {
-      var raw = localStorage.getItem(STORE_KEY);
+      var raw = localStorage.getItem(storeKey());
       var d = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(d)) return d;
+      if (Array.isArray(d) && d.length) return d;
       if (d && Array.isArray(d.comments)) return d.comments;
+      /* до перехода на общий модуль ДС прототипы хранили свои заметки в карте protoComments:v1 */
+      if (PAGE_ID.indexOf('proto/') === 0) {
+        var legacy = JSON.parse(localStorage.getItem('protoComments:v1') || 'null');
+        var arr = legacy && typeof legacy === 'object' ? legacy[PAGE_ID] : null;
+        if (Array.isArray(arr) && arr.length) { try { localStorage.setItem(storeKey(), JSON.stringify(arr)); } catch (e) {} return arr; }
+      }
     } catch (e) {}
     return [];
   }
 
   function persist() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state.items)); } catch (e) {}
+    try { localStorage.setItem(storeKey(), JSON.stringify(state.items)); } catch (e) {}
   }
 
   function uid() {
@@ -59,8 +89,8 @@
   var seenEvents = {};
   var es = null;
   var snapFetching = false;
-  var SNAP_KEY = 'ds-comments:snap:v1';
-  var OUTBOX_KEY = 'ds-comments:out:v1';
+  var SNAP_KEY = 'ds-comments:snap:v1' + (NS ? ':' + NS : '');
+  var OUTBOX_KEY = 'ds-comments:out:v1' + (NS ? ':' + NS : '');
   var NET_TIMEOUT = 12000;
 
   function fetchTimeout(url, opts, ms) {
@@ -78,6 +108,12 @@
   }
   function writeOutbox(a) {
     try { if (a && a.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(a)); else localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
+  }
+  function queueEvent(ev) {
+    var a = readOutbox();
+    a.push(ev);
+    if (a.length > 200) a = a.slice(-200);
+    writeOutbox(a);
   }
   function busPublish(ev) {
     if (!BUS) return Promise.resolve(false);
@@ -252,6 +288,7 @@
   }
   function pushComment(c) {
     if (!c) return Promise.resolve(false);
+    if (LOCAL_ONLY) return Promise.resolve(false);
     var ev = busEventFor(c);
     return busPublish(ev).then(function (ok) {
       if (ok) {
@@ -269,6 +306,7 @@
     });
   }
   function pendingItems() {
+    if (LOCAL_ONLY) return [];
     return state.items.filter(function (c) { return c.synced !== true; });
   }
   function syncPending() {
@@ -305,6 +343,15 @@
   }
   function loadConfig() {
     if (BUS) return Promise.resolve(API);
+    if (BUS_ATTR) {
+      /* прототип: шина из data-bus, снимок истории из data-snapshot; локальный файл с диска — без облака */
+      if (location.protocol === 'file:') { LOCAL_ONLY = true; return Promise.resolve(API); }
+      BUS = BUS_ATTR;
+      API = BUS;
+      if (SNAP_ATTR) { try { SNAPSHOT_URL = new URL(SNAP_ATTR, location.href).href; } catch (e) {} }
+      startSync();
+      return Promise.resolve(API);
+    }
     BUS = DEFAULT_BUS;
     try { SNAPSHOT_URL = new URL('../comments/data.json', SCRIPT.src).href; } catch (e) {}
     API = BUS;
@@ -489,7 +536,9 @@
       'border-radius:8px;background:#ff5252;color:#fff;font:600 10px/16px Roboto,Arial,sans-serif;text-align:center;' +
       'pointer-events:none;box-shadow:0 0 0 2px #fff}' +
       '.ds-comments-btn--float{position:fixed;right:20px;bottom:20px;z-index:2147483000;background:#fff;' +
-      'box-shadow:0 4px 12px rgba(0,0,0,.24)}';
+      'box-shadow:0 4px 12px rgba(0,0,0,.24)}' +
+      /* шапке страницы прототипа (.dsr-bar) нужно место для иконки комментариев: на узких окнах зазоры чуть плотнее */
+      '@media (max-width:1520px){body .dsr-bar{column-gap:12px}body .dsr-bar .ds-btn-icon-group{gap:8px}}';
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -646,7 +695,7 @@
     layer.appendChild(panel);
     root.appendChild(layer);
 
-    var pageHeader = document.querySelector('.g-topbar') || document.querySelector('.demo-bar');
+    var pageHeader = document.querySelector('.g-topbar') || document.querySelector('.demo-bar') || document.querySelector('.dsr-bar');
     if (pageHeader) panel.style.top = Math.round(pageHeader.getBoundingClientRect().height || 56) + 'px';
 
     document.body.appendChild(host);
@@ -771,48 +820,119 @@
     root.appendChild(box);
   }
 
-  var headerBtn = null;
+  var headerBtns = [];
 
-  function mountHeaderButton() {
-    var branch = document.querySelector('.g-topbar .g-branch') || document.querySelector('.demo-bar .g-branch');
-    var header = document.querySelector('.g-topbar') || document.querySelector('.demo-bar');
+  /* куда встаёт иконка комментариев: шапка страницы ДС (.g-topbar/.demo-bar → .g-branch),
+     шапка страницы прототипа (.dsr-bar — панель ревью); шапка самого макета (.hc, .kds-topbar) не трогается */
+  function headerHosts() {
+    var out = [];
+    var dsBranch = document.querySelector('.g-topbar .g-branch') || document.querySelector('.demo-bar .g-branch');
+    if (dsBranch) { out.push({ el: dsBranch, kind: 'ds' }); return out; }
+    var dsHeader = document.querySelector('.g-topbar') || document.querySelector('.demo-bar');
+    if (dsHeader) { out.push({ el: dsHeader, kind: 'ds' }); return out; }
+    var dsr = document.querySelector('.dsr-bar');
+    if (dsr) {
+      /* в шапке страницы прототипа — кнопкой-иконкой в группе у правого края (⚙ 👁 → … 💬), как в ДС */
+      out.push({ el: dsr.querySelector('.ds-btn-icon-group') || dsr, kind: 'dsr' });
+      return out;
+    }
+    return out;
+  }
+
+  function makeHeaderBtn(kind) {
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ds-comments-btn';
     btn.setAttribute('aria-label', 'Комментарии к странице');
     btn.setAttribute('title', 'Комментарии к странице');
-    btn.innerHTML =
-      '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' +
-      '<span class="material-icons i-mode_comment" data-ds-icon="1" aria-hidden="true"></span></span></span>' +
-      '<span class="ds-comments-btn__badge" hidden></span>';
-    btn.addEventListener('click', togglePanel);
-    if (branch || header) {
-      (branch || header).appendChild(btn);
+    if (kind === 'dsr') {
+      btn.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text dsr-comments-btn ds-comments-btn';
+      btn.innerHTML =
+        '<span class="ds-btn-icon__icon"><span class="material-icons i-mode_comment" aria-hidden="true" data-ds-icon="1"></span></span>' +
+        '<span class="ds-comments-btn__badge" hidden></span>';
     } else {
-      btn.classList.add('ds-comments-btn--float');
-      document.body.appendChild(btn);
+      btn.className = 'ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text ds-comments-btn';
+      btn.innerHTML =
+        '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' +
+        '<span class="material-icons i-mode_comment" data-ds-icon="1" aria-hidden="true"></span></span></span>' +
+        '<span class="ds-comments-btn__badge" hidden></span>';
     }
-    headerBtn = btn;
+    btn.addEventListener('click', togglePanel);
     return btn;
   }
 
-  function updateBadge(open) {
-    if (!headerBtn) return;
-    var badge = headerBtn.querySelector('.ds-comments-btn__badge');
-    if (!badge) return;
-    var pend = pendingItems().length;
-    badge.classList.remove('is-warn');
-    if (pend) {
-      badge.textContent = String(pend);
-      badge.removeAttribute('hidden');
-      badge.classList.add('is-warn');
-      headerBtn.setAttribute('title', 'Не отправлено в облако: ' + pend);
-      return;
+  function mountHeaderButton() {
+    var hosts = headerHosts();
+    if (!hosts.length) {
+      var alive = headerBtns.filter(function (b) { return b.isConnected; });
+      if (alive.length) return headerBtns;
+      var fb = makeHeaderBtn('ds');
+      fb.classList.add('ds-comments-btn--float');
+      document.body.appendChild(fb);
+      headerBtns = [fb];
+      return headerBtns;
     }
-    badge.textContent = String(open);
-    if (open) badge.removeAttribute('hidden');
-    else badge.setAttribute('hidden', '');
-    headerBtn.setAttribute('title', 'Комментарии к странице: ' + open + ' открытых');
+    /* шапка страницы появилась позже (ds-review.js строит .dsr-bar) — плавающую кнопку убираем */
+    var floats = document.querySelectorAll('.ds-comments-btn--float');
+    for (var f = 0; f < floats.length; f++) {
+      if (floats[f].parentNode) floats[f].parentNode.removeChild(floats[f]);
+    }
+    var list = [];
+    hosts.forEach(function (h) {
+      var own = null;
+      for (var i = 0; i < h.el.children.length; i++) {
+        var ch = h.el.children[i];
+        if (ch.classList && ch.classList.contains('ds-comments-btn')) { own = ch; break; }
+      }
+      if (!own) {
+        own = makeHeaderBtn(h.kind);
+        h.el.appendChild(own);   /* как в ДС — последним элементом шапки страницы (в .dsr-bar — в группе иконок) */
+      }
+      list.push(own);
+    });
+    headerBtns = list;
+    return list;
+  }
+
+  /* шапка страницы может появиться/перерисоваться позже (ds-review.js) — возвращаем иконку на место */
+  function watchHeader() {
+    if (!window.MutationObserver || !document.body) return;
+    var timer = null;
+    var mo = new MutationObserver(function () {
+      if (timer) return;
+      timer = setTimeout(function () {
+        timer = null;
+        var hosts = headerHosts();
+        var need = !headerBtns.length || headerBtns.some(function (b) { return !b.isConnected; });
+        if (!need && hosts.length) need = headerBtns.some(function (b) { return b.classList.contains('ds-comments-btn--float'); });
+        if (need) {
+          mountHeaderButton();
+          updateBadge(state.items.filter(function (c) { return !c.done; }).length);
+        }
+      }, 80);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function updateBadge(open) {
+    if (!headerBtns.length) return;
+    var pend = pendingItems().length;
+    headerBtns.forEach(function (btn) {
+      if (!btn) return;
+      var badge = btn.querySelector('.ds-comments-btn__badge');
+      if (!badge) return;
+      badge.classList.remove('is-warn');
+      if (pend) {
+        badge.textContent = String(pend);
+        badge.removeAttribute('hidden');
+        badge.classList.add('is-warn');
+        btn.setAttribute('title', 'Не отправлено в облако: ' + pend);
+        return;
+      }
+      badge.textContent = String(open);
+      if (open) badge.removeAttribute('hidden');
+      else badge.setAttribute('hidden', '');
+      btn.setAttribute('title', 'Комментарии к странице: ' + open + ' открытых');
+    });
   }
 
   var toastTimer = null;
@@ -826,12 +946,6 @@
     }
     ui.syncBar.removeAttribute('hidden');
     ui.syncBar.querySelector('.sync-bar__text').textContent = 'Не отправлено в облако: ' + n;
-    var badge = headerBtn && headerBtn.querySelector('.ds-comments-btn__badge');
-    if (badge) {
-      badge.textContent = String(n);
-      badge.classList.add('is-warn');
-      badge.removeAttribute('hidden');
-    }
   }
 
   function retrySync() {
@@ -906,8 +1020,7 @@
     bCopy.addEventListener('click', function () { copyRich(c); });
     var bDel = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Удалить');
     bDel.addEventListener('click', function () {
-      state.items = state.items.filter(function (x) { return x.id !== c.id; });
-      persist();
+      deleteComment(c.id);
       render();
     });
     tools.appendChild(bDone);
@@ -1013,6 +1126,21 @@
     persist();
     if (changed) pushComment(changed);
     render();
+  }
+
+  /* удаление — локально + событие del в шину (надгробие, чтобы не вернулось из снимка/облака) */
+  function deleteComment(id) {
+    var cur = null;
+    state.items = state.items.filter(function (c) { if (c.id === id) cur = c; return c.id !== id; });
+    if (!cur) return;
+    var ts = new Date().toISOString();
+    tombstones[id] = ts;
+    delete cloud[id];
+    saveSnap();
+    var ev = { v: 1, op: 'del', id: id, ts: ts };
+    if (BUS) busPublish(ev).then(function (ok) { if (!ok) queueEvent(ev); });
+    else queueEvent(ev);
+    try { persist(); } catch (e) {}
   }
 
   /* ── создание ───────────────────────────────────────────────────── */
@@ -1121,9 +1249,19 @@
 
   /* ── панель, экспорт, импорт ────────────────────────────────────── */
 
+  /* панель начинается под шапкой страницы (её могли построить уже после создания панели) */
+  function syncPanelTop() {
+    if (!ui || !ui.panel) return;
+    var pageHeader = document.querySelector('.g-topbar') || document.querySelector('.demo-bar') || document.querySelector('.dsr-bar');
+    if (!pageHeader) return;
+    var h = Math.round(pageHeader.getBoundingClientRect().height || 0);
+    if (h) ui.panel.style.top = h + 'px';
+  }
+
   function openPanel(force) {
     if (force === undefined) ui.panel.setAttribute('data-open', ui.panel.getAttribute('data-open') === '1' ? '0' : '1');
     else ui.panel.setAttribute('data-open', force ? '1' : '0');
+    if (ui.panel.getAttribute('data-open') === '1') syncPanelTop();
   }
 
   function togglePanel() {
@@ -1176,9 +1314,23 @@
 
   /* ── запуск ─────────────────────────────────────────────────────── */
 
+  /* смена экрана прототипа (панель «Экраны» → событие dsreview:state): страница комментариев = файл + ?state=… */
+  function switchPage(nextId) {
+    if (!nextId || nextId === PAGE_ID) return;
+    closeComposer();
+    hideBubble();
+    PAGE_ID = nextId;
+    state = { items: load(), ranges: {}, orphan: {}, openId: null };
+    render();
+    mergeCloud();
+    render();
+    if (BUS) pullComments();
+  }
+
   function init() {
     ui = buildUI();
     mountHeaderButton();
+    watchHeader();
     injectHighlightCSS();
     document.addEventListener('mouseup', onSelectionEnd, true);
     document.addEventListener('keyup', function (e) {
@@ -1199,6 +1351,14 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { closeComposer(); hideBubble(); }
     });
+    if (PAGE_STATE) {
+      document.addEventListener('dsreview:state', function (e) {
+        var id = e && e.detail ? e.detail.id : null;
+        switchPage(pageIdWithState(PAGE_BASE, id == null ? null : id));
+        setTimeout(render, 0);
+        setTimeout(render, 150);
+      });
+    }
     render();
     mergeRemote();
     loadConfig().then(function () { syncPending(); });
@@ -1208,7 +1368,7 @@
 
   window.DSComments = {
     version: '1.0.0',
-    pageId: PAGE_ID,
+    get pageId() { return PAGE_ID; },
     list: function () { return state.items.slice(); },
     add: function (quoteOrAnchor, body, author) {
       var anchor = typeof quoteOrAnchor === 'string' ? { blockId: null, quote: quoteOrAnchor, prefix: '', suffix: '', startOffset: 0 } : quoteOrAnchor;
@@ -1219,7 +1379,7 @@
       else loadConfig().then(function () { pushComment(c); });
       render(); return c;
     },
-    remove: function (id) { state.items = state.items.filter(function (c) { return c.id !== id; }); persist(); render(); },
+    remove: function (id) { deleteComment(id); render(); },
     setDone: setDone,
     exportJson: exportJson,
     importJson: importJson,
