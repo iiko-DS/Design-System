@@ -96,6 +96,8 @@
   var SNAP_KEY = 'ds-comments:snap:v1' + (NS ? ':' + NS : '');
   var OUTBOX_KEY = 'ds-comments:out:v1' + (NS ? ':' + NS : '');
   var NET_TIMEOUT = 12000;
+  var sending = {};
+  var busBlockUntil = 0;
 
   function fetchTimeout(url, opts, ms) {
     opts = opts || {};
@@ -119,21 +121,31 @@
     if (a.length > 200) a = a.slice(-200);
     writeOutbox(a);
   }
-  function busPublish(ev) {
+  function busPublish(ev, force) {
     if (!BUS) return Promise.resolve(false);
+    if (!force && Date.now() < busBlockUntil) return Promise.resolve(false);
     return fetchTimeout(BUS, {
       method: 'POST',
       headers: { 'content-type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(ev)
-    }, 20000).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }, 20000).then(function (r) {
+      if (r.ok) { busBlockUntil = 0; return true; }
+      /* 429 — лимит запросов публичной шины: выдерживаем паузу, чтобы не долбить её и не копить дубли */
+      busBlockUntil = Date.now() + (r.status === 429 ? 60000 : r.status >= 500 ? 20000 : 30000);
+      return false;
+    }, function () {
+      busBlockUntil = Date.now() + 15000;
+      return false;
+    });
   }
-  function flushOutbox() {
+  function flushOutbox(force) {
     var list = readOutbox();
     if (!list.length || !BUS) return Promise.resolve(false);
+    if (!force && Date.now() < busBlockUntil) return Promise.resolve(false);
     var changed = false;
     return list.reduce(function (p, ev) {
       return p.then(function () {
-        return busPublish(ev).then(function (ok) {
+        return busPublish(ev, force).then(function (ok) {
           if (!ok) return;
           changed = true;
           var rest = readOutbox();
@@ -294,11 +306,13 @@
       handleBusMessage(msg);
     };
   }
-  function pushComment(c) {
+  function pushComment(c, force) {
     if (!c) return Promise.resolve(false);
     if (LOCAL_ONLY) return Promise.resolve(false);
+    if (sending[c.id]) return sending[c.id];
     var ev = busEventFor(c);
-    return busPublish(ev).then(function (ok) {
+    var p = busPublish(ev, force).then(function (ok) {
+      delete sending[c.id];
       if (ok) {
         c.synced = true;
         c.syncError = null;
@@ -313,23 +327,31 @@
       render();
       return false;
     });
+    sending[c.id] = p;
+    return p;
   }
   function pendingItems() {
     if (LOCAL_ONLY) return [];
-    return state.items.filter(function (c) { return c.synced !== true; });
+    /* только что созданный комментарий, пока POST в полёте, не показываем как «не отправлено» */
+    return state.items.filter(function (c) { return c.synced !== true && !(c.synced === undefined && sending[c.id]); });
   }
   function inCloud(c) {
     var cc = c ? cloud[c.id] : null;
     if (!cc) return false;
     return String(cc.updatedAt || cc.createdAt || '') >= String(c.updatedAt || c.createdAt || '');
   }
-  function syncPending() {
+  function syncPending(force) {
+    if (!force && Date.now() < busBlockUntil) return Promise.resolve(0);
     var list = pendingItems();
     if (!list.length) return Promise.resolve(0);
+    var forceNext = !!force;
     return list.reduce(function (p, c) {
       return p.then(function (n) {
         if (inCloud(c)) { c.synced = true; c.syncError = null; persist(); return n + 1; }
-        return pushComment(c).then(function (ok) { return n + (ok ? 1 : 0); });
+        if (Date.now() < busBlockUntil && !forceNext) return n;
+        var f = forceNext;
+        forceNext = false;
+        return pushComment(c, f).then(function (ok) { return n + (ok ? 1 : 0); });
       });
     }, Promise.resolve(0)).then(function (ok) {
       if (ok) render();
@@ -339,24 +361,25 @@
   function pullComments() {
     mergeCloud();
     render();
-    loadSnapshot().then(function (ok) { if (ok) pollEvents(); });
-    return pollEvents().then(function () { subscribeLive(); return 0; });
+    return loadSnapshot().then(function () { return 0; });
   }
   function startSync() {
+    /* прототипы не открывают SSE/опрос ntfy на каждую страницу: облачные комментарии берём из снимка
+       (GitHub Pages, обновляется Action раз в 5 минут), а пишем в шину только при сохранении/удалении —
+       так не упираемся в лимит публичной шины при просмотре десятков прототипов */
     var cached = readCachedSnap();
     if (cached) applySnapshot(cached);
     mergeCloud();
     render();
-    loadSnapshot().then(function (ok) { if (ok) pollEvents(); });
-    pollEvents().then(function () { subscribeLive(); });
+    loadSnapshot();
     syncPending();
     flushOutbox();
     setInterval(function () {
       if (document.hidden) return;
       syncPending();
       flushOutbox();
-      if (!es || es.readyState !== 1) pollEvents();
-    }, 15000);
+      loadSnapshot();
+    }, 30000);
   }
   function loadConfig() {
     if (BUS) return Promise.resolve(API);
@@ -380,10 +403,8 @@
       .then(function (cfg) {
         var bus = cfg && cfg.bus ? String(cfg.bus).trim() : '';
         var snap = cfg && cfg.snapshot ? String(cfg.snapshot).trim() : '';
-        var busChanged = false;
-        if (bus && bus !== BUS) { BUS = bus; busChanged = true; }
+        if (bus && bus !== BUS) BUS = bus;
         if (snap) { try { SNAPSHOT_URL = new URL(snap, url).href; } catch (e) {} }
-        if (busChanged) pollEvents().then(subscribeLive);
       })
       .catch(function () {});
     return Promise.resolve(API);
@@ -1001,7 +1022,7 @@
 
   function retrySync() {
     if (!pendingItems().length) { render(); return; }   /* всё уже в облаке — просто закрываем плашку */
-    syncPending().then(function (ok) {
+    syncPending(true).then(function (ok) {
       var left = pendingItems().length;
       if (!left) { if (ok > 0) toast('Отправлено в облако: ' + ok); render(); return; }
       if (ok > 0) toast('Отправлено в облако: ' + ok + ' · не отправлено: ' + left);
@@ -1344,7 +1365,10 @@
   function openPanel(force) {
     if (force === undefined) ui.panel.setAttribute('data-open', ui.panel.getAttribute('data-open') === '1' ? '0' : '1');
     else ui.panel.setAttribute('data-open', force ? '1' : '0');
-    if (ui.panel.getAttribute('data-open') === '1') syncPanelTop();
+    if (ui.panel.getAttribute('data-open') === '1') {
+      syncPanelTop();
+      if (BUS && !LOCAL_ONLY) loadSnapshot();
+    }
   }
 
   function togglePanel() {
@@ -1445,9 +1469,8 @@
     }
     render();
     mergeRemote();
-    loadConfig().then(function () { syncPending(); });
-    window.addEventListener('online', function () { syncPending(); });
-    setInterval(function () { if (pendingItems().length) syncPending(); }, 45000);
+    loadConfig().then(function () { syncPending(); flushOutbox(); });
+    window.addEventListener('online', function () { busBlockUntil = 0; syncPending(true); flushOutbox(true); });
   }
 
   window.DSComments = {
