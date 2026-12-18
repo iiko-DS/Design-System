@@ -55,24 +55,84 @@
     return 'ds-comments:v1:' + PAGE_ID;
   }
 
+  function pageFileId(page) {
+    return String(page || '').split('?')[0];
+  }
+  /* на прототипе комментарии принадлежат файлу целиком: экраны ?state=… — один и тот же прототип */
+  function isSamePage(page) {
+    if (!page) return false;
+    return IS_PROTO ? pageFileId(page) === PAGE_BASE : page === PAGE_ID;
+  }
+
   function load() {
+    var items = [];
+    function addAll(arr) {
+      if (arr && !Array.isArray(arr) && Array.isArray(arr.comments)) arr = arr.comments;
+      if (Array.isArray(arr)) arr.forEach(function (c) { if (c && c.id) items.push(c); });
+    }
     try {
-      var raw = localStorage.getItem(storeKey());
-      var d = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(d) && d.length) return d;
-      if (d && Array.isArray(d.comments)) return d.comments;
-      /* до перехода на общий модуль ДС прототипы хранили свои заметки в карте protoComments:v1 */
+      if (IS_PROTO) {
+        /* собираем локальные комментарии со всех экранов этого прототипа (старые ключи ?state=… тоже) */
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i) || '';
+          if (k.indexOf('ds-comments:v1:') !== 0) continue;
+          var p = k.slice('ds-comments:v1:'.length);
+          if (pageFileId(p) !== PAGE_BASE) continue;
+          try { addAll(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e2) {}
+        }
+      } else {
+        var raw = localStorage.getItem(storeKey());
+        addAll(raw ? JSON.parse(raw) : []);
+      }
+      /* до перехода на общий модуль ДС прототипы хранили заметки в карте protoComments:v1 */
       if (PAGE_ID.indexOf('proto/') === 0) {
         var legacy = JSON.parse(localStorage.getItem('protoComments:v1') || 'null');
-        var arr = legacy && typeof legacy === 'object' ? legacy[PAGE_ID] : null;
-        if (Array.isArray(arr) && arr.length) { try { localStorage.setItem(storeKey(), JSON.stringify(arr)); } catch (e) {} return arr; }
+        if (legacy && typeof legacy === 'object') {
+          Object.keys(legacy).forEach(function (k) {
+            if (pageFileId(k) !== PAGE_BASE) return;
+            var arr = legacy[k];
+            if (!Array.isArray(arr)) return;
+            arr.forEach(function (c) { if (c && c.id) { if (!c.page) c.page = k; items.push(c); } });
+          });
+        }
       }
     } catch (e) {}
-    return [];
+    var byId = {};
+    items.forEach(function (c) {
+      if (!c || !c.id) return;
+      if (!c.page) c.page = PAGE_ID;
+      var cur = byId[c.id];
+      if (!cur) { byId[c.id] = c; return; }
+      var a = String(c.updatedAt || c.createdAt || ''), b = String(cur.updatedAt || cur.createdAt || '');
+      if (a > b) byId[c.id] = c;
+      else if (a === b && cur.synced !== true && c.synced === true) byId[c.id] = c;
+    });
+    return Object.keys(byId).map(function (k) { return byId[k]; });
   }
 
   function persist() {
     try { localStorage.setItem(storeKey(), JSON.stringify(state.items)); } catch (e) {}
+  }
+
+  /* удалённый комментарий убираем и из старых локальных ключей других экранов, чтобы не вернулся */
+  function removeLocalComment(id) {
+    if (!IS_PROTO) return;
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k.indexOf('ds-comments:v1:proto/') !== 0) continue;
+        if (pageFileId(k.slice('ds-comments:v1:'.length)) === PAGE_BASE) keys.push(k);
+      }
+      keys.forEach(function (k) {
+        try {
+          var arr = JSON.parse(localStorage.getItem(k) || '[]');
+          if (!Array.isArray(arr)) return;
+          var next = arr.filter(function (c) { return !c || c.id !== id; });
+          if (next.length !== arr.length) localStorage.setItem(k, JSON.stringify(next));
+        } catch (e2) {}
+      });
+    } catch (e) {}
   }
 
   function uid() {
@@ -98,6 +158,7 @@
   var NET_TIMEOUT = 12000;
   var sending = {};
   var busBlockUntil = 0;
+  var retryTimer = null;
   var liveTimer = null;
   var liveDelay = 15000;
   var liveBlockUntil = 0;
@@ -130,16 +191,33 @@
     return fetchTimeout(BUS, {
       method: 'POST',
       headers: { 'content-type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify(ev)
+      body: JSON.stringify(ev),
+      keepalive: true
     }, 20000).then(function (r) {
-      if (r.ok) { busBlockUntil = 0; return true; }
+      if (r.ok) {
+        busBlockUntil = 0;
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        return true;
+      }
       /* 429 — лимит запросов публичной шины: выдерживаем паузу, чтобы не долбить её и не копить дубли */
       busBlockUntil = Date.now() + (r.status === 429 ? 60000 : r.status >= 500 ? 20000 : 30000);
+      scheduleSyncRetry();
       return false;
     }, function () {
       busBlockUntil = Date.now() + 15000;
+      scheduleSyncRetry();
       return false;
     });
+  }
+  /* после паузы сами повторяем отправку, не дожидаясь следующего тика и без F5 */
+  function scheduleSyncRetry() {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () {
+      retryTimer = null;
+      if (!BUS || LOCAL_ONLY) return;
+      syncPending();
+      flushOutbox();
+    }, Math.max(1000, busBlockUntil - Date.now() + 500));
   }
   function flushOutbox(force) {
     var list = readOutbox();
@@ -218,7 +296,7 @@
     state.items.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
     Object.keys(cloud).forEach(function (id) {
       var c = cloud[id];
-      if (!c || c.page !== PAGE_ID || isTombstoned(id, c)) return;
+      if (!c || !isSamePage(c.page) || isTombstoned(id, c)) return;
       var cur = byId[id];
       var cTs = String(c.updatedAt || c.createdAt || '');
       var curTs = cur ? String(cur.updatedAt || cur.createdAt || '') : '';
@@ -387,6 +465,29 @@
       return ok;
     });
   }
+  function sendBeaconEvent(ev) {
+    if (!BUS || LOCAL_ONLY || typeof navigator === 'undefined' || !navigator.sendBeacon) return false;
+    try {
+      var blob = new Blob([JSON.stringify(ev)], { type: 'text/plain;charset=UTF-8' });
+      return navigator.sendBeacon(BUS, blob);
+    } catch (e) { return false; }
+  }
+  /* уход со страницы/сворачивание вкладки: досылаем неотправленное через sendBeacon, чтобы не ждать F5 */
+  function flushOnLeave() {
+    if (!BUS || LOCAL_ONLY) return;
+    pendingItems().forEach(function (c) {
+      if (sending[c.id]) return;
+      var ev = busEventFor(c);
+      if (sendBeaconEvent(ev)) { c.synced = true; c.syncError = null; }
+    });
+    var box = readOutbox();
+    if (box.length) {
+      var keep = [];
+      box.forEach(function (ev) { if (!sendBeaconEvent(ev)) keep.push(ev); });
+      writeOutbox(keep);
+    }
+    try { persist(); } catch (e) {}
+  }
   function pullComments() {
     mergeCloud();
     render();
@@ -404,11 +505,10 @@
     syncPending();
     flushOutbox();
     setInterval(function () {
-      if (document.hidden) return;
       syncPending();
       flushOutbox();
-      loadSnapshot();
-    }, 30000);
+      if (!document.hidden) loadSnapshot();
+    }, 15000);
   }
   function loadConfig() {
     if (BUS) return Promise.resolve(API);
@@ -641,6 +741,7 @@
     state.orphan = {};
     var openList = [], doneList = [];
     state.items.forEach(function (c) {
+      if (IS_PROTO) return;   /* на экране прототипа якоря не подсвечиваются и комментарии не теряются между экранами */
       if (isPageAnchor(c.anchor)) return;
       var range = resolveAnchor(c.anchor);
       if (!range) { state.orphan[c.id] = true; return; }
@@ -786,6 +887,7 @@
       '<span class="hint">Ctrl+Enter — сохранить</span></div>' +
       '<div class="panel__foot"><button type="button" class="btn" data-act="export">Экспорт JSON</button>' +
       '<button type="button" class="btn" data-act="import">Импорт</button>' +
+      '<button type="button" class="btn btn--primary" data-act="push-cloud">Отправить в облако</button>' +
       '<input type="file" accept="application/json,.json" hidden></div>';
 
     var toast = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
@@ -812,6 +914,8 @@
     ui.generalAuthor = panel.querySelector('.panel__author');
     ui.syncBar = panel.querySelector('.sync-bar');
     panel.querySelector('[data-act=retry]').addEventListener('click', retrySync);
+    ui.pushCloud = panel.querySelector('[data-act=push-cloud]');
+    ui.pushCloud.addEventListener('click', retrySync);
 
     var shotInput = composer.querySelector('input[type=file]');
     composer.querySelector('[data-act=shot]').addEventListener('click', function (e) {
@@ -1050,23 +1154,30 @@
   function updateSyncBar() {
     if (!ui || !ui.syncBar) return;
     var n = pendingItems().length;
+    if (ui.pushCloud) ui.pushCloud.textContent = n ? 'Отправить в облако (' + n + ')' : 'Отправить в облако';
     if (!n) {
       ui.syncBar.setAttribute('hidden', '');
       return;
     }
     ui.syncBar.removeAttribute('hidden');
-    ui.syncBar.querySelector('.sync-bar__text').textContent = 'Не отправлено в облако: ' + n;
+    ui.syncBar.querySelector('.sync-bar__text').textContent = 'Отправляем в облако: ' + n;
+  }
+
+  function syncResultToast(ok) {
+    var left = pendingItems().length;
+    if (!left) { if (ok > 0) toast('Отправлено в облако: ' + ok); render(); return; }
+    if (ok > 0) toast('Отправлено в облако: ' + ok + ' · осталось: ' + left);
+    else toast('Облако недоступно — комментарии сохранены и отправятся автоматически, когда связь появится');
+    render();
   }
 
   function retrySync() {
-    if (!pendingItems().length) { render(); return; }   /* всё уже в облаке — просто закрываем плашку */
-    syncPending(true).then(function (ok) {
-      var left = pendingItems().length;
-      if (!left) { if (ok > 0) toast('Отправлено в облако: ' + ok); render(); return; }
-      if (ok > 0) toast('Отправлено в облако: ' + ok + ' · не отправлено: ' + left);
-      else toast('Облако недоступно — комментарии сохранены локально и отправятся сами, когда связь появится');
+    if (!pendingItems().length) {
       render();
-    });
+      toast(API ? 'Все комментарии уже в облаке' : 'Подключаемся к облаку…');
+      return;
+    }
+    syncPending(true).then(syncResultToast);
   }
 
   function toast(text) {
@@ -1253,6 +1364,7 @@
     var cur = null;
     state.items = state.items.filter(function (c) { if (c.id === id) cur = c; return c.id !== id; });
     if (!cur) return;
+    removeLocalComment(id);
     try { persist(); } catch (e) {}
     if (LOCAL_ONLY) return;
     var ts = new Date().toISOString();
@@ -1359,13 +1471,12 @@
     if (shots.length) created.shots = shots;
     state.items.push(created);
     persist();
-    if (API) pushComment(created);
-    else loadConfig().then(function () { pushComment(created); });
+    var sent = API ? pushComment(created) : loadConfig().then(function () { return pushComment(created); });
+    sent.then(function (ok) { toast(ok ? 'Комментарий отправлен в облако' : 'Комментарий сохранён — отправим в облако автоматически'); });
     closeComposer();
     var sel = window.getSelection();
     if (sel) sel.removeAllRanges();
     render();
-    toast('Комментарий сохранён');
   }
 
   function saveGeneral() {
@@ -1382,11 +1493,10 @@
     };
     state.items.push(created);
     persist();
-    if (API) pushComment(created);
-    else loadConfig().then(function () { pushComment(created); });
+    var sent = API ? pushComment(created) : loadConfig().then(function () { return pushComment(created); });
+    sent.then(function (ok) { toast(ok ? 'Комментарий отправлен в облако' : 'Комментарий сохранён — отправим в облако автоматически'); });
     ui.generalInput.value = '';
     render();
-    toast('Комментарий сохранён');
   }
 
   /* ── панель, экспорт, импорт ────────────────────────────────────── */
@@ -1500,9 +1610,13 @@
       if (e.key === 'Escape') { closeComposer(); hideBubble(); }
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { stopLive(); return; }
+      if (document.hidden) { stopLive(); flushOnLeave(); return; }
+      if (BUS && !LOCAL_ONLY) { syncPending(); flushOutbox(); }
       if (liveVisible() && BUS && !LOCAL_ONLY) { loadSnapshot(); subscribeLive(); }
     });
+    window.addEventListener('pagehide', flushOnLeave);
+    window.addEventListener('pageshow', function () { if (BUS && !LOCAL_ONLY) { syncPending(); flushOutbox(); } });
+    window.addEventListener('focus', function () { if (BUS && !LOCAL_ONLY) { syncPending(); flushOutbox(); } });
     if (PAGE_STATE) {
       document.addEventListener('dsreview:state', function (e) {
         var id = e && e.detail ? e.detail.id : null;
