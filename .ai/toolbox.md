@@ -87,3 +87,21 @@ python .ai/accept-page.py components-web/components/<Компонент>_DS/prev
 горизонтальный скролл страницы 1280 / 1024 / 768 · привязку меню к иконке (правые края ±2 px, ниже триггера,
 `z-index` ≥ 10, без сдвига вёрстки) · внутренний скролл меню · таблицы ≤ 4 строк. Код выхода 1 при FAIL.
 Проверено: Checkbox 29 PASS, Radio 24 PASS, Button 24 PASS.
+
+## 10. Полный проход прототипа одной командой (proto-verify)
+
+```bash
+node tools/proto-verify.mjs --file ProtoApp-Draft/<раздел>/<страница>.html \
+  --states default,check,panel --widths 320,375,390,430,768,1024,1440 \
+  [--recipe <файл проверок .mjs>] [--shots _verify-tmp/shots/<имя>] [--json .dsh/audit/proto-verify.json]
+```
+
+- Один сервер, один headless Chrome, все состояния × ширины за проход; один `evaluate` на состояние×ширину.
+- Generic L1: `js-errors`, `horizontal-overflow`, `broken-anchors`, `empty-icons`, `broken-images`, `network-failed`.
+- L2-проверки — рецепт: `export default { checks: [{ id, title, severity, expr, onlyStates, onlyWidths, … }], screens: [{ name, state, width, selector, fullPage }] }`; `expr` — JS-выражение в странице, возвращает массив строк-нарушений (или `async`).
+- L3-скриншоты — только перечисленные в `screens` (шапка, 3 блока, эталон, спорные состояния), а не все состояния×ширины.
+- Если вёрстка считается только при загрузке, добавить `--reload-per-width`.
+- `rules-lint.mjs` принимает несколько `--file` / `--files a,b` — один Chrome на весь список изменённых HTML.
+- Выход: `всего: N · проверено: N · FAIL: K`, код выхода 1 при FAIL; отчёт — `--json`.
+- Снимки одного состояния идут без повторной загрузки страницы (меняются ширина/скролл); в JSON-отчёте `timings: { checksMs, shotsMs }` и `ms`. Хук `verify-hook.mjs` запускает независимые проверки параллельно (`ms` в `hook-check-last.json`).
+- Два контура (R92): черновой — `proto-verify` без `--shots` (хук + машинный L1/L2, в ответе «рабочая версия»); финальная приёмка — с `--shots` (L3 глазами) и только если правка могла менять вид; правки текста/данных/JS-логики — без `--shots`.
