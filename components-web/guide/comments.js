@@ -98,6 +98,9 @@
   var NET_TIMEOUT = 12000;
   var sending = {};
   var busBlockUntil = 0;
+  var liveTimer = null;
+  var liveDelay = 15000;
+  var liveBlockUntil = 0;
 
   function fetchTimeout(url, opts, ms) {
     opts = opts || {};
@@ -295,16 +298,42 @@
       })
       .catch(function () { return false; });
   }
+  function liveVisible() {
+    return !document.hidden && ui && ui.panel && ui.panel.getAttribute('data-open') === '1';
+  }
+  function scheduleLive(delay) {
+    if (liveTimer) clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () {
+      liveTimer = null;
+      if (!liveVisible()) return;
+      subscribeLive();
+    }, Math.max(1000, delay));
+  }
+  /* живые комментарии других менеджеров подтягиваем, только пока открыта панель: одно SSE-подключение,
+     при закрытии/скрытии вкладки закрываем; при ошибке — пауза с увеличением интервала */
   function subscribeLive() {
-    if (!BUS || typeof EventSource === 'undefined') return;
-    if (es) { try { es.close(); } catch (e) {} es = null; }
+    if (!BUS || LOCAL_ONLY || typeof EventSource === 'undefined') return;
+    if (!liveVisible() || es) return;
+    if (Date.now() < liveBlockUntil) { scheduleLive(liveBlockUntil - Date.now()); return; }
     var since = lastEventTime ? String(lastEventTime) : '12h';
-    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; return; }
+    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; liveBlockUntil = Date.now() + liveDelay; scheduleLive(liveDelay); return; }
+    es.onopen = function () { liveDelay = 15000; };
     es.onmessage = function (e) {
       var msg = null;
       try { msg = JSON.parse(e.data); } catch (err) { return; }
       handleBusMessage(msg);
     };
+    es.onerror = function () {
+      try { es.close(); } catch (e) {}
+      es = null;
+      liveBlockUntil = Date.now() + liveDelay;
+      scheduleLive(liveDelay);
+      liveDelay = Math.min(liveDelay * 2, 120000);
+    };
+  }
+  function stopLive() {
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    if (es) { try { es.close(); } catch (e) {} es = null; }
   }
   function pushComment(c, force) {
     if (!c) return Promise.resolve(false);
@@ -1367,7 +1396,9 @@
     else ui.panel.setAttribute('data-open', force ? '1' : '0');
     if (ui.panel.getAttribute('data-open') === '1') {
       syncPanelTop();
-      if (BUS && !LOCAL_ONLY) loadSnapshot();
+      if (BUS && !LOCAL_ONLY) { loadSnapshot(); subscribeLive(); }
+    } else {
+      stopLive();
     }
   }
 
@@ -1458,6 +1489,10 @@
     }, true);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { closeComposer(); hideBubble(); }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { stopLive(); return; }
+      if (liveVisible() && BUS && !LOCAL_ONLY) { loadSnapshot(); subscribeLive(); }
     });
     if (PAGE_STATE) {
       document.addEventListener('dsreview:state', function (e) {
