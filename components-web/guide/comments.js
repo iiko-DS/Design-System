@@ -153,6 +153,7 @@
   var seenEvents = {};
   var es = null;
   var snapFetching = false;
+  var snapshotReady = false;
   var SNAP_KEY = 'ds-comments:snap:v1' + (NS ? ':' + NS : '');
   var OUTBOX_KEY = 'ds-comments:out:v1' + (NS ? ':' + NS : '');
   var NET_TIMEOUT = 12000;
@@ -440,7 +441,13 @@
   function pendingItems() {
     if (LOCAL_ONLY) return [];
     /* только что созданный комментарий, пока POST в полёте, не показываем как «не отправлено» */
-    return state.items.filter(function (c) { return c.synced !== true && !(c.synced === undefined && sending[c.id]); });
+    return state.items.filter(function (c) {
+      if (c.synced !== true) return !(c.synced === undefined && sending[c.id]);
+      /* локальный «synced», но в облаке его нет (старый импорт до облака) — отправляем, иначе комментарий
+         навсегда останется только в этом браузере */
+      if (!snapshotReady || sending[c.id]) return false;
+      return !inCloud(c) && !isTombstoned(c.id, c);
+    });
   }
   function inCloud(c) {
     var cc = c ? cloud[c.id] : null;
@@ -501,7 +508,11 @@
     if (cached) applySnapshot(cached);
     mergeCloud();
     render();
-    loadSnapshot();
+    loadSnapshot().then(function () {
+      snapshotReady = true;
+      syncPending();
+      flushOutbox();
+    });
     syncPending();
     flushOutbox();
     setInterval(function () {
@@ -1174,7 +1185,7 @@
   function retrySync() {
     if (!pendingItems().length) {
       render();
-      toast(API ? 'Все комментарии уже в облаке' : 'Подключаемся к облаку…');
+      toast(!snapshotReady ? 'Проверяем облако…' : (API ? 'Все комментарии уже в облаке' : 'Подключаемся к облаку…'));
       return;
     }
     syncPending(true).then(syncResultToast);
