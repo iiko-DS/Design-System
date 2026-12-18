@@ -79,7 +79,7 @@
   if (FLAGS.sidenav) JS.push('organisms/app-sidenav/app-sidenav.js?v=15');
   /* плашка демо-страницы (общий заголовок, «Экраны», «Размер»); css подтягивает сам ds-review.js,
      реестр экранов — layouts.js рядом со страницей (не обязателен) */
-  JS.push('ds-review.js');
+  JS.push('ds-review.js?v=2');   /* ?v= — все прототипы подтягивают свежую шапку без кэша */
 
   var MOL = [];
   if (FLAGS.molecules) {
