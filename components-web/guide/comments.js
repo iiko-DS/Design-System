@@ -503,6 +503,10 @@
     return n;
   }
 
+  function isPageAnchor(anchor) {
+    return !anchor || anchor.scope === 'page' || !anchor.quote;
+  }
+
   function resolveAnchor(anchor) {
     if (!anchor || !anchor.quote) return null;
     var roots = [];
@@ -554,8 +558,16 @@
       '.ds-comments-btn__badge{position:absolute;top:1px;right:1px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;' +
       'border-radius:8px;background:#ff5252;color:#fff;font:600 10px/16px Roboto,Arial,sans-serif;text-align:center;' +
       'pointer-events:none;box-shadow:0 0 0 2px #fff}' +
-      '.ds-comments-btn--float{position:fixed;right:20px;bottom:20px;z-index:2147483000;background:#fff;' +
-      'box-shadow:0 4px 12px rgba(0,0,0,.24)}' +
+      /* плавающая кнопка (страницы без шапки .dsr-bar/.g-topbar): самодостаточная — не зависит от CSS ДС на странице;
+         выше кнопки инспектора measure.js (right:12px, bottom:12px, 28×28), чтобы не перекрывались */
+      '.ds-comments-btn--float{position:fixed;right:12px;bottom:52px;z-index:2147483000;width:48px;height:48px;padding:0;' +
+      'border:1px solid #dcdfe4;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.24);' +
+      'display:inline-flex;align-items:center;justify-content:center;cursor:pointer}' +
+      '.ds-comments-btn--float .ds-btn-icon__icon{display:inline-flex;align-items:center;justify-content:center}' +
+      '.ds-comments-btn--float .material-icons{display:block;width:24px;height:24px;font-size:0;line-height:0;letter-spacing:0;' +
+      'color:transparent;-webkit-mask-image:none;mask-image:none;' +
+      'background:center/24px 24px no-repeat url("data:image/svg+xml,%3Csvg%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%2320242c%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M22%2022L18%2018H4C3.45%2018%202.97917%2017.8042%202.5875%2017.4125C2.19583%2017.0208%202%2016.55%202%2016V4C2%203.45%202.19583%202.97917%202.5875%202.5875C2.97917%202.19583%203.45%202%204%202H20C20.55%202%2021.0208%202.19583%2021.4125%202.5875C21.8042%202.97917%2022%203.45%2022%204V22ZM4%2016H18.85L20%2017.125V4H4V16Z%22%2F%3E%3C%2Fsvg%3E")}' +
+      '.ds-comments-btn--float .ds-comments-btn__badge{top:-2px;right:-2px}' +
       /* шапке страницы прототипа (.dsr-bar) нужно место для иконки комментариев: на узких окнах зазоры чуть плотнее */
       '@media (max-width:1520px){body .dsr-bar{column-gap:12px}body .dsr-bar .ds-btn-icon-group{gap:8px}}';
     (document.head || document.documentElement).appendChild(st);
@@ -570,6 +582,7 @@
     state.orphan = {};
     var openList = [], doneList = [];
     state.items.forEach(function (c) {
+      if (isPageAnchor(c.anchor)) return;
       var range = resolveAnchor(c.anchor);
       if (!range) { state.orphan[c.id] = true; return; }
       state.ranges[c.id] = range;
@@ -634,6 +647,10 @@
     '.panel__head{display:flex;align-items:center;gap:8px;padding:14px 12px;border-bottom:1px solid #e6e8ec}',
     '.panel__title{font:400 14px/18px Roboto,Arial,sans-serif;color:#222;margin:0;flex:1}',
     '.panel__body{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px;background:#fafbfc}',
+    '.panel__compose{display:flex;flex-direction:column;gap:8px;padding:10px;border-top:1px solid #e6e8ec;background:#fff}',
+    '.panel__compose .panel__input{min-height:64px;max-height:160px;padding:8px 10px;font:400 13px/18px Roboto,Arial,sans-serif}',
+    '.panel__compose input[name=author]{flex:1 1 auto;width:auto;min-width:0}',
+    '.panel__compose .btn{flex:none}',
     '.sync-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff4e5;border-bottom:1px solid #f0d9b5;' +
       'font:500 12px/16px Roboto,Arial,sans-serif;color:#8a5a00}',
     '.sync-bar__text{flex:1}',
@@ -703,6 +720,11 @@
       '<div class="sync-bar" hidden><span class="sync-bar__text"></span>' +
       '<button type="button" class="btn btn--primary" data-act="retry">Отправить</button></div>' +
       '<div class="panel__body"></div>' +
+      '<div class="panel__compose">' +
+      '<textarea class="panel__input" placeholder="Общий комментарий ко всей странице…" aria-label="Общий комментарий ко всей странице"></textarea>' +
+      '<div class="row row--split"><input name="author" class="panel__author" type="text" placeholder="Ваше имя" maxlength="40" aria-label="Ваше имя">' +
+      '<button type="button" class="btn btn--primary" data-act="save-general">Сохранить</button></div>' +
+      '<span class="hint">Ctrl+Enter — сохранить</span></div>' +
       '<div class="panel__foot"><button type="button" class="btn" data-act="export">Экспорт JSON</button>' +
       '<button type="button" class="btn" data-act="import">Импорт</button>' +
       '<input type="file" accept="application/json,.json" hidden></div>';
@@ -727,6 +749,8 @@
     ui.quote = composer.querySelector('.quote');
     ui.shots = composer.querySelector('.shots');
     ui.pending = [];
+    ui.generalInput = panel.querySelector('.panel__input');
+    ui.generalAuthor = panel.querySelector('.panel__author');
     ui.syncBar = panel.querySelector('.sync-bar');
     panel.querySelector('[data-act=retry]').addEventListener('click', retrySync);
 
@@ -758,6 +782,12 @@
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveComposer(); }
       if (e.key === 'Escape') closeComposer();
     });
+    panel.querySelector('[data-act=save-general]').addEventListener('click', saveGeneral);
+    ui.generalInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveGeneral(); }
+    });
+    ui.generalAuthor.addEventListener('input', function () { ui.author.value = ui.generalAuthor.value; });
+    ui.author.addEventListener('input', function () { ui.generalAuthor.value = ui.author.value; });
     panel.querySelector('[data-act=close]').addEventListener('click', togglePanel);
     panel.querySelector('[data-act=export]').addEventListener('click', exportJson);
     var file = panel.querySelector('input[type=file]');
@@ -771,6 +801,7 @@
     });
 
     try { ui.author.value = localStorage.getItem(AUTHOR_KEY) || ''; } catch (e) {}
+    ui.generalAuthor.value = ui.author.value;
 
     return ui;
   }
@@ -1009,7 +1040,7 @@
     var lost = state.items.filter(function (c) { return state.orphan[c.id]; });
 
     if (!state.items.length) {
-      body.appendChild(h('div', { class: 'empty' }, 'Пока нет комментариев. Выделите текст на странице — появится «＋ Комментарий».'));
+      body.appendChild(h('div', { class: 'empty' }, 'Пока нет комментариев. Напишите общий комментарий в поле ниже или выделите текст на странице — появится «＋ Комментарий».'));
     }
     live.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
     live.forEach(function (c) { body.appendChild(card(c, false)); });
@@ -1023,7 +1054,9 @@
   function card(c, lost) {
     var el = h('div', { class: 'card' + (c.done ? ' card--done' : ''), 'data-id': c.id });
     if (state.openId === c.id) el.setAttribute('data-active', '1');
-    el.appendChild(h('div', { class: 'card__quote' }, c.anchor && c.anchor.quote ? '«' + c.anchor.quote + '»' : ''));
+    if (c.anchor && c.anchor.quote) {
+      el.appendChild(h('div', { class: 'card__quote' }, '«' + c.anchor.quote + '»'));
+    }
     el.appendChild(h('div', { class: 'card__body' }, c.body || ''));
     if (c.shots && c.shots.length) {
       var shots = h('div', { class: 'card__shots' });
@@ -1276,6 +1309,27 @@
     toast('Комментарий сохранён');
   }
 
+  function saveGeneral() {
+    var body = ui.generalInput.value.trim();
+    if (!body) { ui.generalInput.focus(); return; }
+    var author = ui.generalAuthor.value.trim() || 'без имени';
+    try { localStorage.setItem(AUTHOR_KEY, author); } catch (e) {}
+    ui.author.value = author;
+    ui.generalAuthor.value = author;
+    var now = new Date().toISOString();
+    var created = {
+      id: uid(), page: PAGE_ID, anchor: { scope: 'page' }, author: author,
+      createdAt: now, updatedAt: now, body: body, done: false
+    };
+    state.items.push(created);
+    persist();
+    if (API) pushComment(created);
+    else loadConfig().then(function () { pushComment(created); });
+    ui.generalInput.value = '';
+    render();
+    toast('Комментарий сохранён');
+  }
+
   /* ── панель, экспорт, импорт ────────────────────────────────────── */
 
   /* панель начинается под шапкой страницы (её могли построить уже после создания панели) */
@@ -1320,7 +1374,7 @@
     state.items.forEach(function (c) { byId[c.id] = c; });
     var added = 0, updated = 0;
     list.forEach(function (c) {
-      if (!c || !c.id || !c.anchor || !c.anchor.quote) return;
+      if (!c || !c.id || !c.anchor) return;
       if (byId[c.id]) { updated++; } else { added++; }
       byId[c.id] = c;
     });
@@ -1348,6 +1402,7 @@
     if (!nextId || nextId === PAGE_ID) return;
     closeComposer();
     hideBubble();
+    if (ui && ui.generalInput) ui.generalInput.value = '';
     PAGE_ID = nextId;
     state = { items: load(), ranges: {}, orphan: {}, openId: null };
     render();
