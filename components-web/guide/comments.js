@@ -1206,10 +1206,10 @@
 
     var body = ui.body;
     body.innerHTML = '';
-    var live = state.items.filter(function (c) { return !state.orphan[c.id]; });
+    var live = state.items.filter(function (c) { return !state.orphan[c.id] && (!IS_PROTO || !c.done); });
     var lost = state.items.filter(function (c) { return state.orphan[c.id]; });
 
-    if (!state.items.length) {
+    if (!live.length && !lost.length) {
       body.appendChild(h('div', { class: 'empty' }, 'Пока нет комментариев. Напишите общий комментарий в поле ниже или выделите текст на странице — появится «＋ Комментарий».'));
     }
     live.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
