@@ -190,6 +190,20 @@
     if (S.w) url = addParam(url, 'w', S.w);
     location.href = url;
   }
+  /* внешним модулям (комментарии в прототипе): перейти на экран прототипа через панель «Экраны»,
+     чтобы счётчик и селект не расходились с содержимым; true — если экран найден в реестре */
+  window.DSReview = {
+    setState: function (id) {
+      var steps = (S.stepsEls && S.stepsEls.steps) || [];
+      var want = String(id == null ? '' : id);
+      for (var i = 0; i < steps.length; i++) {
+        if (steps[i].file && basename(steps[i].file) !== basename(location.pathname)) continue;
+        if (String(steps[i].state || '') === want) { goStep(i); return true; }
+      }
+      setState(want);
+      return false;
+    }
+  };
   /* ── Селекты панели (ДС Select): шаги + размер ─────────────────────────── */
   function selObjs() { return [S.selEls, S.sizeSel].filter(Boolean); }
   function openSel(o, open) {

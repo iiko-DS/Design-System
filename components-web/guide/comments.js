@@ -5,8 +5,9 @@
    Прототипы (ProtoApp-Draft): data-page="proto/<путь>" (от корня ProtoApp-Draft), data-state="1" —
    страница = файл + ?state=… (меняется вместе с экраном прототипа), data-bus / data-snapshot — своя шина
    и снимок истории, data-ns="proto" — отдельный ключ кэша снимка и очереди. Экран прототипа (страница
-   заказчика) — чистый: без жёлтой подсветки и вспышек, в карточке комментария только «Удалить»;
-   локальный файл с диска (file://) — только локальные комментарии, без облака. Иконка встаёт в шапку
+   заказчика) — без постоянной жёлтой подсветки: выделенный текст вспыхивает только при переходе к
+   комментарию — клик по цитате в карточке или ссылка ?dscomment=<id> (с общей страницы комментариев);
+   в карточке комментария только «Удалить». Иконка встаёт в шапку
    страницы: .g-topbar/.demo-bar (ДС), .dsr-bar (шапка страницы прототипа — панель ревью);
    если шапки нет — плавающая кнопка.
    Хранение: localStorage (моментально) + шина ntfy + снимок истории; экспорт/импорт JSON.
@@ -33,6 +34,7 @@
   var AUTHOR_KEY = 'ds-comments:author';
   var OPEN_HL = 'ds-comment-open';
   var DONE_HL = 'ds-comment-done';
+  var FLASH_HL = 'ds-comment-flash-hl';   /* временная подсветка при переходе к элементу комментария */
   var MAX_QUOTE = 300;
 
   var state = { items: load(), ranges: {}, orphan: {}, openId: null };
@@ -716,14 +718,17 @@
     var st = document.createElement('style');
     st.id = 'ds-comments-hl';
     st.textContent =
-      /* на экране прототипа (страница заказчика) подсветка и вспышки не подключаются — экран чистый */
+      /* на экране прототипа постоянной жёлтой подсветки нет: выделенный текст вспыхивает
+         только при переходе к комментарию (клик по цитате или ссылка ?dscomment=…) */
       (IS_PROTO ? '' :
         '::highlight(' + OPEN_HL + '){background-color:#fff1a8;text-decoration:underline;' +
         'text-decoration-color:#e3a008;text-decoration-thickness:1px;text-underline-offset:2px}' +
-        '::highlight(' + DONE_HL + '){background-color:rgba(0,0,0,.06);color:#8a8a8a}' +
-        '.ds-comment-flash{animation:ds-comment-flash .9s ease}' +
-        '@keyframes ds-comment-flash{0%{outline:3px solid #448aff;outline-offset:2px}' +
-        '100%{outline:0 solid transparent}}') +
+        '::highlight(' + DONE_HL + '){background-color:rgba(0,0,0,.06);color:#8a8a8a}') +
+      '::highlight(' + FLASH_HL + '){background-color:#ffe082;text-decoration:underline;' +
+      'text-decoration-color:#f9a825;text-decoration-thickness:2px;text-underline-offset:2px}' +
+      '.ds-comment-flash{animation:ds-comment-flash .9s ease}' +
+      '@keyframes ds-comment-flash{0%{outline:3px solid #448aff;outline-offset:2px}' +
+      '100%{outline:0 solid transparent}}' +
       '.ds-comments-btn{position:relative}' +
       '.ds-comments-btn__badge{position:absolute;top:1px;right:1px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;' +
       'border-radius:8px;background:#ff5252;color:#fff;font:600 10px/16px Roboto,Arial,sans-serif;text-align:center;' +
@@ -780,6 +785,100 @@
     return null;
   }
 
+  /* ── переход к элементу, который выделяли в комментарии ─────────────
+     На прототипе постоянной жёлтой подсветки нет: выделенный текст показываем по требованию —
+     прокручиваем к нему страницу и коротко подсвечиваем (потом подсветка гаснет). */
+
+  var flashTimer = null;
+
+  function flashRange(range) {
+    if (!range) return false;
+    if (hasHighlightAPI()) {
+      try {
+        CSS.highlights.set(FLASH_HL, new Highlight(range));
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(function () {
+          try { CSS.highlights.delete(FLASH_HL); } catch (e) {}
+        }, 2000);
+        return true;
+      } catch (e) {}
+    }
+    var n = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+    if (n && n.classList) {
+      n.classList.add('ds-comment-flash');
+      setTimeout(function () { n.classList.remove('ds-comment-flash'); }, 950);
+      return true;
+    }
+    return false;
+  }
+
+  function scrollToRange(range) {
+    if (!range) return;
+    var n = range.startContainer;
+    var el = n.nodeType === 1 ? n : n.parentElement;
+    if (el && el.scrollIntoView) {
+      try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); }
+      catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+    }
+  }
+
+  function commentById(id) {
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === id) return state.items[i];
+    }
+    return null;
+  }
+
+  function stateOfPage(page) {
+    var m = String(page || '').match(/[?&]state=([^&]*)/);
+    if (!m) return '';
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+
+  function queryParam(name) {
+    var m = String(location.search || '').match(new RegExp('[?&]' + name + '=([^&]*)'));
+    if (!m) return '';
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return m[1]; }
+  }
+
+  /* экран прототипа переключаем через панель «Экраны» (ds-review.js), чтобы её счётчик и селект
+     не расходились с содержимым; если панели нет — тем же событием dsreview:state, что и она */
+  function switchProtoState(st) {
+    if (window.DSReview && typeof window.DSReview.setState === 'function') {
+      try { window.DSReview.setState(st); return true; } catch (e) {}
+    }
+    try {
+      var url = new URL(location.href);
+      url.searchParams.set('state', st);
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('dsreview:state', { detail: { id: st } })); } catch (e) {}
+    if (typeof window.DSReviewState === 'function') { try { window.DSReviewState(st); } catch (e) {} }
+    return true;
+  }
+
+  /* прототип: комментарий может быть с другого экрана того же прототипа — переключаем экран,
+     затем ищем выделенный текст, прокручиваем к нему и коротко подсвечиваем */
+  function locateProtoComment(c, attempt) {
+    if (!c) return;
+    if (isPageAnchor(c.anchor)) {
+      if (!attempt) toast('Комментарий ко всему экрану — выделенного текста нет');
+      return;
+    }
+    var tries = attempt || 0;
+    if (!tries) {
+      var want = stateOfPage(c.page);
+      var cur = stateOfPage(PAGE_ID);
+      if (want && want !== cur) switchProtoState(want);
+      state.openId = c.id;
+      render();
+    }
+    var range = resolveAnchor(c.anchor);
+    if (range) { scrollToRange(range); flashRange(range); return; }
+    if (tries < 12) { setTimeout(function () { locateProtoComment(c, tries + 1); }, 120); return; }
+    toast('Выделенный текст не найден — возможно, он изменился или комментарий ко всему экрану');
+  }
+
   /* ── UI ──────────────────────────────────────────────────────────── */
 
   var host, root;
@@ -831,7 +930,9 @@
     '.card{background:#fff;border:1px solid #e3e6ea;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}',
     '.card[data-active="1"]{border-color:#448aff;box-shadow:0 0 0 2px rgba(68,138,255,.18)}',
     '.card__quote{font:400 12px/16px Roboto,Arial,sans-serif;color:#6b7180;border-left:3px solid #ffd54f;padding-left:8px;' +
-      'max-height:48px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}',
+      'max-height:48px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}' +
+    '.card__quote--link{cursor:pointer}' +
+    '.card__quote--link:hover{color:#448aff;border-left-color:#448aff;text-decoration:underline}',
     '.card__body{font:400 13px/18px Roboto,Arial,sans-serif;color:#222;white-space:pre-wrap;word-break:break-word}',
     '.shots{display:flex;flex-wrap:wrap;gap:6px}',
     '.shots:empty{display:none}',
@@ -1230,13 +1331,37 @@
       lost.forEach(function (c) { body.appendChild(card(c, true)); });
     }
     paint();
+    if (deepId) tryDeepLink();
+  }
+
+  /* ссылка на комментарий (например, с общей страницы комментариев): ?dscomment=<id> —
+     открыть панель, показать место комментария и коротко подсветить выделенный текст */
+  var deepId = '';
+
+  function tryDeepLink() {
+    if (!deepId) return;
+    var c = commentById(deepId);
+    if (!c) return;                 /* комментарий ещё не пришёл из облака — попробуем после следующего render */
+    deepId = '';
+    state.openId = c.id;
+    openPanel(true);
+    render();
+    if (IS_PROTO) {
+      locateProtoComment(c, 0);
+    } else {
+      var r = state.ranges[c.id];
+      if (r) { scrollToRange(r); flashRange(r); }
+    }
   }
 
   function card(c, lost) {
     var el = h('div', { class: 'card' + (c.done ? ' card--done' : ''), 'data-id': c.id });
     if (state.openId === c.id) el.setAttribute('data-active', '1');
     if (c.anchor && c.anchor.quote) {
-      el.appendChild(h('div', { class: 'card__quote' }, '«' + c.anchor.quote + '»'));
+      var canLocate = IS_PROTO && !isPageAnchor(c.anchor);
+      var quoteEl = h('div', { class: 'card__quote' + (canLocate ? ' card__quote--link' : '') }, '«' + c.anchor.quote + '»');
+      if (canLocate) quoteEl.setAttribute('title', 'Показать на странице');
+      el.appendChild(quoteEl);
     }
     el.appendChild(h('div', { class: 'card__body' }, c.body || ''));
     if (c.shots && c.shots.length) {
@@ -1291,6 +1416,7 @@
   }
 
   function focusComment(id) {
+    if (IS_PROTO) { locateProtoComment(commentById(id), 0); return; }
     var r = state.ranges[id];
     if (!r) return;
     var n = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
@@ -1597,6 +1723,7 @@
   }
 
   function init() {
+    deepId = queryParam('dscomment');
     ui = buildUI();
     mountHeaderButton();
     watchHeader();
