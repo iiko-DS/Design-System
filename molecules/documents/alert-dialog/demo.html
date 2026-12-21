@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · alert-dialog — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.alert-dialog" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Документы · alert-dialog</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    Профили: <code>save-changes</code>, <code>post-invoice</code>, <code>delete-product</code>, <code>delete-position</code>,
+    <code>delete-document</code>, <code>result</code>, <code>confirm</code>. Заголовок и описание — данные страницы.</p>
+  <div class="demo-row" role="group" aria-label="Профиль диалога">
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="save-changes">Сохранить изменения</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="post-invoice">Провести накладную</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="delete-product">Удалить товар</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="delete-position">Удалить позиции</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="result">Итог</button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+</div>
+<div id="adHost" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('adHost');
+    var log = document.getElementById('demoLog');
+    var DESC = {
+      'save-changes': 'Изменения документа ещё не сохранены.',
+      'post-invoice': 'Документ будет проведён. Проведённый документ нельзя изменить без отмены.',
+      'delete-product': 'Позиция будет удалена из документа.',
+      'delete-position': 'Выбранные позиции будут удалены из документа.',
+      result: 'Проведено документов: 3.'
+    };
+    document.querySelectorAll('[data-profile]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!window.DocumentsAlertDialog) return;
+        var p = b.getAttribute('data-profile');
+        window.DocumentsAlertDialog.open(host, { profile: p, description: DESC[p] || '' });
+      });
+    });
+    host.addEventListener('documents-dialog-action', function (e) { log.textContent = 'Действие: ' + e.detail.label + ' (' + e.detail.action + ')'; });
+    host.addEventListener('documents-dialog-close', function (e) { log.textContent = 'Закрыт: ' + e.detail.reason; });
+    function init() { if (window.DSBlocks && window.DocumentsAlertDialog) window.DocumentsAlertDialog.apply(host, { profile: 'confirm', title: 'Подтвердите действие', description: '' }); }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

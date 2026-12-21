@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu · базовая молекула — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.menu" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Menu · базовая молекула</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>molecules.base.menu</code> — всплывающее меню на Menu container ДС: список действий, чек-лист с поиском, «Выбрать все», группами, перетаскиванием и футером «Сбросить / Применить».</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnCreate" aria-haspopup="menu" aria-expanded="false"><span class="ds-btn__label">Создать документ</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnColumns" aria-haspopup="menu" aria-expanded="false"><span class="ds-btn__label">Столбцы</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnFilter" aria-haspopup="menu" aria-expanded="false"><span class="ds-btn__label">Фильтр столбца</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+</div>
+<div id="menuCreate" data-ds-block="molecules.base.menu"></div>
+<div id="menuColumns" data-ds-block="molecules.base.menu"></div>
+<div id="menuFilter" data-ds-block="molecules.base.menu"></div>
+<script>
+  (function () {
+    'use strict';
+    var log = document.getElementById('demoLog');
+    var TYPES = ['Приходная накладная', 'Расходная накладная', 'Внутреннее перемещение', 'Возврат поставщику', 'Возврат от покупателя', 'Акт списания', 'Акт реализации', 'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг'];
+    var COLS = [
+      { key: 'num', label: 'Номер', disabled: true },
+      { key: 'type', label: 'Тип документа', disabled: true },
+      { key: 'date', label: 'Дата' }, { key: 'sup', label: 'Поставщик' }, { key: 'rec', label: 'Получатель' },
+      { key: 'sum', label: 'Сумма' }, { key: 'conc', label: 'Концепция' }, { key: 'edo', label: 'ЭДО' }
+    ];
+    var GROUPS = [
+      { key: 'type', label: 'Тип документа', items: [{ value: 'in', label: 'Приходная накладная' }, { value: 'out', label: 'Расходная накладная' }, { value: 'ret', label: 'Возврат поставщику' }] },
+      { key: 'status', label: 'Статус', items: [{ value: 'draft', label: 'Черновик' }, { value: 'posted', label: 'Проведён' }] }
+    ];
+    function logNode(text) { log.textContent = text; }
+    var createHost = document.getElementById('menuCreate');
+    var colHost = document.getElementById('menuColumns');
+    var filterHost = document.getElementById('menuFilter');
+    document.getElementById('btnCreate').addEventListener('click', function () {
+      if (window.Menu.isOpen(createHost)) { window.Menu.close(createHost, 'toggle'); return; }
+      window.Menu.open(createHost, document.getElementById('btnCreate'), {
+        ariaLabel: 'Создать документ', align: 'end', closeOnSelect: true,
+        items: TYPES.map(function (t) { return { key: t, label: t }; })
+      });
+    });
+    document.getElementById('btnColumns').addEventListener('click', function () {
+      if (window.Menu.isOpen(colHost)) { window.Menu.close(colHost, 'toggle'); return; }
+      window.Menu.open(colHost, document.getElementById('btnColumns'), {
+        ariaLabel: 'Настройки столбцов', title: 'Столбцы', align: 'end', closeOnSelect: false,
+        checkable: true, reorderable: true, requireOne: true,
+        footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-text', applyStyle: 'accent-filled' },
+        closeOnReset: false, closeOnApply: true,
+        labels: { drag: 'Перетащить столбец', dragItem: 'Перетащить столбец «{label}»' },
+        items: COLS.map(function (c) { return { key: c.key, label: c.label, disabled: !!c.disabled, checked: true }; })
+      });
+    });
+    document.getElementById('btnFilter').addEventListener('click', function () {
+      if (window.Menu.isOpen(filterHost)) { window.Menu.close(filterHost, 'toggle'); return; }
+      var items = [];
+      GROUPS.forEach(function (g) {
+        g.items.forEach(function (o) { items.push({ key: g.key + ':' + o.value, label: o.label, group: g.key, checked: true }); });
+      });
+      window.Menu.open(filterHost, document.getElementById('btnFilter'), {
+        ariaLabel: 'Фильтр: Тип документа', align: 'start',
+        checkable: true, search: true, selectAll: true, groupDividers: true, markChecked: true,
+        parts: { scrollbar: true },
+        footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-outlined', applyStyle: 'accent-filled' },
+        closeOnReset: true, closeOnApply: true, items: items
+      });
+    });
+    createHost.addEventListener('menu-select', function (e) { logNode('Выбрано: ' + e.detail.label); });
+    colHost.addEventListener('menu-apply', function (e) { logNode('Столбцы: ' + e.detail.value.join(', ') + ' · порядок: ' + e.detail.order.join(',')); });
+    colHost.addEventListener('menu-reset', function () { logNode('Столбцы: сброс'); });
+    filterHost.addEventListener('menu-apply', function (e) { logNode('Фильтр: ' + e.detail.value.join(', ')); });
+    filterHost.addEventListener('menu-reset', function () { logNode('Фильтр: сброс'); });
+    filterHost.addEventListener('menu-select', function (e) { logNode('Выбрано значение: ' + e.detail.label); });
+    document.addEventListener('dsblocks:ready', function () {});
+  })();
+</script>
+</body>
+</html>

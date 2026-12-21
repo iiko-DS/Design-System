@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alert Dialog — «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.alert-dialog" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>.dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Alert Dialog — «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#profiles">Профили</a>
+    <a class="g-nav__h2" href="#live">Живые примеры</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Alert Dialog — «Документы»</h1>
+    <p class="g-lead">Продуктовая конфигурация <code>molecules.documents.alert-dialog</code> на базе
+      <code>molecules.base.alert-dialog</code>: подтверждения «Документов» с действиями и стилями из макетов.</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <h3 id="profiles">Профили</h3>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Профиль</th><th>Действия</th></tr></thead><tbody>
+        <tr><td><code>save-changes</code></td><td>Отмена · Без сохранения · Сохранить</td></tr>
+        <tr><td><code>post-invoice</code></td><td>Отмена · Провести</td></tr>
+        <tr><td><code>delete-product</code> / <code>delete-position</code> / <code>delete-document</code></td><td>Отмена · Удалить</td></tr>
+        <tr><td><code>result</code></td><td>Закрыть</td></tr>
+      </tbody></table></div>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живые примеры</h2>
+      <div class="g-row g-row--8">
+        <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-profile="save-changes"><span class="ds-btn__label">Сохранить изменения</span></button>
+        <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-profile="post-invoice"><span class="ds-btn__label">Провести накладную</span></button>
+        <button type="button" class="ds-btn ds-btn--m ds-btn--negative ds-btn--outlined" data-profile="delete-product"><span class="ds-btn__label">Удалить товар</span></button>
+      </div>
+      <p class="g-note" id="gLog">События появятся здесь.</p>
+    </section>
+  </main>
+</div>
+<div id="adDocGuide" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('adDocGuide');
+    var log = document.getElementById('gLog');
+    var DESC = {
+      'save-changes': 'Изменения документа ещё не сохранены.',
+      'post-invoice': 'Документ будет проведён.',
+      'delete-product': 'Позиция будет удалена из документа.'
+    };
+    document.querySelectorAll('[data-profile]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!window.DocumentsAlertDialog) return;
+        var p = b.getAttribute('data-profile');
+        window.DocumentsAlertDialog.open(host, { profile: p, description: DESC[p] || '' });
+      });
+    });
+    host.addEventListener('documents-dialog-action', function (e) { log.textContent = 'Действие: ' + e.detail.label; });
+    host.addEventListener('documents-dialog-close', function (e) { log.textContent = 'Закрыт: ' + e.detail.reason; });
+    function init() { if (window.DSBlocks && window.DocumentsAlertDialog) window.DocumentsAlertDialog.apply(host, { profile: 'confirm', title: 'Подтвердите действие', description: '' }); }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

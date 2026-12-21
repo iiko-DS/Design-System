@@ -1,0 +1,69 @@
+/* menu — базовая молекула DSBlocks: всплывающее меню на Menu container ДС.
+   Стили опираются на компоненты ДС: Menu container, Menu item, Checkbox, Search, Divider,
+   Button, Button icon, Scroll — и токены ДС. Обвязка — положение у якоря и прокрутка списка. */
+
+.mn-host { display: contents; }
+.mn {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  max-height: min(440px, calc(100vh - 24px));
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.mn[hidden] { display: none !important; }
+.mn [hidden] { display: none !important; }
+.mn > .ds-menu-item,
+.mn > .ds-divider { flex: none; }
+.mn__search { flex: none; }
+.mn__search .ds-search { width: 100%; }
+.mn__search-box:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
+.mn__row {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+}
+.mn__list {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.mn__list > * { flex: none; }
+.mn--custom-scroll .mn__list { scrollbar-width: none; }
+.mn--custom-scroll .mn__list::-webkit-scrollbar { width: 0; height: 0; }
+.mn__scroll { flex: none; align-self: stretch; }
+.mn .ds-menu-item { cursor: pointer; }
+.mn__empty { cursor: default; }
+.mn__empty .ds-menu-item__label { color: var(--ds-color-text-secondary, #616161); }
+.mn .ds-menu-item__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.mn .ds-menu-item--checked { background: var(--ds-palette-accent-10, #f5f9ff); }
+/* пункты в Tab-порядке (keyboardNav / searchPick): видимый фокус с клавиатуры */
+.mn .ds-menu-item[tabindex="0"]:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+.mn .ds-menu-item.is-dragging { opacity: .4; }
+.mn .ds-menu-item.is-drop { box-shadow: inset 0 2px 0 var(--ds-color-icon-accent, #448aff); }
+/* «Номер» и «Тип документа» (закреплённые пункты): неактивен только чекбокс, подпись — обычным цветом */
+.mn .ds-menu-item--disabled .ds-menu-item__label { color: var(--ds-color-menu-item-text-color, #333333); }
+.mn .ds-menu-item__element-right { margin-left: auto; display: inline-flex; align-items: center; }
+.mn .ds-btn-icon[data-mn-drag] { cursor: grab; }
+.mn .ds-btn-icon[data-mn-drag]:active { cursor: grabbing; }
+.mn .ds-menu-container__button-group {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 8px 16px;
+  height: auto;
+  flex: 0 0 auto;
+}
+.mn .ds-menu-container__button-group .ds-btn { flex: 0 1 auto; min-width: 0; }
