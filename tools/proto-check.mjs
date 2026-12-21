@@ -78,11 +78,15 @@ try {
     await cdp.send('Page.navigate', { url });
     await cdp.wait('Page.loadEventFired', 25000);
     await sleep(700);
+    /* loadingFailed несёт только requestId — URL берём из requestWillBeSent: по нему видно,
+       внешний это ресурс (например шрифты Google) или локальный файл страницы */
+    const reqUrls = new Map();
+    for (const e of cdp.events) if (e.method === 'Network.requestWillBeSent') reqUrls.set(e.params.requestId, e.params.request.url);
     for (const e of cdp.events) {
       if (e.method === 'Network.responseReceived' && e.params.response.status >= 400 && !/favicon\.ico/i.test(e.params.response.url)) seen.failed.push(e.params.response.status + ' ' + e.params.response.url);
-      if (e.method === 'Network.loadingFailed' && !e.params.errorText.includes('ERR_ABORTED')) seen.failed.push('FAIL ' + (e.params.errorText || '') + ' ' + (e.params.requestId || ''));
+      if (e.method === 'Network.loadingFailed' && !e.params.errorText.includes('ERR_ABORTED')) seen.failed.push(('FAIL ' + (e.params.errorText || '') + ' ' + (reqUrls.get(e.params.requestId) || e.params.requestId || '')).trim());
       if (e.method === 'Runtime.exceptionThrown') seen.errs.push((e.params.exceptionDetails.exception && e.params.exceptionDetails.exception.description) || e.params.exceptionDetails.text);
-      if (e.method === 'Log.entryAdded' && e.params.entry.level === 'error' && !/favicon/i.test((e.params.entry.text || '') + (e.params.entry.url || ''))) seen.errs.push('log: ' + e.params.entry.text);
+      if (e.method === 'Log.entryAdded' && e.params.entry.level === 'error' && !/favicon/i.test((e.params.entry.text || '') + (e.params.entry.url || ''))) seen.errs.push('log: ' + e.params.entry.text + (e.params.entry.url ? ' [' + e.params.entry.url + ']' : ''));
     }
     let info = {};
     try {

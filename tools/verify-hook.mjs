@@ -25,6 +25,39 @@ const STATE_DIR = path.join(os.tmpdir(), 'iiko-ds-hook');
 const REPORT_FILE = path.join(DS, '.dsh', 'audit', 'hook-check-last.json');
 const MAX_BLOCKS = 3;
 const CHECK_TIMEOUT_MS = 150000;
+/* у каждого запуска хука своё имя временного отчёта: параллельные сессии больше не затирают отчёты друг друга */
+const RUN_ID = process.pid + '-' + Date.now();
+const LOCK_FILE = path.join(STATE_DIR, 'verify.lock');
+const LOCK_STALE_MS = 10 * 60 * 1000;
+const LOCK_WAIT_MS = 4 * 60 * 1000;
+
+/* другие сессии тоже запускают хук: проверки поднимают сервер и Chrome на одних портах, поэтому stop идёт по очереди */
+async function acquireHookLock() {
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  const t0 = Date.now();
+  for (;;) {
+    try {
+      const fd = fs.openSync(LOCK_FILE, 'wx');
+      fs.writeSync(fd, String(process.pid));
+      fs.closeSync(fd);
+      return () => { try { fs.rmSync(LOCK_FILE, { force: true }); } catch { } };
+    } catch (e) {
+      if (e.code !== 'EEXIST') return () => { };
+      let stale = false;
+      try {
+        const st = fs.statSync(LOCK_FILE);
+        if (Date.now() - st.mtimeMs > LOCK_STALE_MS) stale = true;
+        else {
+          const pid = Number(fs.readFileSync(LOCK_FILE, 'utf8').trim());
+          if (pid > 0) { try { process.kill(pid, 0); } catch (k) { if (k.code === 'ESRCH') stale = true; } }
+        }
+      } catch { stale = false; }
+      if (stale) { try { fs.rmSync(LOCK_FILE, { force: true }); } catch { } continue; }
+      if (Date.now() - t0 > LOCK_WAIT_MS) return () => { };
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+}
 
 async function readPayload() {
   const chunks = [];
@@ -227,7 +260,7 @@ function isExternalFail(entry) {
 // ds_proto: proto-check.mjs не выставляет exit code, поэтому проблемы читаем из его JSON-отчёта.
 // У каждого каталога свой временный отчёт (idx) — проверки каталогов идут параллельно.
 async function runProtoCheck(dir, idx) {
-  const outRel = `.dsh/audit/hook-proto-check.${idx}.json`;
+  const outRel = `.dsh/audit/hook-proto-check.${RUN_ID}.${idx}.json`;
   const abs = path.join(DS, outRel);
   fs.rmSync(abs, { force: true });
   const r = await runCheck('proto-check.mjs', ['--dir', dir, '--out', outRel]);
@@ -239,7 +272,7 @@ async function runProtoCheck(dir, idx) {
       .map((p) => ({
         file: p.file,
         failed: (p.failed || []).filter((e) => !isExternalFail(e)),
-        errors: (p.errors || []).filter((e) => !/^log: Failed to load resource: the server responded with a status of \d+/.test(String(e))),
+        errors: (p.errors || []).filter((e) => !isExternalFail(e) && !/^log: Failed to load resource: the server responded with a status of \d+/.test(String(e))),
       }))
       .filter((p) => p.failed.length || p.errors.length);
   } catch (e) {
@@ -250,6 +283,15 @@ async function runProtoCheck(dir, idx) {
 }
 
 async function stop() {
+  const release = await acquireHookLock();
+  try {
+    await stopChecked();
+  } finally {
+    release();
+  }
+}
+
+async function stopChecked() {
   const input = await readPayload();
   const sid = input.sessionId || input.session_id || 'unknown';
   const state = loadState(sid);
@@ -335,7 +377,7 @@ async function stop() {
   const results = [];
   for (const job of jobs) results.push(...(await job()));
   for (let i = 0; i < protoDirs.length; i++) {
-    fs.rmSync(path.join(DS, `.dsh/audit/hook-proto-check.${i}.json`), { force: true });
+    fs.rmSync(path.join(DS, `.dsh/audit/hook-proto-check.${RUN_ID}.${i}.json`), { force: true });
   }
   if (protoDirs.length) {
     const merged = {
