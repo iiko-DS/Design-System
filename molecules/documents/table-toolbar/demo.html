@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · продуктовая конфигурация table-toolbar — демостенд</title>
+<link rel="icon" href="data:,">
+<!--
+  Демостенд molecules.documents.table-toolbar (папка molecules/documents/table-toolbar/).
+  Подключение: connect.js с data-blocks="molecules.documents.table-toolbar"; базовая молекула
+  molecules.base.table-toolbar приходит автоматически как parent. Страница передаёт только хост
+  и параметры data-doc-*; разметку, CSS и поведение строит база, правила «Документов» — config.js.
+-->
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.table-toolbar" defer></script>
+<style>
+  /* раскладка демостенда (вне ДС): визуалы — компоненты ДС и молекула */
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page {
+    display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px);
+    padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px);
+    box-sizing: border-box; min-width: 0;
+  }
+  .demo-title { margin: 0; }
+  .demo-note { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  .demo-controls { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-label { color: var(--ds-color-text-secondary, #616161); min-width: 92px; }
+  .demo-stage { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  @media (max-width: 760px) {
+    .page { padding-left: var(--ds-space-4x, 16px); padding-right: var(--ds-space-4x, 16px); }
+    .demo-label { min-width: 0; flex: 0 0 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="demo-controls">
+    <h1 class="ds-text-header-s-20-normal-medium demo-title">Документы · продуктовая конфигурация table-toolbar</h1>
+    <p class="ds-text-body-s-14-normal-regular demo-note">Молекула <code>molecules.documents.table-toolbar</code> на базе <code>molecules.base.table-toolbar</code>. Переключайте профиль, режим и число выбранных — полоса перестроится по правилам <code>config.js</code>.</p>
+    <div class="demo-row" role="group" aria-label="Профиль панели">
+      <span class="ds-text-caption-l-12-normal-regular demo-label">Профиль</span>
+      <div class="demo-row" id="profileBar"></div>
+    </div>
+    <div class="demo-row" role="group" aria-label="Режим и счётчик">
+      <span class="ds-text-caption-l-12-normal-regular demo-label">Состояние</span>
+      <div class="demo-row" id="modeBar"></div>
+      <label class="demo-row"><span class="ds-text-caption-l-12-normal-regular">Выбрано:</span>
+        <input class="ds-input__field" id="countInput" type="number" min="0" max="99" value="0" style="width:64px" aria-label="Количество выбранных">
+      </label>
+    </div>
+  </div>
+
+  <div class="ds-divider"></div>
+
+  <div class="demo-stage">
+    <div id="ttHost" data-ds-block="molecules.documents.table-toolbar"
+         data-doc-toolbar="journal" data-doc-mode="default" data-doc-count="0">
+      <!-- слоты страницы: в реальной странице сюда передаются Select-фильтры и чипсы -->
+      <span data-tt-slot="filters" id="demoFilters"></span>
+      <span data-tt-slot="chips" id="demoChips"></span>
+    </div>
+  </div>
+
+  <div class="ds-divider"></div>
+
+  <div class="demo-controls">
+    <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoState" role="status" aria-live="polite">…</p>
+    <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoAction">Действия: нажмите кнопку действия или крестик очистки</p>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var state = { profile: 'journal', mode: 'default', count: 0 };
+    var PROFILES = [
+      { key: 'journal', label: 'Журнал' },
+      { key: 'goods', label: 'Товары' },
+      { key: 'services', label: 'Услуги' },
+      { key: 'products', label: 'Продукты' },
+      { key: 'ingredients', label: 'Ингредиенты' }
+    ];
+    var root = document.getElementById('ttHost');
+    var profileBar = document.getElementById('profileBar');
+    var modeBar = document.getElementById('modeBar');
+    var countInput = document.getElementById('countInput');
+    var stateEl = document.getElementById('demoState');
+    var actionEl = document.getElementById('demoAction');
+    var inited = false;
+
+    function btnClass(active) { return 'ds-btn ds-btn--s ' + (active ? 'ds-btn--accent ds-btn--filled' : 'ds-btn--neutral ds-btn--outlined'); }
+    function buildButtons(host, list, kind) {
+      host.innerHTML = '';
+      list.forEach(function (item) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = btnClass(false);
+        b.setAttribute('data-key', item.key);
+        b.textContent = item.label;
+        b.addEventListener('click', function () {
+          if (kind === 'profile') { state.profile = item.key; state.count = 0; state.mode = 'default'; countInput.value = '0'; }
+          if (kind === 'mode') state.mode = item.key;
+          apply();
+        });
+        host.appendChild(b);
+      });
+    }
+    function markActive(host, activeKey) {
+      Array.prototype.forEach.call(host.querySelectorAll('button'), function (b) {
+        b.className = btnClass(b.getAttribute('data-key') === activeKey);
+      });
+    }
+    function renderFilters() {
+      var demoFilters = document.getElementById('demoFilters');
+      var demoChips = document.getElementById('demoChips');
+      if (!demoFilters) return;
+      var isJournal = state.profile === 'journal';
+      demoFilters.textContent = isJournal ? 'Тип документа · Статус · Поставщик' : '';
+      demoFilters.className = isJournal ? 'ds-text-body-s-14-normal-regular' : '';
+      demoChips.textContent = isJournal && state.count === 0 ? '' : '';
+    }
+    function apply() {
+      if (!window.DocumentsTableToolbar) return;
+      var res = window.DocumentsTableToolbar.apply(root, {
+        profile: state.profile, mode: state.mode, count: state.mode === 'selection' ? state.count : 0
+      });
+      renderFilters();
+      buildButtons(profileBar, PROFILES, 'profile');
+      buildButtons(modeBar, [{ key: 'default', label: 'default' }, { key: 'selection', label: 'selection' }], 'mode');
+      markActive(profileBar, state.profile);
+      markActive(modeBar, state.mode);
+      if (!res) { stateEl.textContent = 'Конфигурация не загружена'; return; }
+      stateEl.textContent = 'Профиль: ' + state.profile + ' · режим: ' + (root.getAttribute('data-tt-mode') || 'default') +
+        ' · выбрано: ' + (root.getAttribute('data-tt-count') || '0') +
+        (res.needsClarification && res.needsClarification.length ? ' · уточнение: ' + res.needsClarification.join(' ') : '');
+    }
+
+    profileBar.addEventListener('click', function () {});
+    modeBar.addEventListener('click', function () {});
+    countInput.addEventListener('input', function () { state.count = Math.max(0, Number(countInput.value) || 0); if (state.mode === 'selection') apply(); });
+    root.addEventListener('documents-toolbar-action', function (e) {
+      var d = e.detail || {};
+      actionEl.textContent = 'Действие: ' + (d.label || d.action || '');
+      if (d.action === 'clear-selection') { state.count = 0; state.mode = 'default'; countInput.value = '0'; apply(); }
+    });
+    root.addEventListener('documents-toolbar-clear-selection', function () {
+      actionEl.textContent = 'Очистить выбор'; state.count = 0; state.mode = 'default'; countInput.value = '0'; apply();
+    });
+    root.addEventListener('table-toolbar-state', function (e) {
+      var d = e.detail || {};
+      state.mode = d.mode || state.mode;
+      state.count = d.selectedCount || 0;
+      countInput.value = String(state.count);
+    });
+
+    function init() {
+      if (inited || !window.DSBlocks || !window.DocumentsTableToolbar) return;
+      inited = true;
+      apply();
+    }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table Toolbar · базовая молекула — демостенд</title>
+<link rel="icon" href="data:,">
+<!--
+  Демостенд базовой молекулы molecules.base.table-toolbar.
+  Подключение: connect.js с data-blocks="molecules.base.table-toolbar"; страница задаёт только хост
+  и параметры data-tt-* / конфиг объекта — разметку, CSS и поведение строит TableToolbar.render.
+-->
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.table-toolbar" defer></script>
+<style>
+  /* раскладка демостенда (вне ДС) */
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-label { color: var(--ds-color-text-secondary, #616161); min-width: 120px; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  @media (max-width: 760px) { .page { padding-left: 16px; padding-right: 16px; } .demo-label { min-width: 0; flex: 0 0 100%; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Table Toolbar · базовая молекула</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>molecules.base.table-toolbar</code> — один блок с режимами <code>default | selection</code>. Слоты <code>filters</code>, <code>chips</code>, <code>afterTitle</code>, <code>actions</code> заполняет страница.</p>
+  <div class="demo-row" role="group" aria-label="Режим">
+    <span class="ds-text-caption-l-12-normal-regular demo-label">Режим</span>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" id="btnDefault">default</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" id="btnSelection">selection</button>
+    <label class="demo-row"><span class="ds-text-caption-l-12-normal-regular">Выбрано:</span>
+      <input class="ds-input__field" id="countInput" type="number" min="0" max="99" value="0" style="width:64px" aria-label="Количество выбранных"></label>
+  </div>
+  <div class="ds-divider"></div>
+  <div id="ttHost" data-ds-block="molecules.base.table-toolbar"
+       data-tt-title="Заголовок таблицы" data-tt-selection-label="Выбрано: {n}">
+    <span data-tt-slot="filters" class="ds-text-body-s-14-normal-regular">Слот filters</span>
+    <span data-tt-slot="chips" class="ds-text-body-s-14-normal-regular">Слот chips</span>
+  </div>
+  <div class="ds-divider"></div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoState" role="status" aria-live="polite">…</p>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoAction">Действия: …</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('ttHost');
+    var stateEl = document.getElementById('demoState');
+    var actionEl = document.getElementById('demoAction');
+    var countInput = document.getElementById('countInput');
+    var inited = false;
+    var cfg = {
+      title: 'Заголовок таблицы',
+      parts: { title: true, after: true, filters: true, chips: false, selection: true, actions: true },
+      actions: [
+        { key: 'add', label: 'Добавить', icon: { source: 'material', name: 'add' }, style: 'neutral-text' }
+      ],
+      primaryAction: {
+        key: 'apply', label: 'Применить', countTemplate: 'Применить: {n}',
+        style: 'accent-outlined', showInDefault: false, allowEmpty: false
+      }
+    };
+    function sync() {
+      var st = window.TableToolbar.getState(host);
+      stateEl.textContent = 'Состояние: режим ' + (st ? st.mode : '—') + ', выбрано ' + (st ? st.selectedCount : 0);
+    }
+    function init() {
+      if (inited || !window.DSBlocks || !window.TableToolbar) return;
+      inited = true;
+      window.TableToolbar.render(host, cfg);
+      sync();
+    }
+    document.getElementById('btnDefault').addEventListener('click', function () { window.TableToolbar.setMode(host, 'default'); sync(); });
+    document.getElementById('btnSelection').addEventListener('click', function () { window.TableToolbar.setMode(host, 'selection'); sync(); });
+    countInput.addEventListener('input', function () { window.TableToolbar.setSelectedCount(host, Number(countInput.value) || 0); sync(); });
+    host.addEventListener('table-toolbar-action', function (e) { actionEl.textContent = 'Действие: ' + (e.detail.label || e.detail.action); });
+    host.addEventListener('table-toolbar-clear-selection', function () { actionEl.textContent = 'Очистить выбор'; countInput.value = '0'; sync(); });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

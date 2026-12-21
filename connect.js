@@ -25,11 +25,21 @@
      data-mobile            — добавить мобильный слой ДС (components-mobile);
      data-auto-mobile       — мобильный слой + автопереключение data-mode="mobile"
                               при ширине окна ≤ 375px (components-mobile/auto-mode.js);
-     data-molecules="a,b"   — подключить молекулы из DS/molecules/<имя>/ (css + js).
+     data-molecules="a,b"   — подключить молекулы из DS/molecules/<имя>/ (css + js) — старая
+                              плоская схема, поддерживается как раньше;
+     data-blocks="id1,id2"  — подключить блоки через реестр DSBlocks (ds-blocks.js): базовые
+                              сущности и продуктовые разновидности из molecules/ и organisms/;
+                              зависимости и родительская базовая сущность подтягиваются сами,
+                              порядок ресурсов и защита от дублей — на стороне DSBlocks
+                              (формат id и манифеста — docs/ds-blocks.md);
+     data-app="documents"   — приложение/область для блоков: контекст (DSBlocks.app) и короткие
+                              id вида "molecules.<имя>" (сначала разновидность приложения,
+                              затем базовая сущность); полные id можно писать всегда.
 
    ЧТО ЗДЕСЬ МЕНЯТЬ: версии организмов (?v=) и список подключаемого — живут ТОЛЬКО здесь,
    страницам ничего дублировать не нужно. Обновили организм — подняли версию здесь — у всех
-   страниц, подключённых через connect.js, сразу новая версия.
+   страниц, подключённых через connect.js, сразу новая версия. У блоков DSBlocks версия —
+   в их manifest.js (resources подключаются с ?v=<версия>).
 
    Если страница уже подключает что-то вручную — повторно это не добавится (проверка дублей). */
 (function () {
@@ -49,7 +59,9 @@
     sidenav:   !(cs && cs.hasAttribute('data-no-sidenav')),
     mobile:    !!(cs && cs.hasAttribute('data-mobile')),
     auto:      !!(cs && cs.hasAttribute('data-auto-mobile')),
-    molecules: (cs && cs.getAttribute('data-molecules')) || ''
+    molecules: (cs && cs.getAttribute('data-molecules')) || '',
+    blocks:    (cs && cs.getAttribute('data-blocks')) || '',
+    app:       (cs && cs.getAttribute('data-app')) || ''
   };
 
   /* ── 2. Что подключаем ─────────────────────────────────────────────────── */
@@ -176,14 +188,68 @@
     }
   }
 
-  /* ── 6. Запуск ─────────────────────────────────────────────────────────── */
+  /* ── 6. DSBlocks: блоки через реестр (data-blocks) ─────────────────────── */
+  function parseList(s) {
+    var out = [];
+    if (!s) return out;
+    var parts = String(s).split(',');
+    for (var i = 0; i < parts.length; i++) {
+      var v = parts[i].replace(/^\s+|\s+$/g, '');
+      if (v) out.push(v);
+    }
+    return out;
+  }
+
+  function connectBlocks() {
+    var ids = parseList(FLAGS.blocks);
+    if (!ids.length) return;
+    function start() {
+      if (!window.DSBlocks) return;
+      window.DSBlocks.load(ids, {
+        app: FLAGS.app || null,
+        onDone: function (res) {
+          if (window.DSConnect) {
+            window.DSConnect.blocks = (res && res.order) ? res.order.slice() : [];
+            window.DSConnect.blockErrors = (res && res.errors) ? res.errors.slice() : [];
+          }
+        }
+      });
+    }
+    if (window.DSBlocks) { start(); return; }
+    /* ds-blocks.js могли подключить вручную на странице — не дублируем */
+    var existing = null;
+    var ss = document.getElementsByTagName('script');
+    for (var i = 0; i < ss.length; i++) {
+      if ((ss[i].getAttribute('src') || '').indexOf('ds-blocks.js') >= 0) { existing = ss[i]; break; }
+    }
+    if (existing) {
+      existing.addEventListener('load', start);
+      existing.addEventListener('error', function () {
+        if (window.console && console.warn) console.warn('[DSConnect] не загрузился ds-blocks.js');
+      });
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = BASE + 'ds-blocks.js';
+    s.async = false;
+    s.onload = start;
+    s.onerror = function () { if (window.console && console.warn) console.warn('[DSConnect] не загрузился ' + BASE + 'ds-blocks.js'); };
+    (document.body || document.head || document.documentElement).appendChild(s);
+  }
+
+  /* ── 7. Запуск ─────────────────────────────────────────────────────────── */
   function run() {
     ensureStructure();
     for (var i = 0; i < JS.length; i++) {
       var marker = JS[i].split('?')[0];
       if (!hasScript(marker)) addJs(JS[i]);
     }
-    window.DSConnect = { base: BASE, flags: FLAGS, css: CSS, js: JS, molecules: MOL };
+    window.DSConnect = {
+      base: BASE, flags: FLAGS, css: CSS, js: JS, molecules: MOL,
+      blocks: [], blockErrors: [], blockRequests: parseList(FLAGS.blocks),
+      app: FLAGS.app || null, headRef: ref
+    };
+    connectBlocks();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);

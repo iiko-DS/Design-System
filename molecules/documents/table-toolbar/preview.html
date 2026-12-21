@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table Toolbar — «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.table-toolbar" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Table Toolbar — «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#profiles">Профили</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__h2" href="#live">Живые примеры</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Table Toolbar — «Документы»</h1>
+    <p class="g-lead">Продуктовая конфигурация <code>molecules.documents.table-toolbar</code> на базе
+      <code>molecules.base.table-toolbar</code>. Страница передаёт только данные и слоты; состав полосы
+      для журнала и таблиц карточки задают профили <code>config.js</code>.</p>
+
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Единая панель над таблицей для всех экранов «Документов»: журнал документов и
+        табличные части карточки (Товары, Услуги, Продукты, Ингредиенты).</p>
+      <h3 id="profiles">Профили</h3>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Профиль</th><th>Где</th><th>Состав</th></tr></thead><tbody>
+        <tr><td><code>journal</code></td><td>Журнал</td><td>«Фильтры:» + слоты фильтров/чипсов; при выборе — «Выбрано: N» и «Провести: N»</td></tr>
+        <tr><td><code>goods</code></td><td>Карточка, «Товары»</td><td>«Товары» + «Добавить товар»</td></tr>
+        <tr><td><code>services</code></td><td>Карточка, «Услуги»</td><td>«Услуги» + «Добавить услугу»</td></tr>
+        <tr><td><code>products</code></td><td>Акт разбора/переработки</td><td>«Продукты» + «Заменить продукт»</td></tr>
+        <tr><td><code>ingredients</code></td><td>Акт разбора/переработки</td><td>«Ингредиенты» + «Добавить продукты»</td></tr>
+      </tbody></table></div>
+      <h3 id="connect">Подключение</h3>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="molecules.documents.table-toolbar" defer&gt;&lt;/script&gt;
+&lt;div id="tblBar" data-ds-block="molecules.documents.table-toolbar"
+     data-doc-toolbar="journal" data-doc-mode="default" data-doc-count="0"&gt;
+  &lt;span data-tt-slot="filters" id="filterFields"&gt;&lt;/span&gt;
+&lt;/div&gt;</code></pre>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>DocumentsTableToolbar.apply(root, {profile, mode, count})</code>, <code>setMode</code>, <code>setSelectedCount</code>;</li>
+        <li>события: <code>documents-toolbar-action</code>, <code>documents-toolbar-clear-selection</code>;</li>
+        <li>в профиле <code>journal</code> заданы совместимые id страницы <code>documents.html</code>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="g-sect-title" id="live">Живые примеры</h2>
+      <div class="g-row g-row--8" role="group" aria-label="Профиль">
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="journal">Журнал</button>
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="goods">Товары</button>
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="services">Услуги</button>
+      </div>
+      <div class="g-live" style="margin-top:12px">
+        <div id="ttDocGuide" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="journal">
+          <span data-tt-slot="filters" class="ds-text-body-s-14-normal-regular">Тип документа · Статус · Поставщик</span>
+        </div>
+      </div>
+      <div class="g-row g-row--8" style="margin-top:12px">
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" id="gSel0">Без выбора</button>
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" id="gSel3">Выбрано 3</button>
+      </div>
+      <p class="g-note" id="gLog">События появятся здесь.</p>
+    </section>
+  </main>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('ttDocGuide');
+    var log = document.getElementById('gLog');
+    var profile = 'journal';
+    function init() {
+      if (!window.DocumentsTableToolbar) return;
+      window.DocumentsTableToolbar.apply(host, { profile: profile, mode: 'default', count: 0 });
+    }
+    document.querySelectorAll('[data-profile]').forEach(function (b) {
+      b.addEventListener('click', function () { profile = b.getAttribute('data-profile'); init(); });
+    });
+    document.getElementById('gSel0').addEventListener('click', function () { window.DocumentsTableToolbar.apply(host, { profile: 'journal', mode: 'default', count: 0 }); });
+    document.getElementById('gSel3').addEventListener('click', function () { window.DocumentsTableToolbar.apply(host, { profile: 'journal', mode: 'selection', count: 3 }); });
+    host.addEventListener('documents-toolbar-action', function (e) { log.textContent = 'Действие: ' + (e.detail.label || e.detail.action); });
+    host.addEventListener('documents-toolbar-clear-selection', function () { log.textContent = 'Очистить выбор'; });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

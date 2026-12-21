@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabs Bar · базовая молекула — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.tabs-bar" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Tabs Bar · базовая молекула</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>molecules.base.tabs-bar</code> — строка вкладок ДС с переключением кликом и стрелками.</p>
+  <div id="tbHost" data-ds-block="molecules.base.tabs-bar" data-tb-label="Разделы"></div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Выберите вкладку.</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('tbHost');
+    var log = document.getElementById('demoLog');
+    function init() {
+      if (!window.TabsBar || host.getAttribute('data-tb-rendered')) return;
+      window.TabsBar.render(host, {
+        ariaLabel: 'Разделы',
+        items: [
+          { id: 'details', label: 'Детали' },
+          { id: 'goods', label: 'Товары', count: 12 },
+          { id: 'history', label: 'История' }
+        ],
+        active: 'details'
+      });
+    }
+    host.addEventListener('tabs-bar-change', function (e) { log.textContent = 'Активно: ' + e.detail.label + ' (' + e.detail.id + ')'; });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

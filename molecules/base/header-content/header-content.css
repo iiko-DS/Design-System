@@ -1,0 +1,139 @@
+/* header-content — базовая молекула DSBlocks: «хедер контента» (шапка раздела / документа).
+   Единственный источник реализации: molecules/base/header-content/header-content.css.
+   Старый путь organisms/app-header-content/header-content.css — тонкий @import сюда (совместимость).
+
+   Состав (части — компонентами новой ДС):
+     · стрелка назад — Icon size (6x, 24), иконка arrow-back; часть arrow;
+     · подпись + заголовок — Text UI: Label up (Caption L 12), List item text (Header M 24/500); часть subtitle;
+     · слот «После заголовка» — Status (Accent Filled по умолчанию) и/или Text UI (Caption L 12 + edit):
+       части status (статус) и after (дополнительные элементы);
+     · поиск — Search XS (круг 36): часть search;
+     · действия — Button group из Button / Button icon (основное и дополнительные действия): часть actions;
+     · меню дополнительных действий — Button icon + Menu (Container): часть menu.
+   Переключатели частей — атрибуты на корне .hc: data-hc-<part>="off" (ставит HeaderContent.set
+   или DSBlocks-настройки разновидности settings.parts; нет атрибута — часть показана).
+
+   Размеры (компонент новой ДС): высота строки 48; стрелка↔заголовок 16; заголовок↔слот 16;
+   внутри слота 8; поиск↔действия 29 (--hc-right-gap); между кнопками 8 (Button group).
+   Точки настройки разновидностей — переменные на .hc: --hc-gap, --hc-after-gap, --hc-right-gap,
+   --hc-line-offset. Страницы могут переопределить их (например --hc-right-gap: 24px). */
+
+.hc {
+  /* переменные молекулы: значения — из компонента; где есть токен ДС — токен */
+  --hc-gap: var(--ds-space-4x, 16px);
+  --hc-after-gap: var(--ds-space-2x, 8px);
+  --hc-right-gap: 29px;                    /* поиск↔действия — 29 в компоненте; токена нет */
+  --hc-line-offset: var(--ds-space-1x, 4px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;                         /* адаптив: на узкой ширине группы переносятся, а не обрезаются */
+  gap: var(--ds-space-2x, 8px) var(--hc-gap);
+  min-width: 0;
+  font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* левая часть: блок заголовка + слот «После заголовка» (гэп 16 — из компонента) */
+.hc__left { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-2x, 8px) var(--hc-gap); min-width: 0; }
+
+/* правая часть: поиск + действия (гэп 29 — из компонента) */
+.hc__right { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-2x, 8px) var(--hc-right-gap); min-width: 0; max-width: 100%; }
+
+/* блок заголовка — Text UI: стрелка + контент; в компоненте гэп 16 (в наборе Text UI — 8),
+   высота блока 48 (в наборе у Text UI артборд min-height 52 — в хедере не нужен) */
+.hc__title.ds-text-ui { gap: var(--hc-gap); min-height: 0; min-width: 0; max-width: 100%; }
+.hc__title .ds-text-ui__content { min-width: 0; }
+
+/* стрелка назад — слот Element left с иконкой Icon size 24 (у иконки своя подложка состояния);
+   центрируется по СТРОКЕ ЗАГОЛОВКА, как и слот «После заголовка»: низ стрелки отстоит от низа
+   блока на 4 = (32 − 24) / 2 — центр стрелки = центр строки заголовка при любой высоте блока */
+.hc__back { cursor: pointer; align-self: flex-end; margin-bottom: var(--hc-line-offset); flex: none; }
+.hc__back:focus-visible { outline: 2px solid var(--ds-palette-accent-500, #448aff); outline-offset: 2px; border-radius: var(--ds-radius-circular, 9999px); }
+
+/* подпись + заголовок: подпись — штатный Label up Text UI (Caption L 12, серый),
+   заголовок — стиль ДС «Header M (24) / Normal / Medium» */
+.hc__title .ds-text-ui__list-item.hc__heading {
+  font-size: var(--ds-font-header-m-24-normal-medium-size);
+  line-height: var(--ds-font-header-m-24-normal-medium-line);
+  letter-spacing: var(--ds-font-header-m-24-normal-medium-spacing);
+  font-weight: var(--ds-font-header-m-24-normal-medium-weight);
+  overflow-wrap: break-word;
+}
+
+/* слот «После заголовка»: статус и дополнительные элементы (гэп 8 — из компонента).
+   Центрирование по СТРОКЕ ЗАГОЛОВКА (24/32): низ слота отстоит от низа блока на 4 —
+   центр слота = центр строки заголовка при любой высоте блока (с подписью 48 и без неё 32) */
+.hc__after { display: flex; align-items: center; gap: var(--hc-after-gap); align-self: flex-end; margin-bottom: var(--hc-line-offset); min-width: 0; }
+
+/* дополнительные элементы — Text UI: строка Caption L 12 серым + иконка edit;
+   высота по контенту 20 (артбордная min-height 52 не нужна) */
+.hc__addition.ds-text-ui { min-height: 0; align-items: center; min-width: 0; }
+.hc__addition .ds-text-ui__list-item {
+  font-size: var(--ds-font-caption-l-12-normal-regular-size);
+  line-height: var(--ds-font-caption-l-12-normal-regular-line);
+  letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing);
+  font-weight: var(--ds-font-caption-l-12-normal-regular-weight);
+  color: var(--ds-color-text-ui-text-label-color, #616161);
+}
+
+/* поиск — круглая кнопка (Search XS); курсор-рука, как у действия.
+   пробел ДС №137: у варианта XS фон/рамка наследуются от M/S — задаём токены XS (Accent/50, ховер Accent/100),
+   рамки нет, лупа по центру (в клоне та же правка продублирована в components-web/fixes.css) */
+.hc__search { cursor: pointer; flex: none; }
+.hc__search.ds-search--xs { background: var(--ds-color-search-default-background-xs, #f0f5ff); border: 0; justify-content: center; }
+.hc__search.ds-search--xs:hover { background: var(--ds-color-search-hover-background-xs, #e8f0ff); border: 0; }
+.hc__search:focus-visible { outline: 2px solid var(--ds-palette-accent-500, #448aff); outline-offset: 2px; }
+
+/* поиск: круглая Search XS раскрывается в поле Search S (лупа + ввод + крестик + search-off) */
+.hc-search__input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0; font: inherit; color: var(--ds-color-search-focusvalue-text-color, #333333); }
+.hc-search__input::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
+.hc-search:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
+.hc-search__clear, .hc-search__close { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+.hc-search__clear:focus-visible, .hc-search__close:focus-visible { outline: var(--ds-stroke-0-5x, 2px) solid var(--ds-palette-accent-500, #448aff); outline-offset: var(--ds-stroke-0-5x, 2px); border-radius: var(--ds-radius-circular, 9999px); }
+.hc-search .ds-search__right-icon { align-self: stretch; }
+.hc-search .ds-search__right-icon > .ds-divider { width: var(--ds-divider-size-m, 1px); height: 100%; flex: none; }
+.hc-search__status { position: absolute; width: var(--ds-size-0-25x, 1px); height: var(--ds-size-0-25x, 1px); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* действия — Button group ДС, внутри — Button / Button icon; перенос на узкой ширине */
+.hc__actions.ds-btn-group { flex: 0 1 auto; flex-wrap: wrap; row-gap: var(--ds-space-2x, 8px); max-width: 100%; }
+.hc__actions .ds-btn-icon { position: relative; } /* точка Badge на кнопке действия */
+
+/* меню дополнительных действий: кнопка-иконка + Menu (Container). Живёт внутри группы действий
+   (зазор 8 — Button group); выпадающий список — absolute от кнопки, по правому краю */
+.hc__menu { position: relative; display: inline-flex; align-items: center; flex: none; }
+.hc__menu-popover.ds-menu-container {
+  position: absolute;
+  top: calc(100% + var(--ds-space-2x, 8px));
+  right: 0;
+  z-index: 30;
+  width: auto;                 /* обвязка: в компоненте Menu (Container) ширина 240 под артборд; меню — по контенту */
+  min-width: 240px;
+}
+.hc__menu-item { cursor: pointer; }
+.hc__menu-item:focus-visible { outline: 2px solid var(--ds-palette-accent-500, #448aff); outline-offset: -2px; }
+
+/* [hidden] должен гасить и компоненты со своим display (ds-menu-container — flex) */
+.hc [hidden] { display: none !important; }
+
+/* переключатели частей: data-hc-*="off" на корне скрывает часть (дефолт — всё включено) */
+.hc[data-hc-arrow="off"] .hc__back,
+.hc[data-hc-status="off"] .hc__status,
+.hc[data-hc-after="off"] .hc__addition,
+.hc[data-hc-after="off"] .hc__extra,
+.hc[data-hc-search="off"] .hc__search,
+.hc[data-hc-search="off"] .hc-search,
+.hc[data-hc-actions="off"] .hc__actions,
+.hc[data-hc-menu="off"] .hc__menu { display: none; }
+
+/* подпись: при выключении СХЛОПЫВАЕТСЯ (место не сохраняется — заголовок встаёт выше,
+   пустого разрыва над ним нет) */
+.hc[data-hc-subtitle="off"] .hc__subtitle { display: none; }
+
+/* если в слоте «После заголовка» / в правой части ничего не осталось — схлопываем их целиком
+   (иначе гэпы оставляли бы пустое место) */
+.hc[data-hc-status="off"][data-hc-after="off"] .hc__after { display: none; }
+.hc__after:not(:has(*)) { display: none; }
+.hc[data-hc-search="off"][data-hc-actions="off"] .hc__right { display: none; }
+.hc__right:not(:has(*)) { display: none; }
+
+.hc__menu-item--negative .ds-menu-item__label { color: var(--ds-color-text-negative, #ff5252); }
