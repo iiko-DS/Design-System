@@ -1,0 +1,36 @@
+/* molecules.base.page-grid — сетка страницы: одна на все прототипы.
+   Гайд «Принципы группировки контента» (components-web/guide/content-grouping/preview.html):
+   контент-зона — 20 сверху, 30 по бокам, 24 снизу; на узком экране (≤1160) боковые поля 16.
+   Вертикальный шаг блоков страницы — 16; перед таблицей — 8 (полоса фильтров/панель действий → таблица).
+   30 px токена не имеет (гайд: «нужен токен или переход на 32 px») — значение живёт здесь как --ds-page-pad-side. */
+:root {
+  --ds-page-pad-top: var(--ds-space-5x, 20px);
+  --ds-page-pad-side: 30px;
+  --ds-page-pad-bottom: var(--ds-space-6x, 24px);
+  --ds-page-gap: var(--ds-space-4x, 16px);
+  --ds-page-gap-table: var(--ds-space-2x, 8px);
+}
+@media (max-width: 1160px) {
+  :root { --ds-page-pad-side: var(--ds-space-4x, 16px); }
+}
+
+/* Контент-зона: поля у кадра (connect.js создаёт #panel > .frame). */
+.frame { padding: var(--ds-page-pad-top) var(--ds-page-pad-side) var(--ds-page-pad-bottom); }
+
+/* Страница — колонка блоков с шагом 16. */
+.page { display: flex; flex-direction: column; gap: var(--ds-page-gap); }
+
+/* Страница-скроллер держит поля сама (Документы: .page прокручивается, подвал идёт во всю ширину
+   кадра) — поля переезжают с кадра на неё. */
+.frame:has(> .page[data-page-scroll]) { padding: 0; }
+.page[data-page-scroll] { padding: var(--ds-page-pad-top) var(--ds-page-pad-side) var(--ds-page-pad-bottom); }
+
+/* Полоса страницы (панель таблицы .tha, ход прогона .lp-host, своя полоса с data-page-strip)
+   прижата к таблице, которая идёт следом: от полосы до таблицы 8, а не 16 (гайд: «8 px — только
+   между полосой фильтров/тумблером и таблицей»). Таблица сразу под вкладками или заголовком —
+   общий шаг 16. Полоса на display:none шаг не сжимает (её margin в расчёт не идёт), а скрытые
+   хосты и обёртки display:contents между полосой и таблицей шагу не мешают.
+   Видимый ход прогона (.lp-host) с полосой не склеивается: полоса → прогон 16, прогон → таблица 8. */
+.page > :is(.tha, .lp-host, [data-page-strip]):has(~ :is(.mp-tbl, .tbl, .t-empty)):not(:has(+ .lp-host:not([hidden]))) {
+  margin-bottom: calc(var(--ds-page-gap-table) - var(--ds-page-gap));
+}

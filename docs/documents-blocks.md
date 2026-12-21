@@ -88,6 +88,7 @@ Figma: `https://www.figma.com/design/y5ogJym7oVoJYm0rdbJouH/`.
 | Блок | Статус | Назначение | Профили / режимы |
 |---|---|---|---|
 | `molecules.base.header-content` | base | Шапка раздела/документа: назад, заголовок, статус, поиск, действия, меню | Settings → Slots → Hooks |
+| `molecules.base.page-grid` | base | Сетка страницы: поля контент-зоны 20 / 30 / 24 (≤1160 — 16 по бокам), шаг блоков 16, полоса (`.tha`, ход прогона, `[data-page-strip]`) → таблица 8, таблица под вкладками — 16; только CSS | `.page` (колонка), `.page[data-page-scroll]` (поля на странице-скроллере), `[data-page-strip]` |
 | `molecules.documents.header-content` | canonical | Продуктовая шапка «Документов» | журнал и карточки 13 типов, `create/edit/view`, `draft/posted` |
 | `molecules.base.table-toolbar` | base | Полоса управления таблицей: заголовок, слоты, действия | режимы `default`, `selection` |
 | `molecules.documents.table-toolbar` | canonical | Панель журнала и табличных частей | `journal`, `goods`, `services`, `products`, `ingredients`, `table`; «Провести: N», «Добавить …» |

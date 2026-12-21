@@ -59,16 +59,31 @@
       save: { label: 'Сохранить', style: 'accent-filled', priority: 20, role: 'secondary' },
       post: { label: 'Провести', style: 'positive-filled', priority: 30, primary: true, role: 'primary' },
       writeOff: { label: 'Списать', style: 'positive-filled', priority: 30, primary: true, role: 'primary' },
-      edit: { label: 'Изменить', style: 'accent-filled', priority: 30, primary: true, role: 'primary' }
+      edit: { label: 'Изменить', style: 'accent-filled', priority: 30, primary: true, role: 'primary' },
+
+      /* Переход в раздел «Счета и проводки» (PB-4641): у проведённого документа — кнопка в шапке
+         перед основной; у типов-исключений (в типе `postings: 'menu'`) — пункт меню ⋮;
+         нет права на проводки (input.postings === false) — не показывается */
+      postings: {
+        label: 'Счета и проводки', ariaLabel: 'Счета и проводки', title: 'Счета и проводки',
+        icon: 'account_balance_wallet', iconSource: 'material', style: 'neutral-outlined', priority: 20,
+        domId: 'btnPostings'
+      },
+      /* Журнал событий документа — иконка рядом с основной кнопкой (спека 129650523, DSGN-525) */
+      history: {
+        label: 'История', ariaLabel: 'История', title: 'История',
+        icon: 'history', iconSource: 'material', iconOnly: true, style: 'neutral-text', priority: 10,
+        domId: 'btnHistory'
+      }
     },
     types: {
       'purchase-invoice': { label: 'Приходная накладная', rule: 'draft-standard' },
-      'expense-invoice': { label: 'Расходная накладная', rule: 'draft-standard' },
+      'expense-invoice': { label: 'Расходная накладная', rule: 'draft-standard', postings: 'menu' },
       'return-supplier': { label: 'Возврат поставщику', rule: 'draft-standard', aliases: ['return-to-supplier'] },
       'return-customer': { label: 'Возврат от покупателя', rule: 'draft-standard', aliases: ['return-from-customer'] },
       'cooking-act': { label: 'Акт приготовления', rule: 'draft-standard' },
       'service-acceptance': { label: 'Акт приема услуг', rule: 'draft-standard', aliases: ['service-acceptance-act', 'Акт приёма услуг'] },
-      'service-provision': { label: 'Акт оказания услуг', rule: 'draft-standard', aliases: ['service-provision-act'] },
+      'service-provision': { label: 'Акт оказания услуг', rule: 'draft-standard', postings: 'menu', aliases: ['service-provision-act'] },
       'sale-act': { label: 'Акт реализации', rule: 'draft-standard' },
       'processing-act': { label: 'Акт переработки', rule: 'draft-standard' },
       'disassembly-act': { label: 'Акт разбора', rule: 'draft-standard' },
@@ -103,11 +118,10 @@
       },
       'view-posted': {
         modes: ['view'], status: 'posted', search: true,
-        actions: ['edit'], menu: true,
+        actions: ['history', 'postings'], menu: true,
         menuItems: [
-          { label: 'Копировать', action: 'copy', icon: { source: 'material', name: 'content_copy' } },
           { label: 'Изменить', action: 'edit', icon: { source: 'material', name: 'edit' } },
-          { divider: true },
+          { label: 'Продублировать', action: 'duplicate', icon: { source: 'material', name: 'content_copy' } },
           { label: 'Удалить', action: 'delete', icon: { source: 'material', name: 'delete' }, negative: true }
         ]
       }

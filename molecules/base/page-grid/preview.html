@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Grid · базовая молекула · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.page-grid" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live .demo-box { display: flex; align-items: center; height: 36px; padding: 0 var(--ds-space-4x, 16px); border: 1px dashed var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x, 8px); color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-read { margin: 8px 0 0; white-space: pre-line; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Page Grid · базовая молекула</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#modes">Два режима полей</a>
+    <a class="g-nav__sub" href="#values">Значения</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Page Grid</h1>
+    <p class="g-lead">Базовая молекула <code>molecules.base.page-grid</code> — одна сетка страницы на все прототипы: поля контент-зоны и вертикальный шаг блоков по гайду «Принципы группировки контента». Только CSS, разметку не строит.</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Страница не задаёт свои поля и шаги «под себя»: <code>connect.js</code> создаёт кадр <code>#panel &gt; .frame</code>, блок выставляет поля кадра, колонку <code>.page</code> с шагом 16 и шаг 8 перед таблицей.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>На всех страницах-прототипах: «Документы», ВИТ, КДС.</li>
+        <li>Вместе с другими блоками DSBlocks — одним списком в <code>data-blocks</code>.</li>
+        <li>Если прототип на <code>connect.js</code>, но без блоков — достаточно подключить эту молекулу.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Одна строка <code>connect.js</code>; разметка страницы — обычная колонка блоков.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="molecules.base.page-grid" defer&gt;&lt;/script&gt;
+
+&lt;div class="page"&gt;
+  &lt;header class="hc"&gt;…&lt;/header&gt;
+  &lt;div class="ds-tabs"&gt;…&lt;/div&gt;
+  &lt;div class="tha"&gt;…&lt;/div&gt;
+  &lt;div class="mp-tbl"&gt;…&lt;/div&gt;
+&lt;/div&gt;</code></pre>
+      <h3 id="modes">Два режима полей</h3>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Режим</th><th>Кто держит поля</th><th>Разметка</th></tr></thead><tbody>
+        <tr><td>По умолчанию (ВИТ, КДС)</td><td><code>.frame</code></td><td><code>&lt;div class="page"&gt;…&lt;/div&gt;</code></td></tr>
+        <tr><td>Страница-скроллер (Документы: прокручивается <code>.page</code>, подвал во всю ширину кадра)</td><td><code>.page</code></td><td><code>&lt;div class="page" data-page-scroll&gt;…&lt;/div&gt;</code></td></tr>
+      </tbody></table></div>
+      <h3 id="values">Значения</h3>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Что</th><th>Значение</th><th>Переменная</th></tr></thead><tbody>
+        <tr><td>Поля контент-зоны: верх</td><td>20 px</td><td><code>--ds-page-pad-top</code> → <code>--ds-space-5x</code></td></tr>
+        <tr><td>Поля контент-зоны: бока, ≥1161</td><td>30 px</td><td><code>--ds-page-pad-side</code> (токена нет — гайд: «нужен токен или переход на 32 px»)</td></tr>
+        <tr><td>Поля контент-зоны: бока, ≤1160</td><td>16 px</td><td><code>--ds-page-pad-side</code> → <code>--ds-space-4x</code></td></tr>
+        <tr><td>Поля контент-зоны: низ</td><td>24 px</td><td><code>--ds-page-pad-bottom</code> → <code>--ds-space-6x</code></td></tr>
+        <tr><td>Шаг между блоками страницы</td><td>16 px</td><td><code>--ds-page-gap</code> → <code>--ds-space-4x</code></td></tr>
+        <tr><td>Шаг от полосы к таблице</td><td>8 px</td><td><code>--ds-page-gap-table</code> → <code>--ds-space-2x</code></td></tr>
+      </tbody></table></div>
+      <ul class="g-rules">
+        <li>Шаг 8 включается только у полосы перед таблицей: панель таблицы (<code>.tha</code>), ход прогона (<code>.lp-host</code>) или своя полоса с <code>data-page-strip</code>. Таблица сразу под вкладками или заголовком — общий шаг 16.</li>
+        <li>Скрытый блок (например, хост <code>molecules.base.linear-progress</code> без полосы) прячь целиком: иначе колонка добавит ещё 16 px до таблицы.</li>
+        <li>Исключения страницы (закреплённый подвал, свёрнутый заголовок) — поверх сетки, числа из <code>--ds-page-*</code>.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Колонка <code>.page</code> внутри кадра: блоки идут с шагом 16, таблица от полосы — 8.</p>
+      <div class="g-live">
+        <div class="page" id="guidePage">
+          <div class="demo-box">Шапка страницы — строка 36</div>
+          <div class="demo-box">Вкладки — строка 36</div>
+          <div class="demo-box" data-page-strip>Полоса фильтров / панель действий</div>
+          <div class="demo-box tbl" id="guideTbl">Таблица</div>
+        </div>
+        <p class="ds-text-caption-l-12-normal-regular demo-read" id="guideRead">Замер…</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var page = document.getElementById('guidePage');
+  var log = document.getElementById('guideRead');
+  function measure() {
+    var kids = page.children;
+    var bar = kids[2], tbl = kids[3];
+    log.textContent = 'gap колонки: ' + getComputedStyle(page).gap + ' · полоса → таблица: ' +
+      Math.round(tbl.getBoundingClientRect().top - bar.getBoundingClientRect().bottom) + ' px';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', measure); else measure();
+  document.addEventListener('dsblocks:ready', measure);
+  window.addEventListener('load', measure);
+  window.addEventListener('resize', measure);
+})();
+</script>
+</body>
+</html>
