@@ -1,0 +1,115 @@
+/* requisites — базовый организм DSBlocks: форма реквизитов документа.
+   Поля — компоненты ДС Input/Select/Textarea/Checkbox; раскладка — сетка секций. */
+
+.rq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-5x, 20px);
+  min-width: 0;
+}
+.rq__section { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); min-width: 0; }
+.rq__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-4x, 16px);
+  min-height: 32px;
+}
+.rq__section-title {
+  margin: 0;
+  color: var(--ds-color-text-primary, #333333);
+}
+.rq__card {
+  padding: var(--ds-space-5x, 20px);
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: var(--ds-radius-4x, 8px);
+  background: var(--ds-color-surface-default, #ffffff);
+  box-shadow: var(--ds-shadow-shadows-s-1-x, 0) var(--ds-shadow-shadows-s-1-y, 1px) var(--ds-shadow-shadows-s-1-blur, 2px) var(--ds-shadow-shadows-s-1-spread, 0) var(--ds-shadow-shadows-s-1-color, rgba(0, 0, 0, 0.08));
+  box-sizing: border-box;
+  min-width: 0;
+}
+.rq--flat .rq__card { padding: 0; border: 0; box-shadow: none; background: transparent; }
+.rq__section-head .rq__actions { flex: 0 0 auto; }
+.rq__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-4x, 16px);
+  align-items: start;
+}
+.rq--cols-1 .rq__grid { grid-template-columns: minmax(0, 1fr); }
+.rq__field { min-width: 0; display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); }
+.rq__field--full { grid-column: 1 / -1; }
+
+.rq .ds-input,
+.rq .ds-select-form,
+.rq .ds-textarea { width: 100%; box-sizing: border-box; }
+.rq .ds-select-form { cursor: pointer; }
+.rq .ds-input__field { overflow: hidden; text-overflow: ellipsis; }
+.rq__req { color: var(--ds-color-text-negative, #ff5252); margin-left: 2px; }
+.rq__hint { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+.rq__anchor { position: relative; min-width: 0; }
+.rq__anchor .ds-select-container {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.rq__anchor .ds-select-item { cursor: pointer; }
+.rq__anchor .ds-select-item.rq__opt--active { background: var(--ds-palette-accent-5, #f8f9fc); }
+.rq__anchor .ds-select-item__label { white-space: normal; }
+.rq__anchor .ds-select-form:focus-visible,
+.rq .ds-input:focus-within,
+.rq .ds-textarea:focus-within { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 1px; border-radius: var(--ds-radius-4x, 8px); }
+.rq .ds-input--disabled,
+.rq .ds-select-form--disabled { cursor: default; }
+
+.rq .ds-textarea__input-frame { width: 100%; box-sizing: border-box; }
+.rq .ds-textarea__input-content { width: 100%; box-sizing: border-box; }
+.rq .ds-textarea__label { display: block; }
+.rq textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 72px;
+  border: 0;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+}
+
+.rq__check-row { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-height: 40px; }
+.rq__check-row .ds-checkbox { display: inline-flex; align-items: center; }
+.rq__check-label { cursor: pointer; }
+
+.rq__link-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1x, 4px);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  color: var(--ds-color-text-accent, #448aff);
+  font: inherit;
+}
+.rq__link-value:hover { text-decoration: underline; }
+.rq__link-value:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
+.rq__static-value { color: var(--ds-color-text-primary, #333333); }
+
+.rq__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); }
+.rq__actions:empty { display: none; }
+.rq [hidden] { display: none !important; }
+
+@media (max-width: 640px) {
+  .rq__grid { grid-template-columns: minmax(0, 1fr); }
+}

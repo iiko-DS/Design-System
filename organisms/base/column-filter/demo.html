@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Column Filter · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.column-filter" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Column Filter · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.column-filter</code> — чек-лист «Все» + опции, поиск, «Сбросить» / «Применить».</p>
+  <div id="cfHost"></div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Отметьте колонки.</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('cfHost');
+    var log = document.getElementById('demoLog');
+    var options = [
+      { value: 'product', label: 'Товар у нас' },
+      { value: 'unit', label: 'Ед. изм.' },
+      { value: 'qty', label: 'Кол. общее' },
+      { value: 'price', label: 'Цена' },
+      { value: 'sumVat', label: 'Сумма (с НДС)' },
+      { value: 'code', label: 'Код у нас' },
+      { value: 'supplierProduct', label: 'Товар у поставщика' },
+      { value: 'supplierCode', label: 'Код у поставщика' },
+      { value: 'qtyBase', label: 'Кол. в базовых ед. измерения' },
+      { value: 'vatSum', label: 'Сумма НДС' },
+      { value: 'vatRate', label: 'Ставка НДС %' },
+      { value: 'sumNoVat', label: 'Сумма без НДС' },
+      { value: 'store', label: 'Оприходовать на склад' }
+    ];
+    function init() {
+      if (!window.ColumnFilter || host.getAttribute('data-cf-rendered')) return;
+      window.ColumnFilter.render(host, {
+        ariaLabel: 'Колонки таблицы', width: '250px', options: options,
+        value: ['product', 'unit', 'qty', 'price', 'sumVat'],
+        parts: { selectAll: true, search: true, footer: true }
+      });
+    }
+    host.addEventListener('column-filter-change', function (e) { log.textContent = 'Выбрано (черновик): ' + (e.detail.value || []).length + ' колонок'; });
+    host.addEventListener('column-filter-apply', function (e) { log.textContent = 'Применено: ' + (e.detail.value || []).join(', '); });
+    host.addEventListener('column-filter-reset', function (e) { log.textContent = 'Сброшено: ' + (e.detail.value || []).length + ' колонок'; });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

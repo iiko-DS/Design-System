@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Picker Panel · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.picker-panel" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-stage { position: relative; height: 620px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); overflow: hidden; background: var(--ds-color-surface-default, #fff); }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Picker Panel · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.picker-panel</code> — панель выбора из таблицы на базе <code>organisms.base.right-panel</code>: Search ДС, таблица с Checkbox ДС, «выбрать все», пустое состояние, Отменить/Добавить.</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnOpen"><span class="ds-btn__label">Открыть выбор</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnSingle"><span class="ds-btn__label">Одиночный выбор</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div class="demo-stage">
+    <div id="pkHost" data-ds-block="organisms.base.picker-panel"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('pkHost');
+    var log = document.getElementById('demoLog');
+    var rows = [
+      { id: '1', name: 'Молоко 3,2%', sku: 'SKU-001', category: 'Молочные продукты' },
+      { id: '2', name: 'Мука пшеничная', sku: 'SKU-002', category: 'Бакалея' },
+      { id: '3', name: 'Сахар-песок', sku: 'SKU-003', category: 'Бакалея' },
+      { id: '4', name: 'Кофе в зёрнах', sku: 'SKU-004', category: 'Напитки' },
+      { id: '5', name: 'Сливки 10%', sku: 'SKU-005', category: 'Молочные продукты' }
+    ];
+    var baseCfg = {
+      title: 'Выберите элементы',
+      width: '720px',
+      selection: 'multi',
+      searchPlaceholder: 'Поиск по названию или артикулу',
+      columns: [
+        { key: 'name', title: 'Наименование', width: 'minmax(180px, 1.8fr)' },
+        { key: 'sku', title: 'Артикул', width: 'minmax(90px, 0.8fr)' },
+        { key: 'category', title: 'Категория', width: 'minmax(120px, 1fr)' }
+      ],
+      rows: rows
+    };
+    function init(cfg) {
+      if (!window.PickerPanel) return;
+      cfg = cfg || baseCfg;
+      window.PickerPanel.render(host, cfg);
+      window.PickerPanel.open(host);
+    }
+    document.getElementById('btnOpen').addEventListener('click', function () { init(baseCfg); });
+    document.getElementById('btnSingle').addEventListener('click', function () {
+      init({ title: 'Выберите элемент', width: '720px', selection: 'single', searchPlaceholder: 'Поиск', columns: baseCfg.columns, rows: rows, labels: { apply: 'Выбрать' } });
+    });
+    host.addEventListener('picker-change', function (e) { log.textContent = 'Выбрано: ' + e.detail.selectedIds.join(', '); });
+    host.addEventListener('picker-apply', function (e) { log.textContent = 'Применено: ' + e.detail.selectedIds.join(', '); });
+    host.addEventListener('picker-search', function (e) { log.textContent = 'Поиск: «' + e.detail.query + '», найдено: ' + e.detail.visibleIds.length; });
+    host.addEventListener('picker-cancel', function () { log.textContent = 'Отменено'; });
+  })();
+</script>
+</body>
+</html>

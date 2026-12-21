@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Column Filter · базовый организм · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.column-filter" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Column Filter · базовый организм</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Column Filter</h1>
+    <p class="g-lead">Базовый организм <code>organisms.base.column-filter</code> — поповер выбора колонок таблицы: чек-лист «Все» + опции, поиск, «Сбросить» / «Применить».</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Один организм для скрытия/показа колонок таблицы. Разметку, поиск, tri-state «Все», футер и клавиатуру строит <code>ColumnFilter</code>.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Колоночный фильтр в шапке таблицы товаров, услуг, продуктов и журнала.</li>
+        <li>В «Документах» — через продуктовую разновидность <code>organisms.documents.column-filter</code>.</li>
+        <li>Без поиска и футера — компактный чек-лист из макета (только «Все» + опции).</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Через <code>connect.js</code> с <code>data-blocks="organisms.base.column-filter"</code> и вызов <code>ColumnFilter.render(host, config)</code>.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="organisms.base.column-filter" defer&gt;&lt;/script&gt;
+
+&lt;div id="cfHost"&gt;&lt;/div&gt;
+&lt;script&gt;
+  ColumnFilter.render(document.getElementById("cfHost"), {
+    width: "250px",
+    options: [{ value: "product", label: "Товар у нас" }],
+    value: ["product"],
+    parts: { selectAll: true, search: true, footer: true }
+  });
+&lt;/script&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут / поле</th><th>Значение</th></tr></thead><tbody>
+        <tr><td><code>options</code></td><td>Массив `{value,label,disabled}` или строк</td></tr>
+        <tr><td><code>value</code></td><td>Массив выбранных колонок</td></tr>
+        <tr><td><code>defaultValue</code></td><td>Значения для «Сбросить» (по умолчанию — все опции)</td></tr>
+        <tr><td><code>parts</code></td><td>`{selectAll,search,footer}`</td></tr>
+        <tr><td><code>labels</code></td><td>`{selectAll,empty,reset,apply}`</td></tr>
+        <tr><td><code>width</code>, <code>ariaLabel</code></td><td>Ширина поповера (250px) и подпись</td></tr>
+        <tr><td><code>closeOnApply</code>, <code>closeOnEsc</code></td><td>Закрытие после «Применить» / по Esc</td></tr>
+      </tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>ColumnFilter.render / mount / update(host, config)</code>, <code>open(host)</code>, <code>close(host)</code>, <code>isOpen(host)</code>.</li>
+        <li><code>getValue</code>, <code>setValue</code>, <code>setOptions</code>, <code>getConfig</code>.</li>
+        <li><code>column-filter-change</code> — <code>{value, draft?, blockId}</code>; <code>column-filter-apply</code> — <code>{value, blockId}</code>; <code>column-filter-reset</code>; <code>column-filter-cancel</code>.</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Список — <code>role="listbox"</code> с <code>aria-multiselectable="true"</code>, строки — <code>role="option"</code> с <code>aria-selected</code> и <code>tabindex="0"</code>.</li>
+        <li>Клавиатура: <code>ArrowDown</code>/<code>ArrowUp</code>/<code>Home</code>/<code>End</code>, <code>Enter</code>/<code>Space</code>, <code>Escape</code>.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Полный вариант: поиск, «Все», футер «Сбросить» / «Применить».</p>
+      <div class="g-live">
+        <div id="guideHost"></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  function init() {
+    if (!window.ColumnFilter || host.getAttribute('data-cf-rendered')) return;
+    window.ColumnFilter.render(host, {
+      ariaLabel: 'Колонки таблицы', width: '250px',
+      options: [
+        { value: 'product', label: 'Товар у нас' }, { value: 'unit', label: 'Ед. изм.' },
+        { value: 'qty', label: 'Кол. общее' }, { value: 'price', label: 'Цена' },
+        { value: 'sumVat', label: 'Сумма (с НДС)' }, { value: 'code', label: 'Код у нас' }
+      ],
+      value: ['product', 'unit', 'qty', 'price'],
+      parts: { selectAll: true, search: true, footer: true }
+    });
+  }
+  host.addEventListener('column-filter-change', function (e) { log.textContent = 'Выбрано (черновик): ' + e.detail.value.length; });
+  host.addEventListener('column-filter-apply', function (e) { log.textContent = 'Применено: ' + e.detail.value.join(', '); });
+  document.addEventListener('dsblocks:ready', init);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Column Filter · «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.column-filter" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Column Filter · «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#profiles">Профили</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Column Filter · «Документы»</h1>
+    <p class="g-lead">Продуктовый организм <code>organisms.documents.column-filter</code> (база — <code>organisms.base.column-filter</code>): скрытие и показ колонок таблиц «Документов».</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Профили хранят продуктовые списки колонок и правила: закреплённые колонки нельзя скрыть, остальные переключаются чекбоксами; «Все» управляет видимыми опциями; в расширенном профиле есть поиск и «Сбросить» / «Применить».</p>
+      <h3 id="profiles">Профили</h3>
+      <ul class="g-rules">
+        <li><code>goods</code> — таблица товаров, 13 колонок из макета; закреплены «Товар у нас», «Ед. изм.», «Кол. общее», «Цена», «Сумма (с НДС)».</li>
+        <li><code>goods-extended</code> — тот же список + поиск и футер «Сбросить» / «Применить».</li>
+        <li><code>products</code> — таблица продуктов (брутто, нетто, выход, цена, сумма).</li>
+        <li><code>services</code> — таблица услуг (артикул, категория, количество, цена, сумма, НДС).</li>
+        <li><code>compact</code> — пустой список, колонки передаёт страница.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Через <code>connect.js</code> с <code>data-blocks="organisms.documents.column-filter"</code> и вызов <code>DocumentsColumnFilter.apply(host, { profile })</code>.</p>
+      <pre class="g-note"><code>DocumentsColumnFilter.apply(host, {
+  profile: "goods",          // или goods-extended / products / services / compact
+  value: ["product", "unit"] // необязательно: переопределить выбранные колонки
+});</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody>
+        <tr><td><code>data-dcf-profile</code></td><td>Профиль: `goods`, `goods-extended`, `products`, `services`, `compact`</td></tr>
+        <tr><td><code>data-dcf-options</code></td><td>JSON списка колонок</td></tr>
+        <tr><td><code>data-dcf-value</code></td><td>JSON выбранных колонок</td></tr>
+        <tr><td><code>data-dcf-config</code></td><td>JSON переопределений настроек</td></tr>
+      </tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>DocumentsColumnFilter.apply</code>, <code>applyAll</code>, <code>open</code>, <code>close</code>, <code>getValue</code>, <code>setValue</code>, <code>getConfig</code>.</li>
+        <li>События: <code>documents-column-filter-change</code>, <code>-apply</code>, <code>-reset</code>, <code>-cancel</code> (в <code>detail</code> — <code>value</code>, <code>profile</code>).</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Профиль <code>goods-extended</code>: поиск, «Все», «Сбросить» / «Применить».</p>
+      <div class="g-live">
+        <div id="guideHost"></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  function init() {
+    if (!window.DocumentsColumnFilter || host.getAttribute('data-cf-rendered')) return;
+    window.DocumentsColumnFilter.apply(host, { profile: 'goods-extended' });
+  }
+  host.addEventListener('documents-column-filter-apply', function (e) { log.textContent = 'Применено: ' + (e.detail.value || []).join(', '); });
+  document.addEventListener('dsblocks:ready', init);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
+</html>

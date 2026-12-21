@@ -3,6 +3,8 @@ name: ds-repo-organisms
 description: "Код-организмы ДС: репозиторий iiko-DS/DS и сборка."
 ---
 > ⚠️ Прежняя раскладка: пути `C:\Users\asukharev\GitHub\DS`, `iiko-ds-web`, `iiko-ds-mobile`, `iiko-ds-prototypes` и `/opt/data/*` относятся к другой машине и другой структуре. Актуальные пути и git-политика — в скилле `iiko-local-environment`; перед использованием любого пути проверять, что он существует.
+>
+> **Архитектура сборок (этап 1):** канон — `Design-System/docs/blocks-architecture.md`. Новые сборки — только в `molecules/base|documents` и `organisms/base|documents` (пилот — `documents`); существующие `organisms/app-*` не переносить без отдельной задачи; выбор для AI: продуктовая разновидность → её настройка → базовая сущность → пробел ДС.
 
 
 # Код-организмы ДС в репозитории iiko-DS/DS

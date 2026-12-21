@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Requisites · «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.requisites" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 560px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Requisites · «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Requisites · Документы</h1>
+    <p class="g-lead">Продуктовые реквизиты документов: 12 профилей по типам документов из Figma с секциями «Основная информация» и «Дополнительные данные», обязательными полями, ссылками и действием «Скачать PDF».</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Профили: <code>purchase-invoice</code>, <code>expense-invoice</code>, <code>return-supplier</code>, <code>return-customer</code>, <code>cooking-act</code>, <code>write-off-act</code>, <code>internal-transfer</code>, <code>service-acceptance</code>, <code>service-provision</code>, <code>sale-act</code>, <code>processing-act</code>, <code>disassembly-act</code>.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Вкладка «Детали» карточки любого документа раздела.</li>
+        <li>Форма реквизитов создания/редактирования документа.</li>
+        <li>Просмотр проведённого документа — с `readonly: true`.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="organisms.documents.requisites" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="organisms.documents.requisites"
+     data-doc-requisites="purchase-invoice"
+     data-doc-options='{"suppliers":["ООО «Поставщик»"],"warehouses":["Склад ресторана"]}'&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-doc-requisites</code></td><td>Профиль типа документа (см. список выше)</td></tr><tr><td><code>data-doc-options</code></td><td>JSON опций select-полей по ключам: `suppliers`, `warehouses`, `accounts`, `concepts`, `customers`, `customerTypes`, `counterparties`, `counterpartyTypes`, `purchaseInvoices`, `postingModes`</td></tr><tr><td><code>data-doc-values</code></td><td>JSON значений по id поля</td></tr><tr><td><code>data-doc-config</code></td><td>JSON переопределений `{profile,values,options,readonly,actions}`</td></tr><tr><td><code>data-doc-readonly</code></td><td>Режим только чтения</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>DocumentsRequisites.resolve(input)</code> — поля и действия по профилю;</li>
+        <li><code>apply(root, input)</code>, <code>applyAll(scope)</code>, <code>getValues(root)</code>, <code>setValues(root, values)</code>, <code>getField(root, id)</code>, <code>setField(root, id, value)</code>, <code>setReadonly(root, flag)</code>, <code>getConfig(root)</code>.</li>
+        <li><code>documents-requisites-change</code> — <code>{profile,id,value,values}</code>; <code>documents-requisites-action</code> — <code>{profile,action,label,field,value}</code> (например, `download-pdf` или `link`).</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Наследует доступность базовой формы: label/for, aria-required, combobox/listbox, кнопки действий и ссылок.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div class="demo-row">
+          <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-profile="purchase-invoice"><span class="ds-btn__label">Приходная накладная</span></button>
+          <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="write-off-act"><span class="ds-btn__label">Акт списания</span></button>
+          <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="return-customer"><span class="ds-btn__label">Возврат покупателя</span></button>
+          <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="service-acceptance"><span class="ds-btn__label">Акт приёма услуг</span></button>
+        </div>
+        <div id="guideHost" data-ds-block="organisms.documents.requisites" data-doc-requisites="purchase-invoice"></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  var options = { suppliers: ['ООО «Поставщик»', 'ИП Петров'], warehouses: ['Склад ресторана', 'Производство', 'Бар'], concepts: ['Основная', 'Доставка'], accounts: ['44 — Расходы на продажу', '20 — Основное производство'], customerTypes: ['Юридическое лицо', 'Физическое лицо'], customers: ['ООО «Ромашка»', 'ИП Сидоров'] };
+  function apply(profile) {
+    if (!window.DocumentsRequisites) return;
+    host.setAttribute('data-doc-requisites', profile);
+    window.DocumentsRequisites.apply(host, { profile: profile, options: options });
+  }
+  function init() {
+    if (!window.DocumentsRequisites || !host || host.__guideBound) return;
+    host.__guideBound = true;
+    apply('purchase-invoice');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-profile]'), function (btn) {
+      btn.addEventListener('click', function () { apply(btn.getAttribute('data-profile')); });
+    });
+    host.addEventListener('documents-requisites-change', function (e) { log.textContent = 'Изменено: ' + e.detail.id + ' = ' + e.detail.value; });
+    host.addEventListener('documents-requisites-action', function (e) { log.textContent = 'Действие: ' + e.detail.action + ' (' + (e.detail.label || e.detail.field) + ')'; });
+  }
+  document.addEventListener('dsblocks:ready', init);
+  if (window.DocumentsRequisites) init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filter Panel · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.filter-panel" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-stage { position: relative; height: 620px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); overflow: hidden; background: var(--ds-color-surface-default, #fff); }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Filter Panel · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.filter-panel</code> — панель фильтров на базе <code>organisms.base.right-panel</code>: поля Select (одиночный/множественный) и Input, «Сбросить фильтры», Отмена/Применить.</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnOpen"><span class="ds-btn__label">Открыть фильтры</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnValues"><span class="ds-btn__label">Показать значения</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div class="demo-stage">
+    <div id="fpHost" data-ds-block="organisms.base.filter-panel"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('fpHost');
+    var log = document.getElementById('demoLog');
+    var cfg = {
+      title: 'Фильтры',
+      fields: [
+        { id: 'type', type: 'multiselect', label: 'Тип документа', placeholder: 'Выберите тип документа',
+          options: [{ value: 'purchase', label: 'Приходная накладная' }, { value: 'expense', label: 'Расходная накладная' }, { value: 'writeoff', label: 'Акт списания' }] },
+        { id: 'status', type: 'select', label: 'Статус', placeholder: 'Выберите статус',
+          options: [{ value: 'draft', label: 'Черновик' }, { value: 'posted', label: 'Проведён' }] },
+        { id: 'number', type: 'input', label: 'Номер документа' }
+      ],
+      values: {}
+    };
+    function init() {
+      if (!window.FilterPanel || host.getAttribute('data-fp-rendered')) return;
+      window.FilterPanel.render(host, cfg);
+    }
+    document.getElementById('btnOpen').addEventListener('click', function () { init(); window.FilterPanel.open(host); });
+    document.getElementById('btnValues').addEventListener('click', function () { log.textContent = 'Значения: ' + JSON.stringify(window.FilterPanel.getValues(host)); });
+    host.addEventListener('filter-panel-apply', function (e) { log.textContent = 'Применено: ' + JSON.stringify(e.detail.values); });
+    host.addEventListener('filter-panel-reset', function () { log.textContent = 'Сброшено'; });
+    host.addEventListener('filter-panel-cancel', function () { log.textContent = 'Отменено'; });
+    host.addEventListener('filter-panel-change', function (e) { log.textContent = 'Изменено поле: ' + e.detail.id; });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

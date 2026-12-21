@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Select · базовая молекула — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.search-select" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  .demo-panel { width: 270px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Search Select · базовая молекула</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>molecules.base.search-select</code> — поисковый мультивыбор с чекбоксами, «Выбрать все» и футером.</p>
+  <div id="ssHost" style="width:320px"></div>
+  <div id="ssPanel" class="demo-panel"></div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Выберите значения.</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('ssHost');
+    var panel = document.getElementById('ssPanel');
+    var log = document.getElementById('demoLog');
+    var options = [
+      { value: 'inv-1', label: 'Приходная накладная № 20210-003 от 02.07.2021' },
+      { value: 'inv-2', label: 'Приходная накладная № 20210-004 от 03.07.2021' },
+      { value: 'inv-3', label: 'Расходная накладная № 20210-005 от 04.07.2021' },
+      { value: 'inv-4', label: 'Возврат поставщику № 20210-006 от 05.07.2021' }
+    ];
+    function init() {
+      if (!window.SearchSelect || host.getAttribute('data-ss-rendered')) return;
+      window.SearchSelect.render(host, {
+        label: 'Приходные накладные', placeholder: 'Выберите накладные', width: '320px',
+        options: options, value: ['inv-1'],
+        parts: { trigger: true, search: true, selectAll: true, footer: true },
+        labels: { selectAll: 'Выбрать все', cancel: 'Отмена', apply: 'Применить', empty: 'Ничего не найдено' }
+      });
+      window.SearchSelect.render(panel, {
+        embedded: true, width: '270px', panelMaxHeight: '480px',
+        options: options, value: [],
+        parts: { trigger: false, search: true, selectAll: false, footer: false }
+      });
+    }
+    host.addEventListener('search-select-change', function (e) { log.textContent = 'Черновик: ' + (e.detail.value || []).join(', '); });
+    host.addEventListener('search-select-apply', function (e) { log.textContent = 'Применено: ' + (e.detail.value || []).join(', '); });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

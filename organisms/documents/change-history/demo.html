@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Change History · «Документы» — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.change-history" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; max-width: 900px; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Change History · «Документы»</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.documents.change-history</code> — история изменений документа: Дата · Действие · Ответственный.</p>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Кликните по строке — событие появится здесь.</p>
+  <div id="chHost" data-ds-block="organisms.documents.change-history"
+       data-doc-history="document"></div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('chHost');
+    var log = document.getElementById('demoLog');
+    var history = [
+      { id: '1', date: '20.12.2026 12:40', action: 'Документ создан', responsible: 'Иванов И.' },
+      { id: '2', date: '20.12.2026 12:45', action: 'Изменены реквизиты', responsible: 'Петров П.' },
+      { id: '3', date: '20.12.2026 13:02', action: 'Документ проведён', responsible: 'Сидоров С.' }
+    ];
+    function init() {
+      if (!window.DocumentsChangeHistory || !window.ChangeHistory) return;
+      host.setAttribute('data-doc-history', 'document');
+      window.DocumentsChangeHistory.apply(host, { profile: 'document', history: history });
+    }
+    host.addEventListener('documents-history-row-click', function (e) { log.textContent = 'Клик по строке: ' + e.detail.index + ' — ' + (e.detail.row && e.detail.row.action ? e.detail.row.action : ''); });
+    document.addEventListener('dsblocks:ready', init);
+    if (window.DocumentsChangeHistory && window.ChangeHistory) init();
+  })();
+</script>
+</body>
+</html>

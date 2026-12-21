@@ -32,8 +32,12 @@ origin  https://github.com/iiko-DS/Design-System.git
 | `AGENTS.md` | Правила работы. Читать перед задачей. Главное: локально — да, в git/push — только по команде. |
 | `components-web/` | Веб-ДС: `components/<Name>_DS/` (37 папок), `index.css`, `tokens.css`, `styles.css`, `fixes.css`, `iiko-ds-spec.md` |
 | `components-mobile/` | Мобильный слой: `components/<Name>_DS/` (29), `modes.css`, `components/index.css`, `_stand/`, `prototypes/` |
-| `organisms/` | Составные блоки: `app-header`, `app-header-content`, `app-page-footer`, `app-right-panel`, `app-sidenav`, `app-table-card-adaptive`, `app-table-header-actions` |
-| `molecules/`, `style/`, `icons/` | Молекулы, стили, SVG-иконки |
+| `organisms/` | Составные блоки: `base/` и `documents/` — новая структура (базовые и продуктовые), действующие `app-*` — до отдельной задачи миграции |
+| `molecules/` | Молекулы: `base/` (`ds-blocks-demo`, `ds-blocks-demo-badge`, `header-content`) и `documents/` (`ds-blocks-demo`, `header-content`) |
+| `docs/blocks-architecture.md` | Канон архитектуры сборок: классификация, базовые/продуктовые, порядок выбора для AI, `file://` |
+| `docs/ds-blocks.md`, `ds-blocks.js` | Механизм подключения сборок DSBlocks: манифест, `connect.js` `data-blocks`/`data-app`, каталог, демостенды/гайды |
+| `docs/ds-blocks-example/index.html` | Технический пример DSBlocks (несколько блоков, разновидность, дубли) |
+| `style/`, `icons/` | Стили, SVG-иконки |
 | `fixes.md` | Журнал пробелов ДС со сквозной нумерацией |
 | `.ai/` | Очередь задач: `queue/`, `sent/`, `done/`, `cancelled/`, `stale/`, `log.md` |
 

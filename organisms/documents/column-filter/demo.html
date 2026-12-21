@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Column Filter · «Документы» — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.column-filter" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-6x, 24px); align-items: flex-start; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Column Filter · «Документы»</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.documents.column-filter</code> — профили <code>goods</code> (13 колонок из макета, 5 закреплённых), <code>goods-extended</code> (поиск + «Сбросить» / «Применить»), <code>products</code>, <code>services</code>, <code>compact</code>.</p>
+  <div class="demo-row">
+    <div id="cfGoods"></div>
+    <div id="cfExtended"></div>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Отметьте колонки.</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var goods = document.getElementById('cfGoods');
+    var ext = document.getElementById('cfExtended');
+    var log = document.getElementById('demoLog');
+    function init() {
+      if (!window.DocumentsColumnFilter || goods.getAttribute('data-cf-rendered')) return;
+      window.DocumentsColumnFilter.apply(goods, { profile: 'goods' });
+      window.DocumentsColumnFilter.apply(ext, { profile: 'goods-extended' });
+    }
+    goods.addEventListener('documents-column-filter-change', function (e) { log.textContent = 'Товары: выбрано ' + (e.detail.value || []).length + ' колонок'; });
+    ext.addEventListener('documents-column-filter-apply', function (e) { log.textContent = 'Применено: ' + (e.detail.value || []).length + ' колонок'; });
+    ext.addEventListener('documents-column-filter-reset', function (e) { log.textContent = 'Сброшено: ' + (e.detail.value || []).length + ' колонок'; });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

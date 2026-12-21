@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Picker · «Документы» — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.product-picker" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-stage { position: relative; height: 620px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); overflow: hidden; background: var(--ds-color-surface-default, #fff); }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Product Picker · «Документы»</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.documents.product-picker</code> — продуктовая панель выбора «Документов»: «Выберите товары iiko», «Добавить услугу», «Заменить продукт».</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnProducts"><span class="ds-btn__label">Выберите товары iiko</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnServices"><span class="ds-btn__label">Добавить услугу</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnReplace"><span class="ds-btn__label">Заменить продукт</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div class="demo-stage">
+    <div id="pkHost" data-ds-block="organisms.documents.product-picker"
+         data-doc-picker="products"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('pkHost');
+    var log = document.getElementById('demoLog');
+    var products = [
+      { id: 'p1', icon: 'lunch_dining', name: 'Молоко 3,2%', sku: 'SKU-001', category: 'Молочные продукты' },
+      { id: 'p2', icon: 'bakery_dining', name: 'Мука пшеничная', sku: 'SKU-002', category: 'Бакалея' },
+      { id: 'p3', icon: 'icecream', name: 'Сахар-песок', sku: 'SKU-003', category: 'Бакалея' },
+      { id: 'p4', icon: 'coffee', name: 'Кофе в зёрнах', sku: 'SKU-004', category: 'Напитки' },
+      { id: 'p5', icon: 'local_drink', name: 'Сливки 10%', sku: 'SKU-005', category: 'Молочные продукты' }
+    ];
+    var services = [
+      { id: 's1', icon: 'local_shipping', name: 'Доставка', sku: 'SRV-001', category: 'Логистика' },
+      { id: 's2', icon: 'inventory_2', name: 'Упаковка', sku: 'SRV-002', category: 'Сервис' },
+      { id: 's3', icon: 'forklift', name: 'Погрузка', sku: 'SRV-003', category: 'Сервис' }
+    ];
+    function init(profile) {
+      if (!window.DocumentsProductPicker || !window.PickerPanel) return;
+      host.setAttribute('data-doc-picker', profile);
+      window.DocumentsProductPicker.apply(host, { profile: profile, options: { products: profile === 'services' ? services : products, services: services }, open: true });
+    }
+    document.getElementById('btnProducts').addEventListener('click', function () { init('products'); });
+    document.getElementById('btnServices').addEventListener('click', function () { init('services'); });
+    document.getElementById('btnReplace').addEventListener('click', function () { init('replace-product'); });
+    host.addEventListener('documents-picker-change', function (e) { log.textContent = 'Выбрано: ' + e.detail.selectedIds.join(', '); });
+    host.addEventListener('documents-picker-apply', function (e) { log.textContent = 'Применено: ' + e.detail.selectedIds.join(', '); });
+    host.addEventListener('documents-picker-search', function (e) { log.textContent = 'Поиск: «' + e.detail.query + '», найдено: ' + e.detail.visibleIds.length; });
+    host.addEventListener('documents-picker-cancel', function () { log.textContent = 'Отменено'; });
+  })();
+</script>
+</body>
+</html>

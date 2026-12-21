@@ -6,6 +6,8 @@
 |---|---|
 | Процесс и правила страницы (источник правды) | `.ai/process-component-page.md` |
 | Полные правила | `.ai/RULES-web.md` |
+| Архитектура сборок: молекулы, организмы, базовые/продуктовые разновидности, порядок выбора; итоговое решение 20.12.2026 (вариант Б — упрощённый DSBlocks) — раздел 12 | `docs/blocks-architecture.md` |
+| DSBlocks: манифест блока, `connect.js` `data-blocks`/`data-app`, каталог, демостенды/гайды | `docs/ds-blocks.md` |
 | Инструменты и грабли (проверка, Playwright, мост, Figma, демостенд) | `.ai/toolbox.md` |
 | **Скилл 1 — сбор материала и ТЗ** | `.ai/skills/01-collect-and-tz/SKILL.md` |
 | **Скилл 2 — отрисовка страницы и приёмка** | `.ai/skills/02-build-page/SKILL.md` |

@@ -1889,3 +1889,72 @@ Balsamiq, текстовое описание) — прототип всегда
 (иначе ширина правой группы 279 вместо 274).
 Нужно решение: вынести зазор в переменную (например `--hc-right-gap`) или привести компонент
 к 24 — тогда страницам не понадобится перекрытие.
+
+## 20.12.2026 · DSBlocks: пробелы библиотеки, выявленные миграцией прототипов «Документов»
+
+Миграция `documents.html`, `documents-mass-delete.html`, `documents-search.html` и `documents-mass-post.html` на DSBlocks
+(`molecules.documents.header-content`, `tabs-bar`, `table-toolbar`, `totals`, `organisms.base.right-panel`) показала:
+
+- **Snackbar нет в DSBlocks** — в обоих прототипах разметка и показ снекбара остаются страничными; нужна
+  базовая молекула снекбара (single/complex, dark/light, таймер и пауза при наведении).
+- **Меню фильтра столбца и суммы нет в DSBlocks** — `organisms.documents.column-filter` решает другое
+  (видимость столбцов); меню значений столбца/диапазона суммы с поиском, чекбоксами, «Сбросить/Применить»
+  и Badge остаются страничными в поиске. Нужна молекула/организм «фильтр столбца» (value filter menu).
+- **`organisms.documents.filter-panel` не покрывает панель фильтров журнала поиска** — в прототипе 4 поля
+  с «Выбрать все» и сбросом в каждом поле и плавающей подписью только у активного/открытого поля; профиль
+  `journal-extended` (4 поля) и постоянно видимая подпись это не воспроизводят. Панель собрана страницей
+  в слоте `organisms.base.right-panel`; нужен режим с select-all/clear в поле и плавающей подписью.
+- **`molecules.documents.alert-dialog` без слота итога в подвале** — окна проверки и сводки проведения имеют
+  в подвале сумму/счётчик слева от кнопок; блок поддерживает только действия, поэтому `ovCheck`/`ovSummary`
+  остаются страничными; `molecules.documents.alert-dialog` используется для `delete-position`.
+- **`molecules.documents.table-toolbar` не принимал действия/id страницы** — добавлены `input.actions`,
+  `input.ids`, `selectionLabel`, `clearLabel`, `primaryAction` (см. readme/for-ai блока). Профиля «Продукты»
+  с «+ Добавить продукт» и «Удалить: N» нет — страница передаёт действия явно.
+- **`molecules.documents.header-content` не принимал точечные настройки частей/действий** — добавлены
+  `input.parts` и `input.actionOverrides` (подписи/стили/скрытие/точка Badge действия).
+- **`molecules.base.tabs-bar`** — добавлены `elId`/`domId` пункта (совместимость с id вкладок страницы) и
+  обработка стрелок в capture-фазе (иначе навигация ревью перехватывала ArrowLeft/ArrowRight). Исправлен
+  `.ad__backdrop` в `molecules/base/alert-dialog/alert-dialog.css` (не было `opacity: .4`).
+- **`icons/icons.js` не перерисовывает иконку при смене лигатуры в том же узле** — `applyOne` запоминает
+  маску в `data-ds-icon="1"` и не реагирует на изменение текста `.material-icons` (MutationObserver следит
+  только за добавленными узлами). Снекбар проведения меняет `autorenew` ↔ `check_circle` в одном
+  `#snackIcon`, поэтому страницы сбрасывают `data-ds-icon`/класс `i-*` и вызывают `DSIcons.apply(icon)`
+  (хелпер `setSnackIcon` в `documents-mass-post.js` и `documents-search.js`). Нужно: в `applyOne`
+  обрабатывать смену лигатуры (или перерисовывать по characterData) — тогда хелпер страницам не понадобится.
+
+## 21.12.2026 · DSBlocks: пробелы из списка 20.12 закрыты (третий проход)
+
+Закрыто по пунктам списка выше:
+
+- **Снекбар** — создана базовая молекула `molecules.base.snackbar` (single/complex, dark/light,
+  иконка, полоса прогресса, таймер с паузой при наведении, `ids` для совместимости).
+  `documents.html`, `documents-mass-post.html`, `documents-search.html`, `documents-mass-delete.html`
+  переведены на неё.
+- **Линейный прогресс** — `molecules.base.linear-progress` (заголовок, счётчик, процент,
+  `set/show/hide`); ход прогона в трёх журнальных прототипах — на блоке.
+- **Меню и фильтр столбца/суммы** — `molecules.base.menu` (действия; чек-лист с поиском,
+  «Выбрать все», группами, перетаскиванием, футером «Сбросить/Применить», режим `searchPick` +
+  `keyboardNav`) и `organisms.base.range-filter` («От/До» + «Нулевая сумма», валидация, Enter).
+  Страничные `.mp-create*` / `.mp-colmenu*` / `.mp-cfmenu*` / `.mp-sf*` CSS и JS меню вырезаны.
+- **Слот итога в `alert-dialog`** — в `molecules/base/alert-dialog` добавлены часть `summary`
+  (итог слева от кнопок, `setSummary`), а также исправлено открытие через `render(..., {open:true})`
+  (раньше `open()` выходил по `hidden=false` и не ставил фокус/не слал `alert-dialog-open`) и Esc
+  при фокусе вне окна. В `molecules.documents.alert-dialog` — профиль `check` и действие
+  `confirm-check`. `ovCheck`/`ovSummary` в `documents-search.html` и `ovSummary` в `documents*.html`
+  переведены на `molecules.documents.alert-dialog`.
+- **`icons/icons.js`** — `applyOne` перерисовывает иконку при смене лигатуры в том же узле
+  (`data-ds-icon-name`, MutationObserver на `characterData`/`childList`); страничные хелперы
+  сброса `data-ds-icon` больше не нужны.
+- **Гонка загрузки блоков в прототипах** — опрос `bootPoll` ждал только отрисовку шапки и полосы,
+  а блоки подключаются по очереди (меню/диалоги могли ещё не загрузиться). Теперь ждём
+  `window.DSConnect.blocks`.
+
+Осталось (не входило в третий проход / сознательно отложено):
+
+- **`organisms.documents.filter-panel`** не покрывает панель «Фильтры» журнала поиска (4 поля с
+  «Выбрать все» и сбросом в поле, плавающая подпись только у активного/открытого поля) — панель
+  по-прежнему собирается страницей в слоте `organisms.base.right-panel`.
+- **Реквизиты «Детали»** в `documents-mass-delete.html` — вкладка остаётся страничной (блок
+  `organisms.documents.requisites` не применялся).
+- **Дедупликация JS-движков** `documents-mass-post.js` и `documents-search.js` (общие хелперы
+  таблицы/диалогов/снекбара) не выполнялась — работают существующие скрипты.

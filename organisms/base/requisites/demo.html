@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Requisites · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.requisites" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; max-width: 880px; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Requisites · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.requisites</code> — форма реквизитов документа: секции, сетка 2 колонки, Input/Select/Date/Textarea/Checkbox/ссылка, действия.</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnReadonly"><span class="ds-btn__label">Только чтение</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnValues"><span class="ds-btn__label">Показать значения</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div id="rqHost" data-ds-block="organisms.base.requisites"></div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('rqHost');
+    var log = document.getElementById('demoLog');
+    var cfg = {
+      columns: 2,
+      actions: [
+        { key: 'download-pdf', label: 'Скачать PDF', icon: 'download', style: 'neutral-outlined' }
+      ],
+      sections: [
+        { key: 'main', title: 'Основная информация', fields: [
+          { id: 'date', type: 'date', label: 'Дата', value: '20.12.2026' },
+          { id: 'number', type: 'input', label: 'Номер документа', value: '000-123' },
+          { id: 'warehouse', type: 'select', label: 'Склад', required: true, placeholder: 'Выберите склад', value: 'main',
+            options: [{ value: 'main', label: 'Основной склад' }, { value: 'bar', label: 'Бар' }] },
+          { id: 'account', type: 'select', label: 'Счёт списания', required: true, placeholder: 'Выберите счёт',
+            options: [{ value: '44', label: '44 — Расходы на продажу' }, { value: '20', label: '20 — Основное производство' }] }
+        ] },
+        { key: 'extra', title: 'Дополнительные данные', fields: [
+          { id: 'order', type: 'link', label: 'Заказ на производство', linkText: 'Заказ на производство № 000-045' },
+          { id: 'comment', type: 'textarea', label: 'Комментарий', placeholder: 'Введите комментарий' },
+          { id: 'credit', type: 'checkbox', label: 'Зачесть сотруднику' }
+        ] }
+      ]
+    };
+    function init() {
+      if (!window.Requisites || host.getAttribute('data-rq-rendered')) return;
+      window.Requisites.render(host, cfg);
+    }
+    document.getElementById('btnReadonly').addEventListener('click', function () {
+      init();
+      var ro = window.Requisites.getConfig(host);
+      window.Requisites.setReadonly(host, !(ro && ro.readonly));
+      log.textContent = 'Режим только чтения переключён';
+    });
+    document.getElementById('btnValues').addEventListener('click', function () {
+      init();
+      log.textContent = 'Значения: ' + JSON.stringify(window.Requisites.getValues(host));
+    });
+    host.addEventListener('requisites-change', function (e) { log.textContent = 'Изменено: ' + e.detail.id + ' = ' + e.detail.value; });
+    host.addEventListener('requisites-action', function (e) { log.textContent = 'Действие: ' + e.detail.action + (e.detail.field ? ' (' + e.detail.field + ')' : ''); });
+    document.addEventListener('dsblocks:ready', init);
+    if (window.Requisites) init();
+  })();
+</script>
+</body>
+</html>
