@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snackbar — базовая молекула · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.snackbar" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>.dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Snackbar — базовая молекула</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#api">API и поведение</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Snackbar</h1>
+    <p class="g-lead">Базовая молекула <code>molecules.base.snackbar</code> — всплывающее сообщение внизу
+      экрана на компоненте Snackbar ДС: короткий результат (<code>single</code>) и ход операции
+      (<code>complex</code>: описание, полоса прогресса, вращающаяся иконка).</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Сообщение о результате массовой операции и о её ходе. Автозакрытие через
+        <code>duration</code> (мс; <code>0</code> — не закрывать) с паузой при наведении; иконка
+        меняется на лету (<code>autorenew</code> ↔ <code>check_circle</code>).</p>
+      <h3 id="api">API и поведение</h3>
+      <ul class="g-rules">
+        <li><code>Snackbar.render/mount/update</code>, <code>show(host, config)</code>, <code>hide</code>, <code>isOpen</code>;</li>
+        <li><code>setProgress(host, percent, text)</code>, <code>setTitle</code>, <code>setDescription</code>, <code>setIcon</code>;</li>
+        <li>события: <code>snackbar-show</code>, <code>snackbar-hide</code>; настройки <code>ids</code> сохраняют id внутренних узлов;</li>
+        <li>настройки: <code>kind</code>, <code>theme</code>, <code>title</code>, <code>description</code>, <code>icon</code>, <code>spin</code>, <code>progress</code>, <code>duration</code>, <code>pauseOnHover</code>.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="gProgress"><span class="ds-btn__label">Показать ход операции</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="gResult"><span class="ds-btn__label">Показать результат</span></button>
+      <p class="g-note" id="gLog">События появятся здесь.</p>
+    </section>
+  </main>
+</div>
+<div id="sbGuide" data-ds-block="molecules.base.snackbar"></div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('sbGuide');
+    var log = document.getElementById('gLog');
+    function init() {
+      if (!window.Snackbar || host.getAttribute('data-sb-rendered')) return;
+      window.Snackbar.render(host, { kind: 'single', title: 'Сохранено' });
+    }
+    document.getElementById('gProgress').addEventListener('click', function () {
+      init();
+      window.Snackbar.show(host, { kind: 'complex', title: 'Проведение документов', description: 'Обработано 4 из 9 · проведено 4 · 44 %', progress: 44, duration: 0 });
+    });
+    document.getElementById('gResult').addEventListener('click', function () {
+      init();
+      window.Snackbar.show(host, { kind: 'single', title: 'Проведено 8 документов, не проведено 1' });
+    });
+    host.addEventListener('snackbar-show', function (e) { log.textContent = 'Показан: ' + e.detail.kind + ' — ' + e.detail.title; });
+    host.addEventListener('snackbar-hide', function (e) { log.textContent = 'Скрыт: ' + e.detail.reason; });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

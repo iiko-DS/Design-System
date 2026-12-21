@@ -1,0 +1,32 @@
+/* snackbar — базовая молекула DSBlocks: всплывающее сообщение внизу экрана.
+   Стили опираются на компонент Snackbar ДС (.ds-snackbar--single/--complex, --dark/--light,
+   __body/__icon/__label/__progress) и токены ДС. Обвязка — только положение и полоса прогресса. */
+
+.sb-host { display: contents; }
+.sb {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1100;
+  display: none;
+}
+.sb.is-open { display: block; }
+.sb__box.ds-snackbar--complex { width: auto; min-width: 232px; max-width: 370px; }
+.sb__col { display: flex; flex-direction: column; gap: var(--ds-space-0, 0); min-width: 0; }
+.sb__desc {
+  font-size: var(--ds-font-body-s-14-normal-regular-size);
+  line-height: var(--ds-font-body-s-14-normal-regular-line);
+  color: inherit;
+  opacity: .8;
+  white-space: nowrap;
+}
+/* полоса прогресса complex: ширина задаётся inline (0…100 %), плавно догоняет значение */
+.sb__box .ds-snackbar__progress { width: 0; transition: width .3s ease; }
+.sb__desc[hidden],
+.sb__box .ds-snackbar__progress[hidden] { display: none; }
+.sb__spin { animation: sb-spin 1s linear infinite; }
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sb__spin { animation-duration: 3s; }
+}

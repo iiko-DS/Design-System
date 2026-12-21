@@ -1,0 +1,62 @@
+/* linear-progress — базовая молекула DSBlocks: полоса хода операции.
+   Паттерн — Linear progress Angular Material (@angular/material 20, .mdc-linear-progress):
+   высота дорожки и индикатора 4 px, скругления нет (corner-none), индикатор — primary,
+   дорожка — surface variant. Цвета заменены токенами ДС; обвязка — карточка и заголовок строки. */
+
+.lp-host { display: block; }
+.lp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2x, 8px);
+  padding: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px);
+  background: var(--ds-color-surface-default, #ffffff);
+  border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  border-radius: var(--ds-radius-2x, 8px);
+  box-sizing: border-box;
+  --lp-track-height: 4px;
+  --lp-indicator-height: 4px;
+  --lp-track-color: var(--ds-palette-neutral-100, #ebebeb);
+  --lp-indicator-color: var(--ds-color-button-accent-default, #448aff);
+  --lp-track-shape: 0;
+}
+.lp[hidden] { display: none !important; }
+.lp__head { display: flex; align-items: baseline; gap: var(--ds-space-2x, 8px); }
+.lp__title { color: var(--ds-color-text-primary, #333333); }
+.lp__count { color: var(--ds-color-text-secondary, #616161); }
+.lp__pct { margin-left: auto; color: var(--ds-color-text-secondary, #616161); font-variant-numeric: tabular-nums; }
+.lp__bar {
+  position: relative;
+  width: 100%;
+  overflow-x: hidden;
+  transition: opacity 250ms cubic-bezier(.4, 0, .6, 1);
+  height: max(var(--lp-track-height), var(--lp-indicator-height));
+}
+.lp__buffer {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  margin: auto 0;
+  width: 100%;
+  overflow: hidden;
+  height: var(--lp-track-height);
+  border-radius: var(--lp-track-shape);
+  background: var(--lp-track-color);
+}
+.lp__buffer-bar { flex: 0 1 100%; transition: flex-basis 250ms cubic-bezier(.4, 0, .6, 1); }
+.lp__indicator {
+  position: absolute;
+  inset: 0;
+  margin: auto 0;
+  width: 100%;
+  height: var(--lp-indicator-height);
+  transform-origin: top left;
+  transition: transform 250ms cubic-bezier(.4, 0, .6, 1);
+}
+.lp__indicator-inner {
+  display: inline-block;
+  position: absolute;
+  width: 100%;
+  border-top-style: solid;
+  border-color: var(--lp-indicator-color);
+  border-top-width: var(--lp-indicator-height);
+}
