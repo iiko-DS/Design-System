@@ -11,7 +11,7 @@ DSBlocks.register({
   scope: 'base',
   parent: null,
   deps: [],
-  version: '1.0.0',
+  version: '1.1.0',
   platforms: ['desktop'],
   resources: {
     css: ['snackbar.css'],
@@ -22,6 +22,7 @@ DSBlocks.register({
     open: false,
     kind: 'single',
     theme: 'dark',
+    status: '',
     title: '',
     description: '',
     icon: 'check_circle',
@@ -32,7 +33,7 @@ DSBlocks.register({
     ids: {},
     slots: {}
   },
-  keywords: ['snackbar', 'снекбар', 'тост', 'сообщение', 'уведомление', 'прогресс операции', 'single', 'complex', 'молекула', 'базовая'],
+  keywords: ['snackbar', 'снекбар', 'тост', 'сообщение', 'уведомление', 'прогресс операции', 'single', 'complex', 'статус', 'success', 'error', 'warning', 'info', 'молекула', 'базовая'],
   demo: 'demo.html',
   guide: 'preview.html',
   forAi: 'for-ai.md'
