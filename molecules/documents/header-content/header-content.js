@@ -204,6 +204,37 @@
     }
     if (res.menu.enabled && res.menu.needsClarification && !rule.needsClarification) addNote(res, (config.clarifications && config.clarifications.menuItems) || '');
 
+    /* «Счета и проводки» (PB-4641): input.postings === false — права на проводки нет, кнопки и пункта
+       нет; у типов-исключений (def.postings === 'menu') — пункт меню ⋮ вместо кнопки в шапке */
+    var pIdx = -1;
+    for (var pj = 0; pj < res.actions.length; pj++) {
+      if (res.actions[pj].key === 'postings') { pIdx = pj; break; }
+    }
+    if (pIdx !== -1 && (input.postings === false || def.postings === 'menu')) {
+      var pa = res.actions.splice(pIdx, 1)[0];
+      if (def.postings === 'menu' && input.postings !== false) {
+        if (!res.menu) res.menu = safeMenu(config, true);
+        res.menu.enabled = true;
+        res.menu.pendingLabel = '';
+        res.menu.needsClarification = false;
+        var mitems = res.menu.items || [];
+        var pitem = {
+          label: pa.label, action: 'postings',
+          icon: { source: 'material', name: 'account_balance_wallet' },
+          attrs: { id: 'miPostings' }
+        };
+        var at = -1;
+        for (var mi = 0; mi < mitems.length; mi++) {
+          if (mitems[mi] && (mitems[mi].action === 'edit' || mitems[mi].label === 'Изменить')) { at = mi; break; }
+        }
+        if (at !== -1) mitems.splice(at + 1, 0, pitem); else mitems.push(pitem);
+        res.menu.items = mitems;
+      }
+    }
+    res.parts.actions = res.actions.length > 0;
+    if (res.menu && !res.menu.enabled) res.menu = null;
+    res.parts.menu = !!(res.menu && res.menu.enabled);
+
     var explicitTitle = (input.title !== null && input.title !== undefined && String(input.title).replace(/^\s+|\s+$/g, '')) ? String(input.title) : '';
     if (explicitTitle) res.title = explicitTitle;
     else if (mode === 'create' && rule.titleCreate && !res.number) res.title = rule.titleCreate;
