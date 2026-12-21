@@ -1,0 +1,68 @@
+/* alert-dialog — базовая молекула DSBlocks: модальное окно подтверждения/сообщения.
+   Визуал окна — компоненты ДС Dialog (ds-dialog-view, ds-dialog-header, ds-dialog-content,
+   ds-dialog-view__footer) и Backdrop (ds-backdrop); здесь только позиционирование оверлея. */
+
+.ad {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.ad[hidden] { display: none !important; }
+.ad [hidden] { display: none !important; }
+
+.ad__backdrop {
+  position: absolute;
+  inset: 0;
+  opacity: .4;
+  cursor: pointer;
+}
+.ad__positioner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-height: 100%;
+  padding: var(--ds-space-4x, 16px);
+  box-sizing: border-box;
+}
+.ad__dialog {
+  max-width: 100%;
+  max-height: 100%;
+  outline: none;
+}
+.ad__dialog:focus-visible {
+  outline: 2px solid var(--ds-color-icon-accent, #448aff);
+  outline-offset: 2px;
+}
+.ad__dialog .ds-dialog-header {
+  box-sizing: border-box;
+  padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px);
+  gap: var(--ds-dialog-header-gap, 8px);
+}
+.ad__dialog .ds-dialog-view__footer,
+.ad__dialog .ds-dialog-view__action { box-sizing: border-box; }
+.ad__dialog .ds-dialog-view__action { height: auto; min-height: 68px; }
+.ad__dialog .ds-dialog-header__title-container { align-items: center; }
+.ad__dialog .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; overflow: hidden; text-overflow: ellipsis; }
+.ad__dialog .ds-dialog-content {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 16px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 16px);
+  gap: var(--ds-dialog-content-gap, 16px);
+}
+.ad__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--ds-space-2x, 8px); flex-wrap: wrap; }
+/* итог в подвале слева от кнопок (часть summary) */
+.ad__summary { flex: 1 1 auto; min-width: 0; color: var(--ds-color-text-secondary, #616161); text-align: right; font-weight: var(--ds-typography-font-weight-medium, 500); }
+.ad__actions--column { flex-direction: column; align-items: flex-end; flex-wrap: nowrap; }
+.ad__content:empty { display: none; }
+.ad__close { cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ad__dialog { transition: opacity .12s ease; }
+}
