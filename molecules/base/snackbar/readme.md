@@ -18,10 +18,11 @@
 | Атрибут | Значение |
 |---|---|
 | data-sb-kind | `single` (результат) или `complex` (ход операции) |
+| data-sb-status | статус сообщения: `success`, `error`, `warning`, `info` — иконка по гайду Snackbar ДС (см. «Настройки») |
 | data-sb-title | текст сообщения |
 | data-sb-description | описание в complex (например, «Обработано 4 из 9 · проведено 4 · 44 %») |
 | data-sb-progress | прогресс 0…100 (complex) |
-| data-sb-icon | имя иконки ДС (по умолчанию `check_circle` / `autorenew`) |
+| data-sb-icon | имя иконки ДС (по умолчанию `check_circle` / `autorenew`; при `status` — иконка статуса) |
 | data-sb-duration | автозакрытие, мс; `0` — не закрывать |
 | data-sb-open | открыть сразу после отрисовки |
 | data-sb-config | JSON настроек (альтернатива атрибутам) |
@@ -39,9 +40,10 @@
 |---|---|---|
 | kind | `single` | режим: `single` / `complex` |
 | theme | `dark` | `dark` / `light` |
+| status | `''` | статус сообщения: `success` → `check_circle`, `error` → `error`, `warning` → `warning`, `info` → `info`; пусто — иконка по режиму (успех) |
 | title | `''` | текст сообщения |
 | description | `''` | описание (только complex) |
-| icon | `check_circle` / `autorenew` | иконка ДС; при `show` по умолчанию зависит от режима |
+| icon | `check_circle` / `autorenew` | иконка ДС; при `show` по умолчанию — иконка статуса, иначе по режиму; явный `icon` важнее `status` |
 | spin | по режиму | вращение иконки (complex) |
 | progress | `null` | 0…100, полоса прогресса (complex) |
 | duration | `5000` | автозакрытие, мс; `0` — не закрывать; при наведении таймер на паузе |

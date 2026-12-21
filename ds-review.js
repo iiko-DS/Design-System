@@ -173,6 +173,7 @@
       history.replaceState(null, '', url.pathname + url.search + url.hash);
     } catch (e) {}
     Q.state = String(id);                  /* стрелки и селект читают позицию из Q — держим актуальной */
+    if (S.note) updateNote(currentStep((S.stepsEls && S.stepsEls.steps) || []));
     try { document.dispatchEvent(new CustomEvent('dsreview:state', { detail: { id: id } })); } catch (e2) {}
     if (typeof window.DSReviewState === 'function') { try { window.DSReviewState(id); } catch (e3) {} }
   }
@@ -302,6 +303,104 @@
       markSel(s, i);
       closeSels();
     }
+    if (S.note) updateNote(i);
+  }
+
+  /* ── Описание экрана — общая часть шапки ревью ───────────────────────────
+     У шага реестра (window.dsLayouts.шаги) может быть note: {problem, solution}.
+     Тогда после названия в шапке встаёт кнопка «Описание» с шевроном, а между шапкой и
+     макетом — блок «Проблема / Решение» (по умолчанию свёрнут). Разметка и поведение
+     одни для всех страниц: прототип только задаёт данные в реестре. */
+  function noteDataFor(i) {
+    var steps = (S.stepsEls && S.stepsEls.steps) || [];
+    var st = i >= 0 ? steps[i] : null;
+    return st && st.note && (st.note.problem || st.note.solution) ? st.note : null;
+  }
+  function syncNoteToggle() {
+    var n = S.note;
+    if (!n) return;
+    if (n.el) n.el.hidden = n.collapsed || !n.data;
+    n.btn.setAttribute('aria-expanded', n.collapsed ? 'false' : 'true');
+    var label = n.collapsed ? 'Показать описание экрана' : 'Скрыть описание экрана';
+    n.btn.title = label;
+    n.btn.setAttribute('aria-label', label);
+    var ic = n.btn.querySelector('.material-icons');
+    if (ic) ic.textContent = n.collapsed ? 'keyboard_arrow_down' : 'keyboard_arrow_up';
+  }
+  function syncNoteWidth() {
+    var n = S.note, panel = panelEl();
+    if (!n || !n.el || !panel) return;
+    var w = Math.round(panel.getBoundingClientRect().width);
+    if (w > 0) n.el.style.width = w + 'px';
+  }
+  function buildNote(steps) {
+    var has = (steps || []).some(function (st) { return st && st.note && (st.note.problem || st.note.solution); });
+    if (!has || !S.bar || S.note) return;
+    var btn = el('button', 'ds-btn ds-btn--xs ds-btn--neutral ds-btn--outlined dsr-note-toggle');
+    btn.type = 'button';
+    btn.id = 'dsrNoteToggle';
+    btn.setAttribute('aria-controls', 'dsrNote');
+    var icWrap = el('span', 'ds-btn__icon');
+    var size = el('span', 'ds-icon-size ds-icon-size--4x');
+    var ic = el('span', 'material-icons', 'keyboard_arrow_up');
+    ic.setAttribute('aria-hidden', 'true');
+    size.appendChild(ic);
+    icWrap.appendChild(size);
+    btn.appendChild(icWrap);
+    btn.appendChild(el('span', 'ds-btn__label', 'Описание'));
+    var note = el('section', 'dsr-note');
+    note.id = 'dsrNote';
+    note.setAttribute('aria-label', 'Проблема и решение');
+    note.hidden = true;
+    S.note = { btn: btn, el: note, collapsed: true, data: null };
+    btn.addEventListener('click', function () { S.note.collapsed = !S.note.collapsed; syncNoteToggle(); });
+    var title = S.bar.querySelector('.dsr-bar__title');
+    if (title) S.bar.insertBefore(btn, title.nextSibling); else S.bar.insertBefore(btn, S.bar.firstChild);
+    if (window.ResizeObserver) {
+      var panel = panelEl();
+      if (panel) { var ro = new ResizeObserver(function () { syncNoteWidth(); }); ro.observe(panel); }
+    }
+    syncNoteToggle();
+  }
+  function updateNote(i) {
+    var n = S.note;
+    if (!n) return;
+    var data = noteDataFor(i);
+    n.data = data;
+    n.btn.hidden = !data;
+    if (data) {
+      if (!n.el) n.el = document.getElementById('dsrNote');
+      var key = (n.el && n.el.getAttribute('data-note')) || '';
+      var sig = JSON.stringify(data);
+      if (!n.el || key !== sig) {
+        if (!n.el) { n.el = el('section', 'dsr-note'); n.el.id = 'dsrNote'; n.el.setAttribute('aria-label', 'Проблема и решение'); }
+        n.el.innerHTML = '';
+        n.el.setAttribute('data-note', sig);
+        var body = el('div', 'dsr-note__body');
+        [
+          { cls: 'problem', label: 'Проблема', text: data.problem || '' },
+          { cls: 'solution', label: 'Решение', text: data.solution || '' }
+        ].forEach(function (r) {
+          if (!r.text) return;
+          var row = el('div', 'dsr-note__row');
+          var txt = el('p', 'dsr-note__text ds-text-body-s-14-normal-regular');
+          txt.appendChild(el('span', 'dsr-note__label dsr-note__label--' + r.cls + ' ds-text-body-s-14-normal-medium', r.label));
+          txt.appendChild(document.createTextNode(r.text));
+          row.appendChild(txt);
+          body.appendChild(row);
+        });
+        n.el.appendChild(body);
+      }
+      /* блок — между шапкой и макетом: перед подложкой Chrome, если она есть и видна, иначе перед кадром */
+      var panel = panelEl();
+      if (panel && panel.parentNode) {
+        var anchor = panel, prev = panel.previousElementSibling;
+        if (prev && prev.classList && prev.classList.contains('dsr-chrome') && !prev.hidden) anchor = prev;
+        if (anchor.previousElementSibling !== n.el) panel.parentNode.insertBefore(n.el, anchor);
+        syncNoteWidth();
+      }
+    }
+    syncNoteToggle();
   }
 
   /* ── Ширина кадра ──────────────────────────────────────────────────────── */
@@ -322,6 +421,7 @@
       if (Q.ui === '0' && isFullW(w)) { panel.style.marginLeft = 'auto'; panel.style.marginRight = 'auto'; }
       applyFrame();                                   /* хром/статус-полосы + высота «экрана» */
       layoutPage();                                   /* отступы вокруг кадра + центрирование */
+      syncNoteWidth();
     }
     if (S.sizeSel) {
       S.sizeSel.fieldText.textContent = S.w ? sizeLabel(S.w) : '—';
@@ -760,6 +860,7 @@
         if (S.navEl) S.navEl.style.width = fw;
       }
       layoutPage();
+      syncNoteWidth();
       placeRestore();
     });
 
@@ -775,6 +876,8 @@
     }
 
     /* Стартовые состояния */
+    buildNote(steps);
+    updateNote(cur);
     if (adaptive && S.w) applyW(S.w, false);
     else layoutPage();
     if (S.hintsEls && S.hintsOn) setHints(true);

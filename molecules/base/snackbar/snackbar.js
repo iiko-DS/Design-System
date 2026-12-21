@@ -25,8 +25,14 @@
 
   function baseConfig() { return U.config(BASE_ID); }
   function normKind(v) { return v === 'complex' ? 'complex' : 'single'; }
-  function normIcon(kind, icon) {
+  /* Статус сообщения — по гайду Snackbar ДС иконка слева показывает характер сообщения:
+     успех (check_circle), ошибка (error), предупреждение (warning), информация (info).
+     status необязателен; явная иконка (icon) важнее статуса. */
+  var STATUS_ICON = { success: 'check_circle', error: 'error', warning: 'warning', info: 'info' };
+  function normStatus(v) { return STATUS_ICON[v] ? String(v) : ''; }
+  function normIcon(kind, icon, status) {
     if (icon !== undefined && icon !== null && icon !== '') return String(icon);
+    if (status && STATUS_ICON[status]) return STATUS_ICON[status];
     return kind === 'complex' ? 'autorenew' : 'check_circle';
   }
   function normProgress(v) {
@@ -37,9 +43,11 @@
   }
   function normalizeConfig(raw) {
     var cfg = baseConfig();
-    if (raw && typeof raw === 'object') cfg = merge(cfg, raw);
+    var rawObj = raw && typeof raw === 'object' ? raw : {};
+    cfg = merge(cfg, rawObj);
     cfg.kind = normKind(cfg.kind);
     cfg.theme = cfg.theme === 'light' ? 'light' : 'dark';
+    cfg.status = normStatus(cfg.status);
     cfg.title = cfg.title === null || cfg.title === undefined ? '' : String(cfg.title);
     cfg.description = cfg.description === null || cfg.description === undefined ? '' : String(cfg.description);
     if (!cfg.ids || typeof cfg.ids !== 'object') cfg.ids = {};
@@ -47,7 +55,10 @@
     cfg.duration = Math.max(0, Number(cfg.duration) || 0);
     cfg.pauseOnHover = cfg.pauseOnHover !== false;
     cfg.progress = normProgress(cfg.progress);
-    cfg.icon = normIcon(cfg.kind, cfg.icon);
+    /* иконка: явный icon важнее статуса; в дефолтах манифеста icon задан всегда, поэтому берём
+       его только когда он действительно передан (raw.icon) — иначе иконку выбирает статус */
+    var explicitIcon = rawObj.icon !== undefined && rawObj.icon !== null && rawObj.icon !== '' ? cfg.icon : '';
+    cfg.icon = normIcon(cfg.kind, explicitIcon, cfg.status);
     cfg.spin = cfg.spin === undefined ? cfg.kind === 'complex' : !!cfg.spin;
     cfg.open = !!cfg.open;
     return cfg;
@@ -149,8 +160,9 @@
     if (!host) return null;
     config = config && typeof config === 'object' ? config : {};
     var cfg = normalizeConfig(merge(host.__sbConfig || {}, config));
-    /* иконка по умолчанию зависит от режима: complex — «autorenew», single — «check_circle» */
-    if (!config.icon) cfg.icon = normIcon(cfg.kind, null);
+    /* иконка по умолчанию: статус сообщения (success/error/warning/info), иначе по режиму —
+       complex «autorenew», single «check_circle» */
+    if (!config.icon) cfg.icon = normIcon(cfg.kind, null, config.status ? cfg.status : '');
     if (config.spin === undefined) cfg.spin = cfg.kind === 'complex';
     cfg.open = true;
     if (!host.__sbConfig || !host.querySelector('[data-sb-root]') || idsKey(cfg) !== host.__sbIdsKey) {
@@ -207,6 +219,7 @@
     if (host.hasAttribute('data-sb-title')) cfg.title = host.getAttribute('data-sb-title');
     if (host.hasAttribute('data-sb-description')) cfg.description = host.getAttribute('data-sb-description');
     if (host.hasAttribute('data-sb-icon')) cfg.icon = host.getAttribute('data-sb-icon');
+    if (host.hasAttribute('data-sb-status')) cfg.status = host.getAttribute('data-sb-status');
     if (host.hasAttribute('data-sb-progress')) cfg.progress = host.getAttribute('data-sb-progress');
     if (host.hasAttribute('data-sb-duration')) cfg.duration = host.getAttribute('data-sb-duration');
     if (host.hasAttribute('data-sb-open')) cfg.open = true;
