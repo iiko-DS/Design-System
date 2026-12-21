@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Range Filter — базовый организм · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.range-filter" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>.dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Range Filter — базовый организм</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#api">API и поведение</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Range Filter</h1>
+    <p class="g-lead">Базовый организм <code>organisms.base.range-filter</code> — диапазонный фильтр
+      числового столбца: меню у якоря с полями «От»/«До» (Input-Number S), пунктом «Нулевая сумма»
+      и футером «Сбросить / Применить».</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Для числовых столбцов таблиц («Сумма» в журнале документов): «От» и «До»
+        принимают целые и дробные числа (пробелы и запятая допускаются), неверный ввод подсвечивается
+        подсказкой «Введите число», «От» больше «До» — «Больше «До»». «Нулевая сумма» отключает поля
+        и ищет нулевые значения. «Применить» недоступно, пока значения не изменили.</p>
+      <h3 id="api">API и поведение</h3>
+      <ul class="g-rules">
+        <li><code>RangeFilter.render/mount/update(host, config)</code>, <code>open(host, anchor, config)</code>, <code>close(host, reason)</code>, <code>isOpen(host)</code>, <code>getConfig(host)</code>;</li>
+        <li>события: <code>range-filter-apply</code> — <code>{zero,from,to,fromRaw,toRaw}</code>, <code>range-filter-reset</code>, <code>range-filter-open</code>, <code>range-filter-close</code>;</li>
+        <li>Enter в поле — «Применить»; Esc, клик снаружи, прокрутка и resize закрывают меню; <code>aria-expanded</code> якоря обновляется.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="gOpen" aria-haspopup="menu" aria-expanded="false"><span class="ds-btn__label">Фильтр суммы</span></button>
+      <p class="g-note" id="gLog">События появятся здесь.</p>
+    </section>
+  </main>
+</div>
+<div id="rfGuide" data-ds-block="organisms.base.range-filter"></div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('rfGuide');
+    var log = document.getElementById('gLog');
+    var btn = document.getElementById('gOpen');
+    var applied = { zero: false, from: null, to: null, fromRaw: '', toRaw: '' };
+    btn.addEventListener('click', function () {
+      window.RangeFilter.open(host, btn, {
+        ariaLabel: 'Фильтр: Сумма', labels: { fromAria: 'Сумма от', toAria: 'Сумма до' },
+        zero: applied.zero, from: applied.from, to: applied.to, fromRaw: applied.fromRaw, toRaw: applied.toRaw
+      });
+    });
+    host.addEventListener('range-filter-apply', function (e) {
+      applied = { zero: e.detail.zero, from: e.detail.from, to: e.detail.to, fromRaw: e.detail.fromRaw, toRaw: e.detail.toRaw };
+      log.textContent = 'Применено: ' + JSON.stringify(e.detail);
+    });
+    host.addEventListener('range-filter-reset', function () {
+      applied = { zero: false, from: null, to: null, fromRaw: '', toRaw: '' };
+      log.textContent = 'Сброшено';
+    });
+  })();
+</script>
+</body>
+</html>
