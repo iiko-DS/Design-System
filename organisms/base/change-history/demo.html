@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Change History · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.change-history" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; max-width: 900px; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Change History · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.change-history</code> — таблица истории изменений на классах Table_DS: заголовок, строки, пустое состояние.</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnEmpty"><span class="ds-btn__label">Пустое состояние</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnData"><span class="ds-btn__label">Вернуть данные</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div id="chHost" data-ds-block="organisms.base.change-history"></div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('chHost');
+    var log = document.getElementById('demoLog');
+    var rows = [
+      { id: '1', date: '20.12.2026 12:40', action: 'Документ создан', responsible: 'Иванов И.' },
+      { id: '2', date: '20.12.2026 12:45', action: 'Изменены реквизиты', responsible: 'Петров П.' },
+      { id: '3', date: '20.12.2026 13:02', action: 'Документ проведён', responsible: 'Сидоров С.' }
+    ];
+    function init() {
+      if (!window.ChangeHistory || host.getAttribute('data-ch-rendered')) return;
+      window.ChangeHistory.render(host, { title: 'История изменений', rows: rows });
+    }
+    document.getElementById('btnEmpty').addEventListener('click', function () { init(); window.ChangeHistory.setRows(host, []); });
+    document.getElementById('btnData').addEventListener('click', function () { init(); window.ChangeHistory.setRows(host, rows); });
+    host.addEventListener('change-history-row-click', function (e) { log.textContent = 'Клик по строке: ' + e.detail.index + ' (' + e.detail.id + ')'; });
+    document.addEventListener('dsblocks:ready', init);
+    if (window.ChangeHistory) init();
+  })();
+</script>
+</body>
+</html>

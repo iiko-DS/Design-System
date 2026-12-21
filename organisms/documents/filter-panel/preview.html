@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filter Panel · «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.filter-panel" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 340px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Filter Panel · «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Filter Panel · Документы</h1>
+    <p class="g-lead">Продуктовая панель фильтров «Документов»: «Тип документа», «Статус», «Поставщик», «Получатель» (мультивыбор), «Сбросить фильтры», «Отмена» / «Применить».</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Профиль <code>journal</code> — 3 поля из макета «Фильтры» (Тип документа, Статус, Поставщик); <code>journal-extended</code> — добавляет «Получателя»; <code>journal-short</code> — алиас <code>journal</code>. Опции значений передаёт страница.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Кнопка «Фильтры» в панели управления журналом документов.</li>
+        <li>Фильтрация таблицы по типу, статусу, поставщику или получателю.</li>
+        <li>Панель из макета 500×1024 — профиль `journal` (3 поля); с «Получателем» — `journal-extended`.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="organisms.documents.filter-panel" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="organisms.documents.filter-panel"
+     data-doc-filters="journal"
+     data-doc-options='{"documentType":["Приходная накладная","Акт списания"],"status":["Черновик","Проведён"]}'&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-doc-filters</code></td><td>Профиль: `journal` (3 поля из макета), `journal-extended` (4 поля), `journal-short` (алиас)</td></tr><tr><td><code>data-doc-options</code></td><td>JSON опций по id поля: `documentType`, `status`, `supplier`, `recipient`</td></tr><tr><td><code>data-doc-values</code></td><td>JSON выбранных значений</td></tr><tr><td><code>data-doc-config</code></td><td>JSON переопределений `{profile,title,fields,values,labels}`</td></tr><tr><td><code>data-fp-open</code></td><td>Открыть панель сразу</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>DocumentsFilterPanel.resolve(input)</code> — вычислить поля по профилю;</li>
+        <li><code>apply(root, input)</code>, <code>applyAll(scope)</code>, <code>open(root)</code>, <code>close(root)</code>, <code>getValues(root)</code>, <code>setValues(root, values)</code>, <code>reset(root)</code>.</li>
+        <li><code>documents-filters-apply</code> — <code>{values,profile}</code>; <code>documents-filters-reset</code>; <code>documents-filters-cancel</code>; <code>documents-filters-change</code> — <code>{id,value,values}</code>.</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Наследует доступность базовой панели: combobox/listbox, мультивыбор, Esc, фокус-рамка.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div class="demo-row"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="guideOpen"><span class="ds-btn__label">Открыть «Фильтры»</span></button></div>
+        <div class="g-live-stage"><div id="guideHost" data-ds-block="organisms.documents.filter-panel" data-doc-filters="journal"></div></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  var options = { documentType: ['Приходная накладная', 'Расходная накладная', 'Акт списания'], status: ['Черновик', 'Проведён'], supplier: ['ООО «Поставщик»', 'ИП Петров'], recipient: ['Склад ресторана', 'Бар'] };
+  function init() {
+    if (!window.DocumentsFilterPanel || !host || host.__guideBound) return;
+    host.__guideBound = true;
+    host.setAttribute('data-doc-options', JSON.stringify(options));
+    window.DocumentsFilterPanel.apply(host, { profile: 'journal', options: options });
+    document.getElementById('guideOpen').addEventListener('click', function () { window.DocumentsFilterPanel.open(host); });
+    host.addEventListener('documents-filters-apply', function (e) { log.textContent = 'Применено: ' + JSON.stringify(e.detail.values); });
+    host.addEventListener('documents-filters-reset', function () { log.textContent = 'Фильтры сброшены'; });
+    host.addEventListener('documents-filters-cancel', function () { log.textContent = 'Отменено'; });
+  }
+  document.addEventListener('dsblocks:ready', init);
+  if (window.DocumentsFilterPanel) init();
+})();
+</script>
+</body>
+</html>

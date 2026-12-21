@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Select · «Документы» — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.documents.search-select" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-5x, 20px); align-items: flex-start; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Search Select · «Документы»</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>molecules.documents.search-select</code> — профили <code>invoices</code>, <code>invoices-panel</code> (270×480), <code>suppliers</code>, <code>documents</code>, <code>single</code>.</p>
+  <div class="demo-row">
+    <div id="ssInvoices" style="width:270px"></div>
+    <div id="ssSuppliers" style="width:320px"></div>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Выберите накладные или поставщиков.</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var invoices = document.getElementById('ssInvoices');
+    var suppliers = document.getElementById('ssSuppliers');
+    var log = document.getElementById('demoLog');
+    var invoiceRows = [
+      { value: 'inv-1', label: 'Приходная накладная № 20210-003 от 02.07.2021' },
+      { value: 'inv-2', label: 'Приходная накладная № 20210-004 от 03.07.2021' },
+      { value: 'inv-3', label: 'Приходная накладная № 20210-005 от 04.07.2021' },
+      { value: 'inv-4', label: 'Приходная накладная № 20210-006 от 05.07.2021' },
+      { value: 'inv-5', label: 'Приходная накладная № 20210-007 от 06.07.2021' },
+      { value: 'inv-6', label: 'Приходная накладная № 20210-008 от 07.07.2021' }
+    ];
+    var supplierRows = [
+      { value: 'ozon', label: 'Озон' }, { value: 'metro', label: 'Метро' },
+      { value: 'lenta', label: 'Лента' }, { value: 'auchan', label: 'Ашан' }
+    ];
+    function init() {
+      if (!window.DocumentsSearchSelect || invoices.getAttribute('data-ss-rendered')) return;
+      window.DocumentsSearchSelect.apply(invoices, { profile: 'invoices-panel', options: invoiceRows, value: [] });
+      window.DocumentsSearchSelect.apply(suppliers, { profile: 'suppliers', options: supplierRows, value: ['ozon'] });
+    }
+    invoices.addEventListener('documents-search-select-change', function (e) { log.textContent = 'Накладные: выбрано ' + (e.detail.value || []).length; });
+    suppliers.addEventListener('documents-search-select-apply', function (e) { log.textContent = 'Поставщики применены: ' + (e.detail.value || []).join(', '); });
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

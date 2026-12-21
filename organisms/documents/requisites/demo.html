@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Requisites · «Документы» — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.requisites" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; max-width: 880px; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Requisites · «Документы»</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.documents.requisites</code> — реквизиты документов по типам из Figma: «Основная информация» и «Дополнительные данные».</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-profile="purchase-invoice"><span class="ds-btn__label">Приходная накладная</span></button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="write-off-act"><span class="ds-btn__label">Акт списания</span></button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="return-customer"><span class="ds-btn__label">Возврат покупателя</span></button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="service-acceptance"><span class="ds-btn__label">Акт приёма услуг</span></button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" id="btnReadonly"><span class="ds-btn__label">Только чтение</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div id="rqHost" data-ds-block="organisms.documents.requisites"
+       data-doc-requisites="purchase-invoice"></div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('rqHost');
+    var log = document.getElementById('demoLog');
+    var options = {
+      suppliers: ['ООО «Поставщик»', 'ИП Петров', 'АО «Склад-Сервис»'],
+      warehouses: ['Склад ресторана', 'Производство', 'Бар'],
+      concepts: ['Основная', 'Доставка', 'Банкеты'],
+      accounts: ['44 — Расходы на продажу', '20 — Основное производство', '41 — Товары'],
+      customerTypes: ['Юридическое лицо', 'Физическое лицо'],
+      customers: ['ООО «Ромашка»', 'ИП Сидоров', 'Покупатель 1'],
+      counterparties: ['ООО «Поставщик»', 'ИП Петров'],
+      counterpartyTypes: ['Поставщик', 'Комиссионер']
+    };
+    function init(profile, readonly) {
+      if (!window.DocumentsRequisites || !window.Requisites) return;
+      host.setAttribute('data-doc-requisites', profile);
+      host.setAttribute('data-doc-options', JSON.stringify(options));
+      window.DocumentsRequisites.apply(host, { profile: profile, options: options, readonly: !!readonly });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-profile]'), function (btn) {
+      btn.addEventListener('click', function () { init(btn.getAttribute('data-profile'), false); });
+    });
+    document.getElementById('btnReadonly').addEventListener('click', function () {
+      var cfg = window.DocumentsRequisites.getConfig(host);
+      window.Requisites.setReadonly(host, !(cfg && cfg.readonly));
+      log.textContent = 'Режим только чтения переключён';
+    });
+    host.addEventListener('documents-requisites-change', function (e) { log.textContent = 'Изменено: ' + e.detail.id + ' = ' + e.detail.value; });
+    host.addEventListener('documents-requisites-action', function (e) { log.textContent = 'Действие: ' + e.detail.action + ' (' + (e.detail.label || e.detail.field) + ')'; });
+    document.addEventListener('dsblocks:ready', function () { init('purchase-invoice', false); });
+    if (window.DocumentsRequisites && window.Requisites) init('purchase-invoice', false);
+  })();
+</script>
+</body>
+</html>

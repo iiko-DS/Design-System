@@ -1,57 +1,67 @@
-/* header-content - «хедер контента» (шапка раздела) - организм дизайн-системы.
-   Страницы подключают его как ../Design-System/organisms/app-header-content/header-content.css + header-content.js.
-   Скрипт делает ровно две вещи:
-     1) подставляет иконки <img data-hc-icon="..."> из папки организма: база считается
-        по адресу самого скрипта, поэтому разметка работает с любой страницы и при переносе
-        папки (тот же приём, что у app-header). Иконки - точные SVG из Figma
-        (arrow-back 24; search / edit / add 20; цвет #616161 = Icon/Primary);
-     2) переключает части блока, как булевы свойства компонента «Header content» в Figma:
-        HeaderContent.set(root, { arrow:false, subtitle:false, status:false,
-                                  after:false, search:false, actions:false })
-        ставит на корень .hc атрибуты data-hc-*="off" (true - атрибут снимается).
-        Нет атрибута = часть показана (дефолты компонента - всё включено).
-   Больше скрипт ничего не делает: клики (стрелка назад, поиск, кнопки) - дело страницы,
-   обработчики вешает она сама. */
+/* header-content — СОВМЕСТИМОСТЬ (legacy-путь).
+   Реализация перенесена в molecules/base/header-content/ — единственный источник:
+   molecules/base/header-content/header-content.js.
+   Этот файл — тонкий загрузчик: подключает канонический скрипт и до его загрузки держит
+   вызовы HeaderContent.apply / set / applyConfigs в очереди (публичный API прежний:
+   HeaderContent.apply, HeaderContent.set, HeaderContent.parts). */
 (function () {
   'use strict';
 
-  if (window.HeaderContent) return;   /* повторное подключение - не дублируем */
+  if (window.HeaderContent) return;   /* реализация уже загружена (каноническая или этот же загрузчик) */
 
-  var PARTS = ['arrow', 'subtitle', 'status', 'after', 'search', 'actions'];
-
-  /* База ассетов - по адресу самого скрипта: работает с любой страницы */
   var cs = document.currentScript;
   if (!cs) {
     var ss = document.getElementsByTagName('script');
     for (var i = ss.length - 1; i >= 0; i--) {
-      if (/header-content\.js/.test(ss[i].src || '')) { cs = ss[i]; break; }
+      if (/app-header-content\/header-content\.js/.test(ss[i].src || '')) { cs = ss[i]; break; }
     }
   }
-  var HB = (cs && cs.src) ? cs.src.replace(/header-content\.js.*$/, '') : '';
-
-  /* Подстановка иконок: <img data-hc-icon="arrow-back"> -> HB + icon-arrow-back.svg */
-  function apply(root) {
-    var list = (root || document).querySelectorAll('img[data-hc-icon]');
-    for (var i = 0; i < list.length; i++) {
-      var img = list[i];
-      if (img.getAttribute('src')) continue;
-      img.src = HB + 'icon-' + img.getAttribute('data-hc-icon') + '.svg';
-    }
+  var src = (cs && cs.src) || '';
+  var target = src.replace(/organisms\/app-header-content\/header-content\.js(\?.*)?$/, 'molecules/base/header-content/header-content.js');
+  if (target === src) target = src.replace(/app-header-content\/header-content\.js(\?.*)?$/, 'molecules/base/header-content/header-content.js');
+  if (!target || target === src) {
+    if (window.console && console.warn) console.warn('[HeaderContent] legacy-путь: не удалось вычислить адрес molecules/base/header-content/header-content.js');
+    return;
   }
 
-  /* Переключатели частей: set(root, {arrow:false, ...}) -> data-hc-*="off" */
-  function set(root, parts) {
-    if (!root || !parts) return;
-    for (var k in parts) {
-      if (PARTS.indexOf(k) === -1) continue;
-      if (parts[k]) root.removeAttribute('data-hc-' + k);
-      else root.setAttribute('data-hc-' + k, 'off');
-    }
+  var PARTS = ['arrow', 'subtitle', 'status', 'after', 'search', 'actions', 'menu'];
+  var queue = [];
+  window.HeaderContent = {
+    __legacyShim: true,
+    parts: PARTS,
+    apply: function (root) { queue.push([0, root]); },
+    set: function (root, parts) { queue.push([1, root, parts]); },
+    applyConfigs: function (root) { queue.push([2, root]); }
+  };
+
+  var utilSrc = target.replace(/molecules\/base\/header-content\/header-content\.js(\?.*)?$/, 'blocks/shared/block-util.js');
+  var head = document.head || document.documentElement;
+  function loadCanonical() {
+    var s = document.createElement('script');
+    s.src = target;
+    s.async = false;
+    s.setAttribute('data-hc-compat', '1');
+    s.onload = function () {
+      var hc = window.HeaderContent;
+      if (!hc || hc.__legacyShim) return;
+      var q = queue; queue = [];
+      for (var k = 0; k < q.length; k++) {
+        var c = q[k];
+        if (c[0] === 0) hc.apply(c[1]);
+        else if (c[0] === 1) hc.set(c[1], c[2]);
+        else if (c[0] === 2) hc.applyConfigs(c[1]);
+      }
+    };
+    s.onerror = function () {
+      if (window.console && console.warn) console.warn('[HeaderContent] не загрузился ' + target);
+    };
+    head.appendChild(s);
   }
-
-  window.HeaderContent = { apply: apply, set: set, parts: PARTS };
-
-  function init() { apply(document); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (window.DSBlockUtil || !utilSrc || utilSrc === target) { loadCanonical(); return; }
+  var u = document.createElement('script');
+  u.src = utilSrc;
+  u.async = false;
+  u.onload = loadCanonical;
+  u.onerror = loadCanonical;
+  head.appendChild(u);
 })();

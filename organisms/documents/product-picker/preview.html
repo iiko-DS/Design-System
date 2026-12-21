@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Picker · «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.product-picker" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 480px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Product Picker · «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Product Picker · Документы</h1>
+    <p class="g-lead">Продуктовая панель выбора «Документов»: «Выберите товары iiko», продукты блюда и ингредиенты (мультивыбор), «Добавить услугу» и «Заменить продукт» (одиночный выбор).</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Профили: <code>products</code> — «Выберите товары iiko» (колонки Название продукта / Артикул / Категория); <code>products-dish</code> и <code>ingredients</code> — «Выберите продукты»; <code>services</code> — «Добавить услугу» (одиночный выбор); <code>replace-product</code> — «Заменить продукт» (одиночный выбор).</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Кнопка «Добавить товары» / «Добавить продукты» в табличной части документа.</li>
+        <li>Кнопка «Добавить услугу» на вкладке «Услуги» акта приёма/оказания услуг.</li>
+        <li>Кнопка «Заменить продукт» в таблице продуктов блюда.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="organisms.documents.product-picker" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="organisms.documents.product-picker"
+     data-doc-picker="products"
+     data-doc-rows='[{"id":"p1","name":"Молоко 3,2%","sku":"SKU-001","category":"Молочные продукты"}]'&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-doc-picker</code></td><td>Профиль: `products`, `products-dish`, `ingredients`, `services`, `replace-product`</td></tr><tr><td><code>data-doc-rows</code></td><td>JSON строк `{id,name,sku,category}`</td></tr><tr><td><code>data-doc-selected</code></td><td>JSON выбранных id (или id для одиночного выбора)</td></tr><tr><td><code>data-doc-config</code></td><td>JSON переопределений `{profile,rows,selected,title,columns,labels}`</td></tr><tr><td><code>data-doc-picker + apply()</code></td><td>Опции можно передать через `DocumentsProductPicker.apply(host, {profile, options:{products:[...]}})`</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>DocumentsProductPicker.resolve(input)</code> — вычислить профиль;</li>
+        <li><code>apply(root, input)</code>, <code>applyAll(scope)</code>, <code>open(root)</code>, <code>close(root)</code>, <code>getSelected(root)</code>, <code>getSelectedRows(root)</code>, <code>setSelected(root, ids)</code>, <code>setRows(root, rows)</code>, <code>setSearch(root, query)</code>.</li>
+        <li><code>documents-picker-apply</code> — <code>{selectedIds,selectedRows,profile}</code>; <code>documents-picker-change</code>; <code>documents-picker-search</code> — <code>{query,visibleIds}</code>; <code>documents-picker-cancel</code>; <code>documents-picker-close</code>.</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Наследует доступность базы: listbox/option, чекбоксы с <code>aria-label</code>, поиск &lt;input&gt;, Esc, фокус-рамка.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div class="demo-row"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="guideOpen"><span class="ds-btn__label">Выберите товары iiko</span></button></div>
+        <div class="g-live-stage"><div id="guideHost" data-ds-block="organisms.documents.product-picker" data-doc-picker="products"></div></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  var products = [{ id: 'p1', name: 'Молоко 3,2%', sku: 'SKU-001', category: 'Молочные продукты' }, { id: 'p2', name: 'Мука пшеничная', sku: 'SKU-002', category: 'Бакалея' }, { id: 'p3', name: 'Кофе в зёрнах', sku: 'SKU-004', category: 'Напитки' }];
+  function init() {
+    if (!window.DocumentsProductPicker || !host || host.__guideBound) return;
+    host.__guideBound = true;
+    window.DocumentsProductPicker.apply(host, { profile: 'products', options: { products: products } });
+    document.getElementById('guideOpen').addEventListener('click', function () { window.DocumentsProductPicker.open(host); });
+    host.addEventListener('documents-picker-change', function (e) { log.textContent = 'Выбрано: ' + e.detail.selectedIds.join(', '); });
+    host.addEventListener('documents-picker-apply', function (e) { log.textContent = 'Добавлено: ' + e.detail.selectedIds.join(', '); });
+  }
+  document.addEventListener('dsblocks:ready', init);
+  if (window.DocumentsProductPicker) init();
+})();
+</script>
+</body>
+</html>

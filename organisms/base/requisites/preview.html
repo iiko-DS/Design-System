@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Requisites · базовый организм · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.requisites" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 560px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Requisites · базовый организм</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Requisites</h1>
+    <p class="g-lead">Базовый организм <code>organisms.base.requisites</code> — форма реквизитов документа: секции («Основная информация», «Дополнительные данные»), сетка в 2 колонки, поля Input/Select/Date/Textarea/Checkbox/ссылка, обязательные поля, режим только чтения и действия.</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Поля и секции задаются данными <code>sections</code>; значения собираются в <code>values</code>, изменения приходят событием <code>requisites-change</code>, действия и ссылки — <code>requisites-action</code>.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Форма реквизитов вкладки «Детали» карточки документа.</li>
+        <li>Любая форма с секциями и сеткой полей в 2 колонки.</li>
+        <li>В «Документах» — через `organisms.documents.requisites` (профили по типам документов).</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="organisms.base.requisites" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="organisms.base.requisites"
+     data-rq-sections='[{"key":"main","title":"Основная информация","fields":[{"id":"date","type":"date","label":"Дата"}]}]'&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-rq-sections</code></td><td>JSON секций `{key,title,fields:[{id,type,label,value,options,required,readonly,span,hint,linkText}]}`</td></tr><tr><td><code>data-rq-config</code></td><td>JSON настроек `{sections,actions,columns,readonly,hooks}`</td></tr><tr><td><code>data-rq-values</code></td><td>JSON значений по id поля</td></tr><tr><td><code>data-rq-actions</code></td><td>JSON действий `{key,label,icon,style,size}`</td></tr><tr><td><code>data-rq-columns</code></td><td>`1` или `2` колонки (по умолчанию 2)</td></tr><tr><td><code>data-rq-readonly</code></td><td>Режим только чтения</td></tr><tr><td><code>data-rq-slot (на дочерних)</code></td><td>Слоты `before`, `after`, `actions`</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>Requisites.render / mount / update(host, config, slots)</code>;</li>
+        <li><code>getValues(host)</code>, <code>setValues(host, values)</code>, <code>getField(host, id)</code>, <code>setField(host, id, value)</code>, <code>setReadonly(host, flag)</code>, <code>getConfig(host)</code>.</li>
+        <li><code>requisites-change</code> — <code>{id,value,values,blockId}</code>; <code>requisites-action</code> — <code>{action,label,field,value,blockId}</code>; <code>requisites-rendered</code>.</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Настоящие <code>&lt;input&gt;</code>/<code>&lt;textarea&gt;</code> с <code>&lt;label for&gt;</code>, <code>aria-required</code>, <code>aria-readonly</code>; select — combobox/listbox с <code>aria-expanded</code>.</li>
+        <li>Ссылки и действия — <code>&lt;button type="button"&gt;</code>; Enter/Space работают; фокус виден акцентной рамкой.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div class="demo-row"><button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" id="guideReadonly"><span class="ds-btn__label">Только чтение</span></button></div>
+        <div id="guideHost" data-ds-block="organisms.base.requisites"></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  function init() {
+    if (!window.Requisites || !host || host.__guideBound) return;
+    host.__guideBound = true;
+    window.Requisites.render(host, {
+      columns: 2,
+      actions: [{ key: 'download-pdf', label: 'Скачать PDF', icon: 'download', style: 'neutral-outlined' }],
+      sections: [
+        { key: 'main', title: 'Основная информация', fields: [
+          { id: 'date', type: 'date', label: 'Дата', value: '20.12.2026' },
+          { id: 'number', type: 'input', label: 'Номер документа', value: '000-123' },
+          { id: 'warehouse', type: 'select', label: 'Склад', required: true, placeholder: 'Выберите склад', value: 'main', options: [{ value: 'main', label: 'Основной склад' }, { value: 'bar', label: 'Бар' }] },
+          { id: 'account', type: 'select', label: 'Счёт списания', required: true, placeholder: 'Выберите счёт', options: [{ value: '44', label: '44 — Расходы на продажу' }] }
+        ] },
+        { key: 'extra', title: 'Дополнительные данные', fields: [
+          { id: 'order', type: 'link', label: 'Заказ на производство', linkText: 'Заказ на производство № 000-045' },
+          { id: 'comment', type: 'textarea', label: 'Комментарий' },
+          { id: 'credit', type: 'checkbox', label: 'Зачесть сотруднику' }
+        ] }
+      ]
+    });
+    document.getElementById('guideReadonly').addEventListener('click', function () { var c = window.Requisites.getConfig(host); window.Requisites.setReadonly(host, !(c && c.readonly)); });
+    host.addEventListener('requisites-change', function (e) { log.textContent = 'Изменено: ' + e.detail.id + ' = ' + e.detail.value; });
+    host.addEventListener('requisites-action', function (e) { log.textContent = 'Действие: ' + e.detail.action + (e.detail.field ? ' (' + e.detail.field + ')' : ''); });
+  }
+  document.addEventListener('dsblocks:ready', init);
+  if (window.Requisites) init();
+})();
+</script>
+</body>
+</html>

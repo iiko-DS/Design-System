@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Picker Panel · базовый организм · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.picker-panel" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 480px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Picker Panel · базовый организм</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Picker Panel</h1>
+    <p class="g-lead">Базовый организм <code>organisms.base.picker-panel</code> — правая панель выбора записей из таблицы: Search ДС, таблица с Checkbox ДС (мультивыбор или одиночный выбор, «выбрать все»), пустое состояние, действия «Отменить» / «Добавить».</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Каркас — <code>organisms.base.right-panel</code>. Поиск фильтрует строки по мере ввода, «выбрать все» работает по видимым строкам, основная кнопка неактивна без выбора. Строки — классы Table_DS.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Выбор товаров, продуктов, ингредиентов или услуг из справочника.</li>
+        <li>Любая панель «Добавить …» с поиском и таблицей.</li>
+        <li>В «Документах» — через `organisms.documents.product-picker`.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="organisms.base.picker-panel" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="organisms.base.picker-panel"
+     data-pk-title="Выберите элементы" data-pk-width="720px"&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-pk-title</code></td><td>Заголовок панели</td></tr><tr><td><code>data-pk-width</code></td><td>Ширина, по умолчанию `720px`</td></tr><tr><td><code>data-pk-selection</code></td><td>`multi` (по умолчанию) или `single`</td></tr><tr><td><code>data-pk-columns</code></td><td>JSON колонок `{key,title,width}`</td></tr><tr><td><code>data-pk-rows</code></td><td>JSON строк `{id,name,sku,category,cells}`</td></tr><tr><td><code>data-pk-selected</code></td><td>JSON выбранных id (или id для `single`)</td></tr><tr><td><code>data-pk-search-placeholder</code></td><td>Плейсхолдер поиска</td></tr><tr><td><code>data-pk-config</code></td><td>JSON настроек `{title,columns,rows,selected,labels,actions,...}`</td></tr><tr><td><code>data-pk-open</code></td><td>Открыть панель сразу</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>PickerPanel.render / mount / update(host, config, slots)</code>;</li>
+        <li><code>open(host)</code>, <code>close(host, reason)</code>, <code>isOpen(host)</code>, <code>getSelected(host)</code>, <code>getSelectedRows(host)</code>, <code>setSelected(host, ids)</code>, <code>setRows(host, rows)</code>, <code>setSearch(host, query)</code>, <code>getConfig(host)</code>.</li>
+        <li><code>picker-change</code> — <code>{selectedIds,selectedRows}</code>; <code>picker-search</code> — <code>{query,visibleIds}</code>; <code>picker-apply</code> — <code>{selectedIds,selectedRows}</code>; <code>picker-cancel</code>; <code>picker-close</code> — <code>{reason}</code>.</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Таблица — <code>role="listbox"</code> (<code>aria-multiselectable</code> для мультивыбора), строки — <code>role="option"</code>/<code>aria-selected</code>; чекбоксы с <code>aria-label</code>.</li>
+        <li>Поиск — настоящий <code>&lt;input&gt;</code> с <code>aria-label</code>; Enter/Space переключают строку; Esc закрывает панель.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div class="demo-row"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="guideOpen"><span class="ds-btn__label">Открыть выбор</span></button></div>
+        <div class="g-live-stage"><div id="guideHost" data-ds-block="organisms.base.picker-panel"></div></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  var rows = [{ id: '1', name: 'Молоко 3,2%', sku: 'SKU-001', category: 'Молочные продукты' }, { id: '2', name: 'Мука пшеничная', sku: 'SKU-002', category: 'Бакалея' }, { id: '3', name: 'Кофе в зёрнах', sku: 'SKU-004', category: 'Напитки' }];
+  function init() {
+    if (!window.PickerPanel || !host || host.__guideBound) return;
+    host.__guideBound = true;
+    window.PickerPanel.render(host, { title: 'Выберите элементы', width: '720px', selection: 'multi', searchPlaceholder: 'Поиск по названию или артикулу', rows: rows, columns: [{ key: 'name', title: 'Наименование', width: 'minmax(180px, 1.8fr)' }, { key: 'sku', title: 'Артикул', width: 'minmax(90px, 0.8fr)' }, { key: 'category', title: 'Категория', width: 'minmax(120px, 1fr)' }] });
+    document.getElementById('guideOpen').addEventListener('click', function () { window.PickerPanel.open(host); });
+    host.addEventListener('picker-change', function (e) { log.textContent = 'Выбрано: ' + e.detail.selectedIds.join(', '); });
+    host.addEventListener('picker-apply', function (e) { log.textContent = 'Применено: ' + e.detail.selectedIds.join(', '); });
+  }
+  document.addEventListener('dsblocks:ready', init);
+  if (window.PickerPanel) init();
+})();
+</script>
+</body>
+</html>

@@ -55,11 +55,22 @@
     pending = [];
   }
 
+  function iconClass(name) {
+    return 'i-' + name.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+  }
+  function clearIconClass(el) {
+    var list = (el.className || '').split(/\s+/);
+    for (var i = 0; i < list.length; i++) if (list[i].indexOf('i-') === 0) el.classList.remove(list[i]);
+  }
   function applyOne(el) {
-    if (el.getAttribute('data-ds-icon') === '1') return true;
-    var name = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    /* лигатура может поменяться в том же узле (autorenew ↔ check_circle): текст узла —
+       новый источник имени, имя последней применённой маски хранится в data-ds-icon-name */
+    var raw = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    var name = raw || el.getAttribute('data-ds-icon-name') || '';
     if (!name) return true;
-    var c = 'i-' + name.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase();
+    var c = iconClass(name);
+    if (el.getAttribute('data-ds-icon') === '1' && !raw && el.classList.contains(c) && !el.hidden) return true;
+    clearIconClass(el);
     el.classList.add(c);
     var cs = window.getComputedStyle(el);
     var mask = cs.maskImage || cs.webkitMaskImage || '';
@@ -72,8 +83,9 @@
     }
     el.hidden = false;
     el.setAttribute('data-ds-icon', '1');
+    el.setAttribute('data-ds-icon-name', name);
     el.setAttribute('aria-hidden', 'true');
-    el.textContent = '';
+    if (raw) el.textContent = '';
     return true;
   }
 
@@ -107,11 +119,19 @@
     if (!window.MutationObserver) return;
     var mo = new MutationObserver(function (muts) {
       for (var i = 0; i < muts.length; i++) {
-        var added = muts[i].addedNodes;
-        for (var j = 0; j < added.length; j++) applyTo(added[j]);
+        var m = muts[i];
+        if (m.type === 'characterData') {
+          var parent = m.target && m.target.parentNode;
+          if (parent && parent.nodeType === 1) applyTo(parent);
+          continue;
+        }
+        var added = m.addedNodes;
+        for (var j = 0; j < added.length; j++) if (added[j].nodeType === 1) applyTo(added[j]);
+        /* смена лигатуры в уже размеченной иконке: el.textContent = 'другое_имя' добавляет текстовый узел */
+        if (m.target && m.target.nodeType === 1 && m.target.matches && m.target.matches(SEL)) applyOne(m.target);
       }
     });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
+    mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);

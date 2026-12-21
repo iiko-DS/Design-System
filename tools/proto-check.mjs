@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
+const WORKSPACE = path.resolve(ROOT, '..');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d; };
 
 const dirRel = arg('dir', 'components-mobile/prototypes/recommendations-lab');
@@ -19,8 +20,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname).replace(/^\/+/, '');
-  const file = path.join(ROOT, rel);
+  let file = path.join(ROOT, rel);
   if (!file.startsWith(ROOT)) { res.statusCode = 403; res.end('no'); return; }
+  /* страницы ДС подключают инспектор из корня воркспейса (../../../_prototype/measure.js):
+     в URL из корня сервера «..» обрезается, приходит /_prototype/measure.js — ищем тот же путь от iiko-DS */
+  if (!fs.existsSync(file)) {
+    const alt = path.resolve(WORKSPACE, rel);
+    if (alt.startsWith(WORKSPACE + path.sep) && fs.existsSync(alt)) file = alt;
+  }
   fs.readFile(file, (err, buf) => {
     if (err) { res.statusCode = 404; res.end('not found'); return; }
     res.setHeader('content-type', MIME[path.extname(file).toLowerCase()] || 'application/octet-stream');

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filter Panel · «Документы» — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.documents.filter-panel" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-stage { position: relative; height: 620px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); overflow: hidden; background: var(--ds-color-surface-default, #fff); }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Filter Panel · «Документы»</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.documents.filter-panel</code> — продуктовая панель фильтров журнала «Документы»: <code>journal</code> (3 поля из макета), <code>journal-extended</code> (+ Получатель), <code>journal-short</code> (алиас).</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnOpen"><span class="ds-btn__label">Открыть «Фильтры»</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnShort"><span class="ds-btn__label">Профиль journal-extended</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div class="demo-stage">
+    <div id="fpHost" data-ds-block="organisms.documents.filter-panel"
+         data-doc-filters="journal"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('fpHost');
+    var log = document.getElementById('demoLog');
+    var options = {
+      documentType: ['Приходная накладная', 'Расходная накладная', 'Возврат поставщику', 'Акт списания', 'Внутреннее перемещение'],
+      status: ['Черновик', 'Проведён', 'Удалён'],
+      supplier: ['ООО «Поставщик»', 'ИП Петров', 'АО «Склад-Сервис»'],
+      recipient: ['Склад ресторана', 'Производство', 'Бар']
+    };
+    function init(profile, open) {
+      if (!window.DocumentsFilterPanel || !window.FilterPanel) return;
+      host.setAttribute('data-doc-filters', profile || 'journal');
+      host.setAttribute('data-doc-options', JSON.stringify(options));
+      window.DocumentsFilterPanel.apply(host, { profile: profile || 'journal', options: options, open: !!open });
+    }
+    document.getElementById('btnOpen').addEventListener('click', function () { init('journal', true); });
+    document.getElementById('btnShort').addEventListener('click', function () { init('journal-extended', true); });
+    host.addEventListener('documents-filters-apply', function (e) { log.textContent = 'Применено: ' + JSON.stringify(e.detail.values); });
+    host.addEventListener('documents-filters-reset', function () { log.textContent = 'Сброшено'; });
+    host.addEventListener('documents-filters-cancel', function () { log.textContent = 'Отменено'; });
+    host.addEventListener('documents-filters-change', function (e) { log.textContent = 'Изменено: ' + e.detail.id; });
+    document.addEventListener('dsblocks:ready', function () { init('journal', false); });
+    if (window.DocumentsFilterPanel && window.FilterPanel) init('journal', false);
+  })();
+</script>
+</body>
+</html>

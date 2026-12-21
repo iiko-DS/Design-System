@@ -79,7 +79,7 @@
   .toggle input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
   .toggle .track { position: absolute; inset: 0; border-radius: 999px; background: #cbced4; transition: background .2s ease; }
   .toggle .thumb { position: absolute; top: 1.2px; left: 1.2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s ease; pointer-events: none; }
-  .toggle input:checked + .track { background: var(--ds-color-button-accent-filled-background, #448aff); }
+  .toggle input:checked + .track { background: var(--ds-color-button-accent-default, #448aff); }
   .toggle input:checked + .track + .thumb { transform: translateX(13.6px); }
   .toggle input:focus-visible + .track { outline: 2px solid #a8c9ff; outline-offset: 2px; }
   .frame { padding: 24px 32px; box-sizing: border-box; background: #f5f5f5; min-height: 400px; }
@@ -109,7 +109,6 @@
       <div class="ds-menu-item"><div class="ds-menu-item__content"><span class="ds-menu-item__label">Период д/н/м/г/п</span></div><div class="ds-menu-item__element-right"><span class="toggle"><input type="checkbox" data-blk="tabs" checked><span class="track"></span><span class="thumb"></span></span></div></div>
       <div class="ds-menu-item"><div class="ds-menu-item__content"><span class="ds-menu-item__label">Диапазон дат</span></div><div class="ds-menu-item__element-right"><span class="toggle"><input type="checkbox" data-blk="range" checked><span class="track"></span><span class="thumb"></span></span></div></div>
       <div class="ds-menu-item"><div class="ds-menu-item__content"><span class="ds-menu-item__label">Календарь</span></div><div class="ds-menu-item__element-right"><span class="toggle"><input type="checkbox" data-blk="cal" checked><span class="track"></span><span class="thumb"></span></span></div></div>
-      <div class="ds-menu-item"><div class="ds-menu-item__content"><span class="ds-menu-item__label">Поиск</span></div><div class="ds-menu-item__element-right"><span class="toggle"><input type="checkbox" data-blk="search" checked><span class="track"></span><span class="thumb"></span></span></div></div>
       <div class="ds-menu-item"><div class="ds-menu-item__content"><span class="ds-menu-item__label">Помощь</span></div><div class="ds-menu-item__element-right"><span class="toggle"><input type="checkbox" data-blk="help" checked><span class="track"></span><span class="thumb"></span></span></div></div>
       <div class="ds-menu-item"><div class="ds-menu-item__content"><span class="ds-menu-item__label">Уведомления</span></div><div class="ds-menu-item__element-right"><span class="toggle"><input type="checkbox" data-blk="bell" checked><span class="track"></span><span class="thumb"></span></span></div></div>
     </div>
@@ -124,7 +123,8 @@
          тот же набор, что и страницы-прототипы. Шапка подставляется в панель сама.</p>
       <ul>
         <li>пресеты сверху показывают 4 состояния: десктоп (&gt;1160) — полный состав (табы, пилюля
-            диапазона, «Поиск», помощь, колокол); планшет (760–1160) — без табов и кнопки «Поиск»;</li>
+            диапазона, помощь, колокол); планшет (760–1160) — без табов; кнопка «Поиск» скрыта везде
+            (заказчик 21.12.2026: организм всегда ставит класс <code>apph--no-search</code>);</li>
         <li>бургер и лого — только в адаптиве (&lt;760): в широком состоянии их в шапке нет,
             логотип живёт в шапке меню, а шапка приложения начинается правее меню (макет 59160:21175);</li>
         <li>мини (до 760) — пилюля не помещается (остаются магазин, помощь, колокол), бургер и лого уже есть;</li>
@@ -134,13 +134,14 @@
         <li>шапка интерактивная: «Все рестораны» — панель выбора на организме app-right-panel
             (поиск, счётчик, дерево групп, «Показать выбранные», Отменить/Применить — макет 3368:33082;
             каркас — карточка Card/Type=Shadow без скруглений, крестик 20px); даты — табы д/н/м/г/п,
-            стрелки ‹ › и календарь (Datepicker ДС); «Поиск» — пока заглушка (клик ничего не
-            делает — панель и поведение будут после макета); колокол — уведомления,
+            стрелки ‹ › и календарь (Datepicker ДС); «Поиск» в шапке временно скрыт (кнопка
+            остаётся в разметке, поведение — после макета); колокол — уведомления,
             «?» — меню помощи (условные: макетов нет);</li>
         <li>в шапке стенда справа — иконка настроек: по клику меню с туглами блоков
             (компонент Menu ДС: ds-menu-container + ds-menu-item); на реальных страницах
             блоки задаются у скрипта подключения:
-            <code>data-hdr="store,tabs,range,cal,search,help,bell"</code> (нет атрибута — показано всё);</li>
+            <code>data-hdr="store,tabs,range,cal,search,help,bell"</code> (нет атрибута — показано всё,
+            кроме «Поиск»: он скрыт всегда);</li>
         <li>варианты пилюли периода (кнопки «Вариант 1 / Вариант 2» на баре): <b>Вариант 1</b> — без стрелки,
             клик по датам и по иконке 📅 — календарь (как в организме на страницах);
             <b>Вариант 2</b> (черновик, журнал №98) — стрелка ⌄ возвращается, клик по датам/стрелке открывает
@@ -184,7 +185,8 @@
       ft = setTimeout(function () { fl.textContent = ''; }, 2500);
     });
     /* ── «Настройки» справа (как props-panel в ките): туглы ↔ классы apph--no-<блок> ── */
-    var BLOCKS = ['store', 'tabs', 'range', 'cal', 'search', 'help', 'bell'];
+    /* «search» в стенде нет: «Поиск» скрыт всегда (организм ставит apph--no-search) */
+    var BLOCKS = ['store', 'tabs', 'range', 'cal', 'help', 'bell'];
     var side = document.querySelector('.props-panel');
     function applyBlocks() {
       var hdr = document.querySelector('.apph');
