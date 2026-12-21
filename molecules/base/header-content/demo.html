@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>header-content — демо стенд базовой молекулы</title>
+<!--
+  Демо стенд БАЗОВОЙ МОЛЕКУЛЫ «header-content» (шапка раздела / документа), molecules/base/header-content/.
+  Подключение — через DSBlocks: connect.js с data-blocks="molecules.base.header-content"
+  (манифест, css и js молекулы подтягиваются сами; см. docs/ds-blocks.md).
+  Страница передаёт только параметры: пустой хост [data-ds-block] + data-hc-*; разметку .hc строит
+  HeaderContent.render/mount/update по settings манифеста. Вставка HTML .hc в страницу больше не нужна.
+  События блока: header-content-action (кнопки/меню/стрелка) и header-content-search (поиск).
+  Живой блок — первым в кадре-«странице»: пресеты ширины меняют ширину кадра; тумблеры повторяют
+  части (стрелка, подпись, статус, дополнение, поиск, действия, меню действий). Ниже — конфигурации
+  из примеров компонента и расширенная конфигурация (основное/дополнительные действия + меню).
+  Иконки — SVG из папки молекулы, подставляет header-content.js.
+-->
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.header-content" defer></script>
+<style>
+  /* каркас демо-стенда — как у остальных стендов */
+  html, body { margin: 0; background: #fff; font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif; color: var(--ds-color-text-primary); }
+  .demo-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    font-size: 13px;
+  }
+  .demo-bar__title { font-weight: 500; margin-right: 8px; }
+  .demo-bar__btn {
+    height: 28px; padding: 0 12px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    border-radius: var(--ds-radius-2x, 8px); background: transparent; font: inherit; cursor: pointer;
+  }
+  .demo-bar__btn:hover { background: var(--ds-color-button-neutral-hover, #f5f5f5); }
+  .demo-bar__btn.is-on { background: var(--ds-color-button-neutral-press, #f5f5f5); }
+  .demo-bar__sep { width: 1px; height: 20px; background: var(--ds-color-stroke-default, #e0e0e0); margin: 0 4px; }
+  .demo-bar__state { margin-left: 12px; color: var(--ds-color-text-secondary, #616161); font-variant-numeric: tabular-nums; }
+  .demo-bar__hint { color: var(--ds-color-text-secondary, #616161); }
+  .view { padding: 24px; }
+  /* кадр-«страница»: как у остальных стендов (ширина — пресетами сверху) */
+  .panel { position: relative; width: var(--panel-w, 1440px); max-width: 100%; box-sizing: border-box; min-height: 320px; overflow: hidden; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; padding-bottom: 24px; }
+  /* контентная зона кадра: хедер контента — первым, с полями контейнера (20/30/24 — гайд группировки) */
+  .hc-zone { padding: var(--ds-space-5x, 20px) 30px 0; }
+  .frame { padding: var(--ds-space-3x, 12px) 30px 0; box-sizing: border-box; }
+  .frame h1 { font-size: 24px; line-height: 24px; font-weight: 500; margin: 0 0 12px; }
+  .frame p { font-size: 14px; line-height: 20px; max-width: 640px; color: var(--ds-color-text-primary, #333); }
+  .frame ul { font-size: 14px; line-height: 22px; max-width: 720px; padding-left: 20px; }
+  /* конфигурации — ниже кадра, той же ширины */
+  .cfgs { width: var(--panel-w, 1440px); max-width: 100%; box-sizing: border-box; padding: 0 30px; margin-top: 24px; }
+  .cfgs__title { font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 16px; }
+  .demo-block { margin: 0 0 24px; }
+  .demo-block:last-child { margin-bottom: 0; }
+  .cap { font-size: 12px; line-height: 16px; color: var(--ds-color-text-secondary, #616161); margin: 0 0 8px; }
+  .demo-sep { border: 0; border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); margin: 24px 0; }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span class="demo-bar__title">Демо стенд header-content</span>
+  <button class="demo-bar__btn" id="btn-w1440">1440</button>
+  <button class="demo-bar__btn" id="btn-w1000">1000</button>
+  <button class="demo-bar__btn" id="btn-w760">760</button>
+  <button class="demo-bar__btn" id="btn-w360">360</button>
+  <span class="demo-bar__sep"></span>
+  <button class="demo-bar__btn is-on" data-part="arrow">Стрелка назад</button>
+  <button class="demo-bar__btn is-on" data-part="subtitle">Подпись</button>
+  <button class="demo-bar__btn is-on" data-part="status">Статус</button>
+  <button class="demo-bar__btn is-on" data-part="after">Показ дополнения</button>
+  <button class="demo-bar__btn is-on" data-part="search">Поиск</button>
+  <button class="demo-bar__btn is-on" data-part="actions">Кнопки действий</button>
+  <button class="demo-bar__btn" data-part="menu">Меню действий</button>
+  <span class="demo-bar__state" id="demo-state">…</span>
+</div>
+<div class="view" id="view">
+
+  <!-- Живой блок: только хост и параметры; разметку .hc строит HeaderContent.render из settings манифеста.
+       Дефолты компонента — всё включено, меню дополнительных действий по умолчанию выключено. -->
+  <div class="panel" id="panel">
+    <div class="hc-zone">
+      <header id="hc-live" data-ds-block="molecules.base.header-content" data-hc-menu="off"></header>
+    </div>
+    <div class="frame">
+      <h1>Кадр контента (заглушка)</h1>
+      <p>Это демо стенд базовой молекулы header-content: сверху — сам блок (шапка раздела), ниже — заглушка
+         контентной зоны. Страница подключает ДС и молекулу через DSBlocks — тот же способ, что и страницы-прототипы.</p>
+      <ul>
+        <li>пресеты сверху меняют ширину кадра: блок растягивается по контентной зоне, а на узкой ширине части переносятся на следующую строку (адаптив);</li>
+        <li>тумблеры повторяют части компонента: стрелка назад, подпись, статус, показ дополнения, поиск, кнопки действий; «Меню действий» включает меню дополнительных действий;</li>
+        <li>клики по стрелке, поиску, кнопкам и пунктам меню блок обслуживает сам и отправляет события <code>header-content-action</code> / <code>header-content-search</code>; страница только слушает события;</li>
+        <li>состав и тексты задаются параметрами хоста (<code>data-hc-*</code>, <code>data-hc-config</code>) или настройками разновидности — базовая реализация остаётся одна.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Конфигурации: примеры компонента и расширенная (основное/дополнительные действия + меню) -->
+  <div class="cfgs">
+    <p class="cfgs__title">Конфигурации молекулы — хост <code>[data-ds-block]</code> с параметрами <code>data-hc-*</code>; разметку строит <code>HeaderContent.render</code></p>
+
+    <div class="demo-block">
+      <p class="cap">Базовый вид — без стрелки, подписи и слота «После заголовка»</p>
+      <header data-ds-block="molecules.base.header-content"
+              data-hc-arrow="off" data-hc-subtitle="off" data-hc-status="off" data-hc-after="off"
+              data-hc-title="Приходные накладные"
+              data-hc-config='{"actions":[{"label":"Создать накладную","icon":"add"},{"label":"Провести","icon":"add"},{"label":"Удалить","icon":"add"}]}'></header>
+    </div>
+
+    <div class="demo-block">
+      <p class="cap">Со стрелкой</p>
+      <header data-ds-block="molecules.base.header-content"
+              data-hc-subtitle="off" data-hc-status="off" data-hc-after="off"
+              data-hc-title="Накладная № 1042"
+              data-hc-config='{"actions":[{"label":"Провести","icon":"add"},{"label":"Сохранить","icon":"add"},{"label":"Удалить","icon":"add"}]}'></header>
+    </div>
+
+    <div class="demo-block">
+      <p class="cap">Со стрелкой и статусом (статус — вариант ДС «Черновик»)</p>
+      <header data-ds-block="molecules.base.header-content"
+              data-hc-subtitle="off" data-hc-after="off"
+              data-hc-title="Накладная № 1042"
+              data-hc-status-text="Черновик" data-hc-status-class="ds-status ds-status--warning ds-status--filled"
+              data-hc-config='{"actions":[{"label":"Провести","icon":"add"},{"label":"Сохранить","icon":"add"},{"label":"Удалить","icon":"add"}]}'></header>
+    </div>
+
+    <div class="demo-block">
+      <p class="cap">С подписью</p>
+      <header data-ds-block="molecules.base.header-content"
+              data-hc-status="off" data-hc-after="off"
+              data-hc-title="Инвентаризации" data-hc-subtitle-text="Управление складом"
+              data-hc-config='{"actions":[{"label":"Создать инвентаризацию","icon":"add"},{"label":"Провести","icon":"add"},{"label":"Удалить","icon":"add"}]}'></header>
+    </div>
+
+    <div class="demo-block">
+      <p class="cap">Без поиска — Технологическая карта (статус + дополнение, без стрелки и подписи)</p>
+      <header data-ds-block="molecules.base.header-content"
+              data-hc-arrow="off" data-hc-subtitle="off" data-hc-search="off"
+              data-hc-title="Технологическая карта"
+              data-hc-config='{"actions":[{"label":"Редактировать","icon":"add"},{"label":"Добавить","icon":"add"}]}'></header>
+    </div>
+
+    <hr class="demo-sep">
+
+    <div class="demo-block">
+      <p class="cap">Расширенная конфигурация — основное и дополнительные действия + меню дополнительных действий</p>
+      <header data-ds-block="molecules.base.header-content"
+              data-hc-menu="on"
+              data-hc-config='{"actions":[{"label":"Экспорт","style":"neutral-outlined"},{"label":"Создать","style":"accent-filled"}]}'></header>
+    </div>
+  </div>
+
+</div>
+<script>
+  /* Механика стенда: тумблеры частей, пресеты ширины, журнал событий блока.
+     Разметку, поиск и меню обслуживает сама молекула; страница слушает события. */
+  (function () {
+    var inited = false;
+    function init() {
+      if (inited || !window.HeaderContent) return;
+      inited = true;
+      var st = document.getElementById('demo-state');
+      var root = document.getElementById('hc-live');
+      var view = document.getElementById('view');
+      var tg = Array.prototype.slice.call(document.querySelectorAll('.demo-bar__btn[data-part]'));
+
+      function refresh() {
+        var w = document.getElementById('panel').clientWidth;
+        var parts = {}, on = 0;
+        tg.forEach(function (b) {
+          var k = b.getAttribute('data-part');
+          var v = b.classList.contains('is-on');
+          parts[k] = v;
+          if (v) on++;
+        });
+        window.HeaderContent.set(root, parts);
+        st.textContent = 'ширина кадра: ' + w + ' px · частей включено: ' + on + ' из ' + tg.length;
+      }
+      tg.forEach(function (b) {
+        b.addEventListener('click', function () { b.classList.toggle('is-on'); refresh(); });
+      });
+      function setW(px) { view.style.setProperty('--panel-w', px + 'px'); refresh(); }
+
+      view.addEventListener('header-content-action', function (e) {
+        var d = e.detail || {};
+        var prefix = d.kind === 'menu' ? 'меню действий' : d.kind === 'back' ? 'стрелка назад' : 'кнопка';
+        st.textContent = prefix + ': ' + (d.label || d.action || '');
+      });
+      view.addEventListener('header-content-search', function (e) {
+        var d = e.detail || {};
+        if (d.state === 'open') st.textContent = 'поиск: открыт';
+        else if (d.state === 'close') st.textContent = 'поиск: закрыт';
+        else if (d.state === 'input') st.textContent = 'поиск: ' + (d.value ? '«' + d.value + '»' : 'запрос пуст');
+      });
+
+      document.getElementById('btn-w1440').onclick = function () { setW(1440); };
+      document.getElementById('btn-w1000').onclick = function () { setW(1000); };
+      document.getElementById('btn-w760').onclick = function () { setW(760); };
+      document.getElementById('btn-w360').onclick = function () { setW(360); };
+      refresh();
+    }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+</script>
+</body>
+</html>

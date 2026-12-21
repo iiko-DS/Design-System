@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · три шапки на molecules.documents.header-content</title>
+<link rel="icon" href="data:,">
+<!--
+  Демонстрационная страница трёх шапок раздела «Документы» на продуктовой конфигурации
+  molecules.documents.header-content (базовая молекула molecules.base.header-content приходит по parent).
+  Страница передаёт только пустые хосты и данные data-doc-*; разметку, CSS, поиск и меню строит база,
+  правила «Документов» применяет config.js через тонкий адаптер DocumentsHeaderContent:
+    1) редактирование черновика приходной накладной: edit / purchase-invoice / draft / 23460;
+    2) создание акта списания: create / write-off-act / draft (без номера → «Новый акт списания»);
+    3) просмотр проведённого внутреннего перемещения: view / internal-transfer / posted / 510013.
+  Визуалы — компоненты и токены ДС; события — header-content-action/header-content-search и documents-header-action.
+-->
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js?v=4" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.header-content" defer></script>
+<style>
+  /* раскладка страницы (вне ДС): поля и зазоры по гайду; визуалы — компоненты ДС и молекулы */
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-4x, 16px);
+    padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px);
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .demo-title { margin: 0; }
+  .demo-note { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  .demo-case { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-case__cap { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+
+  @media (max-width: 760px) {
+    .page { padding-left: var(--ds-space-4x, 16px); padding-right: var(--ds-space-4x, 16px); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="demo-case">
+    <h1 class="ds-text-header-s-20-normal-medium demo-title">Документы · три шапки</h1>
+    <p class="ds-text-body-s-14-normal-regular demo-note">Продуктовая молекула <code>molecules.documents.header-content</code> на базе <code>molecules.base.header-content</code>. Состояния переключаются атрибутами <code>data-doc-mode</code>, <code>data-doc-type</code>, <code>data-doc-status</code> и <code>data-doc-number</code>.</p>
+  </div>
+
+  <div class="ds-divider"></div>
+
+  <!-- 1. Редактирование черновика приходной накладной -->
+  <section class="demo-case" aria-labelledby="cap-invoice">
+    <p class="ds-text-caption-l-12-normal-regular demo-case__cap" id="cap-invoice">1. Редактирование черновика приходной накладной — <code>edit / purchase-invoice / draft</code></p>
+    <header id="hc-invoice" data-ds-block="molecules.documents.header-content"
+            data-doc-mode="edit" data-doc-type="purchase-invoice" data-doc-status="draft" data-doc-number="23460"></header>
+  </section>
+
+  <div class="ds-divider"></div>
+
+  <!-- 2. Создание акта списания -->
+  <section class="demo-case" aria-labelledby="cap-writeoff">
+    <p class="ds-text-caption-l-12-normal-regular demo-case__cap" id="cap-writeoff">2. Создание акта списания — <code>create / write-off-act / draft</code></p>
+    <header id="hc-writeoff" data-ds-block="molecules.documents.header-content"
+            data-doc-mode="create" data-doc-type="write-off-act" data-doc-status="draft"></header>
+  </section>
+
+  <div class="ds-divider"></div>
+
+  <!-- 3. Просмотр проведённого внутреннего перемещения -->
+  <section class="demo-case" aria-labelledby="cap-transfer">
+    <p class="ds-text-caption-l-12-normal-regular demo-case__cap" id="cap-transfer">3. Просмотр проведённого внутреннего перемещения — <code>view / internal-transfer / posted</code></p>
+    <header id="hc-transfer" data-ds-block="molecules.documents.header-content"
+            data-doc-mode="view" data-doc-type="internal-transfer" data-doc-status="posted" data-doc-number="510013"></header>
+  </section>
+
+  <div class="ds-divider"></div>
+
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demo-log" role="status" aria-live="polite">Действия: выберите кнопку, стрелку, поиск или пункт меню</p>
+
+</div>
+<script>
+  (function () {
+    'use strict';
+    var logEl = document.getElementById('demo-log');
+    function log(text) { if (logEl) logEl.textContent = text; }
+    var roots = Array.prototype.slice.call(document.querySelectorAll('[data-ds-block="molecules.documents.header-content"]'));
+
+    roots.forEach(function (root) {
+      function labelForRoot() {
+        var h = root.querySelector('.hc__heading');
+        return (h && h.textContent ? h.textContent.trim() : root.id);
+      }
+
+      /* событие действий продукта: кнопки, меню, стрелка (совместимое) */
+      root.addEventListener('documents-header-action', function (e) {
+        var d = e.detail || {};
+        var prefix = d.kind === 'menu' ? 'Пункт меню' : d.kind === 'back' ? 'Назад' : 'Кнопка';
+        log(prefix + ' · ' + labelForRoot() + ': ' + (d.label || d.action || ''));
+      });
+
+      /* событие поиска базовой молекулы: страница только слушает, открытие/закрытие/ввод делает блок */
+      root.addEventListener('header-content-search', function (e) {
+        var d = e.detail || {};
+        if (d.state === 'open') log('Поиск открыт · ' + labelForRoot());
+        else if (d.state === 'close') log('Поиск закрыт · ' + labelForRoot());
+        else if (d.state === 'input') log(d.value ? 'Поиск · ' + labelForRoot() + ': ' + d.value : 'Поиск · ' + labelForRoot() + ': запрос пуст');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

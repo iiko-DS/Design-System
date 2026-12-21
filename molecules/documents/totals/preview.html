@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Totals — «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.totals" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); overflow: hidden; background: var(--ds-color-surface-default, #ffffff); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержанию</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Totals — «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#profiles">Профили</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Totals — «Документы»</h1>
+    <p class="g-lead">Продуктовая конфигурация <code>molecules.documents.totals</code> на базе
+      <code>molecules.base.totals-footer</code>: подвал с итогами для журнала, карточки, услуг и продуктов.</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Страница передаёт профиль и значения, блок строит ячейки и форматирует числа.</p>
+      <h3 id="profiles">Профили</h3>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Профиль</th><th>Ячейки</th></tr></thead><tbody>
+        <tr><td><code>journal</code></td><td>Итого: · Сумма</td></tr>
+        <tr><td><code>card</code></td><td>Итого: · Сумма (с НДС) · Сумма НДС · Сумма без НДС</td></tr>
+        <tr><td><code>services</code></td><td>Итого: · Кол-во позиций · Сумма с НДС · Сумма НДС · Сумма без НДС</td></tr>
+        <tr><td><code>products</code></td><td>Итого: · Процент себестоимости · Общая сумма</td></tr>
+      </tbody></table></div>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <div class="g-live">
+        <div id="tfDocGuide" data-ds-block="molecules.documents.totals" data-doc-totals="journal"></div>
+      </div>
+      <div class="g-row g-row--8" style="margin-top:12px">
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="journal">Журнал</button>
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="card">Карточка</button>
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="services">Услуги</button>
+        <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="products">Продукты</button>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('tfDocGuide');
+    var VALUES = {
+      journal: { sum: 100000 },
+      card: { sumVat: 700, vat: 140, noVat: 560 },
+      services: { count: 5, sumVat: 240, vat: 100, noVat: 140 },
+      products: { costPercent: 20, total: 0.89 }
+    };
+    function apply(profile) {
+      if (window.DocumentsTotals) window.DocumentsTotals.apply(host, { profile: profile, values: VALUES[profile] || {} });
+    }
+    document.querySelectorAll('[data-profile]').forEach(function (b) {
+      b.addEventListener('click', function () { apply(b.getAttribute('data-profile')); });
+    });
+    function init() { if (window.DSBlocks && window.DocumentsTotals) apply('journal'); }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

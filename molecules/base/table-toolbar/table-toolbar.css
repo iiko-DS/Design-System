@@ -1,0 +1,101 @@
+/* table-toolbar — базовая молекула DSBlocks: панель управления таблицей.
+   Один блок с режимами default | selection; разметка и поведение — table-toolbar.js.
+   Визуальные значения — только токены и компоненты ДС (Button, Button icon, Divider, Icon size).
+   Структура: .tha__left (заголовок, слоты after/filters/chips, группа выделения)
+              .tha__right (слот actions, основное действие со счётчиком). */
+
+.tha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: var(--ds-space-2x, 8px);
+  gap: var(--ds-space-2x, 8px);
+  min-height: 36px;
+  box-sizing: border-box;
+  font-family: var(--ds-font-family, 'Roboto', 'Helvetica Neue', Arial, sans-serif);
+}
+.tha[hidden] { display: none !important; }
+.tha [hidden] { display: none !important; }
+
+.tha__left {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-4x, 16px);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.tha__right {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2x, 8px);
+  flex: none;
+  margin-left: auto;
+}
+
+.tha__title {
+  font-size: var(--ds-font-body-m-16-normal-medium-size);
+  line-height: var(--ds-font-body-m-16-normal-medium-line);
+  letter-spacing: var(--ds-font-body-m-16-normal-medium-spacing);
+  font-weight: var(--ds-font-body-m-16-normal-medium-weight);
+  color: var(--ds-color-text-primary, #333333);
+  white-space: nowrap;
+}
+
+.tha__after { display: flex; align-items: center; gap: var(--ds-space-4x, 16px); min-width: 0; }
+.tha__divider { width: 1px; height: var(--ds-size-4x, 16px); flex: none; }
+.tha__filters { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+.tha__chips { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+.tha__actions { display: inline-flex; align-items: center; gap: var(--ds-space-2x, 8px); }
+
+.tha__sel { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+.tha__sel .tha__title { white-space: nowrap; }
+.tha:not(.tha--selection) .tha__sel { display: none; }
+
+/* режим выделения: вместо заголовка/фильтров/чипов/слота after — группа «Выбрано: N» */
+.tha--selection > .tha__left > [data-tt-title],
+.tha--selection > .tha__left > .tha__after,
+.tha--selection > .tha__left > .tha__filters,
+.tha--selection > .tha__left > .tha__chips { display: none; }
+
+/* текстовое действие (крестик очистки) — без кнопочной плашки */
+.tha__text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2x, 8px);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--ds-font-body-s-14-normal-regular-size);
+  line-height: var(--ds-font-body-s-14-normal-regular-line);
+  letter-spacing: var(--ds-font-body-s-14-normal-regular-spacing);
+  font-weight: var(--ds-font-body-s-14-normal-regular-weight);
+  color: var(--ds-color-text-primary, #333333);
+  cursor: pointer;
+}
+.tha__text-action:hover .ds-icon-size { opacity: .72; }
+.tha__text-action:focus-visible {
+  outline: 2px solid var(--ds-color-icon-accent, #448aff);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* переключатели частей (нет атрибута — часть показана) */
+.tha[data-tt-title="off"] > .tha__left > [data-tt-title],
+.tha[data-tt-after="off"] > .tha__left > .tha__after,
+.tha[data-tt-filters="off"] > .tha__left > .tha__filters,
+.tha[data-tt-chips="off"] > .tha__left > .tha__chips,
+.tha[data-tt-selection="off"] > .tha__left > .tha__sel,
+.tha[data-tt-actions="off"] > .tha__right { display: none; }
+
+/* пустые слоты не занимают место в строке */
+.tha [data-tt-slot]:empty { display: none; }
+.tha__after:not(:has(*)) { display: none; }
+
+.tha__primary .ds-btn__label { white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tha__text-action .ds-icon-size { transition: opacity .12s ease; }
+}

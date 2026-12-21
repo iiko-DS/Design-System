@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabs Bar · «Документы» · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.documents.tabs-bar" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 96px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Tabs Bar · «Документы»</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Tabs Bar · Документы</h1>
+    <p class="g-lead">Продуктовая разновидность <code>molecules.documents.tabs-bar</code> — готовые наборы вкладок «Документов»: журнал, распределение, карточка и карточка с продуктами.</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Профили: <code>journal</code> (Активные / Неактивные / Удалённые), <code>journal-distribution</code> (Распределено / Не распределено / Удалённые), <code>card</code> (Детали / Товары / История), <code>card-products</code> (Детали / Продукты / История).</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Журнал документов: вкладки Active / Inactive / Deleted.</li>
+        <li>Карточка документа: детали, табличная часть и история изменений.</li>
+        <li>Когда нужны счётчики вкладок из данных страницы.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="molecules.documents.tabs-bar" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="molecules.documents.tabs-bar"
+     data-doc-tabs="journal"
+     data-doc-counts='{"active":11,"inactive":7,"deleted":2}'
+     data-doc-active="active"&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-doc-tabs</code></td><td>Профиль: `journal`, `journal-distribution`, `card`, `card-products`</td></tr><tr><td><code>data-doc-counts</code></td><td>JSON счётчиков по id вкладки</td></tr><tr><td><code>data-doc-active</code></td><td>id активной вкладки</td></tr><tr><td><code>data-doc-config</code></td><td>JSON переопределений `{profile,active,counts,items}`</td></tr><tr><td><code>data-tb-*</code></td><td>Пробрасываются в базовый Tabs Bar</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>DocumentsTabsBar.resolve(input)</code> — вычислить настройки по профилю;</li>
+        <li><code>apply(root, input)</code>, <code>applyAll(scope)</code>, <code>setActive(root, id)</code>, <code>setCount(root, id, n)</code>.</li>
+        <li><code>documents-tabs-change</code> — <code>{id,label,index,item,profile,blockId}</code>.</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Наследует доступность базы: роли <code>tablist</code>/<code>tab</code>, <code>aria-selected</code>, клавиатура стрелками, Home/End.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div id="guideHost" data-ds-block="molecules.documents.tabs-bar"
+             data-doc-tabs="journal"
+             data-doc-counts='{"active":11,"inactive":7,"deleted":2}'
+             data-doc-active="active"></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  host.addEventListener('documents-tabs-change', function (e) { log.textContent = 'Вкладка: ' + e.detail.label + ' (' + e.detail.id + ')'; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · продуктовая конфигурация header-content — демостенд</title>
+<link rel="icon" href="data:,">
+<!--
+  Демостенд продуктовой конфигурации molecules.documents.header-content (папка molecules/documents/header-content/).
+  Подключение: connect.js с data-blocks="molecules.documents.header-content"; базовая молекула
+  molecules.base.header-content приходит автоматически как parent. Страница передаёт только хост
+  и данные data-doc-*; разметку, CSS и поведение шапки даёт базовая молекула, а правила «Документов»
+  (config.js) применяет тонкий адаптер DocumentsHeaderContent.
+  Переключатели: режим (журнал / создание / редактирование / просмотр), тип документа, статус, номер.
+  Все визуальные элементы — компоненты и токены ДС; своих стилей визуалов нет, только раскладка стенда.
+-->
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js?v=4" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.header-content" defer></script>
+<style>
+  /* раскладка демостенда (вне ДС): поля/зазоры по гайду; визуалы — компоненты ДС и молекулы */
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-4x, 16px);
+    padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px);
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .demo-title { margin: 0; }
+  .demo-note { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  .demo-controls { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-label { color: var(--ds-color-text-secondary, #616161); min-width: 68px; }
+  .demo-number { width: 200px; max-width: 100%; }
+  .demo-stage { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+  .demo-log--note { min-height: 0; }
+
+  @media (max-width: 760px) {
+    .page { padding-left: var(--ds-space-4x, 16px); padding-right: var(--ds-space-4x, 16px); }
+    .demo-label { min-width: 0; flex: 0 0 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="demo-controls">
+    <h1 class="ds-text-header-s-20-normal-medium demo-title">Документы · продуктовая конфигурация header-content</h1>
+    <p class="ds-text-body-s-14-normal-regular demo-note">Одна продуктовая молекула <code>molecules.documents.header-content</code> на базе <code>molecules.base.header-content</code>. Переключите режим, тип или статус — состав шапки, кнопки, иконки и меню соберутся по правилам <code>config.js</code>.</p>
+
+    <div class="demo-row" role="group" aria-label="Режим">
+      <span class="ds-text-caption-l-12-normal-regular demo-label">Режим</span>
+      <div class="demo-row" id="modeBar"></div>
+    </div>
+    <div class="demo-row" role="group" aria-label="Тип документа">
+      <span class="ds-text-caption-l-12-normal-regular demo-label">Тип</span>
+      <div class="demo-row" id="typeBar"></div>
+    </div>
+    <div class="demo-row" role="group" aria-label="Статус и номер">
+      <span class="ds-text-caption-l-12-normal-regular demo-label">Статус</span>
+      <div class="demo-row" id="statusBar"></div>
+      <div class="ds-input ds-input--m ds-input--populated demo-number">
+        <div class="ds-input__frame">
+          <div class="ds-input__content">
+            <label class="ds-input__label" for="docNumber">Номер</label>
+            <input class="ds-input__field" id="docNumber" type="text" value="23460" autocomplete="off">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ds-divider"></div>
+
+  <!-- Живой блок: только хост и данные; разметку/действия/меню строит база по config.js -->
+  <div class="demo-stage">
+    <header id="docHeader" data-ds-block="molecules.documents.header-content"
+            data-doc-mode="edit" data-doc-type="purchase-invoice" data-doc-status="draft" data-doc-number="23460" data-doc-title=""></header>
+  </div>
+
+  <div class="ds-divider"></div>
+
+  <div class="demo-controls">
+    <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoState" role="status" aria-live="polite">…</p>
+    <p class="ds-text-caption-l-12-normal-regular demo-log demo-log--note" id="demoNotes"></p>
+    <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoAction">Действия: выберите кнопку, стрелку или пункт меню</p>
+  </div>
+
+</div>
+<script>
+  (function () {
+    'use strict';
+    var state = { mode: 'edit', type: 'purchase-invoice', status: 'draft', number: '23460' };
+    var root = document.getElementById('docHeader');
+    var modeBar = document.getElementById('modeBar');
+    var typeBar = document.getElementById('typeBar');
+    var statusBar = document.getElementById('statusBar');
+    var stateEl = document.getElementById('demoState');
+    var notesEl = document.getElementById('demoNotes');
+    var actionEl = document.getElementById('demoAction');
+    var numberInput = document.getElementById('docNumber');
+    var inited = false;
+
+    var MODES = [
+      { key: 'journal', label: 'Журнал' },
+      { key: 'create', label: 'Создание' },
+      { key: 'edit', label: 'Редактирование' },
+      { key: 'view', label: 'Просмотр' }
+    ];
+    var STATUSES = [
+      { key: 'draft', label: 'Черновик' },
+      { key: 'posted', label: 'Проведён' }
+    ];
+
+    function cfg() { return window.DocumentsHeaderContentConfig || null; }
+    function btnClass(active) { return 'ds-btn ds-btn--s ' + (active ? 'ds-btn--accent ds-btn--filled' : 'ds-btn--neutral ds-btn--outlined'); }
+    function buildButtons(host, list, kind) {
+      host.innerHTML = '';
+      list.forEach(function (item) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = btnClass(false);
+        b.setAttribute('data-kind', kind);
+        b.setAttribute('data-key', item.key);
+        b.textContent = item.label;
+        b.addEventListener('click', function () {
+          if (kind === 'mode') {
+            state.mode = item.key;
+            if (item.key === 'journal') { /* статус/тип не влияют на журнал */ }
+            else if (item.key === 'view') state.status = 'posted';
+            else { state.status = 'draft'; if (!state.number) { state.number = numberInput.value || '23460'; numberInput.value = state.number; } }
+            if (item.key === 'create') { state.number = ''; numberInput.value = ''; }
+          } else if (kind === 'type') {
+            state.type = item.key;
+            if (state.mode === 'journal') state.mode = 'edit';
+          } else {
+            state.status = item.key;
+            if (state.mode === 'journal') state.mode = 'edit';
+          }
+          apply();
+        });
+        host.appendChild(b);
+      });
+    }
+
+    function markActive(host, kind, activeKey) {
+      Array.prototype.forEach.call(host.querySelectorAll('button'), function (b) {
+        b.className = btnClass(b.getAttribute('data-key') === activeKey);
+      });
+    }
+
+    function renderControls() {
+      var c = cfg();
+      if (!c) return;
+      var types = [];
+      for (var k in c.types) if (Object.prototype.hasOwnProperty.call(c.types, k)) types.push({ key: k, label: c.types[k].label });
+      if (!typeBar.childElementCount) {
+        buildButtons(modeBar, MODES, 'mode');
+        buildButtons(typeBar, types, 'type');
+        buildButtons(statusBar, STATUSES, 'status');
+      }
+      markActive(modeBar, 'mode', state.mode);
+      markActive(typeBar, 'type', state.type);
+      markActive(statusBar, 'status', state.status);
+      numberInput.disabled = state.mode === 'journal';
+    }
+
+    function apply() {
+      if (!window.DocumentsHeaderContent) return;
+      root.setAttribute('data-doc-mode', state.mode);
+      root.setAttribute('data-doc-type', state.type);
+      root.setAttribute('data-doc-status', state.status);
+      root.setAttribute('data-doc-number', state.number || '');
+      var res = window.DocumentsHeaderContent.apply(root, {
+        mode: state.mode,
+        type: state.type,
+        status: state.status,
+        number: state.number || '',
+        title: ''
+      });
+      renderControls();
+      if (!res) { stateEl.textContent = 'Конфигурация не загружена'; return; }
+      var actions = (res.actions || []).map(function (a) {
+        var s = a.label + ' [' + (a.priority != null ? a.priority : '') + (a.primary ? ', primary' : '') + ']';
+        return s;
+      }).join(' · ');
+      stateEl.textContent = 'Режим: ' + res.mode + (res.type ? ' · тип: ' + res.typeLabel : '') + (res.status ? ' · статус: ' + res.status : '') +
+        ' · поиск: ' + (res.parts.search ? 'да' : 'нет') + ' · назад: ' + (res.parts.arrow ? 'да' : 'нет') +
+        ' · статус: ' + (res.parts.status ? 'да' : 'нет') + ' · меню: ' + (res.parts.menu ? 'да' : 'нет') +
+        (actions ? ' · кнопки: ' + actions : ' · кнопок нет');
+      notesEl.textContent = res.needsClarification && res.needsClarification.length ? 'Требует уточнения: ' + res.needsClarification.join(' ') : '';
+    }
+
+    root.addEventListener('header-content-search', function (e) {
+      var d = e.detail || {};
+      if (d.state === 'open') actionEl.textContent = 'Поиск открыт';
+      else if (d.state === 'close') actionEl.textContent = 'Поиск закрыт';
+      else if (d.state === 'input') actionEl.textContent = d.value ? 'Поиск: ' + d.value : 'Поиск: запрос пуст';
+    });
+
+    root.addEventListener('documents-header-action', function (e) {
+      var d = e.detail || {};
+      actionEl.textContent = (d.kind === 'menu' ? 'Пункт меню: ' : d.kind === 'back' ? 'Действие: ' : 'Кнопка: ') + (d.label || d.action || '');
+    });
+
+    numberInput.addEventListener('input', function () { state.number = numberInput.value; apply(); });
+
+    function init() {
+      if (inited || !window.DSBlocks || !window.DocumentsHeaderContent) return;
+      inited = true;
+      renderControls();
+      apply();
+    }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+</script>
+</body>
+</html>

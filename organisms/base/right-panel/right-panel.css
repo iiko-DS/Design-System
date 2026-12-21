@@ -1,0 +1,80 @@
+/* right-panel — базовый организм DSBlocks: правая панель-контейнер.
+   Каркас — Card ДС (ds-card, ds-card--shadow), затемнение — Backdrop (ds-backdrop).
+   Правила перенесены из organisms/app-right-panel/app-right-panel.css (легаси не меняется);
+   добавлена обёртка .rp (панель + затемнение) и режим fixed. */
+
+.rp {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.rp--fixed { position: fixed; z-index: 1000; }
+.rp[hidden] { display: none !important; }
+.rp [hidden] { display: none !important; }
+
+.rp-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: .4;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.rp__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  width: var(--rp-width, 500px);
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+.rp__frame {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+.rp .ds-card__header {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ds-space-2x, 8px);
+}
+.rp__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.rp__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.rp__close:focus-visible {
+  outline: 2px solid var(--ds-color-icon-accent, #448aff);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.rp .ds-card__content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.rp .ds-card__footer { flex: none; }
+.rp [data-rp-slot="footer"]:empty { display: none; }
+.rp [data-rp-slot="body"]:empty { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rp__panel { transition: transform .16s ease; }
+}

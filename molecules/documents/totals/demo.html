@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · totals — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.totals" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-label { color: var(--ds-color-text-secondary, #616161); min-width: 100px; }
+  .demo-stage { position: relative; min-height: 80px; }
+  @media (max-width: 760px) { .page { padding-left: 16px; padding-right: 16px; } .demo-label { min-width: 0; flex: 0 0 100%; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Документы · totals</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    Профили: <code>journal</code> (Итого + сумма), <code>card</code> (с НДС / НДС / без НДС), <code>services</code> (кол-во позиций + суммы),
+    <code>products</code> (процент себестоимости, общая сумма).</p>
+  <div class="demo-row" role="group" aria-label="Профиль">
+    <span class="ds-text-caption-l-12-normal-regular demo-label">Профиль</span>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="journal">journal</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="card">card</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="services">services</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="products">products</button>
+  </div>
+  <div class="demo-stage">
+    <div id="tfHost" data-ds-block="molecules.documents.totals" data-doc-totals="journal"></div>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('tfHost');
+    var VALUES = {
+      journal: { sum: 100000 },
+      card: { sumVat: 700, vat: 140, noVat: 560 },
+      services: { count: 5, sumVat: 240, vat: 100, noVat: 140 },
+      products: { costPercent: 20, total: 0.89 }
+    };
+    function apply(profile) {
+      if (!window.DocumentsTotals) return;
+      window.DocumentsTotals.apply(host, { profile: profile, values: VALUES[profile] || {} });
+    }
+    document.querySelectorAll('[data-profile]').forEach(function (b) {
+      b.addEventListener('click', function () { apply(b.getAttribute('data-profile')); });
+    });
+    function init() { if (window.DSBlocks && window.DocumentsTotals) apply('journal'); }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Right Panel · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.right-panel" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-stage { position: relative; height: 520px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-4x, 8px); overflow: hidden; background: var(--ds-color-surface-default, #fff); }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-body { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Right Panel · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.right-panel</code> — каркас правой панели: Card ДС с заголовком и крестиком, слоты <code>body</code>/<code>footer</code>, Backdrop, Esc и закрытие по подложке.</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnOpen"><span class="ds-btn__label">Открыть панель</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnTitle"><span class="ds-btn__label">Сменить заголовок</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+  <div class="demo-stage">
+    <div id="rpHost" data-ds-block="organisms.base.right-panel"
+         data-rp-title="Панель" data-rp-width="500px">
+      <div data-rp-slot="body">
+        <div class="demo-body">
+          <p class="ds-text-body-m-16-normal-regular" style="margin:0">Тело панели: слот <code>body</code>. Содержимое задаёт страница или организм-потомок.</p>
+          <label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label>
+        </div>
+      </div>
+      <div data-rp-slot="footer">
+        <div class="ds-card__footer__action">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-demo-apply><span class="ds-btn__label">Применить</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('rpHost');
+    var log = document.getElementById('demoLog');
+    document.getElementById('btnOpen').addEventListener('click', function () { window.RightPanel.open(host); });
+    document.getElementById('btnTitle').addEventListener('click', function () { window.RightPanel.setTitle(host, 'Заголовок изменён'); });
+    host.addEventListener('right-panel-open', function () { log.textContent = 'Открыта'; });
+    host.addEventListener('right-panel-close', function (e) { log.textContent = 'Закрыта: ' + e.detail.reason; });
+    host.addEventListener('click', function (e) {
+      if (e.target.closest('[data-demo-apply]')) window.RightPanel.close(host, 'apply');
+    });
+  })();
+</script>
+</body>
+</html>

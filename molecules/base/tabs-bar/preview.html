@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabs Bar · базовая молекула · гайд</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../../components-web/guide/guide.css">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="molecules.base.tabs-bar" defer></script>
+<script src="../../../components-web/guide/toc.js" defer></script>
+<style>
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .g-live { border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-6x, 12px); padding: var(--ds-space-4x, 16px); background: var(--ds-color-surface-default, #ffffff); }
+  .g-live-stage { position: relative; min-height: 96px; }
+  .g-live .demo-log { min-height: 20px; margin: 8px 0 0; color: var(--ds-color-text-secondary, #616161); }
+  .g-live .demo-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); align-items: center; margin-bottom: var(--ds-space-3x, 12px); }
+</style>
+</head>
+<body>
+<a class="g-skip" href="#main">Перейти к содержимому</a>
+<header class="g-topbar">
+  <span class="g-topbar__title">Tabs Bar · базовая молекула</span>
+  <span class="g-topbar__note">Дизайн-система iiko</span>
+</header>
+<div class="g-page g-page--toc">
+  <nav class="g-toc" aria-label="Содержание страницы">
+    <p class="g-toc__title">Содержание</p>
+    <a class="g-nav__h2" href="#about">Что это</a>
+    <a class="g-nav__sub" href="#when">Когда использовать</a>
+    <a class="g-nav__sub" href="#connect">Подключение</a>
+    <a class="g-nav__sub" href="#api">API и события</a>
+    <a class="g-nav__sub" href="#a11y">Доступность</a>
+    <a class="g-nav__h2" href="#live">Живой пример</a>
+  </nav>
+  <main class="g-main" id="main">
+    <h1 class="g-title">Tabs Bar</h1>
+    <p class="g-lead">Базовая молекула <code>molecules.base.tabs-bar</code> — строка вкладок на компоненте Tabs ДС: активная вкладка, счётчики, роли <code>tablist</code>/<code>tab</code> и клавиатурная навигация.</p>
+    <section>
+      <h2 class="g-sect-title" id="about">Что это</h2>
+      <p class="g-cap">Один блок вместо ручной сборки <code>.ds-tabs</code>: разметку, счётчики, активное состояние и клавиатуру строит <code>TabsBar</code>.</p>
+      <h3 id="when">Когда использовать</h3>
+      <ul class="g-rules">
+        <li>Вкладки журнала документов и карточки документа.</li>
+        <li>Переключение разделов внутри страницы без перезагрузки; счётчики обновляются через <code>setCount</code>.</li>
+        <li>В «Документах» — только через продуктовую разновидность <code>molecules.documents.tabs-bar</code>.</li>
+      </ul>
+      <h3 id="connect">Подключение</h3>
+      <p class="g-cap">Подключение через <code>connect.js</code> с <code>data-blocks</code> и пустой хост с параметрами.</p>
+      <pre class="g-note"><code>&lt;script src="…/connect.js" data-app="documents"
+        data-blocks="molecules.base.tabs-bar" defer&gt;&lt;/script&gt;
+
+&lt;div data-ds-block="molecules.base.tabs-bar"
+     data-tb-items='[{"id":"all","label":"Все","count":12},{"id":"draft","label":"Черновики","count":3}]'
+     data-tb-active="all"
+     data-tb-label="Документы"&gt;&lt;/div&gt;</code></pre>
+      <div class="pg-tokens-wrap"><table class="pg-tokens"><thead><tr><th>Атрибут</th><th>Значение</th></tr></thead><tbody><tr><td><code>data-tb-items</code></td><td>JSON массива вкладок `{id,label,count,disabled}`</td></tr><tr><td><code>data-tb-active</code></td><td>id активной вкладки</td></tr><tr><td><code>data-tb-label</code></td><td>aria-label списка вкладок</td></tr><tr><td><code>data-tb-level</code></td><td>`1` или `2` (уровень вкладок)</td></tr><tr><td><code>data-tb-counters</code></td><td>`on` / `off` — показывать ли счётчики</td></tr><tr><td><code>data-tb-config</code></td><td>JSON настроек (альтернатива атрибутам)</td></tr></tbody></table></div>
+      <h3 id="api">API и события</h3>
+      <ul class="g-rules">
+        <li><code>TabsBar.render / mount / update(host, config)</code> — построить строку вкладок;</li>
+        <li><code>setActive(host, id)</code>, <code>setItems(host, items)</code>, <code>setCount(host, id, n)</code>, <code>getActive(host)</code>, <code>getItems(host)</code>.</li>
+        <li><code>tabs-bar-change</code> — <code>{id,label,index,item,blockId}</code> (bubbles).</li>
+      </ul>
+      <h3 id="a11y">Доступность</h3>
+      <ul class="g-rules">
+        <li>Роли <code>role="tablist"</code> / <code>role="tab"</code>, <code>aria-selected</code>, <code>aria-label</code> на списке.</li>
+        <li>Клавиатура: <code>ArrowLeft</code>/<code>ArrowRight</code>/<code>Home</code>/<code>End</code>, <code>Enter</code>/<code>Space</code>; фокус виден акцентной рамкой.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="g-sect-title" id="live">Живой пример</h2>
+      <p class="g-cap">Блок собран из библиотеки ДС; параметры задаются атрибутами хоста или через API.</p>
+      <div class="g-live">
+        <div id="guideHost" data-ds-block="molecules.base.tabs-bar" data-tb-label="Документы"
+             data-tb-items='[{"id":"all","label":"Все","count":12},{"id":"draft","label":"Черновики","count":3},{"id":"deleted","label":"Удалённые","count":1}]'
+             data-tb-active="all"></div>
+        <p class="ds-text-caption-l-12-normal-regular demo-log" id="guideLog">События появятся здесь.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(function () {
+  var host = document.getElementById('guideHost');
+  var log = document.getElementById('guideLog');
+  host.addEventListener('tabs-bar-change', function (e) { log.textContent = 'Активная вкладка: ' + e.detail.label + ' (' + e.detail.id + ')'; });
+})();
+</script>
+</body>
+</html>

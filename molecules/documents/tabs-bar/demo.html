@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · tabs-bar — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.tabs-bar" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Документы · tabs-bar</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    Профили: <code>journal</code>, <code>journal-distribution</code>, <code>card</code>, <code>card-products</code>.</p>
+  <div class="demo-row" role="group" aria-label="Профиль">
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="journal">Журнал</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="journal-distribution">Распределение</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="card">Карточка</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-profile="card-products">Продукты</button>
+  </div>
+  <div id="tbHost" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="journal"></div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">Выберите вкладку.</p>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('tbHost');
+    var log = document.getElementById('demoLog');
+    var PROFILE = 'journal';
+    var COUNTS = {
+      journal: { active: 11, inactive: 7, deleted: 2 },
+      'journal-distribution': { distributed: 11, undistributed: 7, deleted: 2 },
+      card: {}, 'card-products': {}
+    };
+    function apply(profile) {
+      PROFILE = profile;
+      if (!window.DocumentsTabsBar) return;
+      window.DocumentsTabsBar.apply(host, { profile: profile, counts: COUNTS[profile] || {} });
+    }
+    document.querySelectorAll('[data-profile]').forEach(function (b) {
+      b.addEventListener('click', function () { apply(b.getAttribute('data-profile')); });
+    });
+    host.addEventListener('documents-tabs-change', function (e) { log.textContent = 'Активно: ' + e.detail.label + ' (' + e.detail.id + ')'; });
+    function init() { if (window.DSBlocks && window.DocumentsTabsBar) apply('journal'); }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>
