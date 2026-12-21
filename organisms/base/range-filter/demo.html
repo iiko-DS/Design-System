@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Range Filter · базовый организм — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav
+        data-blocks="organisms.base.range-filter" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); }
+  .demo-log { min-height: 20px; margin: 0; color: var(--ds-color-text-secondary, #616161); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Range Filter · базовый организм</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    <code>organisms.base.range-filter</code> — диапазонный фильтр числового столбца: поля «От»/«До», «Нулевая сумма», «Сбросить» / «Применить».</p>
+  <div class="demo-row">
+    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnOpen" aria-haspopup="menu" aria-expanded="false"><span class="ds-btn__label">Фильтр суммы</span></button>
+  </div>
+  <p class="ds-text-caption-l-12-normal-regular demo-log" id="demoLog">События появятся здесь.</p>
+</div>
+<div id="rfHost" data-ds-block="organisms.base.range-filter"></div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('rfHost');
+    var log = document.getElementById('demoLog');
+    var btn = document.getElementById('btnOpen');
+    var applied = { zero: false, from: null, to: null, fromRaw: '', toRaw: '' };
+    btn.addEventListener('click', function () {
+      if (window.RangeFilter.isOpen(host)) { window.RangeFilter.close(host, 'toggle'); return; }
+      window.RangeFilter.open(host, btn, {
+        ariaLabel: 'Фильтр: Сумма', labels: { fromAria: 'Сумма от', toAria: 'Сумма до', zero: 'Нулевая сумма' },
+        zero: applied.zero, from: applied.from, to: applied.to, fromRaw: applied.fromRaw, toRaw: applied.toRaw
+      });
+    });
+    host.addEventListener('range-filter-apply', function (e) {
+      applied = { zero: e.detail.zero, from: e.detail.from, to: e.detail.to, fromRaw: e.detail.fromRaw, toRaw: e.detail.toRaw };
+      log.textContent = 'Применено: ' + JSON.stringify(e.detail);
+    });
+    host.addEventListener('range-filter-reset', function () {
+      applied = { zero: false, from: null, to: null, fromRaw: '', toRaw: '' };
+      log.textContent = 'Сброшено';
+    });
+  })();
+</script>
+</body>
+</html>
