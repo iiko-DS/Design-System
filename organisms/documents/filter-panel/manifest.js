@@ -1,6 +1,6 @@
 /* DSBlocks manifest: продуктовая конфигурация «filter-panel» раздела «Документы».
    Панель «Фильтры»: профиль journal (3 поля из макета), journal-extended (4 поля с получателем),
-   journal-short (алиас journal). Floating label, «Сбросить фильтры» с красным крестиком, «Отменить» / «Применять».
+   journal-short (алиас journal). Floating label, «Сбросить фильтры» с красным крестиком, «Отмена» / «Применить».
    База — organisms.base.filter-panel (deps: organisms.base.right-panel), продуктовые правила —
    config.js (window.DocumentsFilterPanelConfig), адаптер — filter-panel.js. */
 DSBlocks.register({

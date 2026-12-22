@@ -475,7 +475,7 @@ Design-System/
 - **Figma-выравнивание:** шапка (стили, меню, иконки, negative-пункты, `primaryDisabled`/
   `disabledActions`/`menuItems`), реквизиты (icons, секции-карточки, `actionsPlacement: 'top'`,
   даты со временем, ссылки/действия), фильтры (`journal` 3 поля, `journal-extended`,
-  floating label, всегда видимый сброс с красным крестиком, «Отменить»/«Применять»), пикер
+  floating label, всегда видимый сброс с красным крестиком, «Отмена»/«Применить»), пикер
   («Поиск», «Отмена», подзаголовок, иконка фильтра, иконки строк), диалоги (`info-invoice`
   столбцом, `attention`, `delete-invoice`), иконка `replace-product` → `add`.
 - **Сценарии и каталог:** рецепты таблиц (40px, редактируемые ячейки, скрытие колонок,
@@ -508,3 +508,25 @@ Design-System/
   прототипам — 352/352 (0 FAIL), функциональные сценарии — 229/229 (0 FAIL), демо/гайды
   блоков — 12/12. Детали — [`docs/documents-blocks.md`](documents-blocks.md) § 6,
   [`docs/documents-recipes.md`](documents-recipes.md) § 9.
+
+### 12.10. Четвёртый проход: общая сетка страницы и пятый прототип (21.12.2026)
+
+- **`molecules/base/page-grid`** — базовая молекула DSBlocks (только CSS, v1.2.0): поля
+  контент-зоны 20 / 30 / 24 (на ≤1160 — 16 по бокам), шаг блоков 16, полоса → таблица 8; `.frame`,
+  `.page`, `.page[data-page-scroll]`. Подключена ко всем пяти прототипам раздела «Документы»
+  (`documents.html`, `documents-mass-post.html`, `documents-search.html`,
+  `documents-mass-delete.html`, `documents-accounts-postings.html`), локальные поля/шаги со страниц
+  сняты. Гайд — `molecules/base/page-grid/preview.html`, значения — `molecules/base/page-grid/readme.md`.
+- **Пятый прототип `documents-accounts-postings.html` (PB-4641 · PB-8725 · PB-8682 · PB-4671)** —
+  на блоках: `molecules.base.page-grid`, `molecules.documents.header-content`, `tabs-bar`,
+  `table-toolbar`, `totals`, `molecules.documents.alert-dialog`, `molecules.base.snackbar`,
+  `organisms.documents.requisites` («Детали»), `organisms.documents.filter-panel` (фильтры журнала и
+  проводок), `molecules.base.menu` («Создать», «Столбцы»).
+- **Каталог:** 28 блоков (17 базовых, 11 продуктовых); 3 фикстуры `ds-blocks-demo*` вне каталога;
+  `tools/blocks-catalog.mjs --check` — 28/28, 0 ошибок; `blocks/catalog.json` синхронизирован.
+- **Подписи панели фильтров:** «Отмена» / «Применить» приведены к базе и гайду в
+  `organisms/documents/filter-panel` (`config.js`, `manifest.js`, `for-ai.md`) — единообразно во всех
+  прототипах.
+- **Прототипы:** шапки-комментарии кода перечисляют фактический состав `data-blocks`; версия общего
+  скрипта `documents-mass-post.js` синхронизирована (`?v=132` в `documents.html` и
+  `documents-mass-post.html`).
