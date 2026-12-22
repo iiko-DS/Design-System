@@ -60,7 +60,7 @@
       fields.push(f);
     });
     if (Object.prototype.toString.call(input.fields) === '[object Array]') fields = clone(input.fields);
-    var labels = Object.assign({ reset: 'Сбросить фильтры', cancel: 'Отменить', apply: 'Применять' }, input.labels || {});
+    var labels = Object.assign({ reset: 'Сбросить фильтры', cancel: 'Отмена', apply: 'Применить' }, input.labels || {});
     return {
       title: input.title || profile.title || 'Фильтры',
       ariaLabel: profile.ariaLabel || 'Фильтры',

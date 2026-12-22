@@ -78,6 +78,24 @@ Figma: `https://www.figma.com/design/y5ogJym7oVoJYm0rdbJouH/`.
   `molecules.documents.header-content`, `molecules.documents.table-toolbar` и
   `molecules.documents.totals`.
 
+### Текущее подключение прототипов раздела (21.12.2026)
+
+Все пять прототипов `ProtoApp-Draft/Склад/Документы/*` используют общую сетку
+`molecules.base.page-grid` (`.page[data-page-scroll]`, поля 20/30/24, шаг 16, перед таблицей 8).
+
+| Прототип | DSBlocks в `data-blocks` |
+|---|---|
+| `documents.html` | `molecules.base.page-grid`, `molecules.documents.header-content`, `molecules.documents.tabs-bar`, `molecules.documents.table-toolbar`, `molecules.documents.totals`, `molecules.documents.alert-dialog`, `molecules.base.snackbar`, `molecules.base.linear-progress`, `molecules.base.menu`, `organisms.base.right-panel` |
+| `documents-mass-post.html` | то же, что `documents.html` |
+| `documents-search.html` | то же + `organisms.base.range-filter` |
+| `documents-mass-delete.html` | `molecules.base.page-grid`, `molecules.documents.header-content`, `molecules.documents.tabs-bar`, `molecules.documents.table-toolbar`, `molecules.documents.totals`, `molecules.documents.alert-dialog`, `molecules.base.snackbar` |
+| `documents-accounts-postings.html` | `molecules.base.page-grid`, `molecules.documents.header-content`, `molecules.documents.tabs-bar`, `molecules.documents.table-toolbar`, `molecules.documents.totals`, `molecules.documents.alert-dialog`, `molecules.base.snackbar`, `organisms.documents.requisites`, `organisms.documents.filter-panel`, `molecules.base.menu` |
+
+Из каталога в этих пяти прототипах не задействованы `molecules.documents.search-select`,
+`organisms.documents.column-filter`, `organisms.documents.product-picker`,
+`organisms.documents.change-history` — они проверяются рецептами `documents-recipes.md` и
+ИИ-сборкой `_verify-tmp/documents-ai-assembly.html`.
+
 ## 4. Состав библиотеки
 
 Статусы: **canonical** — блок готов и используется, **base** — базовая сущность для будущих
@@ -133,9 +151,11 @@ Figma: `https://www.figma.com/design/y5ogJym7oVoJYm0rdbJouH/`.
   дают для них слоты и события. Снекбар, линейный прогресс, меню и фильтр диапазона — блоки
   `molecules.base.snackbar`, `molecules.base.linear-progress`, `molecules.base.menu`, `organisms.base.range-filter`.
 - **Панель «Фильтры» журнала (4 поля с «Выбрать все», сбросом в поле и плавающей подписью)** —
-  собрана страницей в слоте `organisms.base.right-panel`: `organisms.documents.filter-panel`
-  (`journal` / `journal-extended`) пока не воспроизводит select-all/clear в поле и плавающую подпись
-  только у активного/открытого поля (см. `fixes.md`).
+  в `documents.html` / `documents-mass-post.html` / `documents-search.html` собрана страницей в слоте
+  `organisms.base.right-panel`: `organisms.documents.filter-panel` пока не воспроизводит select-all/clear
+  в поле и плавающую подпись только у активного/открытого поля (см. `fixes.md`). В
+  `documents-accounts-postings.html` панели «Фильтры» (журнала и проводок) уже собраны самим
+  `organisms.documents.filter-panel` (`journal-extended` / `journal` + поля страницы).
 - **Мобильная адаптация** — вне объёма (§ 12.4).
 
 ## 5. Как ИИ собрать макет «Документов»
@@ -210,15 +230,16 @@ node tools/blocks-catalog.mjs --check  # только проверка (exit 1 �
 
 Генератор проверяет: `id ↔ путь`, `level`, наличие `parent` у продуктовых разновидностей и
 `parent: null` у базовых, существование `parent`/`deps`, наличие CSS/JS/asset-файлов,
-демо/гайда/readme/for-ai. Результат третьего прохода: **27 блоков (16 базовых, 11 продуктовых)**,
-27 демо, 27 гайдов, 27 выжимок для ИИ, 27 readme, 0 ошибок. Три технических фикстуры
+демо/гайда/readme/for-ai. Результат третьего прохода — 27 блоков (16 базовых, 11 продуктовых);
+**текущее состояние (21.12.2026, после добавления `molecules.base.page-grid`): 28 блоков (17 базовых,
+11 продуктовых), 28 демо, 28 гайдов, 28 выжимок для ИИ, 28 readme, 0 ошибок**. Три технических фикстуры
 `ds-blocks-demo*` исключены из каталога (считаются отдельно: `fixtures=3`) — в отчёте первого
 прохода 19 сущностей против 22 в каталоге объяснялись тем, что каталог включал 3 фикстуры
 (`molecules.base.ds-blocks-demo`, `molecules.base.ds-blocks-demo-badge`,
 `molecules.documents.ds-blocks-demo`); теперь каталог содержит только продуктовые сущности.
 Общий util `blocks/shared/block-util.js` (`window.DSBlockUtil`: clone/merge/esc/attrsHtml/config/
-emit/uid/isEl/toList/hasOwn) подключён первым ресурсом во всех 27 манифестах; локальных дублей
-утилит в блоках нет.
+emit/uid/isEl/toList/hasOwn) подключён первым ресурсом во всех манифестах с JS (28 блоков, кроме
+CSS-молекулы `molecules.base.page-grid`); локальных дублей утилит в блоках нет.
 
 ### Проверки второго прохода 20.12.2026 (всего / проверено / FAIL)
 

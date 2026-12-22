@@ -126,16 +126,21 @@ DSBlocks-организмами: таблица собирается стран�
 - **Пикер** — иконка фильтра emits `picker-filter` → `documents-picker-filter`; меню фильтра
   реализует страница (например, `organisms.documents.column-filter`).
 - **Панель «Фильтры» журнала** (4 поля, «Выбрать все» и сброс в каждом поле, плавающая подпись
-  только у активного/открытого поля) — страница собирает её в слоте `organisms.base.right-panel`;
-  `organisms.documents.filter-panel` этот режим пока не воспроизводит (см. `fixes.md`).
+  только у активного/открытого поля) — в `documents.html` / `documents-mass-post.html` /
+  `documents-search.html` страница собирает её в слоте `organisms.base.right-panel`;
+  `organisms.documents.filter-panel` этот режим пока не воспроизводит (см. `fixes.md`). В
+  `documents-accounts-postings.html` панели «Фильтры» собраны самим `organisms.documents.filter-panel`
+  (`journal-extended` для журнала, `journal` + поля страницы для проводок).
 - **Адаптив 360** — вне объёма второго прохода.
 - **Продуктовые прототипы** `ProtoApp-Draft/Склад/Документы/*` переведены на DSBlocks (третий
-  проход, § 9); `documents.html` не анализировался и не изменялся во втором проходе.
+  проход, § 9; `documents.html` переведён в третьем проходе); пятый прототип
+  `documents-accounts-postings.html` (21.12.2026) собран на `organisms.documents.requisites` и
+  `organisms.documents.filter-panel`; все пять используют общую сетку `molecules.base.page-grid`.
 
 ## 9. Третий проход (21.12.2026): меню, фильтры столбца/суммы, проверка и итог, снекбар и прогресс
 
 Новые базовые блоки и как их собирать (используются в `documents.html`, `documents-mass-post.html`,
-`documents-search.html`, `documents-mass-delete.html`):
+`documents-search.html`, `documents-mass-delete.html`, `documents-accounts-postings.html`):
 
 - **Снекбар** — `molecules.base.snackbar`: `<div id="snack" data-ds-block="molecules.base.snackbar"></div>`,
   `Snackbar.show(host, {kind:'complex'|'single', title, description, icon, spin, progress, duration, ids})`,
