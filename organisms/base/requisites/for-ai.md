@@ -14,11 +14,12 @@
 | Атрибут | Значение |
 |---|---|
 | data-rq-sections | JSON секций `{key,title,fields:[{id,type,label,value,options,required,readonly,span,hint,linkText}]}` |
-| data-rq-config | JSON настроек `{sections,actions,columns,readonly,hooks}` |
+| data-rq-config | JSON настроек `{sections,actions,columns,readonly,flat,hooks}` |
 | data-rq-values | JSON значений по id поля |
 | data-rq-actions | JSON действий `{key,label,icon,style,size}` |
 | data-rq-columns | `1` или `2` колонки (по умолчанию 2) |
 | data-rq-readonly | Режим только чтения |
+| data-rq-flat | Плоский вид: секции без рамки, тени и фона (`.rq--flat`) |
 | data-rq-slot (на дочерних) | Слоты `before`, `after`, `actions` |
 
 
@@ -32,5 +33,6 @@
 ## Правила
 
 - Не копируй вёрстку полей и сетки — используй блок.
+- Шапка секции (заголовок + действия) — общий компонент `molecules.base.table-toolbar` (приходит зависимостью блока), не собирай её сам.
 - Для типов документов «Документов» бери `organisms.documents.requisites` с готовыми профилями.
 - Типы полей: `input`, `select`, `date`, `datetime`, `textarea`, `checkbox`, `link`, `static`; `span: 2` — на две колонки.

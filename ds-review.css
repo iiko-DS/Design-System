@@ -137,16 +137,128 @@ body.dsr-page .panel { background: var(--ds-color-surface-default, #ffffff); }
 
 /* Поповер настроек — контейнер меню ДС (ds-menu-container) с туглами ДС; позиция — fixed.
    косяк ДС: у контейнера жёстко min-height 418 и ширина 240 — здесь размеры под контент поповера. */
-.dsr-pop { position: fixed; z-index: 215; }
-.dsr-pop.ds-menu-container { width: 300px; min-height: 0; }
 .dsr-pop__row { display: flex; align-items: center; padding: 8px var(--ds-size-4x, 16px); }
 .dsr-pop__row .ds-slide-toggle { width: 100%; }
 .dsr-pop__note { padding: 4px var(--ds-size-4x, 16px) 8px; color: var(--ds-color-text-secondary, #616161); font-size: 12px; line-height: 16px; white-space: normal; }
 
+/* Панель «⋮» шапки ревью открывается сразу настройками: туглы секций, «Скрыть панель», «Размер».
+   Контейнер — ДС ds-menu-container (косяк ДС: жёстко min-height 418 и ширина 240 — здесь под контент). */
+.dsr-more-menu { position: fixed; z-index: 1301; width: 300px; min-height: 0; }
+.dsr-more-menu[hidden] { display: none !important; }
+.dsr-more-menu .material-icons { font-family: 'Material Icons Outlined'; font-size: 20px; line-height: 20px; }
+.dsr-more-sep { height: 1px; margin: 4px 0; background: var(--ds-color-stroke-default, #e0e0e0); }
+.dsr-bar-comments { display: contents; }
+/* «Что изменилось»: без приглушения — включённое состояние показывает точка Badge в углу иконки */
+.dsr-marks-btn { position: relative; }
+.dsr-marks-btn__dot { position: absolute; top: 3px; right: 3px; }
+.dsr-marks-btn__dot[hidden] { display: none !important; }
+.dsr-more-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 8px 16px; box-sizing: border-box;
+  border: 0; background: transparent; cursor: pointer; text-align: left;
+  font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--ds-font-body-s-14-normal-regular-size, 14px);
+  line-height: var(--ds-font-body-s-14-normal-regular-line, 20px);
+  color: var(--ds-color-text-primary, #333333); }
+.dsr-more-item:hover { background: var(--ds-color-menu-item-hover-background, #ebebeb); }
+.dsr-more-item:active { background: var(--ds-color-menu-item-press-background, #e0e0e0); }
+.dsr-more-item:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+.dsr-more-item .material-icons { flex: none; color: var(--ds-color-icon-primary, #616161); }
+.dsr-more-item__label { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.dsr-more-item__check { color: var(--ds-color-icon-accent, #448aff); }
+.dsr-more-item__check[hidden] { display: none !important; }
+.dsr-more-item .ds-comments-btn__badge { position: static; margin-left: auto; flex: none; }
+/* «Размер» в панели «⋮»: строка с лейблом и селектом ДС на всю ширину панели */
+.dsr-more-size { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box;
+  margin-top: 4px; padding: 10px 16px 4px; border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+.dsr-more-size[hidden] { display: none !important; }
+.dsr-more-size .dsr-lbl { flex: none; }
+.dsr-more-size .dsr-sel--sizes { flex: 1 1 auto; width: auto; min-width: 0; }
+/* список «Размера» — на всю ширину селекта */
+.dsr-more-size .dsr-sel__list { left: 0; right: auto; width: 100%; }
+/* выбран фиксированный «Размер» (1440/1024/375): кадр шире окна — разрешаем горизонтальную прокрутку
+   (прототипы на узких окнах ставят html/body overflow-x: clip) */
+html.dsr-fixed-w, html.dsr-fixed-w body { overflow-x: visible !important; }
+
+/* ── Метки изменений (общие для всех прототипов): синяя круглая метка с карандашом у изменённого
+   места, по клику — попап «Проблема / Что сделали» по note шага из layouts.js ─────────────────── */
+.mp-ux-badge { position: fixed; z-index: 1200; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--ds-color-button-accent-filled-default-background, #448aff);
+  color: var(--ds-color-button-accent-filled-default-text-color, #ffffff);
+  opacity: .8; box-shadow: 0 4px 12px rgba(0, 0, 0, .28), 0 0 0 3px var(--ds-color-surface-default, #ffffff);
+  transition: transform .12s ease, opacity .12s ease; }
+.mp-ux-badge:hover { opacity: 1; transform: scale(1.06); }
+.mp-ux-badge:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; }
+.mp-ux-badge.is-open { opacity: 1; }
+.mp-ux-badge .material-icons { font-size: 18px; line-height: 1; }
+.mp-ux-badge[hidden] { display: none !important; }
+.mp-ux-pop { position: fixed; z-index: 1201; width: 440px; max-width: calc(100vw - 24px); box-sizing: border-box; }
+.mp-ux-pop[hidden] { display: none !important; }
+.mp-ux-pop .ds-card__header { padding: 8px 12px 0; }
+/* заголовок попапа меток — Body M 16/24 medium (было Header S 20/28); уменьшили 22.12.2026 */
+.mp-ux-pop .ds-card__title { font-size: var(--ds-font-body-m-16-normal-medium-size, 16px);
+  line-height: var(--ds-font-body-m-16-normal-medium-line, 24px);
+  letter-spacing: var(--ds-font-body-m-16-normal-medium-spacing, .5px);
+  font-weight: var(--ds-font-body-m-16-normal-medium-weight, 500); }
+.mp-ux-pop .ds-card__content { padding: 4px 12px 8px; }
+.mp-ux-pop__sec { display: flex; flex-direction: column; gap: 0; }
+.mp-ux-pop__sec + .mp-ux-pop__sec { margin-top: 2px; }
+.mp-ux-pop__lab--problem { color: var(--ds-color-brand-negative-dark, #de1a12); }
+.mp-ux-pop__lab--solution { color: var(--ds-color-brand-positive-dark, #0f852c); }
+.mp-ux-pop__list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.mp-ux-pop__list li { color: var(--ds-color-text-primary, #333333); }
+body.dsr-marks-off .mp-ux-badge,
+body.dsr-marks-off .mp-ux-pop,
+body.dsr-summary-on .mp-ux-badge,
+body.dsr-summary-on .mp-ux-pop { display: none !important; }
+
+/* ── Итоговый экран «Что сделано» (общий): обычная страница без шапки приложения и левого меню ── */
+.dsr-summary-page { padding: 20px 30px 24px; box-sizing: border-box; width: 100%;
+  background: var(--ds-color-surface-default, #ffffff); min-height: calc(100vh - 56px); }
+.dsr-summary-page[hidden] { display: none !important; }
+#protoSummary { width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: var(--ds-page-gap, 16px); }
+#protoSummary[hidden] { display: none !important; }
+#protoSummary .ds-card__content { gap: var(--ds-space-3x, 12px); }
+.mp-summary__lead { margin: 0; }
+.mp-summary__block { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); }
+.mp-summary__h { margin: 0; display: flex; align-items: flex-start; gap: var(--ds-space-2x, 8px); color: var(--ds-color-text-primary, #333333); }
+.mp-summary__h-ico { font-size: 20px; line-height: 24px; color: var(--ds-color-icon-accent, #448aff); }
+/* отступ 28 px — только у текста, который стоит под заголовком с галочкой (галочка в этом отступе) */
+.mp-summary__block > .mp-summary__p,
+.mp-summary__block > .mp-summary__list { padding-left: calc(20px + var(--ds-space-2x, 8px)); }
+.mp-summary__p { margin: 0; color: var(--ds-color-text-primary, #333333); }
+/* «Роли и сценарии»: сценарий — простой блок без рамки: роль и название, что происходит, ограничения, ссылка на прогон */
+.mp-scen { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+.mp-scen__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); }
+.mp-scen__role { color: var(--ds-color-text-secondary, #616161); }
+.mp-scen__title { margin: 0; color: var(--ds-color-text-primary, #333333); }
+.mp-scen__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
+.mp-scen__limits { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+.mp-scen__limits-label { font-weight: var(--ds-typography-font-weight-medium, 500); }
+.mp-scen__foot { margin: 0; }
+/* списки итогового экрана — как абзацы: тот же левый край и тот же шаг между строками */
+.mp-summary__list { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); }
+.mp-summary__list li { color: var(--ds-color-text-primary, #333333); }
+.mp-summary__list--bullets { list-style: disc; padding-left: 22px; }
+.mp-summary__queries { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-1-5x, 6px) var(--ds-space-6x, 24px); }
+.mp-summary__queries li { color: var(--ds-color-text-primary, #333333); }
+.mp-summary__q { font-weight: var(--ds-typography-font-weight-medium, 500); color: var(--ds-color-text-primary, #333333); }
+/* косяк ДС: отдельного компонента Link в CSS нет — ссылка-якорь на токене Text/Accent */
+.mp-summary__link { color: var(--ds-color-text-accent, #448aff); text-decoration: none; }
+.mp-summary__link:hover { color: var(--ds-color-button-accent-text-hover-text-color, #448aff); }
+.mp-summary__link:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
+@media (max-width: 1023px) { .mp-summary__queries { grid-template-columns: minmax(0, 1fr); } }
+/* в итоговом состоянии кадр макета скрыт целиком — страница «Что сделано» идёт по документу,
+   прокрутка в браузере (свои высоты/наблюдатели прототипа не мешают) */
+body.dsr-summary-on #panel.panel,
+body.dsr-summary-on .dsr-chrome,
+body.dsr-summary-on .dsr-nav { display: none !important; }
+
 /* Кнопка возврата панели — когда панель скрыта: встаёт у самого верха (на месте скрытой шапки)
    и прилипает к правому краю кадра (позицию left/top считает placeRestore в ds-review.js) */
 .dsr-restore {
-  position: absolute; z-index: 220; width: 36px; height: 36px;
+  position: absolute; z-index: 1302; width: 36px; height: 36px;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: var(--ds-radius-2x, 8px); border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
   background: #fff; color: var(--ds-color-text-secondary, #616161);

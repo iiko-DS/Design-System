@@ -11,7 +11,7 @@ DSBlocks.register({
   scope: 'documents',
   parent: 'molecules.base.table-toolbar',
   deps: [],
-  version: '1.0.1',
+  version: '1.1.0',
   platforms: ['desktop'],
   resources: {
     css: [],

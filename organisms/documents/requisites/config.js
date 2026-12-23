@@ -309,6 +309,7 @@
       columns: input.columns === 1 ? 1 : 2,
       actionsPlacement: input.actionsPlacement || profile.actionsPlacement || 'bottom',
       readonly: !!input.readonly,
+      flat: !!input.flat,
       values: values,
       labels: input.labels || {},
       slots: input.slots || {},

@@ -5,22 +5,24 @@
 (function () {
   'use strict';
 
+  /* Кнопки полосы — outlined (как основное действие полосы accent-outlined); заказчик 22.12.2026:
+     «если кнопки в полосе outlined — то везде outlined» */
   var ACTIONS = {
     'add-product': {
       label: 'Добавить товар', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
-      style: 'neutral-text', priority: 10, kind: 'add-product'
+      style: 'neutral-outlined', priority: 10, kind: 'add-product'
     },
     'add-products': {
       label: 'Добавить продукты', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
-      style: 'neutral-text', priority: 10, kind: 'add-products'
+      style: 'neutral-outlined', priority: 10, kind: 'add-products'
     },
     'add-service': {
       label: 'Добавить услугу', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
-      style: 'neutral-text', priority: 10, kind: 'add-service'
+      style: 'neutral-outlined', priority: 10, kind: 'add-service'
     },
     'replace-product': {
       label: 'Заменить продукт', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
-      style: 'neutral-text', priority: 10, kind: 'replace-product'
+      style: 'neutral-outlined', priority: 10, kind: 'replace-product'
     }
   };
 

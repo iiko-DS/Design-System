@@ -70,7 +70,8 @@
 
   function template(cfg) {
     var ids = cfg.ids || {};
-    return '<div class="sb' + (cfg.open ? ' is-open' : '') + '" data-sb-root role="status" aria-live="polite">' +
+    return '<div class="sb' + (cfg.open ? ' is-open' : '') + '" data-sb-root role="status" aria-live="polite"'
+      + (cfg.status ? ' data-sb-status="' + esc(cfg.status) + '"' : '') + '>' +
       '<div class="ds-snackbar sb__box ds-snackbar--' + cfg.kind + ' ds-snackbar--' + cfg.theme + '" data-sb-box' + idAttr(ids, 'box') + '>' +
         '<div class="ds-snackbar__body">' +
           '<span class="ds-snackbar__icon"><span class="ds-icon-size ds-icon-size--5x">' +
@@ -104,6 +105,9 @@
     if (!root) return;
     var box = root.querySelector('[data-sb-box]');
     if (box) box.className = 'ds-snackbar sb__box ds-snackbar--' + cfg.kind + ' ds-snackbar--' + cfg.theme;
+    /* статус — для подкраски иконки цветами Element-left из Snackbar ДС */
+    if (cfg.status) root.setAttribute('data-sb-status', cfg.status);
+    else root.removeAttribute('data-sb-status');
     var title = root.querySelector('[data-sb-title]');
     if (title) title.textContent = cfg.title;
     var desc = root.querySelector('[data-sb-desc]');
@@ -160,9 +164,12 @@
     if (!host) return null;
     config = config && typeof config === 'object' ? config : {};
     var cfg = normalizeConfig(merge(host.__sbConfig || {}, config));
+    /* статус и иконка — из этого вызова: статус прошлого сообщения не подкрашивает новое
+       (иначе после «success» спиннер хода операции стал бы зелёным) */
+    cfg.status = config.status ? normStatus(String(config.status)) : '';
     /* иконка по умолчанию: статус сообщения (success/error/warning/info), иначе по режиму —
        complex «autorenew», single «check_circle» */
-    if (!config.icon) cfg.icon = normIcon(cfg.kind, null, config.status ? cfg.status : '');
+    if (!config.icon) cfg.icon = normIcon(cfg.kind, null, cfg.status);
     if (config.spin === undefined) cfg.spin = cfg.kind === 'complex';
     cfg.open = true;
     if (!host.__sbConfig || !host.querySelector('[data-sb-root]') || idsKey(cfg) !== host.__sbIdsKey) {

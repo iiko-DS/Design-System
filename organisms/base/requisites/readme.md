@@ -4,6 +4,8 @@
 
 Единственный источник HTML, CSS и поведения: `organisms/base/requisites/`. Продуктовые наборы полей по типам документов — в [`organisms.documents.requisites`](../../documents/requisites/readme.md).
 
+Шапка секции (заголовок + действия, «Title actions table» Figma) — общий компонент [`molecules.base.table-toolbar`](../../../molecules/base/table-toolbar/readme.md): подключается зависимостью (`deps`), `actionsPlacement: 'top'` отдаёт действия секции в её полосу; без компонента — фолбэк на `h3`.
+
 ## Подключение
 
 ```html
@@ -19,10 +21,11 @@
 | Атрибут | Значение |
 |---|---|
 | data-rq-sections | JSON секций `{key,title,fields:[{id,type,label,value,options,required,readonly,span,hint,linkText}]}` |
-| data-rq-config | JSON настроек `{sections,actions,columns,readonly,hooks}` |
+| data-rq-config | JSON настроек `{sections,actions,columns,readonly,flat,hooks}` |
 | data-rq-values | JSON значений по id поля |
 | data-rq-actions | JSON действий `{key,label,icon,style,size}` |
 | data-rq-columns | `1` или `2` колонки (по умолчанию 2) |
+| data-rq-flat | Плоский вид: секции без рамки, тени и фона (`.rq--flat`) |
 | data-rq-readonly | Режим только чтения |
 | data-rq-slot (на дочерних) | Слоты `before`, `after`, `actions` |
 
