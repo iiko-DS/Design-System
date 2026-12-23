@@ -21,7 +21,8 @@ DSBlocks.register({
   settings: {
     profile: 'purchase-invoice',
     columns: 2,
-    readonly: false
+    readonly: false,
+    flat: false
   },
   keywords: ['documents', 'документы', 'requisites', 'реквизиты', 'приходная накладная', 'расходная накладная', 'акт списания', 'основная информация', 'дополнительные данные', 'dsblocks'],
   demo: 'demo.html',

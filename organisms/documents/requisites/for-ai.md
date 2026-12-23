@@ -16,7 +16,7 @@
 | data-doc-requisites | Профиль типа документа (см. список выше) |
 | data-doc-options | JSON опций select-полей по ключам: `suppliers`, `warehouses`, `accounts`, `concepts`, `customers`, `customerTypes`, `counterparties`, `counterpartyTypes`, `purchaseInvoices`, `postingModes` |
 | data-doc-values | JSON значений по id поля |
-| data-doc-config | JSON переопределений `{profile,values,options,readonly,actions}` |
+| data-doc-config | JSON переопределений `{profile,values,options,readonly,flat,actions}` |
 | data-doc-readonly | Режим только чтения |
 
 

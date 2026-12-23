@@ -108,6 +108,7 @@
     if (!cfg.ids || typeof cfg.ids !== 'object') cfg.ids = {};
     if (cfg.columns !== 1) cfg.columns = 2;
     cfg.readonly = !!cfg.readonly;
+    cfg.flat = !!cfg.flat;
     cfg.actionsPlacement = cfg.actionsPlacement === 'top' ? 'top' : 'bottom';
     cfg.actions = normalizeActions(cfg.actions);
     cfg.values = cfg.values && typeof cfg.values === 'object' ? clone(cfg.values) : {};
@@ -247,29 +248,64 @@
       hint +
     '</div>';
   }
+  function tableToolbarReady() { return !!(window.TableToolbar && typeof window.TableToolbar.render === 'function'); }
   function sectionHtml(sec, hostIdPrefix, extraHead) {
     var fieldsHtml = '';
     for (var i = 0; i < sec.fields.length; i++) fieldsHtml += fieldHtml(sec.fields[i], hostIdPrefix);
-    var head = (sec.title || extraHead)
-      ? '<div class="rq__section-head">' +
+    var head = '';
+    if (sec.title && tableToolbarReady()) {
+      /* шапка секции — общий компонент ДС «Title actions table» (molecules.base.table-toolbar) */
+      head = '<div class="rq__section-head" data-rq-head></div>';
+    } else if (sec.title || extraHead) {
+      head = '<div class="rq__section-head">' +
           (sec.title ? '<h3 class="rq__section-title ds-text-body-m-16-normal-medium">' + esc(sec.title) + '</h3>' : '<span></span>') +
           (extraHead || '') +
-        '</div>'
-      : '';
+        '</div>';
+    }
     return '<section class="rq__section" data-rq-section="' + esc(sec.key) + '">' + head +
       '<div class="rq__card"><div class="rq__grid">' + fieldsHtml + '</div></div>' +
     '</section>';
   }
+  function ttAction(a) {
+    var o = { key: a.key, label: a.label, style: a.style };
+    if (a.icon) o.icon = { source: 'material', name: a.icon };
+    if (a.disabled) o.disabled = true;
+    return o;
+  }
+  function hydrateSectionHeads(host) {
+    if (!tableToolbarReady()) return;
+    var cfg = host.__rqConfig;
+    var heads = toList(host.querySelectorAll('[data-rq-head]'));
+    for (var i = 0; i < heads.length; i++) {
+      var head = heads[i];
+      var secEl = head.parentNode;
+      var key = secEl && secEl.getAttribute ? secEl.getAttribute('data-rq-section') : '';
+      var sec = null, idx = -1;
+      for (var s = 0; s < cfg.sections.length; s++) if (cfg.sections[s].key === key) { sec = cfg.sections[s]; idx = s; break; }
+      if (!sec) continue;
+      var actions = [];
+      if (cfg.actionsPlacement === 'top' && idx === 0) for (var a = 0; a < cfg.actions.length; a++) actions.push(ttAction(cfg.actions[a]));
+      window.TableToolbar.render(head, {
+        title: sec.title || '',
+        mode: 'default',
+        parts: { title: true, after: true, filters: false, chips: false, selection: false, actions: true },
+        actions: actions
+      });
+      var slot = head.querySelector('.tha__actions');
+      if (slot) slot.setAttribute('data-rq-slot', 'actions');
+    }
+  }
   function template(host) {
     var cfg = host.__rqConfig;
+    var tt = tableToolbarReady();
     var prefix = cfg.ids && cfg.ids.prefix ? String(cfg.ids.prefix) : ('rq-' + (host.__rqUid || (host.__rqUid = String(Math.random()).slice(2, 8))));
     var actionsHtml = '';
     for (var j = 0; j < cfg.actions.length; j++) actionsHtml += actionHtml(cfg.actions[j]);
     var actionsRow = '<div class="rq__actions" data-rq-actions-row>' + actionsHtml + '<span data-rq-slot="actions"></span></div>';
     var top = cfg.actionsPlacement === 'top';
     var sections = '';
-    for (var i = 0; i < cfg.sections.length; i++) sections += sectionHtml(cfg.sections[i], prefix, (top && i === 0) ? actionsRow : '');
-    return '<div class="rq rq--cols-' + cfg.columns + '" data-rq-root>' +
+    for (var i = 0; i < cfg.sections.length; i++) sections += sectionHtml(cfg.sections[i], prefix, (top && !tt && i === 0) ? actionsRow : '');
+    return '<div class="rq rq--cols-' + cfg.columns + (cfg.flat ? ' rq--flat' : '') + '" data-rq-root>' +
       '<div data-rq-slot="before"></div>' +
       sections +
       (top && cfg.sections.length ? '' : actionsRow) +
@@ -444,6 +480,7 @@
     host.classList.add('rq-host');
     host.setAttribute('data-rq-rendered', '1');
     host.innerHTML = template(host);
+    hydrateSectionHeads(host);
     fillSlots(host, allSlots);
     var row = host.querySelector('[data-rq-actions-row]');
     if (row) {
@@ -644,6 +681,10 @@
     if (host.hasAttribute('data-rq-readonly')) {
       var ro = String(host.getAttribute('data-rq-readonly'));
       if (ro !== 'off' && ro !== 'false') cfg.readonly = true;
+    }
+    if (host.hasAttribute('data-rq-flat')) {
+      var fl = String(host.getAttribute('data-rq-flat'));
+      if (fl !== 'off' && fl !== 'false') cfg.flat = true;
     }
     return cfg;
   }

@@ -17,7 +17,9 @@
 
 - Не пиши разметку `.ds-snackbar` вручную — используй блок.
 - Статус сообщения — по гайду Snackbar ДС: `status: 'success' | 'error' | 'warning' | 'info'` задаёт иконку
-  (`check_circle` / `error` / `warning` / `info`). Сообщение о результате и об ошибке не должны выглядеть
+  (`check_circle` / `error` / `warning` / `info`) и её цвет — Element-left ДС: success #14B456, warning #EA7806,
+  error #FF5252, info #448AFF (`data-sb-status` на корне, цвета из токенов Snackbar ДС); без статуса — нейтральная
+  (белая на тёмной плашке). Сообщение о результате и об ошибке не должны выглядеть
   одинаково: «Нет документов для проведения» — `info`, «Не удалось…» — `error`, «Проведено N» — `success`.
 - В `complex` передавай `description` и `progress` (0…100); иконка по умолчанию `autorenew` и вращается.
 - В `single` без `status` иконка по умолчанию `check_circle` (успех), описание и полоса скрыты.

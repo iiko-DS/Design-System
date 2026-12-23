@@ -65,6 +65,9 @@
   /* версия настроек в localStorage: до появления Full сохранённая ширина (1440) больше не главная —
      один раз сбрасываем её, чтобы старые прототипы подхватили новый дефолт Full */
   var DSR_VER = 2;
+  /* версия настройки «Что изменилось»: 22.12.2026 она выключена по умолчанию — старое сохранённое marks
+     (тогда оно было включено по умолчанию) сбрасываем один раз */
+  var MARKS_VER = 2;
   function normW(v) {
     var s = String(v == null ? '' : v);
     if (/^\d{2,4}$/.test(s)) return s;
@@ -81,13 +84,16 @@
   }
   var saved = load('dsr', {}) || {};
   if (saved.v !== DSR_VER) saved.w = null;
+  if (saved.mv !== MARKS_VER) saved.marks = false;
+  var lastStoredW = normW(saved.w);   /* последний сохранённый «Размер» — для синхронизации открытых вкладок */
   var S = {
     sections: saved.sections || {},
     hidden: Q.ui === '0' ? true : (Q.ui === '1' ? false : !!saved.hidden),
-    w: normW(Q.w) || normW(saved.w),
+    w: normW(saved.w) || normW(Q.w),   /* выбор пользователя главнее устаревшего ?w= в адресе */
+    marks: saved.marks === true,
     hintsOn: Q.hints === '1',
     registry: window.dsLayouts || null,
-    bar: null, restore: null, layer: null, bubble: null, pop: null,
+    bar: null, restore: null, layer: null, bubble: null, moreBtn: null, moreMenu: null, marksBtn: null,
     badges: [], stepsEls: null, selEls: null, sizeSel: null, titleEl: null, presetH: null, hintsEls: null, pathsEls: null
   };
   /* «Подсказки ДС» и «Пути» — всегда выключены по умолчанию: сохранённое в браузере состояние
@@ -97,7 +103,7 @@
   function persist() {
     var s = {};                                   /* «Подсказки ДС» и «Пути» не запоминаем */
     if (S.sections) for (var k in S.sections) { if (k !== 'hints' && k !== 'paths') s[k] = S.sections[k]; }
-    store('dsr', { v: DSR_VER, sections: s, hidden: S.hidden, w: S.w });
+    store('dsr', { v: DSR_VER, mv: MARKS_VER, sections: s, hidden: S.hidden, w: S.w, marks: S.marks === true });
   }
 
   /* ── Утилиты ───────────────────────────────────────────────────────────── */
@@ -139,17 +145,7 @@
     return path + (path.indexOf('?') === -1 ? '?' : '&') + k + '=' + v + hash;
   }
   function closePop(keep) {
-    if (S.pop && S.pop !== keep) { S.pop.remove(); S.pop = null; }
     if (S.bubble && S.bubble !== keep) { S.bubble.remove(); S.bubble = null; }
-  }
-  function placePop(pop, anchor) {
-    var r = anchor.getBoundingClientRect();
-    var pw = pop.offsetWidth || 300;
-    /* правый край поповера — под якорем, но не вылезаем за края окна */
-    var left = Math.min(Math.max(8, r.right - pw), window.innerWidth - pw - 8);
-    pop.style.top = Math.round(r.bottom + 6) + 'px';
-    pop.style.left = Math.round(left) + 'px';
-    pop.style.right = 'auto';
   }
 
   /* ── Шаги ──────────────────────────────────────────────────────────────── */
@@ -176,6 +172,7 @@
     if (S.note) updateNote(currentStep((S.stepsEls && S.stepsEls.steps) || []));
     try { document.dispatchEvent(new CustomEvent('dsreview:state', { detail: { id: id } })); } catch (e2) {}
     if (typeof window.DSReviewState === 'function') { try { window.DSReviewState(id); } catch (e3) {} }
+    applyScreenShell(id);   /* оболочка экрана: итоговый экран «Что сделано» и метки изменений */
   }
   function goStep(i) {
     var steps = S.stepsEls.steps, st = steps[i];
@@ -203,7 +200,8 @@
       }
       setState(want);
       return false;
-    }
+    },
+    refreshMarks: function () { uxSchedule(); }
   };
   /* ── Селекты панели (ДС Select): шаги + размер ─────────────────────────── */
   function selObjs() { return [S.selEls, S.sizeSel].filter(Boolean); }
@@ -404,20 +402,37 @@
   }
 
   /* ── Ширина кадра ──────────────────────────────────────────────────────── */
+  /* Ширина с inline !important: в прототипах на окнах уже 1440 медиазапрос
+     жёстко ставит кадру calc(100vw - 48px) !important — выбранный «Размер» должен его перебивать */
+  function setWidthStyle(node, px, force) {
+    if (!node) return;
+    if (!px) { node.style.removeProperty('width'); return; }
+    node.style.setProperty('width', px, force ? 'important' : '');
+  }
+  function syncUrlW(w) {
+    if (Q.ui === '0') return;   /* чистая ссылка для юзера — адрес не меняем */
+    try {
+      var url = new URL(location.href);
+      if (w) url.searchParams.set('w', w); else url.searchParams.delete('w');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) {}
+  }
   function applyW(w, save) {
     var panel = document.getElementById('panel') || document.querySelector('.panel');
     if (w === 'auto') w = null;
     if (w != null) w = String(w);
     if (isFullW(w)) w = FULL;
     S.w = w;
-    if (save !== false) persist();
+    if (save !== false) { persist(); lastStoredW = normW(S.w); }
+    syncUrlW(S.w);
     if (panel) {
       /* косяк ДС: у .panel нет position — абсолютный рейл меню якорится к странице
          и «уезжает» от суженного кадра; обвязка ревью выравнивает якорь по кадру */
       if (getComputedStyle(panel).position === 'static') panel.style.position = 'relative';
-      if (isFullW(w)) panel.style.width = fullWidth() + 'px';
-      else if (w) panel.style.width = w + 'px';
-      else panel.style.width = '';
+      if (isFullW(w)) setWidthStyle(panel, fullWidth() + 'px', false);
+      else if (w) setWidthStyle(panel, w + 'px', true);
+      else setWidthStyle(panel, '', false);
+      document.documentElement.classList.toggle('dsr-fixed-w', !!(w && !isFullW(w)));
       if (Q.ui === '0' && isFullW(w)) { panel.style.marginLeft = 'auto'; panel.style.marginRight = 'auto'; }
       applyFrame();                                   /* хром/статус-полосы + высота «экрана» */
       layoutPage();                                   /* отступы вокруг кадра + центрирование */
@@ -430,6 +445,22 @@
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}   /* организмы пересчитывают ширину панели */
     requestAnimationFrame(placeRestore);                              /* кнопка возврата — к правому краю кадра */
   }
+  /* «Размер» общий для всех открытых вкладок: выбор в одной вкладке применяется в остальных */
+  function syncStoredW() {
+    if (!S.adaptive) return;
+    var sv = load('dsr', {}) || {};
+    var w = sv.v === DSR_VER ? normW(sv.w) : null;
+    if (w === lastStoredW) return;
+    lastStoredW = w;
+    if (!w || String(w) === String(S.w || '')) return;
+    applyW(w, false);
+  }
+  window.addEventListener('storage', function (e) {
+    if (!e || e.key == null || e.key === 'dsr') syncStoredW();
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) syncStoredW(); });
+  window.addEventListener('focus', syncStoredW);
+  window.addEventListener('pageshow', syncStoredW);
 
   /* ── Подсказки ДС ──────────────────────────────────────────────────────── */
   function layoutHints() {
@@ -514,7 +545,7 @@
     if (S.bar) S.bar.hidden = v;
     /* кнопку возврата не показываем в юзерской ссылке (?ui=0) */
     if (S.restore) S.restore.hidden = !(v && Q.ui !== '0');
-    if (v) { closePop(); closeSels(); placeRestore(); }
+    if (v) { closeMoreMenu(); closePop(); closeSels(); placeRestore(); }
   }
   /* Возврат приклеен к правому краю кадра (у .panel нет position — якорь считаем сами) */
   function panelEl() { return document.getElementById('panel') || document.querySelector('.panel'); }
@@ -646,15 +677,16 @@
     var ph = (w && S.presetH) ? S.presetH[w] : null;
     var on = chromeOn();
     var wpx = full ? fullWidth() + 'px' : (w ? w + 'px' : '');
+    var fixed = !!(w && !full);
     if (S.chromeEl) {
       S.chromeEl.hidden = !on;
       S.chromeEl.dataset.w = full ? FULL : w;
-      S.chromeEl.style.width = wpx;
+      setWidthStyle(S.chromeEl, wpx, fixed);
     }
     if (S.navEl) {
       S.navEl.hidden = !(on && navHFor(w) > 0);
       S.navEl.dataset.w = full ? FULL : w;
-      S.navEl.style.width = wpx;
+      setWidthStyle(S.navEl, wpx, fixed);
     }
     if (ph) {
       panel.style.height = (ph - (on ? chromeHFor(w) : 0) - (on ? navHFor(w) : 0)) + 'px';
@@ -680,6 +712,7 @@
     bar.setAttribute('role', 'region');
     bar.setAttribute('aria-label', 'Панель ревью');
     S.bar = bar;
+    document.body.classList.toggle('dsr-marks-off', !S.marks);
     /* Страница-канва: фон под кадром (в чистой юзерской ссылке ?ui=0 не ставим) */
     if (Q.ui !== '0') document.body.classList.add('dsr-page');
 
@@ -765,7 +798,7 @@
       if (presets.indexOf(FULL) === -1) presets.unshift(FULL);   /* Full есть всегда */
       S.presetH = { '1440': 900, '1024': 768, '375': 812 };   /* экраны: ширина × высота — как настоящие; Full — по окну, макс 1920 */
       if (!S.w || presets.indexOf(String(S.w)) === -1) S.w = presets.indexOf(FULL) !== -1 ? FULL : presets[0];   /* по умолчанию — Full */
-      var sec2 = el('span', 'dsr-sec');
+      var sec2 = el('span', 'dsr-sec dsr-more-size');
       sec2.appendChild(el('span', 'dsr-lbl', 'Размер:'));
       var sizeSel = mkSelect({
         cls: 'dsr-sel--sizes',
@@ -777,10 +810,10 @@
       });
       sizeSel.values = presets;
       sec2.appendChild(sizeSel.sel);
-      bar.appendChild(sec2);
+      /* «Размер» живёт в меню «⋮» (см. moreMenu ниже), а не отдельным селектом в шапке */
       S.sizeSel = sizeSel;
       S.secSizes = sec2;
-      if (S.sections.sizes === false) sec2.hidden = true;
+      /* «Размер» в меню «⋮» показывается всегда: старый тугл «Размеры» из настроек его больше не прячет */
     }
 
     /* Подсказки ДС — внутреннее; по умолчанию выключено (кнопка — компонент ДС) */
@@ -809,24 +842,108 @@
       if (S.sections.paths !== true) sec3.hidden = true;   /* «Пути» — по умолчанию скрыты (включаются в ⚙) */
     }
 
-    /* Настройки (иконка ДС settings) и скрытие (кнопка ДС) */
-    var gear = el('button', 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text dsr-gear');
-    gear.type = 'button';
-    gear.title = 'Настройки панели';
-    gear.setAttribute('aria-label', 'Настройки панели');
-    gear.innerHTML = '<span class="ds-btn-icon__icon"><span class="material-icons" aria-hidden="true">settings</span></span>';
-    gear.addEventListener('click', function (e) { e.stopPropagation(); openSettings(gear); });
+    /* в шапке — иконки «Комментарии» (кнопку добавляет comments.js в слот .dsr-bar-comments) и «Что изменилось» */
+    var barIcons = el('span', 'ds-btn-icon-group dsr-bar-icons');
+    barIcons.appendChild(el('span', 'dsr-bar-comments'));
+    var marksBtn = el('button', 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text dsr-marks-btn');
+    marksBtn.type = 'button';
+    marksBtn.title = 'Что изменилось';
+    marksBtn.setAttribute('aria-label', 'Что изменилось');
+    marksBtn.innerHTML = '<span class="ds-btn-icon__icon"><span class="material-icons" aria-hidden="true">edit</span></span>' +
+      '<span class="ds-badge ds-badge--point ds-badge--accent dsr-marks-btn__dot" aria-hidden="true" hidden></span>';
+    marksBtn.addEventListener('click', toggleMarks);
+    barIcons.appendChild(marksBtn);
+    bar.appendChild(barIcons);
+    S.marksBtn = marksBtn;
 
-    var hide = el('button', 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text dsr-hide');
-    hide.type = 'button';
-    hide.title = 'Скрыть панель';
-    hide.setAttribute('aria-label', 'Скрыть панель');
-    hide.innerHTML = '<span class="ds-btn-icon__icon"><span class="material-icons" aria-hidden="true">visibility_off</span></span>';
-    hide.addEventListener('click', function () { setHidden(true, true); });
-    var iconGroup = el('span', 'ds-btn-icon-group');   /* группа кнопок-иконок ДС: настройки + скрытие */
-    iconGroup.appendChild(gear);
-    iconGroup.appendChild(hide);
-    bar.appendChild(iconGroup);
+    /* «⋮» сразу открывает панель настроек: туглы секций, «Скрыть панель» и «Размер» */
+    var moreBtn = el('button', 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text dsr-more-btn');
+    moreBtn.type = 'button';
+    moreBtn.title = 'Настройки панели';
+    moreBtn.setAttribute('aria-label', 'Настройки панели');
+    moreBtn.setAttribute('aria-haspopup', 'dialog');
+    moreBtn.setAttribute('aria-expanded', 'false');
+    moreBtn.innerHTML = '<span class="ds-btn-icon__icon"><span class="material-icons" aria-hidden="true">more_vert</span></span>';
+    moreBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleMoreMenu(); });
+    bar.appendChild(moreBtn);
+    S.moreBtn = moreBtn;
+
+    var moreMenu = el('div', 'dsr-more-menu ds-menu-container');
+    moreMenu.setAttribute('role', 'dialog');
+    moreMenu.setAttribute('aria-label', 'Настройки панели');
+    moreMenu.hidden = true;
+
+    function moreItem(act, icon, label) {
+      var b = el('button', 'dsr-more-item');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.setAttribute('data-dsr-act', act);
+      b.innerHTML = '<span class="material-icons" aria-hidden="true">' + icon + '</span>' +
+        '<span class="dsr-more-item__label">' + label + '</span>';
+      return b;
+    }
+
+    var trow = el('div', 'ds-menu-container__title');
+    trow.appendChild(el('span', 'ds-text-body-s-14-normal-medium', 'Настройки панели'));
+    moreMenu.appendChild(trow);
+    var avail = [];
+    if (S.titleEl) avail.push(['title', 'Название']);
+    if (S.secSteps) avail.push(['steps', 'Экраны']);
+    if (S.hintsEls) avail.push(['hints', 'Подсказки ДС']);
+    if (S.secPaths) avail.push(['paths', 'Схемы']);
+    if (S.adaptive) avail.push(['chrome', 'Подложка Chrome']);   /* S.chromeEl создаётся ниже — проверяем по адаптиву */
+    avail.forEach(function (kv) {
+      var row = el('div', 'dsr-pop__row');
+      var lbl = el('label', 'ds-slide-toggle');
+      var srow = el('span', 'ds-slide-toggle__row');
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'ds-slide-toggle__input';
+      input.checked = (kv[0] === 'hints' || kv[0] === 'paths')
+        ? S.sections[kv[0]] === true
+        : S.sections[kv[0]] !== false;
+      srow.appendChild(input);
+      srow.appendChild(el('span', 'ds-slide-toggle__track'));
+      srow.appendChild(el('span', 'ds-slide-toggle__title', kv[1]));
+      lbl.appendChild(srow);
+      row.appendChild(lbl);
+      input.addEventListener('change', function () {
+        S.sections[kv[0]] = input.checked;
+        persist();
+        applySectionVisibility();
+      });
+      moreMenu.appendChild(row);
+    });
+    moreMenu.appendChild(el('div', 'dsr-pop__note',
+      'Настройки хранятся в браузере. «Скрыть панель» — ниже; вернуть — кнопка у правого края кадра. ' +
+      '?ui=0 — чистая ссылка без панели (для юзера).'));
+    moreMenu.appendChild(el('div', 'dsr-more-sep'));
+    var miHide = moreItem('hide', 'visibility_off', 'Скрыть панель');
+    miHide.addEventListener('click', function () { closeMoreMenu(); setHidden(true, true); });
+    moreMenu.appendChild(miHide);
+
+    function paintMarksBtn() {
+      if (!S.marksBtn) return;
+      var on = S.marks === true;
+      S.marksBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var dot = S.marksBtn.querySelector('.dsr-marks-btn__dot');
+      if (dot) dot.hidden = !on;   /* точка на иконке — метки изменений сейчас показаны */
+    }
+    function toggleMarks() {
+      S.marks = !S.marks;
+      paintMarksBtn();
+      document.body.classList.toggle('dsr-marks-off', !S.marks);
+      persist();
+      try { document.dispatchEvent(new CustomEvent('dsreview:marks', { detail: { on: S.marks } })); } catch (e) {}
+    }
+    paintMarksBtn();
+    if (S.secSizes) moreMenu.appendChild(S.secSizes);
+
+    moreMenu.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.dsr-more-item')) closeMoreMenu();
+    });
+    document.body.appendChild(moreMenu);
+    S.moreMenu = moreMenu;
 
     document.body.insertBefore(bar, document.body.firstChild);
 
@@ -855,13 +972,14 @@
     window.addEventListener('resize', function () {
       if (isFullW()) {
         var fp = panelEl(), fw = fullWidth() + 'px';
-        if (fp) fp.style.width = fw;
-        if (S.chromeEl) S.chromeEl.style.width = fw;
-        if (S.navEl) S.navEl.style.width = fw;
+        setWidthStyle(fp, fw, false);
+        setWidthStyle(S.chromeEl, fw, false);
+        setWidthStyle(S.navEl, fw, false);
       }
       layoutPage();
       syncNoteWidth();
       placeRestore();
+      placeMoreMenu();
     });
 
     /* Подложка Chrome: окно браузера вокруг «экрана» + статус-полосы адаптивов */
@@ -882,71 +1000,50 @@
     else layoutPage();
     if (S.hintsEls && S.hintsOn) setHints(true);
     setHidden(S.hidden, false);
+    initScreenShell(steps, cur);
   }
 
   /* ── Настройки (⚙): какие секции показывать — меню ДС + туглы ДС ────────── */
   function applySectionVisibility() {
     if (S.titleEl) S.titleEl.hidden = S.sections.title === false;
     if (S.secSteps) S.secSteps.hidden = S.sections.steps === false;
-    if (S.secSizes) S.secSizes.hidden = S.sections.sizes === false;
     if (S.secHints) S.secHints.hidden = S.sections.hints !== true;   /* подсказки — по умолчанию скрыты */
     if (S.secPaths) S.secPaths.hidden = S.sections.paths !== true;   /* «Пути» — по умолчанию скрыты */
     applyFrame();                                   /* подложка: высота «экрана» зависит от неё */
     layoutPage();
   }
-  function openSettings(anchor) {
-    if (S.pop) { S.pop.remove(); S.pop = null; return; }
+  function placeMoreMenu() {
+    if (!S.moreMenu || !S.moreBtn || S.moreMenu.hidden) return;
+    var r = S.moreBtn.getBoundingClientRect();
+    var w = S.moreMenu.offsetWidth, h = S.moreMenu.offsetHeight;
+    var left = Math.max(8, Math.min(Math.round(r.right - w), window.innerWidth - w - 8));
+    var top = Math.round(r.bottom + 4);
+    if (top + h > window.innerHeight - 8) top = Math.max(8, Math.round(r.top - h - 4));
+    S.moreMenu.style.left = left + 'px';
+    S.moreMenu.style.top = top + 'px';
+  }
+  function closeMoreMenu() {
+    if (S.moreMenu) S.moreMenu.hidden = true;
+    if (S.moreBtn) S.moreBtn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleMoreMenu() {
+    if (!S.moreMenu || !S.moreBtn) return;
+    if (!S.moreMenu.hidden) { closeMoreMenu(); return; }
     closePop();
     closeSels();
-    var pop = el('div', 'ds-menu-container dsr-pop');
-    var trow = el('div', 'ds-menu-container__title');
-    trow.appendChild(el('span', 'ds-text-body-s-14-normal-medium', 'Настройки панели'));
-    pop.appendChild(trow);
-    var avail = [];
-    if (S.titleEl) avail.push(['title', 'Название']);
-    if (S.secSteps) avail.push(['steps', 'Экраны']);
-    if (S.secSizes) avail.push(['sizes', 'Размеры']);
-    if (S.hintsEls) avail.push(['hints', 'Подсказки ДС']);   /* возвращает кнопку подсказок в бар */
-    if (S.secPaths) avail.push(['paths', 'Схемы']);   /* возвращает кнопку «Схемы» в бар (по умолчанию скрыта) */
-    if (S.chromeEl && S.adaptive) avail.push(['chrome', 'Подложка Chrome']);   /* подложка — последней в списке (по запросу); у фиксированных экранов её нет */
-    avail.forEach(function (kv) {
-      var row = el('div', 'dsr-pop__row');
-      var lbl = el('label', 'ds-slide-toggle');
-      var srow = el('span', 'ds-slide-toggle__row');
-      var input = document.createElement('input');
-      input.type = 'checkbox';
-      input.className = 'ds-slide-toggle__input';
-      input.checked = (kv[0] === 'hints' || kv[0] === 'paths')
-        ? S.sections[kv[0]] === true
-        : S.sections[kv[0]] !== false;
-      srow.appendChild(input);
-      srow.appendChild(el('span', 'ds-slide-toggle__track'));
-      srow.appendChild(el('span', 'ds-slide-toggle__title', kv[1]));
-      lbl.appendChild(srow);
-      row.appendChild(lbl);
-      input.addEventListener('change', function () {
-        S.sections[kv[0]] = input.checked;
-        persist();
-        applySectionVisibility();
-      });
-      pop.appendChild(row);
-    });
-    pop.appendChild(el('div', 'dsr-pop__note',
-      'Настройки хранятся в браузере. Панель прячется кнопкой с перечёркнутым глазом; вернуть — кнопка у правого края кадра. ' +
-      '?ui=0 — чистая ссылка без панели (для юзера).'));
-    document.body.appendChild(pop);
-    placePop(pop, anchor);
-    S.pop = pop;
+    S.moreMenu.hidden = false;
+    S.moreBtn.setAttribute('aria-expanded', 'true');
+    fitSizesField();
+    placeMoreMenu();
   }
-
   /* ── Общие обработчики ─────────────────────────────────────────────────── */
   document.addEventListener('click', function (e) {
-    if (S.pop && !S.pop.contains(e.target) && !e.target.closest('.dsr-gear')) { S.pop.remove(); S.pop = null; }
+    if (S.moreMenu && !S.moreMenu.hidden && !(e.target.closest && (e.target.closest('.dsr-more-btn') || e.target.closest('.dsr-more-menu')))) closeMoreMenu();
     if (S.bubble && !S.bubble.contains(e.target) && !e.target.closest('.dsr-badge')) { S.bubble.remove(); S.bubble = null; }
     if (!e.target.closest('.dsr-sel')) closeSels();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closePop(); closeSels(); return; }
+    if (e.key === 'Escape') { closeMoreMenu(); closePop(); closeSels(); return; }
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     var t = e.target;
@@ -956,12 +1053,364 @@
     if (i >= 0 && ni >= 0 && ni < S.stepsEls.steps.length) { e.preventDefault(); goStep(ni); }
   });
 
+  /* ── Оболочка экранов: метки изменений, попап «Проблема / Решение», итоговый экран ──
+     Данные — layouts.js: у шага markers: [[селектор, запасной…], …] (1–2 метки) и note: { problem, solution };
+     итоговый шаг помечен summary: true — экран «Что сделано» собирается из note всех шагов (если в HTML
+     страницы уже есть свой #protoSummary, он используется как есть). */
+  var UX = { badges: [], step: null, pop: null, summaryOn: false, wrap: null, raf: 0, mo: null };
+
+  function uxStepFor(id) {
+    var steps = (S.stepsEls && S.stepsEls.steps) || (S.registry && (S.registry['шаги'] || S.registry.steps)) || [];
+    var base = basename(location.pathname);
+    for (var i = 0; i < steps.length; i++) {
+      if (steps[i].file && basename(steps[i].file) !== base) continue;
+      if (String(steps[i].state || '') === String(id == null ? '' : id)) return steps[i];
+    }
+    return null;
+  }
+  function uxCurStep() {
+    var steps = (S.stepsEls && S.stepsEls.steps) || [];
+    var i = currentStep(steps);
+    return i >= 0 ? steps[i] : null;
+  }
+  function uxVisible(el) {
+    if (!el || el.hidden) return false;
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
+  }
+  function uxTarget(sels) {
+    for (var i = 0; i < sels.length; i++) {
+      var list;
+      try { list = document.querySelectorAll(sels[i]); } catch (e) { list = []; }
+      for (var j = 0; j < list.length; j++) if (uxVisible(list[j])) return list[j];
+    }
+    return null;
+  }
+  function uxEnsurePop() {
+    var pop = document.getElementById('uxPop');
+    if (pop) { UX.pop = pop; return pop; }
+    pop = el('div', 'mp-ux-pop ds-card ds-card--shadow');
+    pop.id = 'uxPop';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Проблема и решение');
+    pop.hidden = true;
+    pop.innerHTML =
+      '<div class="ds-card__header"><div class="ds-card__title" id="uxPopTitle"></div></div>' +
+      '<div class="ds-card__content">' +
+        '<div class="mp-ux-pop__sec"><div class="ds-text-body-s-14-normal-medium mp-ux-pop__lab mp-ux-pop__lab--problem">Проблема</div>' +
+        '<ul class="mp-ux-pop__list ds-text-body-s-14-normal-regular" id="uxPopProblem"></ul></div>' +
+        '<div class="mp-ux-pop__sec"><div class="ds-text-body-s-14-normal-medium mp-ux-pop__lab mp-ux-pop__lab--solution">Решение</div>' +
+        '<ul class="mp-ux-pop__list ds-text-body-s-14-normal-regular" id="uxPopSolution"></ul></div>' +
+      '</div>';
+    document.body.appendChild(pop);
+    UX.pop = pop;
+    return pop;
+  }
+  /* текст описания → пункты списка: конец предложения или «;» + пробел; первая буква — заглавная */
+  function uxNoteItems(v) {
+    if (Array.isArray(v)) v = v.join('; ');
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return [];
+    return s.replace(/([.;])\s+/g, '$1\u0000').split('\u0000').map(function (x) {
+      x = x.trim();
+      return x ? x.charAt(0).toUpperCase() + x.slice(1) : '';
+    }).filter(Boolean);
+  }
+  function uxFillList(id, items) {
+    var ul = document.getElementById(id);
+    if (!ul) return;
+    ul.innerHTML = '';
+    items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+  }
+  function uxClosePop() {
+    var pop = UX.pop || document.getElementById('uxPop');
+    if (pop) pop.hidden = true;
+    UX.badges.forEach(function (b) { b.btn.classList.remove('is-open'); b.btn.setAttribute('aria-expanded', 'false'); });
+  }
+  function uxPlacePop(btn) {
+    var pop = UX.pop || document.getElementById('uxPop');
+    if (!pop || pop.hidden) return;
+    var br = btn.getBoundingClientRect();
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(12, Math.min(br.right - 24, window.innerWidth - w - 12));
+    var top = br.bottom + 8;
+    if (top + h > window.innerHeight - 12) top = Math.max(12, br.top - h - 8);
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+  function uxOpenPop(entry) {
+    var pop = UX.pop || uxEnsurePop();
+    var step = UX.step;
+    /* у метки свой текст (markers: [{ sel, note }]) — про своё место; иначе берётся note экрана */
+    var note = (entry && entry.note) || (step && step.note ? step.note : null);
+    if (!pop || !note) return;
+    var title = document.getElementById('uxPopTitle');
+    if (title) title.textContent = (entry && entry.title) || (step && step.title ? step.title : '').replace(/^\d+\.\s*/, '');
+    uxFillList('uxPopProblem', uxNoteItems(note.problem));
+    uxFillList('uxPopSolution', uxNoteItems(note.solution));
+    pop.hidden = false;
+    UX.badges.forEach(function (b) {
+      var on = b === entry;
+      b.btn.classList.toggle('is-open', on);
+      b.btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    uxPlacePop(entry.btn);
+  }
+  function uxLayout() {
+    UX.badges.forEach(function (entry) {
+      var t = uxTarget(entry.sels);
+      if (!t) { entry.btn.hidden = true; return; }
+      var r = t.getBoundingClientRect();
+      var left = Math.min(window.innerWidth - 40, Math.max(8, Math.round(r.right - 14)));
+      var top = Math.round(r.top - 26);
+      if (top < 8) top = Math.max(8, Math.round(r.bottom - 18));
+      entry.btn.hidden = false;
+      entry.btn.style.left = left + 'px';
+      entry.btn.style.top = Math.min(window.innerHeight - 40, top) + 'px';
+    });
+    var pop = UX.pop || document.getElementById('uxPop');
+    if (pop && !pop.hidden) {
+      var open = UX.badges.filter(function (b) { return b.btn.classList.contains('is-open'); })[0];
+      if (open) uxPlacePop(open.btn); else uxClosePop();
+    }
+  }
+  function uxSchedule() {
+    if (UX.raf) return;
+    UX.raf = requestAnimationFrame(function () { UX.raf = 0; uxLayout(); });
+  }
+  function uxRefresh(step) {
+    UX.step = step || null;
+    uxClosePop();
+    UX.badges.forEach(function (b) { if (b.btn.parentNode) b.btn.parentNode.removeChild(b.btn); });
+    UX.badges = [];
+    var groups = step && step.markers;
+    if (Q.ui === '0' || !groups || !groups.length || step.summary) return;
+    uxEnsurePop();
+    groups.forEach(function (g) {
+      /* группа — массив селекторов (текст из note экрана) или объект { sel: [...], note: {problem, solution}, title } —
+         у каждой метки свой текст про своё место, одинаковых текстов у меток одного экрана быть не должно */
+      var sels = g, own = null, ownTitle = '';
+      if (g && typeof g === 'object' && !Array.isArray(g)) {
+        sels = g.sel || g.sels || [];
+        own = g.note || null;
+        ownTitle = g.title || '';
+      }
+      if (typeof sels === 'string') sels = [sels];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mp-ux-badge';
+      btn.setAttribute('aria-label', 'Что изменилось');
+      btn.setAttribute('aria-controls', 'uxPop');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.title = 'Что изменилось';
+      btn.hidden = true;
+      btn.innerHTML = '<span class="material-icons" aria-hidden="true">edit</span>';
+      var entry = { sels: sels, btn: btn, note: own, title: ownTitle };
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (btn.classList.contains('is-open')) { uxClosePop(); return; }
+        uxClosePop();
+        uxOpenPop(entry);
+      });
+      document.body.appendChild(btn);
+      UX.badges.push(entry);
+    });
+    uxLayout();
+    [60, 250, 700].forEach(function (t) { setTimeout(uxLayout, t); });
+  }
+
+  /* «Роли и сценарии» на итоговом экране: один сценарий — один блок (роль, название, что происходит,
+     ограничения, ссылка на экран сценария), чтобы роль, сценарий и текст не сливались в один абзац */
+  function summaryScenario(it) {
+    var box = el('div', 'mp-scen');
+    var head = el('div', 'mp-scen__head');
+    if (it.role) head.appendChild(el('span', 'ds-text-body-s-14-caps-medium mp-scen__role', it.role));
+    if (it.title) head.appendChild(el('h3', 'ds-text-body-m-16-normal-medium mp-scen__title', it.title));
+    box.appendChild(head);
+    if (it.text) box.appendChild(el('p', 'ds-text-body-s-14-normal-regular mp-scen__text', it.text));
+    if (it.path && it.path.length) {
+      box.appendChild(el('p', 'ds-text-body-s-14-normal-regular mp-scen__text', it.path.join(' → ')));
+    }
+    if (it.links) box.appendChild(el('p', 'ds-text-body-s-14-normal-regular mp-scen__text', it.links));
+    if (it.limits) {
+      var lim = el('p', 'ds-text-body-s-14-normal-regular mp-scen__limits');
+      lim.appendChild(el('span', 'mp-scen__limits-label', 'Ограничения: '));
+      lim.appendChild(document.createTextNode(it.limits));
+      box.appendChild(lim);
+    }
+    if (it.story) {
+      var foot = el('p', 'ds-text-body-s-14-normal-regular mp-scen__foot');
+      var a = el('a', 'mp-summary__link', it.storyLabel || 'Открыть сценарий целиком');
+      a.href = '?state=' + encodeURIComponent(it.story);
+      a.setAttribute('data-go-state', it.story);
+      foot.appendChild(a);
+      box.appendChild(foot);
+    }
+    return box;
+  }
+
+  /* итоговый экран «Что сделано»: собирается из note всех шагов реестра */
+  function buildSummaryEl(reg, steps) {
+    var sec = el('section', '');
+    sec.id = 'protoSummary';
+    var t = reg['проект'] || reg.project || '';
+    var task = taskInfo(reg);
+    var sub = [t, task && (task.title || task.key)].filter(Boolean).join(' — ');
+    var extra = reg['итог'] || reg.summary || {};
+    var c1 = el('section', 'ds-card ds-card--outlined');
+    var h1 = el('div', 'ds-card__header');
+    var tt = el('h1', 'ds-card__title', 'Что сделано в прототипе');
+    tt.id = 'protoSummaryTitle';
+    h1.appendChild(tt);
+    if (sub) h1.appendChild(el('div', 'ds-card__label-down', sub));
+    c1.appendChild(h1);
+    var b1 = el('div', 'ds-card__content');
+    b1.appendChild(el('p', 'ds-text-body-m-16-normal-regular mp-summary__lead',
+      extra.lead || 'Ниже — что было и что сделано по каждому экрану прототипа: проблема и решение, собранные вместе.'));
+    c1.appendChild(b1);
+    sec.appendChild(c1);
+
+    var c2 = el('section', 'ds-card ds-card--outlined');
+    var h2 = el('div', 'ds-card__header');
+    h2.appendChild(el('h2', 'ds-card__title', 'Что было и что сделано'));
+    c2.appendChild(h2);
+    var b2 = el('div', 'ds-card__content');
+    steps.forEach(function (st) {
+      if (!st || st.summary || !st.note || (!st.note.problem && !st.note.solution)) return;
+      var block = el('div', 'mp-summary__block');
+      var h3 = el('h3', 'ds-text-body-m-16-normal-medium mp-summary__h');
+      var ico = el('span', 'material-icons mp-summary__h-ico', 'check');
+      ico.setAttribute('aria-hidden', 'true');
+      h3.appendChild(ico);
+      h3.appendChild(document.createTextNode(st.note.problem || ''));
+      block.appendChild(h3);
+      if (st.note.solution) block.appendChild(el('p', 'ds-text-body-s-14-normal-regular mp-summary__p', st.note.solution));
+      if (st.state) {
+        var p = el('p', 'ds-text-body-s-14-normal-regular mp-summary__p');
+        var a = el('a', 'mp-summary__link', st.title || st.state);
+        a.href = '?state=' + encodeURIComponent(st.state);
+        a.setAttribute('data-go-state', st.state);
+        p.appendChild(a);
+        block.appendChild(p);
+      }
+      b2.appendChild(block);
+    });
+    c2.appendChild(b2);
+    sec.appendChild(c2);
+
+    (extra.cards || []).forEach(function (card) {
+      var c = el('section', 'ds-card ds-card--outlined');
+      var hh = el('div', 'ds-card__header');
+      hh.appendChild(el('h2', 'ds-card__title', card.title || ''));
+      if (card.labelDown) hh.appendChild(el('div', 'ds-card__label-down', card.labelDown));
+      c.appendChild(hh);
+      var bb = el('div', 'ds-card__content');
+      var cardList = card.bullets || card.title === 'Что работает';
+      var ul = null;
+      (card.items || []).forEach(function (line) {
+        if (typeof line === 'string') {
+          if (cardList) {
+            if (!ul) { ul = el('ul', 'mp-summary__list mp-summary__list--bullets ds-text-body-s-14-normal-regular'); bb.appendChild(ul); }
+            ul.appendChild(el('li', '', line));
+          } else {
+            bb.appendChild(el('p', 'ds-text-body-s-14-normal-regular mp-summary__p', line));
+          }
+        } else if (line && typeof line === 'object') bb.appendChild(summaryScenario(line));
+      });
+      c.appendChild(bb);
+      sec.appendChild(c);
+    });
+    return sec;
+  }
+  function ensureSummaryWrap() {
+    var wrap = document.querySelector('.dsr-summary-page');
+    if (!wrap) { wrap = el('div', 'dsr-summary-page'); wrap.hidden = true; document.body.appendChild(wrap); }
+    var s = document.getElementById('protoSummary');
+    if (!s) {
+      var reg = S.registry || {};
+      var steps = (S.stepsEls && S.stepsEls.steps) || (reg['шаги'] || reg.steps) || [];
+      s = buildSummaryEl(reg, steps);
+      wrap.appendChild(s);
+    } else if (s.parentNode !== wrap) {
+      wrap.appendChild(s);   /* свой #protoSummary страницы переносим в общую обёртку */
+    }
+    UX.wrap = wrap;
+    return wrap;
+  }
+  function applyStepShell(step) {
+    var was = UX.summaryOn;
+    var sum = !!(step && step.summary);
+    UX.summaryOn = sum;
+    document.body.classList.toggle('dsr-summary-on', sum);
+    if (sum) {
+      var wrap = ensureSummaryWrap();
+      if (wrap) {
+        wrap.hidden = false;
+        var s = wrap.querySelector('#protoSummary');
+        if (s) s.hidden = false;
+      }
+      try { window.scrollTo(0, 0); } catch (e) {}
+      uxClosePop();
+    } else {
+      if (UX.wrap) {
+        UX.wrap.hidden = true;
+        var s2 = UX.wrap.querySelector('#protoSummary');
+        if (s2) s2.hidden = true;
+      }
+      if (was) { try { window.dispatchEvent(new Event('resize')); } catch (e2) {} }
+    }
+    uxRefresh(step);
+  }
+  function applyScreenShell(id) {
+    applyStepShell(uxStepFor(id) || uxCurStep());
+  }
+  function initScreenShell(steps, cur) {
+    uxEnsurePop();
+    var panel = panelEl(), frame = document.getElementById('frame');
+    if (panel && window.ResizeObserver) {
+      try { new ResizeObserver(function () { uxSchedule(); }).observe(panel); } catch (e) {}
+    }
+    if (frame && window.MutationObserver) {
+      try {
+        UX.mo = new MutationObserver(function () { uxSchedule(); });
+        UX.mo.observe(frame, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+      } catch (e2) {}
+    }
+    window.addEventListener('resize', function () {
+      uxSchedule();
+      [40, 120, 250, 500, 900].forEach(function (t) { setTimeout(uxSchedule, t); });
+    });
+    document.addEventListener('scroll', uxSchedule, true);
+    document.addEventListener('click', function (e) {
+      var pop = UX.pop || document.getElementById('uxPop');
+      if (pop && !pop.hidden) {
+        var t = e.target;
+        if (!(t && t.closest && (t.closest('.mp-ux-badge') || t.closest('#uxPop')))) uxClosePop();
+      }
+      var a = e.target && e.target.closest ? e.target.closest('#protoSummary [data-go-state]') : null;
+      if (a && window.DSReview && window.DSReview.setState) {
+        e.preventDefault();
+        window.DSReview.setState(a.getAttribute('data-go-state'));
+      }
+    }, true);
+    window.addEventListener('keydown', function (e) {
+      var pop = UX.pop || document.getElementById('uxPop');
+      if (e.key === 'Escape' && pop && !pop.hidden) { e.preventDefault(); e.stopPropagation(); uxClosePop(); }
+    }, true);
+    document.addEventListener('dsreview:marks', function (e) {
+      if (!e || !e.detail || e.detail.on === false) uxClosePop();
+    });
+    applyStepShell(steps && cur >= 0 ? steps[cur] : null);
+  }
+
   /* ── Запуск ────────────────────────────────────────────────────────────── */
   function addCss() {
     if (document.querySelector('link[href*="ds-review.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = BASE + 'ds-review.css?v=3';   /* ?v= — сброс кэша у старых прототипов */
+    l.href = BASE + 'ds-review.css?v=15';   /* ?v= — сброс кэша у старых прототипов */
     (document.head || document.documentElement).appendChild(l);
   }
   function loadRegistry(cb) {

@@ -91,7 +91,7 @@
   if (FLAGS.sidenav) JS.push('organisms/app-sidenav/app-sidenav.js?v=15');
   /* плашка демо-страницы (общий заголовок, «Экраны», «Размер»); css подтягивает сам ds-review.js,
      реестр экранов — layouts.js рядом со страницей (не обязателен) */
-  JS.push('ds-review.js?v=4');   /* ?v= — все прототипы подтягивают свежую шапку без кэша */
+  JS.push('ds-review.js?v=24');   /* ?v= — все прототипы подтягивают свежую шапку без кэша */
 
   var MOL = [];
   if (FLAGS.molecules) {
@@ -254,4 +254,18 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
+})();
+
+/* Визуальный инспектор размеров: автоподключение _prototype/measure.js (локально; на опубликованных копиях не грузим) */
+(function () {
+  if (window.dsMeasure || window.__dsmLoader) return;
+  var h = location.hostname;
+  if (location.protocol !== 'file:' && h !== 'localhost' && h !== '127.0.0.1') return;
+  var src = document.currentScript && document.currentScript.src;
+  if (!src) return;
+  window.__dsmLoader = true;
+  var s = document.createElement('script');
+  s.src = new URL('../_prototype/measure.js', src).href;
+  s.async = true;
+  (document.head || document.documentElement).appendChild(s);
 })();

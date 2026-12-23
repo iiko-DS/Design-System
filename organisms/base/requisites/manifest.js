@@ -11,7 +11,7 @@ DSBlocks.register({
   level: 'organism',
   scope: 'base',
   parent: null,
-  deps: [],
+  deps: ['molecules.base.table-toolbar'],
   version: '1.0.0',
   platforms: ['desktop'],
   resources: {
@@ -23,6 +23,7 @@ DSBlocks.register({
     sections: [],
     columns: 2,
     readonly: false,
+    flat: false,
     actions: [],
     labels: {},
     slots: {},

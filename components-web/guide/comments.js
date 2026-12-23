@@ -1158,8 +1158,10 @@
     if (dsHeader) { out.push({ el: dsHeader, kind: 'ds' }); return out; }
     var dsr = document.querySelector('.dsr-bar');
     if (dsr) {
-      /* в шапке страницы прототипа — кнопкой-иконкой в группе у правого края (⚙ 👁 → … 💬), как в ДС */
-      out.push({ el: dsr.querySelector('.ds-btn-icon-group') || dsr, kind: 'dsr' });
+      /* в шапке страницы прототипа — кнопка-иконка в группе у правого края (слот .dsr-bar-comments
+         перед иконкой «Что изменилось»); если слота нет — просто в группе иконок */
+      var slot = document.querySelector('.dsr-bar-comments');
+      out.push({ el: slot || dsr.querySelector('.ds-btn-icon-group') || dsr, kind: 'dsr' });
       return out;
     }
     return out;
@@ -1170,7 +1172,14 @@
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Комментарии к странице');
     btn.setAttribute('title', 'Комментарии к странице');
-    if (kind === 'dsr') {
+    if (kind === 'dsr-menu') {
+      btn.className = 'dsr-more-item ds-comments-btn';
+      btn.setAttribute('role', 'menuitem');
+      btn.innerHTML =
+        '<span class="material-icons" aria-hidden="true">comment</span>' +
+        '<span class="dsr-more-item__label">Комментарии к странице</span>' +
+        '<span class="ds-comments-btn__badge" hidden></span>';
+    } else if (kind === 'dsr') {
       btn.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text dsr-comments-btn ds-comments-btn';
       btn.innerHTML =
         '<span class="ds-btn-icon__icon"><span class="material-icons i-mode_comment" aria-hidden="true" data-ds-icon="1"></span></span>' +
@@ -1790,6 +1799,7 @@
     resolvedIds: function () { return Object.keys(state.ranges || {}); },
     open: function () { openPanel(true); render(); },
     close: function () { openPanel(false); },
+    toggle: function () { togglePanel(); },
     loadConfig: function () { loadConfig(); },
     clearAll: function () { state.items = []; persist(); render(); },
     sync: {
@@ -1803,4 +1813,18 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+})();
+
+/* Визуальный инспектор размеров: автоподключение _prototype/measure.js (локально; на опубликованных копиях не грузим) */
+(function () {
+  if (window.dsMeasure || window.__dsmLoader) return;
+  var h = location.hostname;
+  if (location.protocol !== 'file:' && h !== 'localhost' && h !== '127.0.0.1') return;
+  var src = document.currentScript && document.currentScript.src;
+  if (!src) return;
+  window.__dsmLoader = true;
+  var s = document.createElement('script');
+  s.src = new URL('../../../_prototype/measure.js', src).href;
+  s.async = true;
+  (document.head || document.documentElement).appendChild(s);
 })();
