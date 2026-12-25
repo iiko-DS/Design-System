@@ -68,12 +68,12 @@
 | Что | M | S | XS | Источник |
 |---|---|---|---|---|
 | Габарит кнопки | 36×36 | 28×28 | 24×24 | Figma `17123:81299`: варианты 36×36 / 28×28 / 24×24 у всех стилей, типов и состояний (кроме Loading — §4.1) |
-| Паддинг | 8 | 4 | 4 | Figma: `Icon size` внутри варианта со смещением x8 y8 / x4 y4 / x4 y4; токены `--ds-button-icon-{m,s,xs}-size-pad-*` (`tokens.css:619-626, 1448-1451`), css `button-icon.css:39-53` |
-| Иконка | 20×20 | 20×20 | 16×16 | Figma `INSTANCE Icon size` 20×20 (M, S) и 16×16 (XS); токены `--ds-button-icon-{m,s}-size-icon-size` = Icon size/5x (20), `-xs-size-icon-size` = Icon size/4x (16) (`tokens.css:617, 1529-1530`) |
+| Паддинг | 8 | 6 | 4 | Figma (24.12.2026): `Icon size` внутри варианта со смещением x8 y8 / x6 y6 / x4 y4; токены `--ds-button-icon-{m,s,xs}-size-pad-*` (`tokens.css:619-626, 1448-1451`), css `button-icon.css:39-53` |
+| Иконка | 20×20 | 16×16 | 16×16 | Figma (решение заказчика 24.12.2026): `INSTANCE Icon size` 20×20 (M) и 16×16 (S, XS); токены `--ds-button-icon-m-size-icon-size` = Icon size/5x (20), `--ds-button-icon-{s,xs}-size-icon-size` = Icon size/4x (16) (`tokens.css:617, 1529-1530`) |
 | Глиф внутри иконки | 12×12 | 12×12 | 9×9 | Figma `VECTOR icon` внутри `add`: 12×12 при иконке 20, 9×9 при 16 — это рисунок Material-глифа, рамка = размер иконки |
 | Радиус | 8 | 8 | 8 | `--ds-button-icon-border-radius` = Radius/2x (`tokens.css:618`), css `button-icon.css:19` |
 | Рамка | 1 | 1 | 1 | css `border: 1px solid` (`button-icon.css:19`); `--ds-button-icon-border-size` = `--ds-stroke-0-25x` = 1px (`tokens.css:718, 193`). В Figma — `strokeWeight` 0.25 → 1 px на 1x |
-| Арифметика размера | 8+20+8=36 | 4+20+4=28 | 4+16+4=24 | паддинг + иконка + паддинг; в css размеры заданы фикс. `width/height` (`button-icon.css:39-53`), не HUG |
+| Арифметика размера | 8+20+8=36 | 6+16+6=28 | 4+16+4=24 | паддинг + иконка + паддинг; в css размеры заданы фикс. `width/height` (`button-icon.css:39-53`), не HUG |
 | Группа: зазор | 8 | 8 | 8 | Figma `53828:5745`: 124 = 3×36+2×8; css `gap: var(--ds-space-2x)` (`button-icon.css:66`) |
 | Мобильный M | 40×40 | — | — | `button-mobile.css:112-116`: `width/height: var(--ds-size-10x)` = 40, `padding: var(--ds-space-2-5x)` = 10; 10+20+10=40 |
 | Тач-слой на мобиле | 48×48 | 48×48 | 48×48 | `button-mobile.css:74-89` — `::after` с `min-width/min-height: 48px`, `background: none`; габарит кнопки не меняется |

@@ -204,15 +204,16 @@
     }
     if (res.menu.enabled && res.menu.needsClarification && !rule.needsClarification) addNote(res, (config.clarifications && config.clarifications.menuItems) || '');
 
-    /* «Счета и проводки» (PB-4641): input.postings === false — права на проводки нет, кнопки и пункта
-       нет; у типов-исключений (def.postings === 'menu') — пункт меню ⋮ вместо кнопки в шапке */
+    /* «Проводки» (PB-4641): пункт меню ⋮ у всех типов (правило `postings: 'menu'` или тип-исключение
+       `def.postings === 'menu'`), кнопки в шапке нет; input.postings === false — права нет, пункта нет */
     var pIdx = -1;
     for (var pj = 0; pj < res.actions.length; pj++) {
       if (res.actions[pj].key === 'postings') { pIdx = pj; break; }
     }
-    if (pIdx !== -1 && (input.postings === false || def.postings === 'menu')) {
+    var postingsMenu = rule.postings === 'menu' || def.postings === 'menu';
+    if (pIdx !== -1 && (input.postings === false || postingsMenu)) {
       var pa = res.actions.splice(pIdx, 1)[0];
-      if (def.postings === 'menu' && input.postings !== false) {
+      if (postingsMenu && input.postings !== false) {
         if (!res.menu) res.menu = safeMenu(config, true);
         res.menu.enabled = true;
         res.menu.pendingLabel = '';

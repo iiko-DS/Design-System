@@ -3061,7 +3061,7 @@ For icon=On — с местом под иконку у ветки; Off — бе�
 Каталог с именами (отсюда подставляем имя): https://fonts.google.com/icons
 Как устроены иконки в Material: https://m3.material.io/styles/icons/overview
 
-Имена в файле иконок ДС совпадают с Google Material (например `schedule_time` → `schedule`, `arrow_left/right` → `arrow_back/forward`) — подбираем подходящее имя из каталога. Размер иконки — как у иконочного слота компонента: обычно 20 px (`Icon size/Size 5x`); где слот задаёт 16 (например Button icon XS) — оставляем 16 по токену компонента.
+Имена в файле иконок ДС совпадают с Google Material (например `schedule_time` → `schedule`, `arrow_left/right` → `arrow_back/forward`) — подбираем подходящее имя из каталога. Размер иконки — как у иконочного слота компонента: обычно 20 px (`Icon size/Size 5x`); где слот задаёт 16 (Button и Button icon размеров S и XS) — оставляем 16 по токену компонента.
 
 ### Бренд-иконка iiko (SVG, не Material)
 

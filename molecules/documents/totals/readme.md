@@ -50,3 +50,11 @@
 [`demo.html`](demo.html) — профили; [`preview.html`](preview.html) — гайд. Реальная страница —
 `ProtoApp-Draft/Склад/Документы/documents.html` (подвал `#tblFooter`, `updateTotals()` вызывает
 `DocumentsTotals.apply`).
+
+
+## Отличия от базовой молекулы
+
+- Отступы подвала по вертикали — **8** вместо базовых 12, высота строки **56** вместо 64
+  (правило в `totals.css`, база `molecules.base.totals-footer` не меняется).
+- Свои профили данных — по типу/режиму «Документов»: `journal`, `card`, `services`, `products`
+  (`config.js`, `window.DocumentsTotalsConfig`).

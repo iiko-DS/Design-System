@@ -74,18 +74,20 @@
     return '';
   }
   var attrsHtml = U.attrsHtml;
-  function buttonClasses(style, iconOnly) {
+  function buttonClasses(style, iconOnly, size) {
     var p = String(style || (iconOnly ? 'neutral-outlined' : 'neutral-filled')).split('-');
     var color = p[0] || 'neutral';
     var kind = p[1] || (iconOnly ? 'outlined' : 'filled');
+    /* размер по умолчанию — s (кнопки 28 px, полоса 28 px); size: 'm' возвращает прежний M (36 px) */
+    var sz = size === 'm' ? 'm' : 's';
     return iconOnly
-      ? 'ds-btn-icon ds-btn-icon--m ds-btn-icon--' + color + ' ds-btn-icon--' + kind
-      : 'ds-btn ds-btn--m ds-btn--' + color + ' ds-btn--' + kind;
+      ? 'ds-btn-icon ds-btn-icon--' + sz + ' ds-btn-icon--' + color + ' ds-btn-icon--' + kind
+      : 'ds-btn ds-btn--' + sz + ' ds-btn--' + color + ' ds-btn--' + kind;
   }
   function applyLabel(template, n) {
     return String(template === null || template === undefined ? '' : template).replace(/\{n\}/g, String(n));
   }
-  function renderAction(a, index, extraAttr) {
+  function renderAction(a, index, extraAttr, cfgSize) {
     if (!a || typeof a !== 'object') return '';
     var key = a.key || a.action || ('action-' + index);
     var icon = iconValue(a.icon);
@@ -100,7 +102,8 @@
     if (iconOnly && !attrs['aria-label']) attrs['aria-label'] = a.label || key;
     if (iconOnly && !attrs.title) attrs.title = a.label || key;
     attrs[extraAttr || 'data-tt-action'] = key;
-    var html = '<button type="button" class="' + esc(buttonClasses(a.style, iconOnly)) + '"' + attrsHtml(attrs) + '>';
+    var sz = a.size === 'm' ? 'm' : (a.size === 's' ? 's' : (cfgSize === 'm' ? 'm' : 's'));
+    var html = '<button type="button" class="' + esc(buttonClasses(a.style, iconOnly, sz)) + '"' + attrsHtml(attrs) + '>';
     if (iconOnly) {
       html += '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' + iconMarkup(a.icon) + '</span></span>';
     } else {
@@ -193,7 +196,7 @@
     var clearIcon = iconMarkup(cfg.clearIcon || { source: 'material', name: 'close' });
 
     var actionsHtml = '';
-    for (var i = 0; i < cfg.actions.length; i++) actionsHtml += renderAction(cfg.actions[i], i, 'data-tt-action');
+    for (var i = 0; i < cfg.actions.length; i++) actionsHtml += renderAction(cfg.actions[i], i, 'data-tt-action', cfg.size);
 
     var primaryHtml = '';
     if (cfg.primaryAction) {
@@ -206,7 +209,7 @@
       var pLabel = p.countTemplate ? applyLabel(p.countTemplate, count) : applyLabel(p.label || p.key || '', count);
       var pIcon = iconValue(p.icon);
       var pStyle = p.style || 'accent-outlined';
-      primaryHtml = '<button type="button"' + primaryId + ' class="' + esc(buttonClasses(pStyle, false)) + ' tha__primary"' + attrsHtml(pAttrs) + '>' +
+      primaryHtml = '<button type="button"' + primaryId + ' class="' + esc(buttonClasses(pStyle, false, p.size === 'm' ? 'm' : (cfg.size === 'm' ? 'm' : 's'))) + ' tha__primary"' + attrsHtml(pAttrs) + '>' +
         (pIcon && p.iconPosition !== 'right' ? '<span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x">' + iconMarkup(p.icon) + '</span></span>' : '') +
         '<span class="ds-btn__label">' + esc(pLabel) + '</span>' +
         (pIcon && p.iconPosition === 'right' ? '<span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x">' + iconMarkup(p.icon) + '</span></span>' : '') +
@@ -282,6 +285,7 @@
     var mode = cfg.mode === 'selection' || (cfg.autoMode !== false && count > 0) ? 'selection' : 'default';
     host.innerHTML = template(cfg, mode, count);
     host.classList.add('tha');
+    host.classList.toggle('tha--s', cfg.size !== 'm');
     host.setAttribute('data-tt-rendered', '1');
     host.__ttConfig = cfg;
     host.__ttSlots = allSlots;

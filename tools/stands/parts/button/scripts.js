@@ -36,8 +36,8 @@
         mobile: { m: '--ds-typography-body-line-height-s', s: '--ds-typography-body-line-height-s', xs: '--ds-typography-body-line-height-s' }
       },
       icon: {
-        desktop: { m: '--ds-button-m-size-icon-size', s: '--ds-button-m-size-icon-size', xs: '--ds-button-xs-size-icon-size' },
-        mobile: { m: '--ds-button-m-size-icon-size', s: '--ds-button-m-size-icon-size', xs: '--ds-button-xs-size-icon-size' }
+        desktop: { m: '--ds-button-m-size-icon-size', s: '--ds-button-s-size-icon-size', xs: '--ds-button-xs-size-icon-size' },
+        mobile: { m: '--ds-button-m-size-icon-size', s: '--ds-button-s-size-icon-size', xs: '--ds-button-xs-size-icon-size' }
       },
       radius: {
         desktop: { m: '--ds-radius-2x', s: '--ds-radius-2x', xs: '--ds-radius-2x' },

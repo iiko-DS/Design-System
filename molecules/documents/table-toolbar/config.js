@@ -103,6 +103,7 @@
       var cfg = {
         title: input.title !== undefined && input.title !== null && String(input.title) !== '' ? String(input.title) : profile.title,
         mode: input.mode === 'selection' ? 'selection' : 'default',
+        size: input.size === 'm' ? 'm' : 's',
         selectedCount: Math.max(0, Number(input.count !== undefined ? input.count : input.selectedCount) || 0),
         parts: clone(profile.parts),
         selectionLabel: profile.selectionLabel || 'Выбрано: {n}',

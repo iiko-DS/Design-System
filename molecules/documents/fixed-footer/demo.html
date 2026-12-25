@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · fixed-footer — демостенд</title>
+<link rel="icon" href="data:,">
+<script>window.DSR_NO_CHROME = true;</script>
+<script src="../../../connect.js" data-no-header data-no-sidenav data-app="documents"
+        data-blocks="molecules.documents.fixed-footer" defer></script>
+<style>
+  html, body { margin: 0; }
+  .dsr-bar, .dsr-restore, .dsr-nav { display: none !important; }
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); box-sizing: border-box; min-width: 0; }
+  .demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .demo-label { color: var(--ds-color-text-secondary, #616161); min-width: 150px; }
+  .demo-host { display: contents; }
+  @media (max-width: 760px) { .page { padding-left: 16px; padding-right: 16px; } .demo-label { min-width: 0; flex: 0 0 100%; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="ds-text-header-s-20-normal-medium" style="margin:0">Документы · fixed-footer</h1>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    Закреплённый к низу подвал итогов: тип документа задаёт профиль итогов
+    (<code>expense-invoice</code> / <code>income-invoice</code> / <code>writeoff</code> / <code>movement</code> /
+    <code>inventory</code> → <code>card</code>, <code>journal</code>, <code>services</code>, <code>products</code>).</p>
+  <div class="demo-row" role="group" aria-label="Тип документа">
+    <span class="ds-text-caption-l-12-normal-regular demo-label">Тип документа</span>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-doc="journal">journal</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-doc="expense-invoice">expense-invoice</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-doc="income-invoice">income-invoice</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-doc="services">services</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-doc="products">products</button>
+  </div>
+  <div class="demo-row" role="group" aria-label="Показать">
+    <span class="ds-text-caption-l-12-normal-regular demo-label">Футер</span>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-visible="1">Показать</button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-visible="0">Скрыть</button>
+  </div>
+  <p class="ds-text-body-s-14-normal-regular" style="margin:0;color:var(--ds-color-text-secondary,#616161)">
+    Контент страницы: пока футер показан, блок сам держит резерв под него (<code>body.dff-on</code>).</p>
+  <div style="height:120px;border:1px dashed var(--ds-color-stroke-default,#e0e0e0);border-radius:var(--ds-radius-2x,8px)"></div>
+</div>
+<div id="dffHost" data-ds-block="molecules.documents.fixed-footer" data-dff-doc="expense-invoice" hidden></div>
+<script>
+  (function () {
+    'use strict';
+    var host = document.getElementById('dffHost');
+    var VALUES = {
+      journal:  { sum: 100000 },
+      'expense-invoice': { sumVat: 700, vat: 140, noVat: 560 },
+      'income-invoice':  { sumVat: 12400, vat: 2066.67, noVat: 10333.33 },
+      services: { count: 5, sumVat: 240, vat: 100, noVat: 140 },
+      products: { costPercent: 20, total: 0.89 }
+    };
+    var current = 'expense-invoice';
+    function render(doc, visible) {
+      if (!window.DocumentsFixedFooter) return;
+      current = doc;
+      window.DocumentsFixedFooter.apply(host, { docType: doc, values: VALUES[doc] || {}, open: visible !== false });
+    }
+    document.querySelectorAll('[data-doc]').forEach(function (b) {
+      b.addEventListener('click', function () { render(b.getAttribute('data-doc'), true); });
+    });
+    document.querySelectorAll('[data-visible]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('data-visible') === '1') window.DocumentsFixedFooter.open(host);
+        else window.DocumentsFixedFooter.close(host);
+      });
+    });
+    function init() { render(current, true); }
+    document.addEventListener('dsblocks:ready', init);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  })();
+</script>
+</body>
+</html>

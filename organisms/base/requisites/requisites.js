@@ -79,7 +79,12 @@
         var nf = normalizeField(fieldsSrc[j], cfgValues, !!cfg.readonly);
         if (nf) fields.push(nf);
       }
-      out.push({ key: s.key !== undefined ? String(s.key) : ('section-' + i), title: s.title !== undefined ? String(s.title) : '', fields: fields });
+      out.push({
+        key: s.key !== undefined ? String(s.key) : ('section-' + i),
+        title: s.title !== undefined ? String(s.title) : '',
+        note: s.note !== undefined ? String(s.note) : '',
+        fields: fields
+      });
     }
     return out;
   }
@@ -262,8 +267,11 @@
           (extraHead || '') +
         '</div>';
     }
+    var note = sec.note ? '<p class="rq__note ds-text-body-s-14-normal-regular">' +
+      '<span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">info</span></span>' +
+      '<span>' + esc(sec.note) + '</span></p>' : '';
     return '<section class="rq__section" data-rq-section="' + esc(sec.key) + '">' + head +
-      '<div class="rq__card"><div class="rq__grid">' + fieldsHtml + '</div></div>' +
+      '<div class="rq__card"><div class="rq__grid">' + fieldsHtml + '</div></div>' + note +
     '</section>';
   }
   function ttAction(a) {

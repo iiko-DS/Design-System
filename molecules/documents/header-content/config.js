@@ -61,11 +61,11 @@
       writeOff: { label: 'Списать', style: 'positive-filled', priority: 30, primary: true, role: 'primary' },
       edit: { label: 'Изменить', style: 'accent-filled', priority: 30, primary: true, role: 'primary' },
 
-      /* Переход в раздел «Счета и проводки» (PB-4641): у проведённого документа — кнопка в шапке
-         перед основной; у типов-исключений (в типе `postings: 'menu'`) — пункт меню ⋮;
-         нет права на проводки (input.postings === false) — не показывается */
+      /* Переход к проводкам (PB-4641): пункт меню ⋮ «Проводки» — у всех типов (кнопки в шапке нет,
+         заказчик 23.12.2026: «Счета и проводки убрать под 3 точки», «переделать в проводки»);
+         нет права на проводки (input.postings === false) — пункта нет */
       postings: {
-        label: 'Счета и проводки', ariaLabel: 'Счета и проводки', title: 'Счета и проводки',
+        label: 'Проводки', ariaLabel: 'Проводки', title: 'Проводки',
         icon: 'account_balance_wallet', iconSource: 'material', style: 'neutral-outlined', priority: 20,
         domId: 'btnPostings'
       },
@@ -118,7 +118,7 @@
       },
       'view-posted': {
         modes: ['view'], status: 'posted', search: true,
-        actions: ['history', 'postings'], menu: true,
+        actions: ['history', 'postings'], menu: true, postings: 'menu',
         menuItems: [
           { label: 'Изменить', action: 'edit', icon: { source: 'material', name: 'edit' } },
           { label: 'Продублировать', action: 'duplicate', icon: { source: 'material', name: 'content_copy' } },

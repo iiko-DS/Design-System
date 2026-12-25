@@ -192,7 +192,7 @@
     if (!cfg.subtitle && !showFilter) return '';
     return '<div class="pk__subhead">' +
       '<span class="pk__subtitle ds-text-body-m-16-normal-medium">' + esc(cfg.subtitle || '') + '</span>' +
-      (showFilter ? '<button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text pk__filter" data-pk-filter aria-label="Фильтр" title="Фильтр"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span></button>' : '') +
+      (showFilter ? '<button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text pk__filter" data-pk-filter aria-label="Фильтр" title="Фильтр"><span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span></button>' : '') +
     '</div>';
   }
   function bodyHtml(host) {

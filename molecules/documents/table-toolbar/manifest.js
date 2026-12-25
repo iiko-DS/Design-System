@@ -11,10 +11,10 @@ DSBlocks.register({
   scope: 'documents',
   parent: 'molecules.base.table-toolbar',
   deps: [],
-  version: '1.1.0',
+  version: '1.2.5',
   platforms: ['desktop'],
   resources: {
-    css: [],
+    css: ['table-toolbar.css'],
     js: ['../../../blocks/shared/block-util.js', 'config.js', 'table-toolbar.js'],
     assets: []
   },
