@@ -89,7 +89,7 @@
 | Паддинг верх/низ | 8 | 4 | 4 | Figma: `Element left` y=8 / y=4 / y=4; токены `--ds-button-m-size-pad-top/bottom` = Space/2x, `--ds-button-s-size-pad-*` = Space/1x, `--ds-button-xs-size-pad-top/bottom` = Space/1x (`tokens.css:459-462, 471-474, 1445-1446`) |
 | Паддинг слева/справа | 12 | 8 | 6 | Figma: `Element left` x=12 / 8 / 6; токены `--ds-button-{m,s,xs}-size-pad-left/right` (`tokens.css:459,461, 471,473, 1442-1443`) |
 | Зазор «иконка ↔ подпись» | 8 | 4 | 4 | Figma: 40−(12+20)=8; 32−(8+20)=4; 26−(6+16)=4; токены `--ds-button-{m,s,xs}-size-gap` (`tokens.css:458, 470, 1441`) |
-| Иконка (слот `Element left/right`) | 20×20 | 16×16 | 16×16 | Figma (решение заказчика 24.12.2026): `INSTANCE Element left/right` 20×20 у M, 16×16 у S и XS; `--ds-button-m-size-icon-size` = Icon size/5x, `--ds-button-{s,xs}-size-icon-size` = Icon size/4x (`tokens.css:456, 469, 1440`) |
+| Иконка (слот `Element left/right`) | 20×20 | 20×20 | 16×16 | Figma: `INSTANCE Element left/right` 20×20 у M и S, 16×16 у XS; `--ds-button-{m,s}-size-icon-size` = Icon size/5x, `--ds-button-xs-size-icon-size` = Icon size/4x (`tokens.css:456, 469, 1440`) |
 | Подпись: блок | 45×20 | 45×20 | 39×16 | Figma: `FRAME Button Container` 45×20 («Button»), у XS 39×16 |
 | Кегль / строка | 14 / 20 (Body S) | 14 / 20 | 12 / 16 (Caption L) | `--ds-button-{m,s,xs}-size-text-size` = Body S / Body S / Caption L (`tokens.css:1526, 1528, 1447`); строка 20 и 16 — `fixes.css:363, 379-380` (п. 17б/17в, журнал №296), в `button.css:20` стоит `line-height: 1` |
 | Вес | 500 | 500 | 500 | `button.css:18` (`--ds-typography-font-weight-medium`), `--ds-button-xs-size-text-weight` (`tokens.css:1446`) |

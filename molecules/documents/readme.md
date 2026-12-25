@@ -40,6 +40,20 @@
   `save-changes`, `post-invoice`, `delete-product`, `delete-position`, `delete-document`, `result`,
   `confirm`. База — `molecules.base.alert-dialog`. См. [alert-dialog/readme.md](alert-dialog/readme.md).
 
+## Копии только для «Документов» (базовые файлы ДС не меняются)
+
+Заказчик 25.12.2026: всё, что делается для раздела «Документы», живёт в копиях раздела; базовые
+файлы дизайн-системы (компоненты, `molecules/base`, `organisms/base`, `components-web/ds-patterns.js`)
+не трогаем. Поэтому в разделе есть свои копии:
+
+- **`col-drag/col-drag.js`** — перетаскивание колонок таблиц (`DSPatterns.colDrag.register`) —
+  копия для «Документов»; подключается после базового `components-web/ds-patterns.js`.
+- **`hint/hint.js`** — подсказка ДС (Hint) у кнопок `Button icon` с `title` — копия для «Документов»
+  (`window.DSHint`), раньше лежала в `components-web/components/Hint-Tooltip_DS/`.
+- **Значения компонентов ДС, отличающиеся в документах** (Button S / Button icon S: иконка 16,
+  паддинг 6; Tabs: скругление верхних углов 8) — только в `table-toolbar/table-toolbar.css`
+  (этот CSS подключают только страницы раздела).
+
 Полная карта раздела, профили и правила AI-сборки — [docs/documents-blocks.md](../../docs/documents-blocks.md).
 
 Технический пример этапа 2 (не продуктовая молекула): `ds-blocks-demo/` — разновидность

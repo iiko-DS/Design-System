@@ -130,7 +130,7 @@ div.ds-btn-icon-group.ds-btn-icon-group--vertically    столбец, зазо�
 ```
 
 **Таблица «Части и слоты»:** контейнер (фон/рамка/радиус 8 — `--ds-button-icon-border-radius`, `tokens.css:618`);
-`Icon size` 20/16/16 (`--ds-button-icon-{m,s,xs}-size-icon-size`, `tokens.css:617, 1529-1530`); паддинг 8/6/4
+`Icon size` 20/16 (`--ds-button-icon-{m,s,xs}-size-icon-size`, `tokens.css:617, 1529-1530`); паддинг 8/4/4
 (`--ds-button-icon-*-size-pad-*`, `tokens.css:619-626, 1448-1451`); кольцо Loading 24/20/16 (Figma `57938:12709`,
 `57938:12713`, `57938:12715`); группа — зазор 8 (`button-icon.css:66`).
 
