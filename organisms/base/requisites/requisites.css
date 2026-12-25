@@ -49,6 +49,9 @@
 .rq .ds-input__field { overflow: hidden; text-overflow: ellipsis; }
 .rq__req { color: var(--ds-color-text-negative, #ff5252); margin-left: 2px; }
 .rq__hint { margin: 0; color: var(--ds-color-text-secondary, #616161); }
+/* подсказка секции (note): иконка info + текст под полями секции */
+.rq__note { margin: 0; display: flex; align-items: flex-start; gap: var(--ds-space-2x, 8px); color: var(--ds-color-text-secondary, #616161); }
+.rq__note .ds-icon-size { flex: 0 0 auto; color: var(--ds-color-icon-secondary, #616161); }
 
 .rq__anchor { position: relative; min-width: 0; }
 .rq__anchor .ds-select-container {
@@ -60,30 +63,40 @@
   max-height: 280px;
   overflow-y: auto;
   overflow-x: hidden;
+  /* ширина списка по умолчанию равна ширине поля (у .ds-select-container в ДС фиксированные 240px) */
+  width: auto;
 }
 .rq__anchor .ds-select-item { cursor: pointer; }
 .rq__anchor .ds-select-item.rq__opt--active { background: var(--ds-palette-accent-5, #f8f9fc); }
 .rq__anchor .ds-select-item__label { white-space: normal; }
-.rq__anchor .ds-select-form:focus-visible,
-.rq .ds-input:focus-within,
-.rq .ds-textarea:focus-within { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 1px; border-radius: var(--ds-radius-4x, 8px); }
+/* фокус: у поля и textarea рамку красит сам компонент ДС (:focus-within), своей обводки страница не добавляет —
+   иначе получается двойной бордер; у select-form (это обёртка, фокус на ней, а не внутри кадра) красим кадр */
+.rq .ds-select-form:focus-visible { outline: none; }
+.rq .ds-select-form:focus-visible .ds-input__frame,
+.rq .ds-select-form[aria-expanded="true"] .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+.rq .ds-select-form:focus-visible .ds-input__label,
+.rq .ds-select-form[aria-expanded="true"] .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
 .rq .ds-input--disabled,
 .rq .ds-select-form--disabled { cursor: default; }
 
-.rq .ds-textarea__input-frame { width: 100%; box-sizing: border-box; }
-.rq .ds-textarea__input-content { width: 100%; box-sizing: border-box; }
+/* Textarea: как живой пример ДС — рамка растёт по контенту (min-height 76), текст скроллится внутри,
+   фокус красит рамку (border-color) компонента, а не отдельной обводкой страницы */
+.rq .ds-textarea__input-frame { width: 100%; box-sizing: border-box; height: auto; min-height: 76px; }
+.rq .ds-textarea__input-content { width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
 .rq .ds-textarea__label { display: block; }
 .rq textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  min-height: 72px;
+  min-height: 24px;
+  max-height: 96px;
+  overflow: auto;
   border: 0;
   outline: none;
   padding: 0;
   margin: 0;
   background: transparent;
-  resize: vertical;
+  resize: none;
   font: inherit;
   color: inherit;
 }

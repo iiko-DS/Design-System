@@ -141,7 +141,7 @@
     var resetHtml = cfg.actions.reset !== false
       ? '<div class="fp__reset-row"><button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text fp__reset" data-fp-reset>' +
           '<span class="ds-btn__label">' + esc(cfg.labels.reset) + '</span>' +
-          '<span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">close</span></span></span>' +
+          '<span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">close</span></span></span>' +
         '</button></div>'
       : '';
     return '<div class="fp" data-fp-root>' +

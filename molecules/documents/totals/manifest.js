@@ -12,7 +12,7 @@ DSBlocks.register({
   version: '1.0.0',
   platforms: ['desktop'],
   resources: {
-    css: [],
+    css: ['totals.css'],
     js: ['../../../blocks/shared/block-util.js', 'config.js', 'totals.js'],
     assets: []
   },

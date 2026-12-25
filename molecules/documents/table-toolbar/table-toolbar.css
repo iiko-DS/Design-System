@@ -1,0 +1,75 @@
+/* Продуктовая конфигурация «Документы · table-toolbar»: плотная вёрстка раздела.
+   Заказчик 24.12.2026: «У нас и шапка таблицы в тридцать два, и строчка у таблицы тоже в тридцать два»,
+   «правим только молекулы и организмы в документах, те, которые там есть» — только раздел «Документы».
+   Компонент Table_DS (table-content-cell/table-content-row/table-header-cell) не меняется: ячейка сама
+   читает свои переменные паддинга (8 → 6 сверху и снизу) и базовый min-height 36 снимается до 32.
+   Область — таблицы страниц документов (.mp-tbl: журнал, продукты, проводки).
+
+   Шапка таблицы и ячейки строк — 32 px. */
+
+/* Шаг блоков на страницах документов — 12 вместо 16 (база molecules.base.page-grid: --ds-page-gap 16):
+   шапка → табы, табы → таблица / полоса таблицы. До таблицы от полосы .tha остаётся 8 — оно считается
+   как calc(8 − 12) в правиле page-grid, поэтому просто переопределяем переменную на .page. */
+.page[data-page-scroll] {
+  --ds-page-gap: var(--ds-space-3x, 12px);
+}
+
+/* Шапка приложения в документах — без верхнего и нижнего отступа, высота меньше на 16 px
+   (64 → 48; заказчик 25.12.2026: «у Хедера попробуем убрать отступ и сверху и снизу по восемь пикселей»,
+   «это касается только документов… не в основном в базовом компоненте нужно менять организме, а только
+   у документов», «когда мы убрали отступы, то высота этого хедера должна измениться, она должна стать
+   меньше, а не остаться такой же»). База organisms/app-header: .apph { height: 64px; padding: 8px 16px } —
+   не меняется; этот CSS подключается только страницами раздела «Документы». */
+.apph { height: 48px; padding-top: 0; padding-bottom: 0; }
+
+/* Карточка документа (#pageCard.page): границы контента — 16 сверху и снизу, 24 слева и справа
+   (заказчик 24.12.2026: «div#pageCard.page с отступами шестнадцать сверху и снизу… слева и справа
+   по двадцать четыре»). База molecules.base.page-grid: 20 сверху / 30 по бокам / 24 снизу. */
+#pageCard.page[data-page-scroll] {
+  --ds-page-pad-top: var(--ds-space-4x, 16px);
+  --ds-page-pad-side: var(--ds-space-6x, 24px);
+  --ds-page-pad-bottom: var(--ds-space-4x, 16px);
+}
+/* documents.html: карточка документа (#cardPage) и «Проводки по счёту» (#postingsPage) — не отдельная
+   .page, а блоки внутри страницы журнала; при открытой карточке (body.mp-card-on) поля страницы те же:
+   16 сверху/снизу, 24 слева/справа (заказчик 25.12.2026: «Я сейчас в расходной накладной и я не вижу
+   эти отступы»). */
+body.mp-card-on .page[data-page-scroll] {
+  --ds-page-pad-top: var(--ds-space-4x, 16px);
+  --ds-page-pad-side: var(--ds-space-6x, 24px);
+  --ds-page-pad-bottom: var(--ds-space-4x, 16px);
+}
+
+/* Заголовок полосы таблицы (Table action header) в документах — 14 вместо 16: Body S 14 medium
+   (заказчик 24.12.2026: «поменяем размер заголовка в тейбл акшн хеадер с шестнадцати на четырнадцать,
+   только для документов»). Действует везде в документах: «Фильтры:», «Выбрано: N», «Продукты»,
+   «Товары» в полосах таблиц и заголовки секций реквизитов карточки. */
+.tha .tha__title {
+  font-size: var(--ds-font-body-s-14-normal-medium-size, 14px);
+  line-height: var(--ds-font-body-s-14-normal-medium-line, 20px);
+  letter-spacing: var(--ds-font-body-s-14-normal-medium-spacing, 0.5px);
+  font-weight: var(--ds-font-body-s-14-normal-medium-weight, 500);
+}
+
+.mp-tbl .ds-table-content-row .ds-table-content-cell,
+.mp-tbl .ds-table-header-cell {
+  --ds-table-cell-pad-top: 6px;
+  --ds-table-cell-pad-bottom: 6px;
+  min-height: 32px;
+}
+.mp-tbl .ds-table-content-row,
+.mp-tbl .ds-table-header-row {
+  min-height: 32px;
+}
+/* Редактируемая ячейка таблицы (Input cell внутри ячейки строки) — тот же паддинг 6/6 и высота 32:
+   иначе поле ввода держит строку на 36 и она выше соседних строк той же таблицы. */
+.mp-tbl .ds-table-content-row .ds-input-cell {
+  min-height: 32px;
+}
+/* Ячейка с кнопкой (28 px): в базовом компоненте у неё паддинг 4/4 (28 + 8 = 36). В документах
+   строка 32 → паддинг 2/2 (28 + 4 = 32), иначе одна колонка держит всю строку на 36. */
+.mp-tbl .ds-table-content-row .ds-table-content-cell:has(.ds-btn),
+.mp-tbl .ds-table-content-row .ds-table-content-cell:has(.ds-btn-icon) {
+  padding-top: var(--ds-size-0-5x, 2px);
+  padding-bottom: var(--ds-size-0-5x, 2px);
+}

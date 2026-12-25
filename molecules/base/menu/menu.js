@@ -42,6 +42,8 @@
       out.push({
         key: String(key),
         label: String(label),
+        /* нижний лейбл пункта (Menu item / label-down, caption 12): пояснение под названием */
+        hint: o.hint === undefined || o.hint === null ? '' : String(o.hint),
         group: o.group === undefined || o.group === null ? '' : String(o.group),
         checked: disabled ? true : o.checked === true,
         disabled: disabled,
@@ -183,8 +185,12 @@
     var cfg = host.__mnConfig;
     if (!cfg.checkable) {
       var ico = it.icon ? '<span class="ds-menu-item__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">' + esc(it.icon) + '</span></span></span>' : '';
+      var lblHtml = it.hint
+        ? '<span class="ds-menu-item__content"><span class="ds-menu-item__text">' + esc(it.label) + '</span>' +
+          '<span class="ds-menu-item__label-down">' + esc(it.hint) + '</span></span>'
+        : '<span class="ds-menu-item__label">' + esc(it.label) + '</span>';
       return '<div class="ds-menu-item' + (it.disabled ? ' ds-menu-item--disabled' : '') + '" role="menuitem" tabindex="-1" data-mn-key="' + esc(it.key) + '"' + (it.disabled ? ' aria-disabled="true"' : '') + '>' +
-        ico + '<span class="ds-menu-item__label">' + esc(it.label) + '</span></div>';
+        ico + lblHtml + '</div>';
     }
     /* режим поиска с мгновенным выбором: чекбоксы скрыты, пункт — menuitem, клик выбирает значение */
     var pickMode = !!(cfg.searchPick && String(host.__mnQuery || '').trim());

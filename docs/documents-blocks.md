@@ -112,6 +112,7 @@ Figma: `https://www.figma.com/design/y5ogJym7oVoJYm0rdbJouH/`.
 | `molecules.documents.table-toolbar` | canonical | Панель журнала и табличных частей | `journal`, `goods`, `services`, `products`, `ingredients`, `table`; «Провести: N», «Добавить …» |
 | `molecules.base.totals-footer` | base | Строка итогов на классах Table_DS | варианты `cells`, `blocks`, выравнивание |
 | `molecules.documents.totals` | canonical | Продуктовые итоги «Документов» | `journal`, `card`, `services`, `products` |
+| `molecules.documents.fixed-footer` | canonical | Фиксированный подвал итогов «Документов»: прижат к низу рабочей области, резерв контента (`body.dff-on`, `--dff-height`), открытие/закрытие | `docType` → профиль итогов (`journal`, `card`, `services`, `products`); `gapBottom`, `zIndex` |
 | `molecules.base.tabs-bar` | base | Строка вкладок на Tabs ДС: счётчики, клавиатура | уровни 1/2, счётчики |
 | `molecules.documents.tabs-bar` | canonical | Вкладки журнала и карточки | `journal`, `journal-distribution`, `card`, `card-products` |
 | `molecules.base.alert-dialog` | base | Модальный диалог на Dialog/Backdrop ДС: фокус-ловушка, Esc | части, слоты, действия, `actionsLayout: row/column`, `summary` в подвале |

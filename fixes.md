@@ -2021,3 +2021,27 @@ Balsamiq, текстовое описание) — прототип всегда
   `for-ai.md` и `docs/blocks-architecture.md`. Проверка (headless Chrome): панели фильтров
   `documents-accounts-postings.html` (`list` и `postings`) и `documents.html` — кнопки
   «Сбросить фильтры», «Отмена», «Применить», 0 ошибок JS.
+
+## 24.12.2026 · organisms.base.requisites: двойной бордер фокуса, textarea за рамкой, список Select не по ширине поля
+
+- Кадр `.ds-input__frame` и `.ds-textarea__input-frame` сами красят рамку в фокусe (`:focus-within` в компонентах ДС),
+  а `requisites.css` добавлял ещё и `outline: 2px solid` на `.ds-input:focus-within` / `.ds-textarea:focus-within` —
+  получался двойной бордер. Правило убрано; у `.ds-select-form` (фокус на обёртке, а не в кадре) фокус сделан
+  цветом рамки `.ds-input__frame` и подписи — как в `documents-mass-delete.html`.
+- `textarea` в реквизитах: было `min-height: 72px; resize: vertical` при кадре ДС высотой 76px — текст
+  выходил под рамку. Приведено к живому примеру Textarea ДС: кадр `height: auto; min-height: 76px`,
+  `textarea { min-height: 24px; max-height: 96px; overflow: auto; resize: none }`.
+- `.rq__anchor .ds-select-container`: у контейнера Select в ДС фиксированные `width: 240px`, поэтому список
+  не растягивался по полю (`left:0; right:0` не работали). Добавлено `width: auto` — список по ширине поля
+  (правило «по умолчанию список равен ширине селекта» записано в `Select_DS/for-ai.md`).
+- Проверка: `proto-verify` все состояния 1440+1280 — FAIL 0; `shipment-run` — ALL PASS.
+
+## 24.12.2026 · Горизонтального меню под шапкой (app-topnav) в ДС нет — собран блок в прототипе
+
+- В ДС нет организма «горизонтальное меню под шапкой приложения»: полоса разделов и выпадающая
+  панель. Для экрана «2. Горизонтальное меню» (state=hmenu) в ProtoApp-Draft/Склад/Документы/documents.html
+  полоса и панель собраны в самом прототипе; раскладка — из Figma «Номенклатура» 17791:65135,
+  оформление — компоненты ДС: полоса табов — токены ДС; панель — Menu container, пункт-заголовок
+  Menu item--title, пункты Menu item (Menu_DS), выбранный пункт — токены Sidenav L3.
+  Кандидат в организм ДС — organisms/app-topnav на Menu container / Sidenav.
+- Полоса подстраивается под ширину: не поместившиеся пункты уходят в «Ещё...» (колонки с подпунктами).

@@ -64,6 +64,30 @@
       ]
     },
 
+    /* «Детали» расходной накладной как в админке (демка, РН № 510058, вкладка Details): порядок и состав
+       полей, обязательные поля (*), подсказка секции. Подключается только прототипом
+       documents-shipment-price.html — профиль expense-invoice (выше) не затронут. Иконок у полей нет. */
+    'expense-invoice-admin': {
+      title: 'Расходная накладная (поля как в админке)',
+      sections: [
+        { key: 'main', title: MAIN,
+          note: 'Чтобы создать и сохранить документ, заполните обязательные поля: Тип контрагента, Контрагент и Склад. Поле «Склад» можно указать на вкладке «Детали» или на вкладке «Продукты».',
+          fields: [
+            req(dt('date', 'Дата', 'datetime')),
+            inp('number', 'Номер документа'),
+            req(sel('warehouse', 'Склад для всех продуктов', 'warehouses', { span: 2 })),
+            req(sel('counterpartyType', 'Тип контрагента', 'counterpartyTypes')),
+            req(sel('supplier', 'Контрагент', 'counterparties'))
+          ] },
+        { key: 'extra', title: EXTRA, fields: [
+          sel('expenseAccount', 'Расходный счёт', 'accounts'),
+          sel('revenueAccount', 'Счёт выручки', 'accounts'),
+          sel('concept', 'Концепция', 'concepts', { span: 2 }),
+          ta('comment', 'Комментарий')
+        ] }
+      ]
+    },
+
     'return-supplier': {
       title: 'Возврат поставщику',
       sections: [

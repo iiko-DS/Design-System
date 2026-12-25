@@ -58,7 +58,7 @@
 | Кнопки: состав, названия, порядок, приоритет | `actions`, `rules.*.actions`, `priority`, `primary` | меньший `priority` — левее; `primary: true` — акцентная крайняя справа |
 | Иконки | `actions.*.icon/iconSource`, `card.backIcon`, `card.menuIcon` | журнал: Material Icons `sync`, `filter_list`, `arrow_drop_down`; карточка: базовые SVG `arrow-back`, `more-vert` |
 | Дополнительные действия | `rules.*.menu`, `menu.items`, `menu.pendingLabel` | меню `more-vert` в карточках; у проведённого документа (`view-posted`) — Изменить / Продублировать / Удалить |
-| Переход в «Счета и проводки» | `rules.*.actions` → `postings`, `types.*.postings: 'menu'`, `input.postings: false` | проведённый документ: кнопки `История` (`#btnHistory`) и `Счета и проводки` (`#btnPostings`); тип-исключение — пункт меню ⋮ (`#miPostings`) после «Изменить»; права нет — не показывается |
+| Переход к проводкам | `rules.*.actions` → `postings`, `rules.*.postings: 'menu'`, `types.*.postings: 'menu'`, `input.postings: false` | проведённый документ: кнопка `История` (`#btnHistory`), меню ⋮ — пункт «Проводки» (`#miPostings`) после «Изменить»; права нет — пункта нет |
 
 ### Таблица типов и правил
 
