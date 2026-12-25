@@ -9,7 +9,7 @@ DSBlocks.register({
   scope: 'documents',
   parent: 'molecules.base.totals-footer',
   deps: [],
-  version: '1.0.0',
+  version: '1.0.1',
   platforms: ['desktop'],
   resources: {
     css: ['totals.css'],
