@@ -239,15 +239,27 @@
     function move(e2) {
       ghost.style.left = (e2.clientX + 12) + 'px';
       ghost.style.top = (e2.clientY + 12) + 'px';
-      var under = document.elementFromPoint(e2.clientX, e2.clientY);
-      var tgt = under && under.closest ? under.closest('.ds-table-header-cell[data-col]') : null;
-      if (!tgt || !root.contains(tgt)) { line.style.display = 'none'; targetKey = null; return; }
+      /* цель переноса — по горизонтали (X): какую колонку шапки пересекает курсор, и до/после неё.
+         Раньше цель брали строго по элементу под курсором — если мышь уходила чуть вниз (на строки)
+         или за шапку, цель терялась и перенос не срабатывал; теперь тянуть можно куда угодно. */
+      var head = root.querySelector('.ds-table-header-row') || row;
+      var list = head ? head.querySelectorAll('.ds-table-header-cell[data-col]') : [];
+      var tgt = null;
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        var tkey0 = c.getAttribute('data-col');
+        if (!tkey0 || tkey0 === key || (cfg.locked && cfg.locked(tkey0))) continue;
+        var rr = c.getBoundingClientRect();
+        if (e2.clientX <= rr.left) { tgt = c; break; }
+        if (e2.clientX < rr.right) { tgt = c; break; }
+        tgt = c;   /* правее — кандидат на «после последней» */
+      }
+      if (!tgt) { line.style.display = 'none'; targetKey = null; return; }
       var tkey = tgt.getAttribute('data-col');
       if (!tkey || tkey === key || (cfg.locked && cfg.locked(tkey))) { line.style.display = 'none'; targetKey = null; return; }
       targetKey = tkey;
       var r = tgt.getBoundingClientRect();
       before = e2.clientX < r.left + r.width / 2;
-      var head = root.querySelector('.ds-table-header-row') || row;
       var tableRect = root.getBoundingClientRect();
       var topY = head ? head.getBoundingClientRect().top : tableRect.top;
       var bottomY = Math.min(tableRect.bottom, window.innerHeight);
@@ -256,15 +268,19 @@
       line.style.top = Math.round(topY) + 'px';
       line.style.height = Math.max(0, Math.round(bottomY - topY)) + 'px';
     }
+    function noNativeDrag(e2) { e2.preventDefault(); }
     function cleanup() {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancelDrag);
+      document.removeEventListener('dragstart', noNativeDrag, true);
       document.removeEventListener('keydown', keydown, true);
       if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
       if (line.parentNode) line.parentNode.removeChild(line);
       cell.classList.remove('th-dragging');
       document.body.classList.remove('ds-coldrag');
     }
+    function cancelDrag() { cleanup(); }
     function keydown(e2) { if (e2.key === 'Escape') { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); cleanup(); } }
     function up() {
       var tk = targetKey, bf = before;
@@ -276,6 +292,8 @@
     }
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancelDrag);
+    document.addEventListener('dragstart', noNativeDrag, true);
     document.addEventListener('keydown', keydown, true);
   }
   /* после перетаскивания клик по шапке не должен запускать сортировку */
@@ -295,6 +313,8 @@
     if (!cfg) return;
     var key = cell.getAttribute('data-col');
     if (!key || (cfg.locked && cfg.locked(key))) return;
+    /* захват указателя: события мыши/перетаскивания приходят, даже если курсор вышел за окно */
+    try { if (e.pointerId !== undefined && cell.setPointerCapture) cell.setPointerCapture(e.pointerId); } catch (err) {}
     var startX = e.clientX, startY = e.clientY, started = false;
     function onMove(ev2) {
       if (started) return;
@@ -302,14 +322,17 @@
       started = true;
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
       startColDrag(ev2, cell, root, cfg, key);
     }
     function onUp() {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
     }
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   }, true);
 
   /* ручка перетаскивания колонки появляется при наведении на столбец (Table_DS «Перетаскивание колонок»):
