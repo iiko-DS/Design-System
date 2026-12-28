@@ -1,13 +1,13 @@
 /* ============================================================
-   measure.js — «Инспектор размеров» в духе Figma (Ctrl-hover)
+   measure.js — «Инспектор размеров» в духе Figma (Alt-hover)
    ------------------------------------------------------------
    Подключение (одна строка в конец <body>):
      <script src="<путь>/_prototype/measure.js"></script>
 
    Управление:
-     Ctrl           — навести: размеры блока, padding, margin, gap
-     Ctrl + клик    — закрепить блок и открыть панель значений
-     Shift          — подняться на родителя (пока Ctrl зажат)
+     Alt            — навести: размеры блока, padding, margin, gap
+     Alt + клик     — закрепить блок и открыть панель значений
+     Shift          — подняться на родителя (пока Alt зажат)
      Esc            — снять закрепление / выключить
    ============================================================ */
 (function () {
@@ -92,7 +92,7 @@
     toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'dsm-toggle';
-    toggle.title = 'Инспектор размеров: Ctrl — навести, Ctrl+клик — закрепить; клик — режим без клавиши; Ctrl+Alt+M — показать/скрыть';
+    toggle.title = 'Инспектор размеров: Alt — навести, Alt+клик — закрепить; клик — режим без клавиши; Ctrl+Alt+M — показать/скрыть';
     toggle.setAttribute('aria-label', 'Инспектор размеров');
     toggle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M4 12h16M12 4v16"/></svg>';
@@ -578,16 +578,19 @@
       }
       return;
     }
-    if (e.key === 'Control') {
-      if (visible && !active && !e.altKey && !e.metaKey && !pinned) start(false);
+    if (e.key === 'Alt') {
+      if (visible && !active && !e.ctrlKey && !e.metaKey && !pinned) {
+        e.preventDefault();
+        start(false);
+      }
       return;
     }
-    /* любая другая клавиша при зажатом Ctrl — это шорткат (Ctrl+C и т. п.), не инспектор */
+    /* любая другая клавиша при зажатом Alt — это шорткат, не инспектор */
     if (active && !pinned && !sticky && e.key !== 'Shift') stop();
   }, true);
 
   document.addEventListener('keyup', function (e) {
-    if (e.key === 'Control' && !pinned && !sticky) stop();
+    if (e.key === 'Alt' && !pinned && !sticky) stop();
   }, true);
 
   document.addEventListener('mousemove', function (e) {

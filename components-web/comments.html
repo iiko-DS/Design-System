@@ -61,7 +61,8 @@
   .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
   .c-group { margin: 0 0 16px; border: 1px solid #e3e6ea; border-radius: 12px; background: #fff; }
   .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px 5px 16px; min-height: 40px; border-bottom: 1px solid #eef0f3; }
-  .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+  .c-group__info { min-width: 0; flex: 1 1 auto; display: flex; align-items: baseline; gap: 8px; }
+  .c-group__allw { flex: 0 0 20px; width: 20px; height: 20px; gap: 0; margin: 0; }
   .c-group__title { font: 500 15px/20px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-group__title a { color: #448aff; text-decoration: none; }
   .c-group__title a:hover { text-decoration: underline; }
@@ -202,11 +203,11 @@
 
   <div class="c-bulk" role="region" aria-label="Массовые действия с выбранными комментариями">
     <label class="ds-checkbox c-bulk__allw"><input class="ds-checkbox__input c-bulk__all" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Выбрать все</span></label>
-    <span class="c-bulk__sel" hidden>
+    <span class="c-bulk__sel">
       <span class="c-bulk__n">Выбрано: 0</span>
-      <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text c-bulk__clear" data-bulk="clear" title="Сбросить выбор" aria-label="Сбросить выбор"><span class="ds-btn-icon__icon"><span class="material-icons i-close" data-ds-icon="1" aria-hidden="true"></span></span></button>
+      <button type="button" class="ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text c-bulk__clear" data-bulk="clear" title="Сбросить выбор" aria-label="Сбросить выбор" hidden><span class="ds-btn-icon__icon"><span class="material-icons i-close" data-ds-icon="1" aria-hidden="true"></span></span></button>
     </span>
-    <span class="c-bulk__act" hidden>
+    <span class="c-bulk__act">
       <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bulk="done"><span class="ds-btn__label">Закрыть</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="open"><span class="ds-btn__label">Вернуть из архива</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="copy"><span class="ds-btn__label">Скопировать для ИИ</span></button>
@@ -621,22 +622,34 @@
     toast.__t = setTimeout(function () { el.classList.remove('is-on'); }, 2200);
   }
 
-  function aiPrompt(rec) {
+  function absHref(href) {
+    if (!href) return '';
+    try { return new URL(href, location.href).href; } catch (e) { return href; }
+  }
+  function commentBody(rec) {
+    return String(rec.c.body || '').trim() || '(только скриншот)';
+  }
+  function commentCopy(rec) {
     var c = rec.c;
-    var block = c.anchor && c.anchor.blockId ? c.anchor.blockId : '';
-    var quote = c.anchor && c.anchor.quote ? c.anchor.quote : '';
-    var shots = (c.shots || []).length;
-    var lines = [
-      'Правка страницы дизайн-системы.',
-      'Страница: ' + rec.page,
-      block ? 'Блок: ' + block : '',
-      quote ? 'Цитата: «' + quote + '»' : '',
-      'Замечание: ' + (c.body || '(только скриншот)'),
-      'Автор: ' + (c.author || 'без имени') + ' · ' + fmtDate(c.createdAt),
-      shots ? 'Скриншотов приложено: ' + shots + (shots ? ' (первый вставлен в буфер обмена картинкой)' : '') : '',
-      'Задача: внеси ровно эту правку в указанном месте страницы, ничего больше не меняй.'
-    ];
-    return lines.filter(Boolean).join('\n');
+    var quote = c.anchor && c.anchor.quote && c.anchor.scope !== 'page' ? String(c.anchor.quote).trim() : '';
+    var block = c.anchor && c.anchor.blockId ? String(c.anchor.blockId) : '';
+    var lines = [];
+    if (quote) lines.push('«' + quote + '»');
+    if (block) lines.push('Блок: ' + block);
+    lines.push(commentBody(rec));
+    return lines.join('\n');
+  }
+  function aiPrompt(rec) {
+    var link = absHref(pageHref(rec.page));
+    return (link ? link + '\n' : '') + commentCopy(rec);
+  }
+  function joinByPage(recs) {
+    var groups = {};
+    recs.forEach(function (r) { var p = String(r.page || ''); (groups[p] = groups[p] || []).push(r); });
+    return Object.keys(groups).map(function (page) {
+      var link = absHref(pageHref(page));
+      return (link ? link + '\n' : '') + groups[page].map(commentCopy).join('\n');
+    }).join('\n\n');
   }
 
   function dataUrlToPngBlob(url) {
@@ -849,10 +862,19 @@
       var box = document.createElement('section');
       box.className = 'c-group';
       var href = pageHref(page);
-      box.innerHTML = '<div class="c-group__head"><div class="c-group__info"><h2 class="c-group__title" title="' + esc(page) + '">' +
+      box.innerHTML = '<div class="c-group__head"><label class="ds-checkbox c-group__allw" title="Выбрать все комментарии этой страницы"><input type="checkbox" class="ds-checkbox__input c-group__all" aria-label="Выбрать все комментарии этой страницы"><span class="ds-checkbox__box"></span></label><div class="c-group__info"><h2 class="c-group__title" title="' + esc(page) + '">' +
         (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(pageTitle(page)) + '</a>' : esc(pageTitle(page))) +
         '</h2><span class="c-group__count">' + items.length + '</span></div>' +
         '<div class="c-group__aside"></div></div>';
+      box.__items = items;
+      var groupChk = box.querySelector('.c-group__all');
+      var groupSel = items.filter(function (r) { return selected[r.c.id]; }).length;
+      groupChk.checked = groupSel > 0 && groupSel === items.length;
+      groupChk.indeterminate = groupSel > 0 && groupSel < items.length;
+      groupChk.addEventListener('change', function () {
+        items.forEach(function (r) { if (groupChk.checked) selected[r.c.id] = true; else delete selected[r.c.id]; });
+        render();
+      });
       items.forEach(function (r) {
         box.appendChild(item(r));
       });
@@ -882,6 +904,7 @@
       if (chk.checked) selected[c.id] = true; else delete selected[c.id];
       el.classList.toggle('c-item--sel', chk.checked);
       updateBulkBar();
+      syncGroupChecks();
     });
     el.appendChild(chkWrap);
 
@@ -1013,6 +1036,16 @@
   function selectedRecords() {
     return allRecords().filter(function (r) { return selected[r.c.id]; });
   }
+  function syncGroupChecks() {
+    listEl.querySelectorAll('.c-group').forEach(function (box) {
+      var items = box.__items || [];
+      var chk = box.querySelector('.c-group__all');
+      if (!chk) return;
+      var n = items.filter(function (r) { return selected[r.c.id]; }).length;
+      chk.checked = n > 0 && n === items.length;
+      chk.indeterminate = n > 0 && n < items.length;
+    });
+  }
   function updateBulkBar(visible) {
     var bar = document.querySelector('.c-bulk');
     if (!bar) return;
@@ -1025,14 +1058,18 @@
     allChk.checked = vis.length > 0 && visSel === vis.length;
     allChk.indeterminate = visSel > 0 && visSel < vis.length;
     allChk.disabled = !vis.length;
-    bar.querySelector('.c-bulk__sel').hidden = !n;
     bar.querySelector('.c-bulk__n').textContent = 'Выбрано: ' + n;
-    bar.querySelector('.c-bulk__act').hidden = !n;
-    if (!n) return;
-    bar.querySelector('[data-bulk=done]').hidden = !recs.some(function (r) { return !r.repo && !r.c.done; });
-    bar.querySelector('[data-bulk=open]').hidden = !recs.some(function (r) { return !r.repo && !!r.c.done; });
+    var clearBtn = bar.querySelector('.c-bulk__clear');
+    if (clearBtn) clearBtn.hidden = !n;
+    var doneBtn = bar.querySelector('[data-bulk=done]');
+    doneBtn.hidden = filter === 'done';
+    doneBtn.disabled = !recs.some(function (r) { return !r.repo && !r.c.done; });
+    var openBtn = bar.querySelector('[data-bulk=open]');
+    openBtn.hidden = filter === 'open';
+    openBtn.disabled = !recs.some(function (r) { return !r.repo && !!r.c.done; });
+    bar.querySelector('[data-bulk=copy]').disabled = !n;
     var more = bar.querySelector('[data-bulk=more]');
-    if (more) more.hidden = !recs.some(function (r) { return !r.repo; });
+    if (more) more.disabled = !recs.some(function (r) { return !r.repo; });
   }
   function applyDone(rec, value, now) {
     var c = rec.c;
@@ -1088,7 +1125,7 @@
   function bulkCopy() {
     var recs = selectedRecords();
     if (!recs.length) return;
-    var text = recs.map(aiPrompt).join('\n\n---\n\n');
+    var text = joinByPage(recs);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { toast('Скопировано для ИИ: ' + recs.length); }, function () { copyTextPlain(text); toast('Скопировано для ИИ: ' + recs.length); });
     } else { copyTextPlain(text); toast('Скопировано для ИИ: ' + recs.length); }

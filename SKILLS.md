@@ -17,7 +17,7 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 - Формат: папка в kebab-case, `SKILL.md` с frontmatter (`name`, `description`), опционально `references/`, `scripts/`, `templates/`.
 - Как писать и проверять скилл (описание-триггер, progressive disclosure, gotchas, чек-лист) — `docs/skills-authoring.md`.
 
-Сейчас: **50 скиллов в репозитории** — 17 прежних + 3 из выгрузки Hermes (2026-11-23) + 13 из неё же (остальные полезные) + 16, которые раньше жили только в профиле + `confluence-comments-to-prototype` (26.12.2026). Профиль — рабочая копия, репозиторий — канон.
+Сейчас: **51 скилл в репозитории** — 17 прежних + 3 из выгрузки Hermes (2026-11-23) + 13 из неё же (остальные полезные) + 16, которые раньше жили только в профиле + `confluence-comments-to-prototype` (26.12.2026) + `iiko-documents-rules` (28.12.2026). Профиль — рабочая копия, репозиторий — канон.
 
 ## 2. Быстрый выбор по задаче
 
@@ -57,6 +57,7 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 | ТЗ на прототип раздела iikoWeb (VIT) | `iikoweb-vit-prototype-tz` |
 | Вики iiko: страницы и вложения | `iiko-confluence` |
 | Комментарии ревью спеки в Конфлюенсе → правки прототипа | `confluence-comments-to-prototype` |
+| Раздел «Документы»: правила, правки, консистенция прототипов | `iiko-documents-rules` |
 
 ## 3. Каталог по группам
 
@@ -111,6 +112,7 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 - **`selective-github-publishing`** (repo, 6 references). Публикация только выбранных файлов: `add` → commit → push; без push на GitHub ничего не меняется.
 - **`process-plan-review`** (repo, 3 references). Реалистичность плана процесса/роадмапа: что оставить, что отложить.
 - **`windows-screen-evidence`** (repo). Увидеть окно пользователя на Windows или доказать, что страница/приложение рендерится.
+- **`iiko-documents-rules`** (repo). Раздел «Документы»: единая база правил и правок заказчика — `Design-System/.ai/documents-rules.md` (все прототипы и экраны, компоненты ДС раздела, законы, размеры, проверки, журнал правок). Скилл обязывает прочитать базу до работы и записывать каждый новый комментарий заказчика в журнал правок.
 - **`confluence-comments-to-prototype`** (repo, 2 scripts). Цикл «спека отревьюена в Конфлюенсе → комментарии → доработка прототипа»: `scripts/fetch-confluence-comments.mjs` вытаскивает inline-комментарии (жёлтые выделения) с выделенным текстом, разделом и контекстом; `scripts/scan-confluence-comments.mjs` — регулярный прогон раз в два дня по `Design-System/.ai/confluence-review/watchlist.json` (дельта в `state.json`, эвристика «к прототипу / текст спеки / вопрос», `inbox.md` + `runs/`), ставится в Планировщик Windows (задача `iiko-DS\confluence-review`); дальше — корзины и чек-лист правок прототипа с `файл:строка`. Смежный: `ux-ui-prototype-review` (пятый режим — после ревью спеки).
 
 ### 3.8 Общие DSH (не про ДС, вне репозитория)

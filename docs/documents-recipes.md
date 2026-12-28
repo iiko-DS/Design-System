@@ -27,7 +27,7 @@ DSBlocks-организмами: таблица собирается стран�
 
 1. Строки журнала — Table_DS с Checkbox ДС; выбор хранится на странице.
 2. `molecules.documents.table-toolbar` (`profile: 'journal'`, `mode: 'selection'`, `count: N`,
-   `primaryAction: { label: 'Провести', countTemplate: 'Провести: {n}', forceDisabled: noRights }`).
+   `primaryAction: { label: 'Провести', countTemplate: null, forceDisabled: noRights }`).
 3. Клик по первичному действию → `documents-toolbar-action` (`action: 'post'`).
 4. **Проверка**: `molecules.documents.alert-dialog` (`profile: 'check'`) с описанием, итогом
    `summary` в подвале и таблицами в `[data-ad-slot="content"]`; кнопка `confirm-check` →

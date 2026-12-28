@@ -46,7 +46,7 @@
       selectionLabel: 'Выбрано: {n}',
       clearLabel: 'Очистить выбор',
       primaryAction: {
-        key: 'post', label: 'Провести', countTemplate: 'Провести: {n}',
+        key: 'post', label: 'Провести', countTemplate: null,
         style: 'accent-outlined', showInDefault: false, allowEmpty: false
       },
       actions: [],

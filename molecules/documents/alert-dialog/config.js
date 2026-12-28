@@ -9,7 +9,7 @@
     cancel: { label: 'Отмена', style: 'neutral-outlined' },
     discard: { label: 'Без сохранения', style: 'neutral-outlined' },
     save: { label: 'Сохранить', style: 'accent-filled', primary: true },
-    post: { label: 'Провести', style: 'positive-filled', primary: true },
+    post: { label: 'Провести', style: 'accent-filled', primary: true },
     apply: { label: 'Применить', style: 'accent-filled', primary: true },
     delete: { label: 'Удалить', style: 'negative-filled', primary: true },
     close: { label: 'Закрыть', style: 'accent-filled', primary: true },
