@@ -78,3 +78,4 @@ origin  https://github.com/iiko-DS/Design-System.git
 - Ответы — в чате, текстом. Не рисовать страницы и отчёты, если не попросили.
 - Язык — русский.
 - Значения — из токенов и компонентов ДС, не «на глаз». Нет значения в ДС — остановиться и спросить.
+- Confluence (wiki.iiko.ru) и Jira (jira.iiko.ru) — **всегда по токенам**: `CONFLUENCE_TOKEN` / `JIRA_TOKEN` из env или `%LOCALAPPDATA%\hermes\.env` (заголовок `Authorization: Bearer …`, значения не печатать); вход через браузер логином и паролем не использовать (28.12.2026).
