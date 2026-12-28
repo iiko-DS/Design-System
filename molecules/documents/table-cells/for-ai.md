@@ -30,7 +30,7 @@
 ## Как использовать
 
 1. Подключи до своего скрипта:
-   `<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=2"></script>`
+   `<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=3"></script>`
 2. Редактируемость колонки — только из профиля своего типа документа, своих карт не держать:
    `DocumentsTableCells.control('expense-products', col.key)` → `'input' | 'select' | null`;
    `DocumentsTableCells.editable(profile)` — вся карта; `DocumentsTableCells.options(profile, key)`.
@@ -40,6 +40,28 @@
    (Select cell); нет контрола — текст (`.ds-table-content-cell__label`).
 5. Редактируется только черновик и при праве; у проведённого/без права — текст, подсказка
    `DocumentsTableCells.readonlyTip`.
+
+## Вид номенклатуры — иконка у названия позиции
+
+В админке iikoWeb перед названием позиции (колонка «Название») стоит иконка вида номенклатуры:
+16×16 (Icon size 4x ДС — решение заказчика 28.12.2026), цвет #757575, зазор до названия 6 px (в админке 24×24, у нас 16). Иконки — точная выгрузка
+SVG из админки:
+
+| `kind` | Вид | Иконка админки |
+|---|---|---|
+| `product` | Товар | GOODS |
+| `item` | Изделие | DISH |
+| `semi` | Полуфабрикат | PREPARED |
+| `modifier` | Модификатор | MODIFIER |
+| `service` | Услуга | SERVICE |
+| `rate` | Тариф | RATE |
+
+- Ячейка «Название»: `DocumentsTableCells.nameCell(kind, text)` → готовый элемент
+  `.ds-table-content-cell__element.ds-prod-name` (иконка + `.ds-table-content-cell__label`).
+- Только иконка: `DocumentsTableCells.kindIcon(kind)` → элемент (или `null`, если вида нет);
+  подпись вида — `kindLabel(kind)`; карта — `kinds`.
+- Своя раскладка ячейки (например, с бейджем и «⋮») — вставить `kindIcon(kind)` первым ребёнком
+  flex-обёртки с классом `ds-prod-name` (он даёт зазор 6 px).
 
 ## Границы (из админки)
 

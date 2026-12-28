@@ -44,17 +44,38 @@
 - **Сервисные документы** — вместо вкладки «Продукты» вкладка «Услуги»; суммы — недоступные поля.
 - В строке — иконка «Удалить» (у сервисных документов — тоже).
 
+## Вид номенклатуры — иконка у названия позиции
+
+В админке iikoWeb перед названием позиции (колонка «Название») стоит иконка вида номенклатуры —
+16×16 (Icon size 4x ДС — решение заказчика 28.12.2026), цвет #757575, зазор до названия 6 px (в админке 24×24, у нас 16). Иконки — точная выгрузка
+SVG из админки, одна иконка на вид:
+
+| `kind` | Вид | Иконка админки |
+|---|---|---|
+| `product` | Товар | GOODS |
+| `item` | Изделие | DISH |
+| `semi` | Полуфабрикат | PREPARED |
+| `modifier` | Модификатор | MODIFIER |
+| `service` | Услуга | SERVICE |
+| `rate` | Тариф | RATE |
+
+- Ячейка «Название» — `nameCell(kind, text)`: `.ds-table-content-cell__element.ds-prod-name` с
+  иконкой и `.ds-table-content-cell__label` (зазор 6 px — класс `ds-prod-name`).
+- Только иконка — `kindIcon(kind)` (элемент `.ds-icon-size--6x.ds-prod-kind` или `null`).
+- Подпись вида — `kindLabel(kind)`; карта видов — `kinds`.
+
 ## API
 
 `window.DocumentsTableCells`: `profiles`, `profile(name)` (профиль целиком: `title`, `doc` — тип в
 админке, `columns` — колонки как в админке, `editable` — карта `{ колонка: 'input' | 'select' }`),
 `editable(profile)` (копия карты), `control(profile, key)` → `'input' | 'select' | null`,
-`isEditable(profile, key)`, `options(profile, key)` — варианты Select cell, `readonlyTip`.
+`isEditable(profile, key)`, `options(profile, key)` — варианты Select cell,
+`kindLabel(kind)`, `kindIcon(kind)`, `nameCell(kind, text)`, `kinds`, `readonlyTip`.
 
 ## Подключение
 
 ```html
-<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=2"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=3"></script>
 ```
 
 до скрипта прототипа. Ячейка — атом ДС Table_DS: `.ds-input-cell` (Input cell) или
