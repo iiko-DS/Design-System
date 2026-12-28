@@ -6,12 +6,12 @@
 DSBlocks.register({
   id: 'molecules.documents.table-toolbar',
   title: 'Table Toolbar — «Документы»',
-  description: 'Продуктовая конфигурация панели управления таблицей для «Документов»: панель журнала (фильтры, чипсы, выделение, «Провести: N») и панели таблиц карточки (Товары/Услуги/Продукты/Ингредиенты с действиями). База — molecules.base.table-toolbar.',
+  description: 'Продуктовая конфигурация панели управления таблицей для «Документов»: панель журнала (фильтры, чипсы, выделение, «Провести») и панели таблиц карточки (Товары/Услуги/Продукты/Ингредиенты с действиями). База — molecules.base.table-toolbar.',
   level: 'molecule',
   scope: 'documents',
   parent: 'molecules.base.table-toolbar',
   deps: [],
-  version: '1.2.13',
+  version: '1.2.14',
   platforms: ['desktop'],
   resources: {
     css: ['table-toolbar.css'],

@@ -55,6 +55,12 @@
       "title": "Демо-контент шаблона не остаётся в готовом прототипе",
       "severity": "warn",
       "expr": "(() => { const re = /(Демо-|демо данные|Lorem ipsum|Пример названия|Название баннера 1)/i; const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const tag = (n.parentElement && n.parentElement.tagName) || ''; if (tag === 'SCRIPT' || tag === 'STYLE') continue; const t = (n.nodeValue || '').trim(); if (t && re.test(t)) out.push(t.slice(0, 60)); } return [...new Set(out)].slice(0, 8); })()"
+    },
+    {
+      "id": "documents-ds-only",
+      "title": "Документы: своих компонентов нет — пометки/подсказки/статусы/бейджи делаются компонентами ДС (ds-badge, ds-status, ds-hint-*, ds-chip-*), а не своими классами",
+      "severity": "error",
+      "expr": "(() => { if (decodeURIComponent(location.pathname).indexOf('/Документы/') === -1) return []; const ds = /^(ds-|dsm-|dsr-|i-|app-|apph|c-|rq__|hc-search|hc__status|filter-dot)/; const ok = /^(tha__chips|mp-filter-chips|mp-ux-badge|hm__gear|hm__more)$/; const susp = /(badge|chip|pill|status|tag|mark|tooltip|hint|tip)/i; const out = new Set(); for (const el of document.querySelectorAll('[class]')) { for (const c of el.classList) { if (!c || ds.test(c) || ok.test(c)) continue; if (susp.test(c)) out.add(c); } } return [...out].slice(0, 15); })()"
     }
   ]
 }
