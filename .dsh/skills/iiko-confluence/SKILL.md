@@ -18,6 +18,8 @@ metadata:
 
 ## Доступ (проверено)
 
+- **Вход — только по токену, всегда** (правило заказчика 28.12.2026: «Для входов конфлюенции … всегда токены, у тебя все есть»): `Authorization: Bearer $CONFLUENCE_TOKEN` (env или строка `CONFLUENCE_TOKEN=` в `%LOCALAPPDATA%\hermes\.env`, значения не печатать), REST `https://wiki.iiko.ru/rest/api/...`. Вход в вики через браузер логином и паролем не использовать — адрес страницы брать из REST/ссылки.
+  Проверено 28.12.2026: `GET https://wiki.iiko.ru/rest/api/user/current` → HTTP 200, `asukharev` (Andrey Sukharev).
 - wiki.iiko.ru (Confluence Server) доступен через **MCP-сервер `atlassian`**:
   - конфиг: `/opt/data/export-hermes-local/config.yaml` → `mcp_servers.atlassian`
   - `url: http://hermes.iiko.ru:9000/mcp`; заголовки: `X-Atlassian-Confluence-Url: https://wiki.iiko.ru`, `X-Atlassian-Confluence-Personal-Token: ${CONFLUENCE_TOKEN}`

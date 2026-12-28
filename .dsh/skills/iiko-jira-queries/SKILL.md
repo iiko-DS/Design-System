@@ -48,6 +48,9 @@ curl -s -H "Authorization: Bearer $JIRA_TOKEN" -G "https://jira.iiko.ru/rest/api
 Затем в том же `execute_code`: `json.load` → регексп/фильтр → `print` только сводки.
 Токен лежит в env `JIRA_TOKEN` (config.yaml подставляет его в MCP-хедеры). Проверка наличия: `env | grep -o 'JIRA[A-Z_]*'`; сам `.env` инструменты поиска не показывают (файл с секретами) — это нормально, env-переменная всё равно доступна.
 
+**Вход в Jira — только по токену, всегда** (правило заказчика 28.12.2026: «Для входов конфлюенции … всегда токены, у тебя все есть»): `Authorization: Bearer $JIRA_TOKEN` из env или строки `JIRA_TOKEN=` в `%LOCALAPPDATA%\hermes\.env` (значения не печатать). Вход через браузер логином и паролем не использовать.
+Проверено 28.12.2026: `GET https://jira.iiko.ru/rest/api/2/myself` → HTTP 200, `asukharev` (Andrey Sukharev).
+
 ## Прочитать задачу целиком (для разбора / ТЗ)
 
 Ссылка `@url:` из чата часто приходит пустой («no content extracted») — не парсить страницу, тянуть REST:

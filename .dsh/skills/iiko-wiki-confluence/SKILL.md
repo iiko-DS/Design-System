@@ -36,6 +36,12 @@ md = inner['metadata']['content']['value']   # содержимое страни
 ```
 - Если пришло «Full output could not be saved to sandbox» — ответ слишком большой даже для персиста; **переключаться на REST curl** и стрипать теги в текст. Проверенный пример: «Partners support meetings» (459KB storage) — MCP не отдал, REST справился.
 
+### 1а. Inline-комментарии ревью (жёлтые выделения)
+
+- Жёлтые выделения в тексте страницы — это inline-комментарии Confluence: в `body.storage` они как `<ac:inline-comment-marker ac:ref="…">текст</ac:inline-comment-marker>`, а сам комментарий — `GET /rest/api/content/<pageId>/child/comment?expand=body.storage,history,version,extensions.inlineProperties,extensions.location,extensions.resolution,ancestors` (`extensions.location = "inline"`, `extensions.inlineProperties.markerRef` = `ac:ref`, `originalSelection` = выделенный текст, `extensions.resolution.status` = `open`/`resolved`; ответы — по `ancestors`).
+- Готовый выгружатель: скрипт скилла `confluence-comments-to-prototype` — `node Design-System/.dsh/skills/confluence-comments-to-prototype/scripts/fetch-confluence-comments.mjs <pageId|URL>` → `report.md` + `comments.json`. Скилл `confluence-comments-to-prototype` — что делать с комментариями дальше (прототип / текст спеки / вопросы).
+- **Только Node fetch**: PowerShell 5.1 `Invoke-RestMethod` ломает кириллицу в JSON (`application/json` без charset → Latin-1).
+
 ### 2. Вложения, картинки, скрины
 - Список вложений (id, title, file_size) — в metadata страницы (`attachments`).
 - Скачать: `confluence_download_attachment(attachment_id=…)` → файл в `/opt/data/cache/documents/doc_<hash>_<имя>`.
@@ -71,3 +77,4 @@ md = inner['metadata']['content']['value']   # содержимое страни
 - `references/xhosm-scenarios-map.md` — сценарии и клик-пути xHOSM: где лежат инструкции-сценарии (id L3S-страниц) и механики кликов для клик-путей; артефакты в `/opt/data/xhosm-redesign/`.
 - `scripts/fetch_wiki_page.py` — вытащить страницу по id через REST в plain text: `python3 fetch_wiki_page.py <page_id> [out.txt]` (нужен `$CONFLUENCE_TOKEN`).
 - `scripts/bulk_fetch_pages.py` — массовая выгрузка страниц (текст + комментарии) по списку id в каталог: `python3 bulk_fetch_pages.py <outdir> <id1> <id2> …` (нужен `$CONFLUENCE_TOKEN`).
+- `../confluence-comments-to-prototype/scripts/fetch-confluence-comments.mjs` — inline-комментарии ревью (жёлтые выделения) с выделенным текстом и контекстом: `node … <pageId|URL>` (токен из `%LOCALAPPDATA%\hermes\.env` или env `CONFLUENCE_TOKEN`).

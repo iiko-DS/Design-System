@@ -34,6 +34,9 @@
 ### Данные страницы (атрибуты хоста)
 
 - `data-doc-mode`: `journal` | `create` | `edit` | `view` (по умолчанию `journal`).
+  Черновик, открытый из журнала, — это `mode: 'edit'` + `status: 'draft'` (правило `draft-standard`:
+  «Сохранить» / «Провести», меню ⋮ «Копировать» / «Удалить»); сочетание `view` + `draft` резолвер помечает
+  как требующее уточнения (`clarifications.modeStatus`).
 - `data-doc-type`: ключ типа из таблицы ниже или русское название (например, `purchase-invoice` или
   `Приходная накладная`).
 - `data-doc-status`: `draft` | `posted` (по умолчанию для `create`/`edit` — `draft`, для `view` — `posted`).
