@@ -10,7 +10,9 @@
 //     checks: [{ id, title, severity, expr, onlyWidths, skipWidths, onlyStates, skipStates }],
 //     screens: [{ name, state, width, height, selector, fullPage }] }
 // expr — JS-выражение, выполняемое в странице; возвращает массив строк-нарушений.
-// Generic-проверки (L1): js-errors, horizontal-overflow, broken-anchors, empty-icons, broken-images, network-failed.
+// Generic-проверки (L1): js-errors, horizontal-overflow, broken-anchors, empty-icons, broken-images, network-failed,
+// a11y-axe (axe-core v4.14.1, WCAG 2.2 A/AA: rules → violations; по умолчанию severity warn, --a11y-severity error; отключается --skip-generic a11y-axe).
+// Отладка MCP-харнесса: npx @modelcontextprotocol/inspector node tools/ds-mcp.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -53,6 +55,10 @@ const settle = Number(arg('settle', recipe.settle ?? 500));
 const reloadPerWidth = flag('reload-per-width') || !!recipe.reloadPerWidth;
 const stateParam = recipe.stateParam === undefined ? 'state' : recipe.stateParam;
 const skipGeneric = new Set([...(recipe.skipGeneric || []), ...parseList(arg('skip-generic', ''))]);
+const AXE_PATH = path.join(HERE, 'vendor', 'axe.min.js');
+const axeSeverity = arg('a11y-severity', 'warn') === 'error' ? 'error' : 'warn';
+const useAxe = !skipGeneric.has('a11y-axe') && fs.existsSync(AXE_PATH);
+if (!skipGeneric.has('a11y-axe') && !useAxe) console.error('a11y-axe: нет tools/vendor/axe.min.js — проверка доступности пропущена');
 const jsonArg = arg('json', null);
 const shotsArg = arg('shots', null);
 
@@ -77,6 +83,7 @@ const GENERIC = [
   { id: 'empty-icons', title: 'Пустые иконки', severity: 'error' },
   { id: 'broken-images', title: 'Битые картинки', severity: 'error' },
 ];
+if (useAxe) GENERIC.push({ id: 'a11y-axe', title: 'Доступность (axe-core, WCAG 2.2 A/AA)', severity: axeSeverity });
 
 const { server, port } = await startServer(WORKSPACE);
 const baseUrl = `http://127.0.0.1:${port}`;
@@ -87,6 +94,9 @@ await cdp.send('Log.enable');
 await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
   source: `window.__dsErrors=[];addEventListener('error',e=>window.__dsErrors.push('error: '+e.message));addEventListener('unhandledrejection',e=>window.__dsErrors.push('rejection: '+e.reason));var __ce=console.error;console.error=function(){window.__dsErrors.push('console: '+Array.prototype.join.call(arguments,' '));__ce.apply(console,arguments);};`,
 });
+if (useAxe) {
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(AXE_PATH, 'utf8') });
+}
 
 const urlForState = (state, bust) => {
   const base = `${baseUrl}/${fileRelPosix.split('/').map(encodeURIComponent).join('/')}`;
@@ -122,6 +132,22 @@ const netFailures = (events) => {
 
 const genericCode = `
 const SKIP = ${JSON.stringify([...skipGeneric])};
+if (${useAxe ? 'true' : 'false'} && typeof axe !== 'undefined') {
+  try {
+    var ax = await axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      resultTypes: ['violations'],
+    });
+    if (ax.violations.length) {
+      g.push({ id: 'a11y-axe', violations: ax.violations.slice(0, 30).map(function (v) {
+        var t = v.nodes && v.nodes[0] && v.nodes[0].target ? String(v.nodes[0].target[0]) : '?';
+        return '[' + (v.impact || '?') + '] ' + v.id + ' ×' + v.nodes.length + ' — ' + t;
+      }) });
+    }
+  } catch (e) {
+    g.push({ id: 'a11y-axe', violations: ['ошибка axe: ' + (e && e.message || e)] });
+  }
+}
 if (!SKIP.includes('js-errors')) {
   const errs = (window.__dsErrors || []).slice(0, 20);
   if (errs.length) g.push({ id: 'js-errors', violations: errs });

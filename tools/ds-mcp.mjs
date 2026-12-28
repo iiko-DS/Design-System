@@ -13,6 +13,8 @@
 //   ds_tokens    — актуальность tokens.css против ds-full.json (tokens-build --check)
 //
 // Самопроверка: node Design-System/tools/ds-mcp.mjs --selftest
+// Отладка и проверка схем: npx @modelcontextprotocol/inspector node Design-System/tools/ds-mcp.mjs
+// annotations (readOnlyHint / idempotentHint) — подсказки клиенту: какие инструменты ничего не меняют.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,6 +73,7 @@ const TOOLS = [
   {
     name: 'ds_lint',
     description: 'Хардкод hex/px вне var(--token) в компонентном CSS. Без аргументов — все компоненты web и mobile.',
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -87,6 +90,7 @@ const TOOLS = [
   {
     name: 'ds_contract',
     description: 'Проверка контракта компонента: contracts/*.json ↔ CSS ↔ токены ↔ стенды.',
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: { component: { type: 'string', description: 'Имя компонента (Button, Checkbox…) — без аргумента проверяются все контракты' } },
@@ -99,6 +103,7 @@ const TOOLS = [
   {
     name: 'ds_proto',
     description: 'Прогон HTML-страниц прототипа в headless Chrome: грузятся ли стили и скрипты, нет ли 404 и ошибок JS. Отчёт пишется в .dsh/audit/proto-check.json.',
+    annotations: { readOnlyHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -117,6 +122,7 @@ const TOOLS = [
   {
     name: 'ds_tokens',
     description: 'Актуальность tokens.css против ds-full.json (tokens-build --check).',
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: { type: 'object', properties: {} },
     async handle() {
       const r = await run(['tools/tokens-build.mjs', '--check']);
@@ -126,6 +132,7 @@ const TOOLS = [
   {
     name: 'ds_skills',
     description: 'Каталог скиллов .dsh/skills: имя + когда применять. Используй, чтобы выбрать скилл по задаче, а затем прочитай его SKILL.md.',
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: { filter: { type: 'string', description: 'Подстрока для отбора по имени или описанию' } },
@@ -141,6 +148,7 @@ const TOOLS = [
   {
     name: 'ds_rules',
     description: 'Линтер инвариантов прототипа (.dsh/rules/rules.json) по живой странице: иконки редактирования, контент ячеек к верху, шапка выше табов, ссылка-название, спрайты, inline-хардкод, битые картинки, демо-контент.',
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -158,6 +166,7 @@ const TOOLS = [
   {
     name: 'ds_baseline',
     description: 'Baseline-замеры страниц: --save снимает снимок метрик (ширины колонок, высоты строк, переполнения), --check сравнивает с ним после правок.',
+    annotations: { readOnlyHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
@@ -175,6 +184,7 @@ const TOOLS = [
   {
     name: 'ds_diff',
     description: 'Что изменено в четырёх репозиториях воркспейса (Design-System, Prototype-Guide, ProtoApp-Draft, Prototype-App) — сводка незакоммиченных правок.',
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: { stat: { type: 'boolean', description: 'true — только счётчики без списка файлов' } },
@@ -233,7 +243,7 @@ if (process.argv.includes('--selftest')) {
     if (method === 'notifications/initialized' || method === 'notifications/cancelled') return;
     if (method === 'ping') { send({ jsonrpc: '2.0', id, result: {} }); return; }
     if (method === 'tools/list') {
-      send({ jsonrpc: '2.0', id, result: { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) } });
+      send({ jsonrpc: '2.0', id, result: { tools: TOOLS.map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, ...(annotations ? { annotations } : {}) })) } });
       return;
     }
     if (method === 'tools/call') {

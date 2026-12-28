@@ -90,6 +90,7 @@ description: "Аудит компонента iiko DS: Figma против код
 - `.ds-btn--disabled` не должен оставаться в табуляции и активироваться с клавиатуры.
 - Тач-зона на мобиле ≥ 44 (у нас 48), проверять по `::after`.
 - Loading: `aria-busy`, блокировка, ширина не прыгает; спиннер `aria-hidden`.
+- Полный каталог анти-паттернов и пороги — `references/a11y-anti-patterns.md` (S1–S8, A1–A8, K1–K7, F1–F6, V1–V5, D1–D4, клавиатурная модель, POUR).
 
 ### 7. Отчёт
 
@@ -124,6 +125,7 @@ description: "Аудит компонента iiko DS: Figma против код
 ## Файлы скилла
 
 - `references/checklist.md` — чек-лист по 8 группам.
+- `references/a11y-anti-patterns.md` — каталог анти-паттернов доступности (WCAG 2.2 AA, под наш стек HTML/CSS/JS).
 - `references/button-example.md` — эталонный разбор.
 - `templates/report.md` — шаблон отчёта.
 - `scripts/figma-nodes.mjs` — выгрузка узлов Figma и сводка вариантов.

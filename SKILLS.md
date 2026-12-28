@@ -15,8 +15,9 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 
 - **⛔ `--clean` не запускать**, пока в профиле есть скиллы, которых нет в репозитории: он удалит их (см. §5).
 - Формат: папка в kebab-case, `SKILL.md` с frontmatter (`name`, `description`), опционально `references/`, `scripts/`, `templates/`.
+- Как писать и проверять скилл (описание-триггер, progressive disclosure, gotchas, чек-лист) — `docs/skills-authoring.md`.
 
-Сейчас: **49 скиллов в репозитории** — 17 прежних + 3 из выгрузки Hermes (2026-11-23) + 13 из неё же (остальные полезные) + 16, которые раньше жили только в профиле. Профиль — рабочая копия, репозиторий — канон.
+Сейчас: **50 скиллов в репозитории** — 17 прежних + 3 из выгрузки Hermes (2026-11-23) + 13 из неё же (остальные полезные) + 16, которые раньше жили только в профиле + `confluence-comments-to-prototype` (26.12.2026). Профиль — рабочая копия, репозиторий — канон.
 
 ## 2. Быстрый выбор по задаче
 
@@ -55,6 +56,7 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 | UX-аудит прототипа, сверка с постановкой | `ux-ui-prototype-review` |
 | ТЗ на прототип раздела iikoWeb (VIT) | `iikoweb-vit-prototype-tz` |
 | Вики iiko: страницы и вложения | `iiko-confluence` |
+| Комментарии ревью спеки в Конфлюенсе → правки прототипа | `confluence-comments-to-prototype` |
 
 ## 3. Каталог по группам
 
@@ -109,6 +111,7 @@ node tools/install-dsh-skills.mjs --dry-run  # показать, что изме
 - **`selective-github-publishing`** (repo, 6 references). Публикация только выбранных файлов: `add` → commit → push; без push на GitHub ничего не меняется.
 - **`process-plan-review`** (repo, 3 references). Реалистичность плана процесса/роадмапа: что оставить, что отложить.
 - **`windows-screen-evidence`** (repo). Увидеть окно пользователя на Windows или доказать, что страница/приложение рендерится.
+- **`confluence-comments-to-prototype`** (repo, 2 scripts). Цикл «спека отревьюена в Конфлюенсе → комментарии → доработка прототипа»: `scripts/fetch-confluence-comments.mjs` вытаскивает inline-комментарии (жёлтые выделения) с выделенным текстом, разделом и контекстом; `scripts/scan-confluence-comments.mjs` — регулярный прогон раз в два дня по `Design-System/.ai/confluence-review/watchlist.json` (дельта в `state.json`, эвристика «к прототипу / текст спеки / вопрос», `inbox.md` + `runs/`), ставится в Планировщик Windows (задача `iiko-DS\confluence-review`); дальше — корзины и чек-лист правок прототипа с `файл:строка`. Смежный: `ux-ui-prototype-review` (пятый режим — после ревью спеки).
 
 ### 3.8 Общие DSH (не про ДС, вне репозитория)
 
@@ -188,7 +191,7 @@ node .dsh/skills/component-figma-code-audit/scripts/measure.mjs "http://127.0.0.
 
 Раньше эти скиллы не участвовали в работе: VS Code читает `SKILL.md` из `~/.agents/skills` и `.github/skills`, а канон лежал в `.dsh/skills`.
 
-- **Скиллы** — 49 каталогов лежат и в репозитории, и в `C:\Users\asukharev\.agents\skills` (это место VS Code читает — проверено на `cua-driver`). Junction не сработал: VS Code не следует по ссылкам. Синхронизация: скопировать изменённый каталог из `.dsh/skills` в `~/.agents/skills`.
+- **Скиллы** — 50 каталогов лежат и в репозитории, и в `C:\Users\asukharev\.agents\skills` (это место VS Code читает — проверено на `cua-driver`). Junction не сработал: VS Code не следует по ссылкам. Синхронизация: скопировать изменённый каталог из `.dsh/skills` в `~/.agents/skills`.
 - **Харнесс** — `tools/ds-mcp.mjs`, MCP-сервер на stdio без зависимостей. Подключён в `.vscode/mcp.json` (сервер `iiko-ds-harness`). Инструменты: `ds_lint`, `ds_contract`, `ds_proto`, `ds_tokens`, `ds_skills`, `ds_rules`, `ds_baseline`, `ds_diff`. Самопроверка: `node tools/ds-mcp.mjs --selftest`.
 - **Правила как данные** — `.dsh/rules/rules.json` (9 инвариантов прототипа) + линтер `tools/rules-lint.mjs`. Журнал повторявшихся провалов — `.dsh/rules/failures.md`.
 - **Baseline** — `tools/proto-baseline.mjs`: `--save` снимает метрики страниц (ширины колонок, высоты строк, переполнения), `--check` сравнивает после правок. Снимки — `.dsh/audit/baseline/`.
