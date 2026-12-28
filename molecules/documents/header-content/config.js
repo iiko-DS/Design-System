@@ -28,6 +28,22 @@
       },
       actions: ['refresh', 'filters', 'create']
     },
+    /* экран «Проводки по счёту» (PB-4641 · PB-8725): та же шапка, что у журнала и карточки —
+       стрелка «Назад», подпись-ссылка «Тип № документа», заголовок, поиск, фильтр с Бейджем, «Сохранить» */
+    postings: {
+      title: 'Проводки по счёту',
+      parts: { arrow: true, subtitle: true, status: false, after: false, search: true, actions: true, menu: false },
+      actions: ['postingsFilters', 'postingsSave'],
+      search: { placeholder: 'Номер, контрагент, комментарий', ariaLabel: 'Поиск по проводкам', title: 'Поиск по проводкам' }
+    },
+    /* экран «Счета и проводки» (план счетов): та же шапка, что у журнала «Документы» — H1 «Счета»,
+       поиск, «Скачать» (иконка-кнопка) и «Настроить справочник» (акцентная кнопка) */
+    accounts: {
+      title: 'Счета',
+      parts: { arrow: false, subtitle: false, status: false, after: false, search: true, actions: true, menu: false },
+      actions: ['accountsDownload', 'accountsSetup'],
+      search: { placeholder: 'Название, код или тип счёта', ariaLabel: 'Поиск по счетам', title: 'Поиск по счетам' }
+    },
     card: {
       backIcon: { source: 'base', name: 'arrow-back', material: 'arrow_back' },
       menuIcon: { source: 'base', name: 'more-vert', material: 'more_vert' }
@@ -51,8 +67,10 @@
         icon: 'filter_list', iconSource: 'material', iconOnly: true, style: 'accent-filled', priority: 20,
         domId: 'btnHeaderFilters', attrs: { 'aria-haspopup': 'dialog' }
       },
+      /* раскрывающийся список: иконка раскрытия — СПРАВА (RULES-web §19: «справа только направление
+         или раскрытие»), подпись слева; aria-haspopup/aria-expanded обязательны */
       create: {
-        label: 'Создать', icon: 'arrow_drop_down', iconSource: 'material', iconPosition: 'left',
+        label: 'Создать', icon: 'arrow_drop_down', iconSource: 'material', iconPosition: 'right',
         style: 'positive-filled', priority: 30, primary: true,
         domId: 'btnCreate', attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'false' }
       },
@@ -69,11 +87,29 @@
         icon: 'account_balance_wallet', iconSource: 'material', style: 'neutral-outlined', priority: 20,
         domId: 'btnPostings'
       },
-      /* Журнал событий документа — иконка рядом с основной кнопкой (спека 129650523, DSGN-525) */
-      history: {
-        label: 'История', ariaLabel: 'История', title: 'История',
-        icon: 'history', iconSource: 'material', iconOnly: true, style: 'neutral-text', priority: 10,
-        domId: 'btnHistory'
+
+      /* шапка экрана «Проводки по счёту»: фильтр — иконка-кнопка с бейджем ДС точкой (как «Все фильтры»
+         журнала: ds-badge--point) и «Сохранить» (черновик проводки) */
+      postingsFilters: {
+        label: 'Фильтры', ariaLabel: 'Фильтры', title: 'Фильтры',
+        icon: 'filter_list', iconSource: 'material', iconOnly: true, style: 'neutral-outlined', priority: 20,
+        domId: 'btnOpenFilters', attrs: { 'aria-haspopup': 'dialog' },
+        badge: { className: 'ds-badge ds-badge--point ds-badge--negative filter-dot', id: 'postingsFilterBadge', hidden: true }
+      },
+      postingsSave: {
+        label: 'Сохранить', style: 'accent-filled', priority: 30, primary: true, domId: 'btnPostingsSave'
+      },
+
+      /* шапка экрана «Счета и проводки»: «Скачать» — иконка-кнопка (как «Обновить» в журнале),
+         «Настроить справочник» — акцентная кнопка с иконкой (как «Создать» в журнале) */
+      accountsDownload: {
+        label: 'Скачать', ariaLabel: 'Скачать', title: 'Скачать',
+        icon: 'download', iconSource: 'material', iconOnly: true, style: 'neutral-outlined', priority: 10,
+        domId: 'btnAccountsDownload'
+      },
+      accountsSetup: {
+        label: 'Настроить справочник', icon: 'edit', iconSource: 'material',
+        style: 'accent-filled', priority: 20, primary: true, domId: 'btnAccountsSetup'
       }
     },
     types: {
@@ -118,7 +154,7 @@
       },
       'view-posted': {
         modes: ['view'], status: 'posted', search: true,
-        actions: ['history', 'postings'], menu: true, postings: 'menu',
+        actions: ['postings'], menu: true, postings: 'menu',
         menuItems: [
           { label: 'Изменить', action: 'edit', icon: { source: 'material', name: 'edit' } },
           { label: 'Продублировать', action: 'duplicate', icon: { source: 'material', name: 'content_copy' } },

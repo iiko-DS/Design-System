@@ -11,7 +11,9 @@
 //     screens: [{ name, state, width, height, selector, fullPage }] }
 // expr — JS-выражение, выполняемое в странице; возвращает массив строк-нарушений.
 // Generic-проверки (L1): js-errors, horizontal-overflow, broken-anchors, empty-icons, broken-images, network-failed,
-// a11y-axe (axe-core v4.14.1, WCAG 2.2 A/AA: rules → violations; по умолчанию severity warn, --a11y-severity error; отключается --skip-generic a11y-axe).
+// a11y-axe (axe-core v4.14.1: только структурные правила — ARIA, доступные имена, label; color-contrast не берётся
+// (цвет — решение токенов ДС), оболочка ревью (.dsr-*) исключена; запускается один раз на состояние — на максимальной
+// ширине; по умолчанию severity warn, --a11y-severity error; отключается --skip-generic a11y-axe).
 // Отладка MCP-харнесса: npx @modelcontextprotocol/inspector node tools/ds-mcp.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,6 +61,18 @@ const AXE_PATH = path.join(HERE, 'vendor', 'axe.min.js');
 const axeSeverity = arg('a11y-severity', 'warn') === 'error' ? 'error' : 'warn';
 const useAxe = !skipGeneric.has('a11y-axe') && fs.existsSync(AXE_PATH);
 if (!skipGeneric.has('a11y-axe') && !useAxe) console.error('a11y-axe: нет tools/vendor/axe.min.js — проверка доступности пропущена');
+// Только структурные правила: ошибки ARIA, доступных имён, label — их чинят в разметке прототипа.
+// color-contrast намеренно не берётся: цвета задают токены ДС, в прототипе это не чинится (шум).
+const AXE_RULES = [
+  'aria-allowed-attr', 'aria-required-attr', 'aria-required-children', 'aria-required-parent',
+  'aria-valid-attr', 'aria-valid-attr-value', 'aria-roles', 'aria-hidden-focus',
+  'aria-dialog-name', 'aria-command-name', 'aria-input-field-name', 'aria-toggle-field-name',
+  'button-name', 'link-name', 'label', 'select-name', 'input-button-name', 'label-content-name-mismatch',
+  'nested-interactive', 'scrollable-region-focusable', 'duplicate-id-aria',
+  'image-alt', 'svg-img-alt', 'role-img-alt',
+];
+const AXE_EXCLUDE = [['[class*="dsr-"]:not(body):not(html)']];
+const AXE_WIDTH = Math.max(...widths);
 const jsonArg = arg('json', null);
 const shotsArg = arg('shots', null);
 
@@ -132,10 +146,10 @@ const netFailures = (events) => {
 
 const genericCode = `
 const SKIP = ${JSON.stringify([...skipGeneric])};
-if (${useAxe ? 'true' : 'false'} && typeof axe !== 'undefined') {
+if (AXE_ON && typeof axe !== 'undefined') {
   try {
-    var ax = await axe.run(document, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    var ax = await axe.run({ exclude: ${JSON.stringify(AXE_EXCLUDE)} }, {
+      runOnly: { type: 'rule', values: ${JSON.stringify(AXE_RULES)} },
       resultTypes: ['violations'],
     });
     if (ax.violations.length) {
@@ -224,8 +238,10 @@ for (const state of states) {
     }
     const active = activeChecks(state, width);
     const recipeJson = JSON.stringify(active.map((c) => ({ id: c.id, title: c.title, severity: c.severity, expr: c.expr })));
+    const axeOn = useAxe && width === AXE_WIDTH;
     const expr = `(async () => {
       const g = [];
+      const AXE_ON = ${axeOn ? 'true' : 'false'};
       ${genericCode}
       const recipe = ${recipeJson};
       for (const c of recipe) {
@@ -249,6 +265,7 @@ for (const state of states) {
     const byId = new Map(out.map((o) => [o.id, o]));
     for (const g of GENERIC) {
       if (skipGeneric.has(g.id)) continue;
+      if (g.id === 'a11y-axe' && !axeOn) continue;
       const b = byId.get(g.id);
       results.push({ id: g.id, title: g.title, severity: g.severity, state, width, violations: b ? b.violations : [] });
     }

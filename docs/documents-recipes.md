@@ -14,7 +14,7 @@ DSBlocks-организмами: таблица собирается стран�
 | Возможность | Как собрать |
 |---|---|
 | Строки 40px | Классы Table_DS; модификатор страницы `.rec-table--40 .ds-table-content-row { min-height: 40px; }` (40px — вариант из Figma `13098:73590`, не organism) |
-| Редактируемые ячейки | В ячейке — Input ДС (`.ds-input ds-input--m ds-input--populated`, `.ds-input__field`), событие `input` пересчитывает сумму строки и вызывает `DocumentsTotals.apply(host, { profile: 'card', values })` |
+| Редактируемые ячейки | Какие колонки правятся и чем (Input cell `.ds-input-cell` / Select cell `.ds-select-cell`) — профиль `molecules/documents/table-cells/table-cells.js` (`window.DocumentsTableCells`: `expense-products`, `purchase-products`, `journal`, `postings`; сверено с админ-панелью iikoWeb); событие `input` пересчитывает сумму строки и вызывает `DocumentsTotals.apply(host, { profile: 'card', values })` |
 | Скрытие колонок | `organisms.documents.column-filter` (`profile: 'goods'` — 13 колонок из макета, 5 закреплённых; `goods-extended` — с поиском и «Сбросить» / «Применить»); на `documents-column-filter-change` страница скрывает/показывает ячейки `data-col` и пересчитывает `grid-template-columns` |
 | Построчное добавление | `molecules.documents.table-toolbar` (`profile: 'goods'`) → `documents-toolbar-action` (`add-product`) открывает `molecules.documents.search-select` (`profile: 'single'`); на `documents-search-select-change` в таблицу добавляется строка и пересчитываются итоги |
 | Удаление строки | Кнопка Icon Button ДС в последней колонке; страница удаляет строку и пересчитывает итоги |

@@ -147,16 +147,21 @@ Figma: `https://www.figma.com/design/y5ogJym7oVoJYm0rdbJouH/`.
   `totals`; organism таблицы не вводится (§ 12.4). Сценарии 40px-строк, редактируемых ячеек,
   скрытия колонок, построчного добавления и массовых операций — рецепты
   [`documents-recipes.md`](documents-recipes.md).
+  Какие ячейки таблиц редактируются и каким контролом ДС — профиль `molecules/documents/table-cells`
+  (`window.DocumentsTableCells`: `expense-products`, `purchase-products`, `journal`, `postings`) — сверено с
+  админ-панелью iikoWeb (27.12.2026); развёрнутый поиск в шапке — 360 px на всех страницах (`molecules/documents/header-content/header-content.css`),
+  поведение — `molecules.base.header-content`.
 - **Баннеры, чипсы, статусы, поля дат** — соответствующие компоненты ДС
   (`Banners_DS`, `Chips_DS`, `Status_DS`, `Form-Field-Input_DS`); блоки
   дают для них слоты и события. Снекбар, линейный прогресс, меню и фильтр диапазона — блоки
   `molecules.base.snackbar`, `molecules.base.linear-progress`, `molecules.base.menu`, `organisms.base.range-filter`.
 - **Панель «Фильтры» журнала (4 поля с «Выбрать все», сбросом в поле и плавающей подписью)** —
-  в `documents.html` / `documents-mass-post.html` / `documents-search.html` собрана страницей в слоте
-  `organisms.base.right-panel`: `organisms.documents.filter-panel` пока не воспроизводит select-all/clear
-  в поле и плавающую подпись только у активного/открытого поля (см. `fixes.md`). В
-  `documents-accounts-postings.html` панели «Фильтры» (журнала и проводок) уже собраны самим
-  `organisms.documents.filter-panel` (`journal-extended` / `journal` + поля страницы).
+  на всех страницах журнала это сам `organisms.documents.filter-panel` (профиль `journal-extended`;
+  `clearable`/`selectAll` в его конфигурации): `documents.html`, `documents-mass-post.html`,
+  `documents-search.html`, `documents-accounts-postings.html`, `documents-price-fill.html`,
+  `расходная-накладная.html` (28.12.2026 — самодельная панель в слоте `organisms.base.right-panel`
+  убрана со страниц). Список значений полей страница передаёт при открытии
+  (`apply(host, {profile, options, values})`) — он строится из данных страницы.
 - **Мобильная адаптация** — вне объёма (§ 12.4).
 
 ## 5. Как ИИ собрать макет «Документов»

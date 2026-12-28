@@ -51,6 +51,7 @@
 - `HeaderContent.getConfig(host)`, `HeaderContent.closeMenus()`.
 - Hooks: `config.hooks.onAction(detail, host)`, `config.hooks.onSearch(detail, host)`.
 - Поиск страницы: `data-hc-search-custom` на хосте (база не перехватывает клики/ввод поиска).
+- Поиск-фильтр таблицы: `data-hc-search-keep` на хосте — поле не закрывается кликом вне него и Esc вне поля (закрывают крестик «Закрыть поиск» и Esc в поле). Событие `header-content-search { state:'close', value:'' }` при этом не приходит: запрос и результат фильтра живут, пока пользователь работает с таблицей.
 
 ## Где смотреть
 

@@ -127,7 +127,8 @@
 
   function iconHTML(it) {
     if (it.avatar) {
-      return '<span class="app-snav__avatar"><img src="' + AB + 'avatar-kk.svg" width="20" height="20" alt="">' +
+      /* аватар-инициалы декоративны: без aria-hidden они попадают в видимый текст и ломают имя кнопки (WCAG 2.5.3) */
+      return '<span class="app-snav__avatar" aria-hidden="true"><img src="' + AB + 'avatar-kk.svg" width="20" height="20" alt="">' +
              '<span class="ds-element-sidenav__label app-snav__avatar-text">' + it.avatar + '</span></span>';
     }
     if (it.iconSvg) {
@@ -137,9 +138,11 @@
   }
 
   function itemHTML(it) {
+    /* у пункта с аватаром видимый текст — инициалы («КК»), поэтому имя кнопки начинается с них (WCAG 2.5.3) */
+    var name = it.avatar ? it.avatar + ' ' + it.label : it.label;
     var h = '<div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded app-snav__item"' +
             ' role="button" tabindex="0" data-section="' + it.id + '"' + (it.l2 ? ' data-l2="1"' : '') +
-            ' aria-label="' + it.label + '">';
+            ' aria-label="' + name + '">';
     h += '<span class="app-snav__content">';
     h += '<span class="app-snav__icon">' + iconHTML(it) + '</span>';
     h += '<span class="ds-sidenav-item__label app-snav__label">' + it.label + '</span>';

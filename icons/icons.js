@@ -69,7 +69,10 @@
     var name = raw || el.getAttribute('data-ds-icon-name') || '';
     if (!name) return true;
     var c = iconClass(name);
-    if (el.getAttribute('data-ds-icon') === '1' && !raw && el.classList.contains(c) && !el.hidden) return true;
+    /* иконку может спрятать сама страница (hidden на .material-icons — стрелка «вверх» у Select,
+       иконка в скрытом состоянии) — такой hidden не трогаем: el.__dsWaitHidden = прятали мы сами */
+    var authorHidden = el.hidden && !el.__dsWaitHidden;
+    if (el.getAttribute('data-ds-icon') === '1' && !raw && el.classList.contains(c) && !el.__dsWaitHidden) return true;
     clearIconClass(el);
     el.classList.add(c);
     var cs = window.getComputedStyle(el);
@@ -77,11 +80,11 @@
     if (!mask || mask === 'none') {
       /* маска ещё не применилась: убираем класс, прячем слово-лигатуру и пробуем позже */
       el.classList.remove(c);
-      el.hidden = true;
+      if (!authorHidden) { el.hidden = true; el.__dsWaitHidden = true; }
       queue(el);
       return false;
     }
-    el.hidden = false;
+    if (el.__dsWaitHidden) { el.hidden = false; el.__dsWaitHidden = false; }
     el.setAttribute('data-ds-icon', '1');
     el.setAttribute('data-ds-icon-name', name);
     el.setAttribute('aria-hidden', 'true');

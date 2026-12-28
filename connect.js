@@ -87,8 +87,8 @@
   /* Иконки ДС — первыми: icons.js подменяет лигатуры на маски из icons/<раздел>/ (см. icons/icons.css) */
   var JS = ['icons/icons.js'];
   if (FLAGS.auto) JS.push('components-mobile/auto-mode.js');
-  if (FLAGS.header) JS.push('organisms/app-right-panel/app-right-panel.js?v=1', 'organisms/app-header/app-header.js?v=20');
-  if (FLAGS.sidenav) JS.push('organisms/app-sidenav/app-sidenav.js?v=15');
+  if (FLAGS.header) JS.push('organisms/app-right-panel/app-right-panel.js?v=1', 'organisms/app-header/app-header.js?v=21');
+  if (FLAGS.sidenav) JS.push('organisms/app-sidenav/app-sidenav.js?v=16');
   /* плашка демо-страницы (общий заголовок, «Экраны», «Размер»); css подтягивает сам ds-review.js,
      реестр экранов — layouts.js рядом со страницей (не обязателен) */
   JS.push('ds-review.js?v=24');   /* ?v= — все прототипы подтягивают свежую шапку без кэша */

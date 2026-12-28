@@ -107,6 +107,7 @@
       number: '',
       title: '',
       subtitle: '',
+      search: null,
       statusBadge: null,
       parts: {},
       actions: [],
@@ -119,6 +120,39 @@
       res.title = config.journal.title || 'Документы';
       res.actions = actionDefs(config, config.journal.actions || []);
       res.menu = safeMenu(config, false);
+      return res;
+    }
+
+    if (mode === 'postings') {
+      var pconf = config.postings || {};
+      res.parts = clone(pconf.parts || { arrow: true, subtitle: true, status: false, after: false, search: true, actions: true, menu: false });
+      res.title = (input.title !== null && input.title !== undefined && String(input.title).replace(/^\s+|\s+$/g, ''))
+        ? String(input.title) : (pconf.title || 'Проводки по счёту');
+      res.subtitle = input.subtitle ? String(input.subtitle) : '';
+      res.search = pconf.search ? clone(pconf.search) : null;
+      res.actions = actionDefs(config, pconf.actions || []);
+      if (Object.prototype.toString.call(input.disabledActions) === '[object Array]') {
+        for (var dpi = 0; dpi < res.actions.length; dpi++) {
+          if (input.disabledActions.indexOf(res.actions[dpi].key) !== -1) res.actions[dpi].disabled = true;
+        }
+      }
+      res.menu = safeMenu(config, false);
+      res.parts.subtitle = !!res.subtitle;
+      res.parts.actions = res.actions.length > 0;
+      res.parts.menu = false;
+      return res;
+    }
+
+    if (mode === 'accounts') {
+      var aconf = config.accounts || {};
+      res.parts = clone(aconf.parts || { arrow: false, subtitle: false, status: false, after: false, search: true, actions: true, menu: false });
+      res.title = (input.title !== null && input.title !== undefined && String(input.title).replace(/^\s+|\s+$/g, ''))
+        ? String(input.title) : (aconf.title || 'Счета');
+      res.search = aconf.search ? clone(aconf.search) : null;
+      res.actions = actionDefs(config, aconf.actions || []);
+      res.menu = safeMenu(config, false);
+      res.parts.actions = res.actions.length > 0;
+      res.parts.menu = false;
       return res;
     }
 
@@ -222,6 +256,10 @@
         var pitem = {
           label: pa.label, action: 'postings',
           icon: { source: 'material', name: 'account_balance_wallet' },
+          /* «Проводки» открываются в новой вкладке браузера — значок внешней ссылки справа;
+             иконка пункта акцентная (заказчик 27.12.2026: «иконка проводки тоже должна быть синяя») */
+          trailingIcon: { source: 'material', name: 'open_in_new' },
+          accent: true,
           attrs: { id: 'miPostings' }
         };
         var at = -1;
@@ -235,6 +273,8 @@
     res.parts.actions = res.actions.length > 0;
     if (res.menu && !res.menu.enabled) res.menu = null;
     res.parts.menu = !!(res.menu && res.menu.enabled);
+    /* меню ⋮ живёт в том же слоте .hc__actions: кнопок в шапке нет, а меню есть — слот оставляем видимым */
+    if (res.parts.menu) res.parts.actions = true;
 
     var explicitTitle = (input.title !== null && input.title !== undefined && String(input.title).replace(/^\s+|\s+$/g, '')) ? String(input.title) : '';
     if (explicitTitle) res.title = explicitTitle;
@@ -267,7 +307,7 @@
         for (var p in next) if (hasOwn.call(next, p)) act[p] = next[p];
       }
     }
-    res.parts.actions = res.actions.length > 0 && res.parts.actions !== false;
+    res.parts.actions = (res.actions.length > 0 || res.parts.menu === true) && res.parts.actions !== false;
     return res;
   }
 
@@ -308,7 +348,9 @@
         action: it.action || it.id || '',
         disabled: !!it.disabled,
         icon: it.icon ? clone(it.icon) : undefined,
+        trailingIcon: it.trailingIcon ? clone(it.trailingIcon) : undefined,
         negative: !!it.negative,
+        accent: !!it.accent,
         attrs: attrs
       });
     }
@@ -329,16 +371,18 @@
   function toBaseConfig(res, root) {
     var hostTitle = root && root.getAttribute ? root.getAttribute('data-hc-search-title') : '';
     var hostLabel = root && root.getAttribute ? root.getAttribute('data-hc-search-label') : '';
+    var hostPlaceholder = root && root.getAttribute ? root.getAttribute('data-hc-search-placeholder') : '';
     var fieldId = root && root.getAttribute ? (root.getAttribute('data-hc-search-id') || '') : '';
     var statusId = root && root.getAttribute ? (root.getAttribute('data-hc-search-status-id') || '') : '';
     var custom = !!(root && root.hasAttribute && root.hasAttribute('data-hc-search-custom'));
+    var sconf = res.search || {};
     var search = {
-      ariaLabel: hostLabel || (res.mode === 'journal' ? 'Поиск по документам' : 'Поиск по документу'),
-      title: hostTitle || (res.mode === 'journal' ? 'Поиск по документам' : 'Поиск по документу'),
-      placeholder: 'Номер, поставщик, товар, сумма',
-      clearLabel: 'Очистить',
-      closeLabel: 'Закрыть поиск',
-      fieldId: fieldId,
+      ariaLabel: hostLabel || sconf.ariaLabel || (res.mode === 'journal' ? 'Поиск по документам' : 'Поиск по документу'),
+      title: hostTitle || sconf.title || sconf.ariaLabel || (res.mode === 'journal' ? 'Поиск по документам' : 'Поиск по документу'),
+      placeholder: hostPlaceholder || sconf.placeholder || 'Номер, поставщик, товар, сумма',
+      clearLabel: sconf.clearLabel || 'Очистить',
+      closeLabel: sconf.closeLabel || 'Закрыть поиск',
+      fieldId: fieldId || sconf.fieldId || '',
       statusId: statusId,
       custom: custom
     };

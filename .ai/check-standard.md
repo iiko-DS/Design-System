@@ -149,7 +149,7 @@ L3.5 Нашёл расхождение → фикс → перепрогон →
 - L2 для гайдов: проверки-сценарии в рецепте (`checks`) — по одному на паттерн; ядро L2 (иконки/контраст/
   тач/переполнение) идёт на любой странице гайда автоматически.
 - Стенды/каталог/главная: `tools/check-pages.mjs`, `tools/check-all.mjs`, `tools/home-counts.mjs`.
-- Прототипы: `tools/proto-verify.mjs` — один Chrome, состояния × ширины за проход: generic L1 (`js-errors`, `horizontal-overflow`, `broken-anchors`, `empty-icons`, `broken-images`, `network-failed`), `a11y-axe` — axe-core v4.14.1 (WCAG 2.2 A/AA; warn по умолчанию, `--a11y-severity error` делает FAIL, отключается `--skip-generic a11y-axe`), L2-проверки — рецептом `checks`, скриншоты L3 — списком `screens`.
+- Прототипы: `tools/proto-verify.mjs` — один Chrome, состояния × ширины за проход: generic L1 (`js-errors`, `horizontal-overflow`, `broken-anchors`, `empty-icons`, `broken-images`, `network-failed`), `a11y-axe` — axe-core v4.14.1, только структурные правила (ARIA, доступные имена, label); `color-contrast` не берётся (цвет — токены ДС), оболочка ревью (`[class*="dsr-"]`) исключена, запуск один раз на состояние (на максимальной ширине); warn по умолчанию, `--a11y-severity error` делает FAIL, отключается `--skip-generic a11y-axe`; L2-проверки — рецептом `checks`, скриншоты L3 — списком `screens`.
 - Остальные типы: L1/L2 — вручную по карте, до появления скриптов; L3 — глазами в финальном контуре.
 
 ## Регламент
