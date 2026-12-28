@@ -30,7 +30,7 @@
 ## Как использовать
 
 1. Подключи до своего скрипта:
-   `<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=3"></script>`
+   `<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=4"></script>`
 2. Редактируемость колонки — только из профиля своего типа документа, своих карт не держать:
    `DocumentsTableCells.control('expense-products', col.key)` → `'input' | 'select' | null`;
    `DocumentsTableCells.editable(profile)` — вся карта; `DocumentsTableCells.options(profile, key)`.
@@ -62,6 +62,17 @@ SVG из админки:
   подпись вида — `kindLabel(kind)`; карта — `kinds`.
 - Своя раскладка ячейки (например, с бейджем и «⋮») — вставить `kindIcon(kind)` первым ребёнком
   flex-обёртки с классом `ds-prod-name` (он даёт зазор 6 px).
+
+## Единицы у чисел в таблицах (заказчик 28.12.2026)
+
+Каждое число в таблицах раздела — со своей единицей: деньги — «₽» (формат `fmtMoney` страницы,
+как в админке: `9 982,91 ₽`), ставки — «%» (`20 %`, `+6,7 %`), количества и фасовки — единица
+измерения позиции (`1,000 кг`, `2 шт`, `1 уп`). Коэффициент списания — без единицы.
+
+- `DocumentsTableCells.unitOf(row)` → «шт» / «кг» / «л» / «уп» / «коробка»… (берёт `row.unit` или
+  `row.pack`, если это не число) или `''`;
+- `DocumentsTableCells.qtyUnit(text, unit)` → `«1,000 кг»`; для «—» и пустого текста единицу не
+  добавляет.
 
 ## Границы (из админки)
 

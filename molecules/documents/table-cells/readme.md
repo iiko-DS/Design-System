@@ -64,18 +64,37 @@ SVG из админки, одна иконка на вид:
 - Только иконка — `kindIcon(kind)` (элемент `.ds-icon-size--6x.ds-prod-kind` или `null`).
 - Подпись вида — `kindLabel(kind)`; карта видов — `kinds`.
 
+## Единицы у чисел в таблицах
+
+Заказчик 28.12.2026: «если у нас есть колонка со стоимостью, с ценой, суммой — нужно везде
+проставлять рубли; если ставки — проценты; если фасовки — килограммы, граммы, коробки…».
+Правило для всех таблиц раздела: у каждого числа — своя единица.
+
+| Что за число | Как показывать | Откуда единица |
+|---|---|---|
+| Деньги (цена, сумма, себестоимость, дебет/кредит/остаток) | `149,00 ₽` | `fmtMoney` страницы (знак рубля, как в админке) |
+| Ставки и отклонения (Ставка НДС, скидка, отклонение) | `20 %`, `+6,7 %` | `fmtPct` / `+ ' %'` |
+| Количества и фасовки (количество фасовок, баз. ед. в фасовке, количество в баз. ед., фактическое количество, фасовка, приход/расход/остаток) | `1,000 кг`, `2 шт`, `1 уп` | `qtyUnit(text, unitOf(row))` — единица позиции: `row.unit` или `row.pack` (шт, кг, г, л, уп, коробка…) |
+| Коэффициент списания | `1,000` (без единицы) | — |
+
+- `unitOf(row)` → строка-единица («шт», «кг»…) или `''`, если поле не единица (число, «—»);
+- `qtyUnit(text, unit)` → `text + ' ' + unit` (если текста нет или это «—» — без единицы);
+- Деньги и проценты — форматтеры страницы (`fmtMoney`, `fmtPct`), знак рубля и процент — как в
+  админке iikoWeb (`9 982,91 ₽`, `20,00 %`).
+
 ## API
 
 `window.DocumentsTableCells`: `profiles`, `profile(name)` (профиль целиком: `title`, `doc` — тип в
 админке, `columns` — колонки как в админке, `editable` — карта `{ колонка: 'input' | 'select' }`),
 `editable(profile)` (копия карты), `control(profile, key)` → `'input' | 'select' | null`,
 `isEditable(profile, key)`, `options(profile, key)` — варианты Select cell,
-`kindLabel(kind)`, `kindIcon(kind)`, `nameCell(kind, text)`, `kinds`, `readonlyTip`.
+`kindLabel(kind)`, `kindIcon(kind)`, `nameCell(kind, text)`, `kinds`, `readonlyTip`,
+`unitOf(row)`, `qtyUnit(text, unit)`.
 
 ## Подключение
 
 ```html
-<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=3"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=4"></script>
 ```
 
 до скрипта прототипа. Ячейка — атом ДС Table_DS: `.ds-input-cell` (Input cell) или

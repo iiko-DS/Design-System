@@ -52,13 +52,19 @@
      nameCell(kind, text)     — готовый элемент ячейки «Название»: иконка вида + подпись
      kinds                    — карта видов (product, item, semi, modifier, service, rate)
      readonlyTip              — подсказка недоступного элемента
+     unitOf(row)              — единица измерения позиции строки («шт», «кг», «л», «уп»…; '' — нет)
+     qtyUnit(text, unit)      — число с единицей: «1,000 кг», «1 шт»; без единицы — как есть
 
    Вид номенклатуры: админка iikoWeb ставит перед названием позиции иконку вида
    (размер 16×16 — Icon size 4x ДС, решение заказчика 28.12.2026; цвет #757575, зазор 6);
    иконки считаны из SVG-иконок админки 28.12.2026.
 
+   Единицы у чисел в таблицах раздела (заказчик 28.12.2026): деньги — «₽», ставки — «%»,
+   количества и фасовки — единица измерения позиции строки (unitOf/qtyUnit → «1,000 кг»,
+   «1 шт»). Коэффициент списания — без единицы.
+
    Подключение — одной строкой до своего скрипта прототипа:
-     <script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=3"></script>
+     <script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=4"></script>
    Контролы в ячейках — атомы ДС Table_DS: .ds-input-cell / .ds-select-cell
    (своих визуалов не рисовать). Редактируется только черновик и при праве
    (проведённый документ / нет права — ячейка показывается текстом).
@@ -288,6 +294,24 @@
     return box;
   }
 
+  /* ── Единицы у чисел в таблицах раздела ────────────────────────────────────
+     Заказчик 28.12.2026: «если у нас есть колонка со стоимостью, с ценой, суммой — нужно
+     везде проставлять рубли; если ставки — проценты; если фасовки — килограммы, граммы,
+     коробки…». Деньги — «₽» (fmtMoney страницы), ставки — «%», количества и фасовки —
+     единица измерения позиции строки: unitOf(row) → «шт», «кг», «л», «уп» ('' — не единица),
+     qtyUnit(text, unit) → «1,000 кг», «1 шт». Коэффициент списания — без единицы. */
+  var UNIT_RE = /^[а-яёa-z][а-яёa-z.]*$/i;
+  function unitOf(row) {
+    if (!row) return '';
+    var u = row.unit || row.pack || '';
+    u = typeof u === 'string' ? u.trim() : '';
+    return UNIT_RE.test(u) ? u : '';
+  }
+  function qtyUnit(text, unit) {
+    var t = text === undefined || text === null ? '' : String(text);
+    return unit && t && t !== '—' ? t + ' ' + unit : t;
+  }
+
   window.DocumentsTableCells = {
     __impl: 'documents-table-cells',
     profiles: PROFILES,
@@ -301,6 +325,8 @@
     kindLabel: kindLabel,
     kindIcon: kindIcon,
     nameCell: nameCell,
+    unitOf: unitOf,
+    qtyUnit: qtyUnit,
     readonlyTip: READONLY_TIP
   };
 })();
