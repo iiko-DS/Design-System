@@ -51,6 +51,7 @@
 | `data-hc-search-placeholder`, `data-hc-search-label`, `data-hc-search-title` | Плейсхолдер, `aria-label`, `title` поиска |
 | `data-hc-search-id`, `data-hc-search-status-id` | ID поля `.hc-search` и live-region результата |
 | `data-hc-search-custom` | Страница сама обслуживает поиск (хук; базовые клики поиска выключены) |
+| `data-hc-search-keep` | Поиск-фильтр таблицы: поле не закрывается кликом вне него и Esc вне поля (только крестик «Закрыть поиск» и Esc в поле) — можно отмечать строки, сортировать, работать с таблицей, не теряя запрос |
 | `data-hc-config` | JSON-переопределение сложных настроек: `actions`, `menu`, `status`, `slots` и др. (функции-hooks задаются только программно в `config`) |
 | дочерние узлы с `data-hc-slot="extra"` | Слот «После заголовка» (структурное расширение без правки базы) |
 

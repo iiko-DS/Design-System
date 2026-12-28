@@ -57,7 +57,8 @@
         '<div class="apph__select">' +
           '<span class="apph__nav apph__item" role="button" tabindex="0" data-step="-1" aria-label="Предыдущий период"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + AB + 'icon-chevron-left.svg" width="20" height="20" alt=""></span></span>' +
           /* стрелка ⌄ в пилюле убрана — решение заказчика 02.10 (журнал №98); в v2 меню пресетов переезжает на клик по датам+стрелке */
-          '<span class="apph__date apph__item" role="button" tabindex="0" aria-label="Период"><span class="apph__date-text">01.01.26 - 31.12.26</span></span>' +
+          /* доступное имя содержит видимые даты (WCAG 2.5.3 label in name) и обновляется в updateDates */
+          '<span class="apph__date apph__item" role="button" tabindex="0" aria-label="Период: 01.01.26 - 31.12.26"><span class="apph__date-text">01.01.26 - 31.12.26</span></span>' +
           '<span class="apph__nav apph__item" role="button" tabindex="0" data-step="1" aria-label="Следующий период"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + AB + 'icon-chevron-right.svg" width="20" height="20" alt=""></span></span>' +
         '</div>' +
         '<span class="apph__cal apph__item" role="button" tabindex="0" aria-label="Календарь"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + AB + 'icon-date-range.svg" width="20" height="20" alt=""></span></span>' +
@@ -234,6 +235,7 @@
     /* один день (совпали начало и конец) показываем без диапазона */
     var s = sameDay(RANGE.start, RANGE.end) ? fmtD(RANGE.start) : fmtD(RANGE.start) + ' - ' + fmtD(RANGE.end);
     var t1 = hdr.querySelector('.apph__date-text'); if (t1) t1.textContent = s;
+    var d = hdr.querySelector('.apph__date'); if (d) d.setAttribute('aria-label', 'Период: ' + s);
     var t2 = hdr.querySelector('.apph__mdate'); if (t2) t2.textContent = s;
   }
   function setActiveTab(label) {

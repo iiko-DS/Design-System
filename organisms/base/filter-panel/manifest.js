@@ -1,4 +1,4 @@
-/* DSBlocks manifest: базовый организм «filter-panel» — правая панель фильтров.
+﻿/* DSBlocks manifest: базовый организм «filter-panel» — правая панель фильтров.
    Каркас панели и затемнение — organisms.base.right-panel (deps); поля — Select/Input ДС.
    Единственный источник HTML, CSS и поведения — organisms/base/filter-panel/.
    Страница задаёт пустой хост data-ds-block="organisms.base.filter-panel" и параметры data-fp-*;
@@ -12,7 +12,7 @@ DSBlocks.register({
   scope: 'base',
   parent: null,
   deps: ['organisms.base.right-panel'],
-  version: '1.0.0',
+  version: '1.1.0',
   platforms: ['desktop'],
   resources: {
     css: ['filter-panel.css'],
@@ -32,6 +32,8 @@ DSBlocks.register({
       reset: true, cancel: true, apply: true
     },
     parts: { close: true, footer: true },
+    clearable: false,
+    selectAll: false,
     slots: {}
   },
   keywords: ['filter-panel', 'фильтры', 'панель фильтров', 'фильтрация', 'применить фильтры', 'сбросить фильтры', 'организм', 'базовый'],

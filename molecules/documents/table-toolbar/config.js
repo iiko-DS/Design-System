@@ -7,22 +7,35 @@
 
   /* Кнопки полосы — outlined (как основное действие полосы accent-outlined); заказчик 22.12.2026:
      «если кнопки в полосе outlined — то везде outlined» */
+  /* закон (RULES-web §20, 28.12.2026): кнопка добавления позиции в табличной части — «+ Объект»,
+     слово «Добавить» в подписи не пишется: «+ Товар», «+ Продукт», «+ Услуга» */
   var ACTIONS = {
     'add-product': {
-      label: 'Добавить товар', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
+      label: 'Товар', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
       style: 'neutral-outlined', priority: 10, kind: 'add-product'
     },
     'add-products': {
-      label: 'Добавить продукты', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
+      label: 'Продукт', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
       style: 'neutral-outlined', priority: 10, kind: 'add-products'
     },
     'add-service': {
-      label: 'Добавить услугу', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
+      label: 'Услуга', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
       style: 'neutral-outlined', priority: 10, kind: 'add-service'
     },
     'replace-product': {
       label: 'Заменить продукт', icon: { source: 'material', name: 'add' }, iconPosition: 'left',
       style: 'neutral-outlined', priority: 10, kind: 'replace-product'
+    },
+    /* «Счета и проводки»: полоса проводок — те же правила полосы, что у остальных таблиц раздела */
+    'change-account': {
+      label: 'Изменить счёт', icon: { source: 'material', name: 'arrow_drop_down' }, iconPosition: 'right',
+      style: 'neutral-outlined', priority: 10, kind: 'change-account',
+      attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'false' }
+    },
+    'add-posting': {
+      label: 'Добавить', icon: { source: 'material', name: 'arrow_drop_down' }, iconPosition: 'right',
+      style: 'neutral-outlined', priority: 20, kind: 'add-posting',
+      attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Добавить проводку: начальный баланс или ручная проводка' }
     }
   };
 
@@ -67,6 +80,18 @@
     table: {
       title: 'Позиции',
       parts: { title: true, after: false, filters: false, chips: false, selection: false, actions: true },
+      actions: []
+    },
+    /* «Счета и проводки»: полоса проводок («Счёт: …» + «Изменить счёт» / «Добавить ▾») и полоса плана
+       счетов («Счета и проводки» + слот afterTitle: «Показывать удалённые») — та же табличная полоса */
+    postings: {
+      title: 'Счёт:',
+      parts: { title: true, after: false, filters: true, chips: false, selection: false, actions: true },
+      actions: ['add-posting']
+    },
+    accounts: {
+      title: 'Счета и проводки',
+      parts: { title: true, after: true, filters: false, chips: false, selection: false, actions: false },
       actions: []
     }
   };
@@ -130,6 +155,18 @@
       if (input.selectionLabel) cfg.selectionLabel = String(input.selectionLabel);
       if (input.clearLabel) cfg.clearLabel = String(input.clearLabel);
       if (Object.prototype.toString.call(input.actions) === '[object Array]') cfg.actions = clone(input.actions);
+      if (input.slots && typeof input.slots === 'object') {
+        for (var sk in input.slots) if (Object.prototype.hasOwnProperty.call(input.slots, sk)) cfg.slots[sk] = input.slots[sk];
+      }
+      /* закон (заказчик 28.12.2026): Table action header выводится только когда у таблицы есть действия —
+         нет действий, нет полосы; один заголовок («Продукты» и т. п.) полосу не рисует */
+      var hasSlots = false;
+      for (var slKey in cfg.slots) {
+        if (Object.prototype.hasOwnProperty.call(cfg.slots, slKey) && cfg.slots[slKey]) hasSlots = true;
+      }
+      cfg.empty = !(cfg.actions.length || cfg.parts.filters || cfg.parts.chips || cfg.parts.after
+        || (cfg.mode === 'selection' && (cfg.parts.selection || cfg.primaryAction))
+        || hasSlots);
       return cfg;
     }
   };

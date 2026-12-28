@@ -50,6 +50,10 @@
   копия для «Документов»; подключается после базового `components-web/ds-patterns.js`.
 - **`hint/hint.js`** — подсказка ДС (Hint) у кнопок `Button icon` с `title` — копия для «Документов»
   (`window.DSHint`), раньше лежала в `components-web/components/Hint-Tooltip_DS/`.
+- **`table-cells/table-cells.js`** — редактируемые и нередактируемые ячейки таблиц «Документов»
+  (`window.DocumentsTableCells`: профили `expense-products`, `purchase-products`, `journal`, `postings`) —
+  какие колонки и каким контролом ДС правятся, сверено с админ-панелью iikoWeb (27.12.2026); см.
+  [table-cells/readme.md](table-cells/readme.md), правило — `.ai/RULES-web.md` § 15.
 - **Значения компонентов ДС, отличающиеся в документах** (Button S / Button icon S: иконка 16,
   паддинг 6; Tabs: скругление верхних углов 8) — только в `table-toolbar/table-toolbar.css`
   (этот CSS подключают только страницы раздела).

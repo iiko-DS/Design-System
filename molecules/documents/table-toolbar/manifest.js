@@ -1,4 +1,4 @@
-/* DSBlocks manifest: продуктовая конфигурация «table-toolbar» раздела «Документы».
+﻿/* DSBlocks manifest: продуктовая конфигурация «table-toolbar» раздела «Документы».
    Одна конфигурация на раздел: использует базовую молекулу molecules.base.table-toolbar (parent)
    и не дублирует её HTML/CSS/поведение. Продуктовые правила (профили панели, действия, подписи,
    совместимые id страницы documents.html) — в config.js (window.DocumentsTableToolbarConfig),
@@ -11,7 +11,7 @@ DSBlocks.register({
   scope: 'documents',
   parent: 'molecules.base.table-toolbar',
   deps: [],
-  version: '1.2.7',
+  version: '1.2.13',
   platforms: ['desktop'],
   resources: {
     css: ['table-toolbar.css'],

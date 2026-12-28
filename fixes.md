@@ -1909,7 +1909,7 @@ Balsamiq, текстовое описание) — прототип всегда
   остаются страничными; `molecules.documents.alert-dialog` используется для `delete-position`.
 - **`molecules.documents.table-toolbar` не принимал действия/id страницы** — добавлены `input.actions`,
   `input.ids`, `selectionLabel`, `clearLabel`, `primaryAction` (см. readme/for-ai блока). Профиля «Продукты»
-  с «+ Добавить продукт» и «Удалить: N» нет — страница передаёт действия явно.
+  с «+ Добавить продукт» и «Удалить» нет — страница передаёт действия явно.
 - **`molecules.documents.header-content` не принимал точечные настройки частей/действий** — добавлены
   `input.parts` и `input.actionOverrides` (подписи/стили/скрытие/точка Badge действия).
 - **`molecules.base.tabs-bar`** — добавлены `elId`/`domId` пункта (совместимость с id вкладок страницы) и
@@ -2045,3 +2045,36 @@ Balsamiq, текстовое описание) — прототип всегда
   Menu item--title, пункты Menu item (Menu_DS), выбранный пункт — токены Sidenav L3.
   Кандидат в организм ДС — organisms/app-topnav на Menu container / Sidenav.
 - Полоса подстраивается под ширину: не поместившиеся пункты уходят в «Ещё...» (колонки с подпунктами).
+- Table_DS, дерево (`#tree`): в `ds-text-ui__element-left` нет зазора между стрелкой раскрытия и иконкой папки — иконки стоят вплотную. По компоненту `ds-element-cell--icon-group` зазор между иконками 8 px; в демо `#tree` он не применён (заказчик 28.12.2026: «это иконгруп, там должны быть отступы»). В прототипе «Счета и проводки» зазор задан на месте: `#atbl .ds-text-ui__element-left { gap: var(--ds-space-2x, 8px) }`.
+
+## 28.12.2026 · Документы: быстрые фильтры полосы журнала и Select счёта с поиском — молекул в ДС нет
+
+- В ДС нет молекулы «быстрые фильтры полосы над таблицей журнала» (Select form XS с мультиселектом через
+  Select container + Checkbox, «Все» отдельным пунктом). В журнале (`documents-mass-post.js`) она собрана
+  на странице; в `documents-accounts-postings.html` (экран «Список документов») — так же: те же классы
+  обвязки `.filter-fields/.filter-anchor/.fsel/.fpop` и компоненты ДС (Select_DS + Checkbox).
+  Кандидат в молекулу: `molecules.documents.table-filters`.
+- Нет компонента «Select с поиском по списку и тумблером „Показать удалённые“» (выбор счёта в полосе
+  «Проводки по счёту»): собрано из Select_DS + Search_DS + Slide-Toggle_DS, обвязка — `.mp-acc-anchor/.mp-acc-pop`.
+- Профиль `postings` молекулы `molecules.documents.table-toolbar` приведён к экрану «Проводки по счёту»
+  (`config.js`): заголовок «Счёт:», включён слот `filters`, действие «Добавить» (Button Text neutral,
+  `arrow_drop_down` справа, меню «Начальный баланс» / «Ручная проводка») вместо «Изменить счёт» / «+ Проводка»;
+  страница вызывает профиль без своих `actions`/`parts`.
+
+## 28.12.2026 · Документы: панель «Фильтры» журнала — один блок на всех страницах, чипсы «Название: N»
+
+- Закрыт пробел «`organisms.documents.filter-panel` не покрывает панель „Фильтры“ журнала»:
+  в базу `organisms.base.filter-panel` (`1.1.0`) добавлены настройки `clearable` (крестик сброса
+  значения в поле — группа иконок слева от стрелки), `selectAll` (пункт «Все» + Divider в
+  мультиселекте), подпись поля только у заполненного / в фокусе / открытого поля (`is-focused`,
+  `aria-expanded`), значение мультиселекта «Выбрано: N» (одно значение — его подпись).
+- `organisms.documents.filter-panel` (`1.1.0`): `clearable`/`selectAll` включены по умолчанию.
+- `documents.html`, `documents-mass-post.html`, `documents-search.html`: самодельная панель
+  (`#panelFilters`, свои `.fp-field` CSS и JS) убрана; хост — `organisms.documents.filter-panel`
+  (профиль `journal-extended`), список значений полей передаётся при открытии
+  (`apply(host, {profile, options, values})`). Проверено: панель, список «Все» + Divider, выбор →
+  «Применить» → фильтр и чип, крестик поля, «Все», «Отмена», «Сбросить фильтры» — одинаково на 4 страницах
+  (16/16 PASS); `proto-verify` documents 24/24, mass-post 48/48, search 72/72 — FAIL 0.
+- Чипсы применённых фильтров журнала: везде «Название фильтра: N» без значений текстом
+  (`documents-accounts-postings.js`, `documents-price-fill.js`, `расходная-накладная.js` —
+  `listFilterValueLabels` больше не используется для чипсов; правило RULES-web § 12).

@@ -71,6 +71,9 @@
       values: input.values && typeof input.values === 'object' ? clone(input.values) : {},
       labels: labels,
       resetAlwaysVisible: input.resetAlwaysVisible !== false,
+      /* как в журнале «Документы»: крестик сброса в поле и пункт «Все» в мультиселекте */
+      clearable: input.clearable !== false,
+      selectAll: input.selectAll !== false,
       actions: Object.assign({ reset: true, cancel: true, apply: true }, input.actions || {}),
       parts: Object.assign({ close: true, footer: true }, input.parts || {}),
       closeOnApply: input.closeOnApply !== false,

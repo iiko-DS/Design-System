@@ -33,6 +33,12 @@
 
 - <code>filter-panel-apply</code> — <code>{values,blockId}</code>; <code>filter-panel-reset</code>; <code>filter-panel-cancel</code>; <code>filter-panel-change</code> — <code>{id,value,values}</code>; <code>filter-panel-open</code>; <code>filter-panel-close</code> — <code>{reason}</code>.
 
+## Возможности полей
+
+- `clearable: true` — крестик сброса значения в поле (в группе иконок слева от стрелки; виден с выбранным значением).
+- `selectAll: true` — в мультиселекте пункт «Все» + Divider (отмечает/снимает все значения).
+- Подпись поля — у заполненного, открытого или поля в фокусе; значение мультиселекта: одно — подпись, несколько — «Выбрано: N».
+
 ## Доступность
 
 - Панель — <code>role="dialog"</code>; поля — <code>role="combobox"</code> с <code>aria-expanded</code> и списки <code>role="listbox"</code>/<code>option</code>, мультивыбор — с <code>aria-multiselectable</code>.

@@ -99,6 +99,12 @@
     var cfg = host.__hcConfig;
     return !!(cfg && cfg.search && cfg.search.custom);
   }
+  /* Поиск-фильтр таблицы (data-hc-search-keep): поле не закрывается кликом вне него и Esc вне поля —
+     остаётся открытым, пока пользователь отмечает строки, сортирует, работает с полем/таблицей.
+     Закрывается только крестиком «Закрыть поиск» и Esc в поле ввода (и при рендере шапки заново). */
+  function isSearchKeep(host) {
+    return !!(host && host.hasAttribute && host.hasAttribute('data-hc-search-keep'));
+  }
   function closeSearch(root, restoreFocus) {
     var host = root && root.closest ? root.closest('.hc[data-hc-rendered]') : root;
     if (!host || !isSearchHost(host)) return false;
@@ -116,10 +122,11 @@
     emitSearch(host, { state: 'close', value: '' });
     return true;
   }
-  function closeAllSearch(except) {
+  function closeAllSearch(except, force) {
     var hosts = document.querySelectorAll('.hc[data-hc-rendered]');
     for (var h = 0; h < hosts.length; h++) {
       if (hosts[h] === except) continue;
+      if (!force && isSearchKeep(hosts[h])) continue;
       closeSearch(hosts[h], false);
     }
   }
@@ -263,9 +270,12 @@
         if (it.action) iattrs['data-hc-action'] = it.action;
         if (it.pending) iattrs['data-hc-pending'] = 'true';
         if (it.disabled) iattrs['aria-disabled'] = 'true';
-        html += '<div class="ds-menu-item hc__menu-item' + (it.negative ? ' hc__menu-item--negative' : '') + '" role="menuitem" tabindex="0"' + attrsHtml(iattrs) + '>' +
+        html += '<div class="ds-menu-item hc__menu-item' + (it.negative ? ' hc__menu-item--negative' : '') + (it.accent ? ' hc__menu-item--accent' : '') + '" role="menuitem" tabindex="0"' + attrsHtml(iattrs) + '>' +
           (it.icon ? '<span class="ds-menu-item__icon"><span class="ds-icon-size ds-icon-size--5x">' + iconMarkup(it.icon) + '</span></span>' : '') +
-          '<span class="ds-menu-item__label">' + esc(it.label || it.action || '') + '</span></div>';
+          '<span class="ds-menu-item__label">' + esc(it.label || it.action || '') + '</span>' +
+          /* иконка справа (Menu item/Element right): ей помечают пункт, который откроется в новой вкладке */
+          (it.trailingIcon ? '<span class="ds-menu-item__element-right"><span class="ds-menu-item__icon"><span class="ds-icon-size ds-icon-size--5x">' + iconMarkup(it.trailingIcon) + '</span></span></span>' : '') +
+          '</div>';
       }
     } else {
       html += '<div class="ds-menu-item hc__menu-item" role="menuitem" tabindex="0" aria-disabled="true" data-hc-pending="true">' +
@@ -451,7 +461,7 @@
     var btn = host.querySelector('.hc__search');
     var field = host.querySelector('.hc-search');
     if (!btn || !field) return;
-    closeAllSearch(host);
+    closeAllSearch(host, true);
     btn.hidden = true;
     field.hidden = false;
     var input = field.querySelector('.hc-search__input');
@@ -627,6 +637,10 @@
       var host = t && t.closest ? t.closest('.hc[data-hc-rendered]') : null;
       if (e.key === 'Escape') {
         if (host && isSearchCustom(host)) return;
+        if (host && isSearchKeep(host)) {
+          if (t.closest && t.closest('.hc-search')) { closeAllSearch(host, true); closeSearch(host, true); }
+          return;
+        }
         closeAllSearch(null);
         return;
       }

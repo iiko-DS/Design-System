@@ -71,6 +71,15 @@
     if (!TT || typeof TT.render !== 'function') return null;
     root.__docTtProfile = inp.profile || 'journal';
     bindRoot(root);
+    /* нет действий у таблицы — полосы нет (закон: Table action header только с действиями) */
+    if (resolved.empty) {
+      root.innerHTML = '';
+      root.hidden = true;
+      root.setAttribute('data-tt-rendered', '1');
+      root.setAttribute('data-doc-toolbar', root.__docTtProfile);
+      return resolved;
+    }
+    root.hidden = false;
     TT.render(root, resolved);
     root.setAttribute('data-doc-toolbar', root.__docTtProfile);
     root.setAttribute('data-doc-mode', resolved.mode || 'default');

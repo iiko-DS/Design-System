@@ -1,4 +1,4 @@
-/* DSBlocks manifest: продуктовая конфигурация «header-content» области «Документы».
+﻿/* DSBlocks manifest: продуктовая конфигурация «header-content» области «Документы».
    Одна конфигурация на весь раздел: использует базовую молекулу molecules.base.header-content
    (parent) и не дублирует её HTML/CSS/поведение. Продуктовые правила (журнал, типы документов,
    режимы create/edit/view, статусы, состав/порядок/приоритет кнопок и иконки) — в config.js
@@ -12,7 +12,7 @@ DSBlocks.register({
   scope: 'documents',
   parent: 'molecules.base.header-content',
   deps: [],
-  version: '1.1.1',
+  version: '1.1.10',
   platforms: ['desktop'],
   resources: {
     css: ['header-content.css'],

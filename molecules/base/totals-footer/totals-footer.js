@@ -113,7 +113,9 @@
     var inner = '';
     if (it.label !== undefined && it.label !== null && it.label !== '') inner += '<span class="pf__label">' + esc(it.label) + '</span>';
     inner += '<span class="' + valueCls + '">' + esc(it.value === undefined || it.value === null ? '' : it.value) + '</span>';
-    return '<div class="pf__cell"' + idAttr + '>' + inner + '</div>';
+    /* подсказка ячейки итога (it.hint → title): что именно считает цифра */
+    var hintAttr = it.hint ? ' title="' + esc(it.hint) + '"' : '';
+    return '<div class="pf__cell"' + idAttr + hintAttr + '>' + inner + '</div>';
   }
 
   function collectLightSlots(host) {

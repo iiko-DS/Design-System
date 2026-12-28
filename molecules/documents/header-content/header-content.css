@@ -3,3 +3,46 @@
 .hc[data-ds-block="molecules.documents.header-content"] {
   --hc-right-gap: var(--ds-space-6x, 24px);
 }
+
+/* Подпись-ссылка шапки (Label up над заголовком — «Приходная накладная № 510108» на экране
+   «Проводки по счёту»): переход в карточку документа, поэтому цвет ссылки ДС и фокус-обводка */
+.hc[data-ds-block="molecules.documents.header-content"] .hc__subtitle.is-link {
+  color: var(--ds-color-text-accent, #448aff);
+  cursor: pointer;
+}
+.hc[data-ds-block="molecules.documents.header-content"] .hc__subtitle.is-link:hover { text-decoration: underline; }
+.hc[data-ds-block="molecules.documents.header-content"] .hc__subtitle.is-link:focus-visible {
+  outline: 2px solid var(--ds-color-icon-accent, #448aff);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+
+/* Развёрнутый поиск в шапке (Search XS -> поле Search S, .hc-search) — одна ширина во всех шапках
+   «Документов»: 360 px (заказчик 14.12.2026: «чтобы растягивался до трёхсот шестидесяти»; ТЗ «Поиск
+   в шапке»: 360 px). Это единственное место, где задаётся ширина поиска; в CSS страниц — не задавать. */
+.ds-search.hc-search {
+  width: 360px;
+  max-width: 100%;
+}
+
+/* Длинный заголовок карточки не переносит шапку на две строки: при развёрнутом поиске шапка
+   остаётся в одну строку, а заголовок ужимается многоточием (как text-ellipsis в админке iikoWeb). */
+.hc .hc__title { flex: 0 1 auto; }
+.hc .hc__title .ds-text-ui__content { min-width: 0; }
+.hc .hc__title .hc__heading {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 1200px) {
+  .hc:has(.hc-search:not([hidden])) { flex-wrap: nowrap; }
+  .hc:has(.hc-search:not([hidden])) .hc__left { flex-wrap: nowrap; }
+  .hc:has(.hc-search:not([hidden])) .hc__after { flex: none; }
+  .hc:has(.hc-search:not([hidden])) .hc__right { flex: none; }
+  /* при открытом поиске заголовок ужимается с начала (многоточие слева) — так остаётся виден номер
+     документа, самая нужная часть: «…ная накладная № 23460» */
+  .hc:has(.hc-search:not([hidden])) .hc__heading { direction: rtl; text-align: left; }
+}

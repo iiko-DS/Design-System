@@ -32,6 +32,8 @@
     if (!cfg.actions || typeof cfg.actions !== 'object') cfg.actions = { reset: true, cancel: true, apply: true };
     if (!cfg.parts || typeof cfg.parts !== 'object') cfg.parts = { close: true, footer: true };
     cfg.resetAlwaysVisible = cfg.resetAlwaysVisible === true;
+    cfg.clearable = cfg.clearable === true;
+    cfg.selectAll = cfg.selectAll === true;
     if (!cfg.ids || typeof cfg.ids !== 'object') cfg.ids = {};
     if (!cfg.title) cfg.title = 'Фильтры';
     if (!cfg.ariaLabel) cfg.ariaLabel = cfg.title;
@@ -76,19 +78,22 @@
   function fieldDisplay(field, value) {
     if (isMulti(field)) {
       var opts = optionsOf(field);
-      var labels = [];
       var vals = Object.prototype.toString.call(value) === '[object Array]' ? value : [];
-      for (var i = 0; i < opts.length; i++) if (vals.indexOf(opts[i].value) !== -1) labels.push(opts[i].label);
-      if (!labels.length) return field.placeholder || field.label || 'Выберите значение';
-      return labels.join(', ');
+      if (!vals.length) return field.placeholder || field.label || 'Выберите значение';
+      /* выбран один — его подпись, несколько — «Выбрано: N» (как в чипсах ДС) */
+      if (vals.length > 1) return 'Выбрано: ' + vals.length;
+      for (var i = 0; i < opts.length; i++) if (opts[i].value === String(vals[0])) return opts[i].label;
+      return String(vals[0]);
     }
     var opts2 = optionsOf(field);
     for (var j = 0; j < opts2.length; j++) if (opts2[j].value === String(value)) return opts2[j].label;
     return value !== undefined && value !== null && String(value) !== '' ? String(value) : (field.placeholder || field.label || 'Выберите значение');
   }
 
-  function fieldHtml(field, value) {
+  function fieldHtml(field, value, cfg) {
     var id = String(field.id);
+    var clearable = !!(cfg && cfg.clearable);
+    var selectAll = !!(cfg && cfg.selectAll && isMulti(field));
     var type = isMulti(field) ? 'multiselect' : (field.type || 'select');
     if (type === 'input' || type === 'text') {
       var inpVal = value === undefined || value === null ? '' : String(value);
@@ -107,6 +112,13 @@
     var filled = isFilled(value);
     var opts = optionsOf(field);
     var listHtml = '';
+    if (selectAll) {
+      var allOn = isMulti(field) && Object.prototype.toString.call(value) === '[object Array]' && opts.length > 0 && opts.every(function (o) { return value.indexOf(o.value) !== -1; });
+      listHtml += '<div class="ds-select-item fp__opt-all" role="option" tabindex="-1" data-fp-all="' + esc(id) + '" aria-selected="' + (allOn ? 'true' : 'false') + '">' +
+        '<span class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" tabindex="-1"' + (allOn ? ' checked' : '') + '><span class="ds-checkbox__box"></span></label></span>' +
+        '<span class="ds-select-item__label">Все</span></div>' +
+        '<div class="ds-divider"></div>';
+    }
     for (var i = 0; i < opts.length; i++) {
       var o = opts[i];
       var selected = isMulti(field) ? (Object.prototype.toString.call(value) === '[object Array]' && value.indexOf(o.value) !== -1) : String(value) === o.value;
@@ -127,7 +139,14 @@
               '<span class="ds-input__label" data-fp-label>' + esc(field.label || '') + '</span>' +
               '<span class="ds-input__field" data-fp-value>' + esc(fieldDisplay(field, value)) + '</span>' +
             '</div>' +
-            '<span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-fp-arrow aria-hidden="true">arrow_drop_down</span></span></span></div>' +
+            (clearable
+              ? '<span class="ds-input__icon ds-icon-group">' +
+                  '<span class="ds-icon-group__icon" role="button" tabindex="0" data-fp-clear="' + esc(id) + '" aria-label="Сбросить фильтр «' + esc(field.label || id) + '»"' + (filled ? '' : ' hidden') + '>' +
+                    '<span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span>' +
+                  '</span>' +
+                  '<span class="ds-icon-group__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-fp-arrow aria-hidden="true">arrow_drop_down</span></span></span>' +
+                '</span>'
+              : '<span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" data-fp-arrow aria-hidden="true">arrow_drop_down</span></span></span>') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="ds-select-container" role="listbox" aria-label="' + esc(field.label || id) + '" data-fp-list="' + esc(id) + '"' + (isMulti(field) ? ' aria-multiselectable="true"' : '') + ' hidden>' + listHtml + '</div>' +
@@ -137,7 +156,7 @@
 
   function bodyHtml(cfg, draft) {
     var fieldsHtml = '';
-    for (var i = 0; i < cfg.fields.length; i++) fieldsHtml += fieldHtml(cfg.fields[i], draft[cfg.fields[i].id]);
+    for (var i = 0; i < cfg.fields.length; i++) fieldsHtml += fieldHtml(cfg.fields[i], draft[cfg.fields[i].id], cfg);
     var resetHtml = cfg.actions.reset !== false
       ? '<div class="fp__reset-row"><button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text fp__reset" data-fp-reset>' +
           '<span class="ds-btn__label">' + esc(cfg.labels.reset) + '</span>' +
@@ -192,14 +211,23 @@
           input.classList.toggle('ds-input--populated', filled);
           input.classList.toggle('ds-input--empty', !filled);
         }
+        var clearBtn = wrap.querySelector('[data-fp-clear]');
+        if (clearBtn) clearBtn.hidden = !filled;
       }
       if (isMulti(field)) {
         var opts = toList(wrap.querySelectorAll('[data-fp-option]'));
+        var pickedCount = 0;
         for (var i = 0; i < opts.length; i++) {
           var on = Object.prototype.toString.call(value) === '[object Array]' && value.indexOf(opts[i].getAttribute('data-fp-option')) !== -1;
+          if (on) pickedCount++;
           opts[i].setAttribute('aria-selected', on ? 'true' : 'false');
           var cb = opts[i].querySelector('.ds-checkbox__input');
           if (cb) cb.checked = on;
+        }
+        var allBox = wrap.querySelector('[data-fp-all] .ds-checkbox__input');
+        if (allBox) {
+          allBox.checked = opts.length > 0 && pickedCount === opts.length;
+          allBox.indeterminate = pickedCount > 0 && pickedCount < opts.length;
         }
       } else {
         var opts2 = toList(wrap.querySelectorAll('[data-fp-option]'));
@@ -364,6 +392,40 @@
         if (cfg.closeOnApply !== false) close(host, 'apply');
         return;
       }
+      var clr = t.closest('[data-fp-clear]');
+      if (clr && host.contains(clr)) {
+        e.preventDefault();
+        e.stopPropagation();
+        var cid = clr.getAttribute('data-fp-clear');
+        var cfield = null;
+        for (var ci = 0; ci < cfg.fields.length; ci++) if (String(cfg.fields[ci].id) === String(cid)) cfield = cfg.fields[ci];
+        if (!cfield) return;
+        host.__fpState.draft[cid] = emptyValue(cfield);
+        syncField(host, cfield);
+        syncReset(host);
+        emitChange(host, cfield, host.__fpState.draft[cid]);
+        var cform = host.querySelector('[data-fp-select="' + cid + '"]');
+        if (cform) { try { cform.focus(); } catch (er) { /* focus */ } }
+        return;
+      }
+      var allItem = t.closest('[data-fp-all]');
+      if (allItem && host.contains(allItem)) {
+        var alist = allItem.closest('[data-fp-list]');
+        var aid = alist ? alist.getAttribute('data-fp-list') : null;
+        var afield = null;
+        for (var ai2 = 0; ai2 < cfg.fields.length; ai2++) if (String(cfg.fields[ai2].id) === String(aid)) afield = cfg.fields[ai2];
+        if (!afield) return;
+        var aopts = toList(alist.querySelectorAll('[data-fp-option]'));
+        var allVals = [];
+        for (var ao = 0; ao < aopts.length; ao++) allVals.push(aopts[ao].getAttribute('data-fp-option'));
+        var curVals = Object.prototype.toString.call(host.__fpState.draft[aid]) === '[object Array]' ? host.__fpState.draft[aid] : [];
+        var allOn = allVals.length > 0 && allVals.every(function (v) { return curVals.indexOf(v) !== -1; });
+        host.__fpState.draft[aid] = allOn ? [] : allVals;
+        syncField(host, afield);
+        syncReset(host);
+        emitChange(host, afield, host.__fpState.draft[aid]);
+        return;
+      }
       var form = t.closest('[data-fp-select]');
       if (form && host.contains(form)) {
         var sid = form.getAttribute('data-fp-select');
@@ -469,6 +531,15 @@
         if (isOpen) { closeLists(host, null); form.focus(); return; }
         form.click(); form.focus();
       }
+    });
+    /* подпись поля Select показывается только когда поле в фокусе, открыто или заполнено */
+    document.addEventListener('focusin', function (e) {
+      var f = e.target && e.target.closest ? e.target.closest('[data-fp-select]') : null;
+      if (f) f.classList.add('is-focused');
+    });
+    document.addEventListener('focusout', function (e) {
+      var f = e.target && e.target.closest ? e.target.closest('[data-fp-select]') : null;
+      if (f) f.classList.remove('is-focused');
     });
   }
 
